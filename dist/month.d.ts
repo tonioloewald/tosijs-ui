@@ -71,7 +71,7 @@ export declare class TosiMonth extends TosiMonth_base<MonthParts> {
             background: string;
         };
         ':host .date:not(.in-month)': {
-            opacity: number;
+            opacity: string;
         };
         ':host .date.checked': {
             color: string;

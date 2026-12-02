@@ -83,6 +83,24 @@ for (const prop of windowProps) {
         globals[prop] = window[prop];
     }
 }
+/**
+ * The DOM classes the preload copies from happy-dom on top of the list above.
+ *
+ * The list alone left out 50 of happy-dom's 66 element classes, and the first library to check
+ * one threw: tosijs 1.10.13's StyleSheet() checks `instanceof HTMLStyleElement` (#4542, from
+ * tosijs-virta, whose fix this is). Only what globalThis lacks is added, so Bun's own globals
+ * keep winning wherever the list above does not say otherwise.
+ */
+export const DOM_CONSTRUCTOR = /^(HTML\w*Element|SVG\w*Element|\w+Event|CSS\w+|DOM\w+|Shadow\w+|\w*Observer|\w*List|\w*Collection|Node\w*|Range|Selection|TreeWalker|NamedNodeMap|Attr|Comment|CharacterData|Document\w*|Element|Text)$/;
+for (const prop of Object.getOwnPropertyNames(window)) {
+    const value = window[prop];
+    if (DOM_CONSTRUCTOR.test(prop) &&
+        typeof value === 'function' &&
+        !(prop in globals) &&
+        !(prop in globalThis)) {
+        globals[prop] = value;
+    }
+}
 // Bind functions that need window context
 globals.getComputedStyle = window.getComputedStyle.bind(window);
 globals.requestAnimationFrame = window.requestAnimationFrame.bind(window);

@@ -1,5 +1,51 @@
 # Changelog
 
+## 1.20.1
+
+> **Two fixes that adopters found, and one the calendar found.** On a doc site that loads the
+> iife bundle, a test checklist posted with `tosijs-checklist post` now shows its badge
+> (tosijs-native). Under `tosijs-ui/test-setup`, tosijs 1.10.13's `StyleSheet()` no longer throws
+> (tosijs-virta). `<tosi-month>`'s days from the months either side now meet AA contrast. The CDN
+> bundle now carries tosijs 1.10.13. Nothing to change on upgrade.
+
+### Fixed
+
+- **A posted checklist never showed on a doc site that loads the iife bundle** (#4544). The
+  "N checks waiting" badge and the settings-menu item never appeared, though the list was
+  posted and `GET /__checklist` answered it. The dev server put the checklist flag at the end of
+  `<body>`, and `<tosi-doc-system>` reads it when it connects; the iife is a classic script, so
+  that happens while the page is still being parsed, before the flag exists. Every flag the page
+  reads (the checklist, the source endpoint, a failed build's status) now goes first in
+  `<head>`, where the dev-server mark already was. A site whose bundle is a module script
+  (`bundleEntry`, as this repo's own) was never affected. Found and diagnosed by tosijs-native.
+- **`tosijs-ui/test-setup` left out most of happy-dom's DOM classes** (#4542). It copied a
+  hand-kept list onto `globalThis`, which had 16 of happy-dom's 66 element classes. tosijs
+  1.10.13's `StyleSheet()` checks `instanceof HTMLStyleElement`, so under the preload every
+  component test that styled itself threw `ReferenceError: HTMLStyleElement is not defined`.
+  The preload now also copies every DOM class happy-dom's `Window` has that `globalThis` lacks
+  (exported as `DOM_CONSTRUCTOR`); Bun's own globals still win wherever the list does not say
+  otherwise. Reported with the fix by tosijs-virta.
+- **`<tosi-month>`'s days from the months either side failed AA contrast.** They were drawn at
+  half opacity: 3.13:1 on white and 2.97:1 on a weekend, under the 4.5:1 that text a reader can
+  still click needs. They are at 0.7 now (5.9:1 and 5.3:1 with the default colours), and
+  `--month-other-month-opacity` sets it. The axe check had followed the real calendar, so it
+  only failed in a month that borrows days; it now pins one that does.
+
+### Changed
+
+- **`dist/iife.js` (the CDN `<script>` bundle) carries tosijs 1.10.13** instead of 1.10.10, and
+  with it tosijs's own security fixes from 1.10.11 to 1.10.13: a contract validator that returns
+  `false` was read as valid, and `__proto__` paths through the proxy. The peer range is unchanged
+  (`^1.10.9`): an app that installs tosijs itself picks its own version, and a fresh install
+  already resolves 1.10.13. `dist/iife.js` is +1.5 kB gzip (536.8 kB).
+
+### Documentation
+
+- **An end-to-end lane sets `HALTIJA_DEV=0`** ([doc-site-system](https://ui.tosijs.net/doc-site-system/),
+  beside `haltijaDev`). The dev server overrides `haltijaDev` only for that and `CI=true`, so a
+  Playwright `webServer` run locally joined or started a haltija for nobody and tested a page
+  carrying its widget. From tosijs-3d-ensemble (#4467).
+
 ## 1.20.0
 
 > **Leaner and more correct, after a whole-library review.** 1.20.0 fixes the defects a

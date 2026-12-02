@@ -234,7 +234,9 @@ export class TosiMonth extends withAttributes({
             background: varDefault.monthWeekendBackground('#eee'),
         },
         ':host .date:not(.in-month)': {
-            opacity: 0.5,
+            // Days from the months either side, still clickable, so AA applies: 0.5 was 3.13:1 on
+            // white and 2.97:1 on a weekend; 0.7 is 5.9:1 and 5.3:1 with the default colours.
+            opacity: varDefault.monthOtherMonthOpacity(0.7),
         },
         ':host .date.checked': {
             color: varDefault.monthDateCheckedColor('white'),

@@ -17,7 +17,12 @@ export function checklistSections(spec) {
         }),
     }));
 }
-/** Injected by the dev server into the pages it serves: there is a checklist endpoint to ask. */
+/**
+ * Injected by the dev server into the pages it serves: there is a checklist endpoint to ask.
+ * First in `<head>`, because `<tosi-doc-system>` reads it when it connects, and on the iife path
+ * that happens while the page is still being parsed (#4544). A page of your own calls
+ * `watchChecklist()` instead.
+ */
 export const CHECKLIST_ENDPOINT_SNIPPET = '<script>window.__tosiChecklist=true</script>';
 export const CHECKLIST_ENDPOINT = '/__checklist';
 let endpoint = CHECKLIST_ENDPOINT;
