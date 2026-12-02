@@ -1264,3 +1264,24 @@ gap, recorded rather than hidden.
   CHANGELOG note, not an advisory; a draft GHSA was closed unpublished.
 - **Lanes:** unit 2484; Playwright 1228 passed, 191 declared engine skips; haltija 99 over 27
   pages; consumer 76, including node refusing `tosijs-ui/doc-system/site/*`. CI green.
+
+## 1.20.1 (2026-12-02) — two adopter fixes, a calendar-dependent check, an order-dependent test
+
+- **Adopters diagnosed both fixes.** tosijs-native traced the missing checklist badge to the
+  dev server injecting its flag after a classic-script iife (#4544), and tosijs-virta sent the
+  test-setup fix with its report (#4542). No lane here could see either: this site loads a
+  module bundle, and our own tests run tosijs 1.10.10. The new test builds an iife-path site;
+  the dev dependency now matches what a fresh adopter install resolves (tosijs 1.10.13).
+- **The first lane run reported green while Playwright was red.** The script piped each lane
+  through `tail`, which hides the exit code. The failure was real: `<tosi-month>`'s borrowed
+  days were 2.97:1, and the axe check followed the real calendar, so it only failed in a month
+  that borrows days (green on 11-28, red on 12-02). The rerun checked each exit code; the
+  check now pins a month.
+- **Release CI failed on a test written for 1.20.0.** The alias warn-once test only passed
+  while it was first to touch each alias, which held in macOS's name order and not on Linux's
+  once a file was added. Fixed with a child process; the unpublished tag was moved.
+  `bun test --randomize` finds three more (#4594).
+- **The audit gate caught two advisories published since 1.20.0** (cross-spawn critical, ws
+  high), both in dev tooling; minimal caret overrides after checking publishers and the diff.
+- **Lanes:** unit 2520; haltija 99 over 27 pages; Playwright 1229 passed, 193 declared skips;
+  consumer 76. CI green on the moved tag; tarball `dist/` identical to the repo's.
