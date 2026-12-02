@@ -45,6 +45,14 @@ for (const route of PAGES) {
     browserName,
   }) => {
     test.skip(browserName !== 'chromium', 'one engine is enough for axe')
+    /*
+    <tosi-month> shows today's month, and the days it borrows from the months either side were
+    2.97:1 at most. A month that starts on a Sunday borrows none, so the check passed or failed
+    with the calendar: green on 2026-11-28, red on 2026-12-02. August 2026 borrows six days
+    before and five after, so the check always covers them.
+    */
+    if (route === '/month/')
+      await page.clock.setFixedTime(new Date('2026-08-15T12:00:00'))
     await page.addInitScript(() =>
       localStorage.setItem('tosijs-ui-tests-enabled', 'false')
     )
