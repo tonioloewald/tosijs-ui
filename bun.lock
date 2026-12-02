@@ -37,7 +37,7 @@
         "prettier": "^3.9.10",
         "prismjs": "^1.30.0",
         "tjs-lang": "0.14.0-rc.5",
-        "tosijs": "1.10.10",
+        "tosijs": "1.10.13",
         "tosijs-schema": "1.14.0",
         "typescript": "^5.9.3",
         "typescript-eslint": "^8.72.2",
@@ -353,7 +353,7 @@
 
     "tjs-lang": ["tjs-lang@0.14.0-rc.5", "", { "dependencies": { "acorn": "^8.15.0", "acorn-loose": "^8.5.2", "acorn-walk": "^8.3.4", "tosijs-schema": "^1.12.0" }, "peerDependencies": { "@codemirror/autocomplete": "^6.0.0", "@codemirror/lang-javascript": "^6.0.0", "@codemirror/language": "^6.0.0", "@codemirror/state": "^6.0.0", "@codemirror/view": "^6.0.0", "typescript": "^5.0.0" }, "optionalPeers": ["@codemirror/autocomplete", "@codemirror/lang-javascript", "@codemirror/language", "@codemirror/state", "@codemirror/view", "typescript"], "bin": { "tjs": "src/cli/tjs.ts", "tjsx": "src/cli/tjsx.ts", "create-tjs-app": "src/cli/create-app.ts", "tjs-playground": "src/cli/playground.ts", "ajs-install-cursor": "bin/install-cursor.sh", "ajs-install-vscode": "bin/install-vscode.sh" } }, "sha512-WqJFyRB+GqTngRhF35BOAVv3dZFXah+WBDawBCF4KcbfdbKdg+8+Whvv/5aYW7TLqcyIyvd+EFc9ZO5pfhe1WA=="],
 
-    "tosijs": ["tosijs@1.10.10", "", { "bin": { "tosijs": "dist/cli.mjs" } }, "sha512-nsFcBgRvhkNVGwcZUTsKw2H2s3vKo3HuztiMZe+SsF0m3Oh7hQ7uJtZlYMKbZzqfRUOTtuw1/0RUBZtV68p92A=="],
+    "tosijs": ["tosijs@1.10.13", "", { "bin": { "tosijs": "dist/cli.mjs" } }, "sha512-mNwTa02YkmWW736u2k0bjBtiDqDdxDzIvwMsM+nLhxlmqXLXotd+K5dHw3BCetmkPTl5rjTdWKTFr6SWTfYvbg=="],
 
     "tosijs-kilpi": ["tosijs-kilpi@1.0.1", "", {}, "sha512-WaYFCXNt63OJWo+ZXNuVM1S5YEytwHplLYq7Ez+dD0TmzJhHJnvpGigAN+CrupjJYRQSgcixrVK0o5IwuFX+FQ=="],
 
