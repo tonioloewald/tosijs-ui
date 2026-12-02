@@ -22,6 +22,47 @@ const captureWarnings = (run: () => void): string[] => {
   return said
 }
 
+/*
+Each alias warns once per PROCESS, and `bun test` runs every file in one process, so counting
+warnings here only worked while this file was the first to touch each alias. On macOS it was
+(files run in name order, and `deprecated-aliases.test.ts`, which reads the class aliases'
+prototypes, sorts after it); on CI's Linux the order differs, and adding a test file to 1.20.1
+put that one first: 15 class aliases logged nothing here (1.20.1 release CI). The warnings are
+counted in a fresh process instead, which no other file can have touched.
+*/
+let warned: Record<string, string[]> | undefined
+const warningsInAFreshProcess = (): Record<string, string[]> => {
+  if (warned) return warned
+  const cwd = process.cwd()
+  const probe = `
+    const said = []
+    console.warn = console.error = (...a) => said.push(a.map(String).join(' '))
+    const root = await import('${cwd}/src/index.ts')
+    const out = {}
+    for (const name of Object.keys(root).filter((n) => /^(xin|Xin)[A-Z]/.test(n))) {
+      const from = said.length
+      const alias = root[name]
+      if (/^xin/.test(name)) { alias(); alias() }
+      else { alias.elementCreator()(); alias.elementCreator()() }
+      out[name] = said.slice(from)
+    }
+    const from = said.length
+    root.enableLiveTheme(); root.disableLiveTheme(); root.enableLiveTheme(); root.disableLiveTheme()
+    out.liveTheme = said.slice(from)
+    process.stdout.write('@@WARNED@@' + JSON.stringify(out))
+  `
+  const run = Bun.spawnSync(
+    ['bun', '--preload', `${cwd}/src/test-setup.ts`, '-e', probe],
+    { cwd }
+  )
+  const out = run.stdout.toString()
+  const at = out.lastIndexOf('@@WARNED@@')
+  if (at < 0)
+    throw new Error(`the probe printed no result:\n${out}\n${run.stderr}`)
+  warned = JSON.parse(out.slice(at + '@@WARNED@@'.length))
+  return warned!
+}
+
 describe('the xin aliases (#4389)', () => {
   test('there are 33, as the lean review counted', () => {
     expect(aliases.length).toBe(33)
@@ -30,11 +71,18 @@ describe('the xin aliases (#4389)', () => {
   for (const name of aliases) {
     const survivor = name.replace(/^xin/, 'tosi').replace(/^Xin/, 'Tosi')
     const replacement = name === 'XinWord' ? 'RichText' : survivor
-    test(`${name} warns once, naming ${replacement}, and works`, () => {
+    test(`${name} warns once, naming ${replacement}`, () => {
+      const mentions = (warningsInAFreshProcess()[name] ?? []).filter((line) =>
+        line.includes(name)
+      )
+      expect(mentions.length).toBe(1)
+      expect(mentions[0]).toContain(replacement)
+    })
+    test(`${name} works as ${replacement}`, () => {
       const alias = (root as any)[name]
       const real = (root as any)[replacement]
       expect(real).toBeDefined()
-      const said = captureWarnings(() => {
+      captureWarnings(() => {
         if (/^xin/.test(name)) {
           const first = alias()
           const second = alias()
@@ -46,21 +94,14 @@ describe('the xin aliases (#4389)', () => {
           expect(alias.elementCreator()().tagName).toBe(instance.tagName)
         }
       })
-      const mentions = said.filter((line) => line.includes(name))
-      expect(mentions.length).toBe(1)
-      expect(mentions[0]).toContain(replacement)
     })
   }
 })
 
 test('enableLiveTheme and disableLiveTheme warn once between them, naming applyTheme (#4392)', () => {
-  const said = captureWarnings(() => {
-    root.enableLiveTheme()
-    root.disableLiveTheme()
-    root.enableLiveTheme()
-    root.disableLiveTheme()
-  })
-  const mentions = said.filter((line) => line.includes('enableLiveTheme'))
+  const mentions = warningsInAFreshProcess().liveTheme.filter((line) =>
+    line.includes('enableLiveTheme')
+  )
   expect(mentions.length).toBe(1)
   expect(mentions[0]).toContain('applyTheme')
 })
