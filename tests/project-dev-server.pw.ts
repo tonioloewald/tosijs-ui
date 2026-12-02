@@ -82,7 +82,7 @@ test.beforeAll(async ({ browserName }) => {
     '{"name":"ocean"}\n'
   )
   writeFileSync(path.join(dir, 'package.json'), '{"name":"project-test"}\n')
-  writeFileSync(path.join(dir, '.gitignore'), 'docs/\ntls\n')
+  writeFileSync(path.join(dir, '.gitignore'), 'docs/\ntls\n.checklist/\n')
   git('init', '-q')
   git('config', 'user.email', 'test@example.com')
   git('config', 'user.name', 'Test')
@@ -121,6 +121,7 @@ test.beforeAll(async ({ browserName }) => {
         DEV_NO_WATCH: '1',
         HALTIJA_DEV: '0',
         TOSIJS_TRUST_LAN: '',
+        DEV_CHECKLIST_DIR: path.join(dir, '.checklist'),
       },
       stdio: ['ignore', 'pipe', 'pipe'],
     }
@@ -420,6 +421,43 @@ test('editableData: a page on another site cannot write through this browser', a
   expect(
     readFileSync(path.join(dir, 'static/levels/ocean.json'), 'utf8')
   ).not.toBe('{}')
+})
+
+/*
+#4544 (tosijs-native): this project is on the iife path, a classic script that defines
+<tosi-doc-system> as it is parsed. The element read the checklist flag in its connected
+callback, before the dev server's flags at the end of <body> existed, so a posted list never
+showed its badge or its menu item.
+*/
+test('iife path: a posted checklist shows its badge, and every serve-time flag precedes every script', async ({
+  page,
+}) => {
+  execFileSync(
+    'bun',
+    [
+      '-e',
+      `
+      import { normalizeChecklist, postChecklist } from ${JSON.stringify(
+        path.join(REPO, 'src/doc-system/site/checklist-store.ts')
+      )}
+      const list = normalizeChecklist({ title: 'Probe', items: ['One', 'Two'] })
+      if ('problem' in list) throw new Error(list.problem)
+      postChecklist(${JSON.stringify(path.join(dir, '.checklist'))}, list)
+      `,
+    ],
+    { stdio: 'pipe' }
+  )
+  const html = await (await page.request.get(`${origin}/readme/`)).text()
+  const firstScript = html.search(/<script\b[^>]*\bsrc=/)
+  expect(firstScript).toBeGreaterThan(-1)
+  const flags = [...html.matchAll(/<script>window\.__tosi\w+=/g)]
+  expect(flags.length).toBeGreaterThan(1) // the dev-server mark and the checklist flag at least
+  for (const flag of flags) expect(flag.index).toBeLessThan(firstScript)
+  await page.goto(`${origin}/readme/`)
+  await expect(page.locator('.checklist-badge')).toHaveText(
+    '2 checks waiting',
+    { timeout: 15_000 }
+  )
 })
 
 test('without editableData the endpoint says so, and never serves the page', async ({

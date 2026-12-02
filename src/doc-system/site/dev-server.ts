@@ -1812,8 +1812,19 @@ export async function devServer(
           ? HALTIJA_TUNNEL_SNIPPET
           : ''
         : HALTIJA_SNIPPET
-    const extras =
-      haltijaExtra +
+    /*
+    The flags the page reads, FIRST in <head>, before every script. The bundle reads them when
+    it evaluates or when <tosi-doc-system> connects, and on the iife path that bundle is a
+    classic script, which runs as it is parsed: a flag at the end of <body> does not exist yet.
+    The checklist flag sat there, so on the iife path a posted list never showed its badge or
+    its menu item (#4544, from tosijs-native); the dev-server mark had been moved for the same
+    reason. `tests/project-dev-server.pw.ts` holds every `window.__tosi*` flag before every
+    script.
+    */
+    const flags =
+      // Tests on by default, every page, for whoever is looking through the dev server (the
+      // tunnel included); see dev-served.ts.
+      DEV_SERVER_SNIPPET +
       (testMode ? '' : statusSnippet(request, viaTunnel)) +
       // Tells a live example there is a source endpoint to ask (source-access.ts), so a
       // deployed static site, which has none, is never asked.
@@ -1826,16 +1837,11 @@ export async function devServer(
     if (filePath.endsWith('.html')) {
       const read = await Bun.file(filePath).text()
       const html = asRoot ? rootRelativeUrls(read) : read
-      const withExtras = html.includes('</body>')
-        ? html.replace('</body>', `${extras}</body>`)
-        : html + extras
-      /*
-      Tests on by default, every page, for whoever is looking through the dev server (the tunnel
-      included); see dev-served.ts. FIRST in <head>, unlike the extras: it is read when the
-      bundle evaluates, and on the iife path that is a classic script, which runs as it is
-      parsed, before anything at the end of <body> exists.
-      */
-      const injected = injectFirst(withExtras, DEV_SERVER_SNIPPET)
+      // The haltija loader reads nothing at parse time, so it stays at the end of <body>.
+      const withLoader = html.includes('</body>')
+        ? html.replace('</body>', `${haltijaExtra}</body>`)
+        : html + haltijaExtra
+      const injected = injectFirst(withLoader, flags)
       // Injected HTML is built per request, so it is compressed but never cached — the
       // cache key would have to include the injected extras, and HTML is small anyway.
       const body = encoding
