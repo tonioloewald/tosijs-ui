@@ -474,25 +474,20 @@ _**Status checked 2026-08-24.** Latest published tjs-lang is **0.13.2**, and we 
   _Ask:_ export `tjsWasmReady()` / `setWasmEnabled()`; make the artifact name collision-free.
   **Our workaround:** we write against the globals (non-destructively).
 
-- **[#13](https://github.com/tonioloewald/tjs-lang/issues/13) —
-  `tjsCompletionSource` is only reachable via `autocompletion({override})`.**
-  `state.languageDataAt('autocomplete', pos)` silently returns the **base JS** source,
-  which answers `null` for `app.` — so a working feature looks broken. Nearly filed a bug
-  against a feature that was fine.
-  **Our workaround / the right probe:** drive `tjsCompletionSource(config)(new
-CompletionContext(state, pos, true))` headlessly. Never trust `languageDataAt` here.
-
-- **[#14](https://github.com/tonioloewald/tjs-lang/issues/14) — `getMembers` is
-  mis-signposted.** `getLiveBindings` already resolves _nested_ paths
-  (`app.items.` → array methods), so `getMembers` is only for scopes you can't hand over
-  synchronously. We built toward it unnecessarily.
-
 ### ✅ Resolved
 
 _Fixed in tjs-lang **0.10.0**. **Status checked 2026-07-20: all four are CLOSED upstream
 (closed 2026-07-16) and we now ship 0.11.0 — the bump happened, so the "on bump" actions below
 are RECONCILED against the code:**_
 
+- **#13 ✅ fixed in tjs-lang 0.14.1, retired 2026-12-03** — `tjsEditorExtension` registers
+  `tjsCompletionSource` as the language's `autocomplete` data instead of
+  `autocompletion({ override })`, so `state.languageDataAt('autocomplete', pos)` now answers
+  it (probed: one source at `app.`, answering the live bindings `items,count`). The old
+  "never trust `languageDataAt`" warning no longer holds. Our language compartment swaps the
+  whole bundle, so no second `javascript()` sits beside it (board #4634).
+- **#14 ✅ retired 2026-12-03** — `getMembers` is still only for scopes you cannot hand over
+  synchronously (`getLiveBindings` resolves nested paths); nothing here uses it.
 - **#10 ✅ done** — `extractTopLevelBindingNames` / `buildScopeCapture` are gone from
   `code-transform.ts`; we use the upstream `tjs-lang/editors` entry.
 - **#12 ✅ done** — `code-editor-cm.ts` now `import type { AutocompleteConfig } from

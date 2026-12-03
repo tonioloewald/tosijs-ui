@@ -140,8 +140,11 @@ export function languageForMode(mode: string): Extension {
 // The language compartment carries the language AND its completion source, so
 // exactly ONE `autocompletion()` is ever active: standard modes use CM's built-in
 // (language-provided) completions here, while the tjs bundle brings its own
-// `autocompletion({ override: [tjsCompletionSource] })`. (This is why the base
-// extension set below does NOT include `autocompletion()`.)
+// `autocompletion()` with `tjsCompletionSource` registered as the language's
+// autocomplete data (tjs-lang 0.14.1; earlier releases used `override`). The tjs
+// bundle REPLACES this one, so `javascript()` never sits beside it and completions
+// never show twice. (This is why the base extension set below does NOT include
+// `autocompletion()`.)
 function standardLanguageBundle(mode: string): Extension {
   return [languageForMode(mode), autocompletion()]
 }

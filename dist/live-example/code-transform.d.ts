@@ -70,7 +70,7 @@ export declare function rewriteImports(code: string, contextKeys: string[], impo
  * Execute code as an async function with injected context
  */
 export declare function executeCode(code: string, context: ExampleContext, transform: TransformFn): Promise<void>;
-export declare const TJS_VERSION = "0.14.0-rc.5";
+export declare const TJS_VERSION = "0.14.1";
 export declare const TYPESCRIPT_VERSION = "5.9.3";
 export declare const TYPESCRIPT_URL = "https://esm.sh/typescript@5.9.3";
 type StripExports = (code: string) => string;
@@ -91,7 +91,7 @@ export declare function withoutExports(code: string): Promise<string>;
  * `generateDocsMarkdown(source, tjs(source).types)`, where the signature IS the docs.
  *
  * FEATURE-DETECTED: tjs-lang's browser bundle exports the generator from the 0.14 release
- * candidates on (the pinned 0.14.0-rc.5 has it; 0.13.13 did not). With an older tjs-lang
+ * candidates on (the pinned 0.14.1 has it; 0.13.13 did not). With an older tjs-lang
  * this resolves to null and the built-in `tjs` shows no Docs tab; such a site can supply
  * docs itself through `registerDialect('tjs', { transform, docs })`.
  */

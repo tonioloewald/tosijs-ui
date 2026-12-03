@@ -96,3 +96,38 @@ describe('nothingToRun', () => {
     expect(preview.querySelector('#m')?.textContent).toBe('markup')
   })
 })
+
+/*
+tjs-lang 0.14.1 (board #4634): `tjs()` can now THROW 'tjs internal error: …' when its own output
+does not parse, where before the module failed wherever it was loaded. The example must show that
+message, not go blank.
+*/
+describe('a transform that throws', () => {
+  test('shows its message in the preview, keeps the markup, and reports it', async () => {
+    const { exampleElement, styleElement, widgetsElement } = harness()
+    const message = 'tjs internal error: emitted code does not parse (line 3)'
+    const reported: Error[] = []
+    const { error } = console
+    console.error = () => {} // executeInline logs the error too; keep the run quiet
+    const preview = await executeInline({
+      html: '<p id="kept">markup</p>',
+      css: '',
+      js: 'const x = 1',
+      context: {},
+      transform: (async () => {
+        throw new Error(message)
+      }) as any,
+      exampleElement,
+      styleElement,
+      widgetsElement,
+      onError: (e) => void reported.push(e),
+    }).finally(() => {
+      console.error = error
+    })
+    expect(preview.querySelector('#kept')?.textContent).toBe('markup')
+    expect(preview.querySelector('.preview-error')?.textContent).toContain(
+      message
+    )
+    expect(reported.map((e) => e.message)).toEqual([message])
+  })
+})
