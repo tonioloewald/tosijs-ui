@@ -145,3 +145,53 @@ test('toggling checkboxes adds and removes highlights (multiple)', async ({
   await page.locator('#multi label').nth(2).click()
   expect(await read()).toEqual({ value: 'a,c', highlighted: [0, 2] })
 })
+
+/*
+#4683: the colours fell back to the doc site's names (`--input-bg`, `--text-color`) and to a fixed
+#44a, none of which `createTheme` sets, so a theme or a preset never reached the control: in an
+app's dark Glass it stayed white with a #44a current option. Theme variables set on an ancestor
+must now colour it, with no `--segmented-*` variable in sight.
+*/
+test('the theme’s --tosi-* colours reach it', async ({ page }) => {
+  await page.goto('/')
+  await page.waitForFunction(() => !!customElements.get('tosi-segmented'))
+  await page.evaluate(() => {
+    const themed = document.createElement('div')
+    themed.id = 'themed'
+    for (const [name, value] of Object.entries({
+      '--tosi-accent': 'rgb(1, 2, 3)',
+      '--tosi-accent-text': 'rgb(4, 5, 6)',
+      '--tosi-input-bg': 'rgb(7, 8, 9)',
+      '--tosi-text': 'rgb(10, 11, 12)',
+    }))
+      themed.style.setProperty(name, value)
+    const el = document.createElement('tosi-segmented')
+    el.setAttribute('choices', 'yes, no')
+    el.setAttribute('value', 'yes')
+    themed.append(el)
+    document.body.append(themed)
+  })
+  await page.waitForFunction(
+    () =>
+      !!document
+        .querySelector('#themed tosi-segmented')
+        ?.shadowRoot?.querySelector('label.current')
+  )
+  const colours = await page.evaluate(() => {
+    const root = document.querySelector('#themed tosi-segmented')!.shadowRoot!
+    const current = getComputedStyle(root.querySelector('label.current')!)
+    const options = getComputedStyle(root.querySelector('[part="options"]')!)
+    return {
+      currentBg: current.backgroundColor,
+      currentColor: current.color,
+      optionsBg: options.backgroundColor,
+      optionsColor: options.color,
+    }
+  })
+  expect(colours).toEqual({
+    currentBg: 'rgb(1, 2, 3)',
+    currentColor: 'rgb(4, 5, 6)',
+    optionsBg: 'rgb(7, 8, 9)',
+    optionsColor: 'rgb(10, 11, 12)',
+  })
+})

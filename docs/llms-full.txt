@@ -9938,7 +9938,10 @@ You can set `choices` programmatically to an array of `Choice` objects:
 
 ## Styling
 
-The following CSS variables can be used to control customize the `<tosi-segmented>` component.
+Its colours follow the theme: `--tosi-input-bg` and `--tosi-text` for the options, and
+`--tosi-accent` with `--tosi-accent-text` for the current one, so `createTheme` or a
+[theme preset](/theme-presets/) restyles it. These CSS variables override them, and customize the
+rest:
 
     --segmented-align-items
     --segmented-direction

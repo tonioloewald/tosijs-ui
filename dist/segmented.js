@@ -118,7 +118,10 @@ You can set `choices` programmatically to an array of `Choice` objects:
 
 ## Styling
 
-The following CSS variables can be used to control customize the `<tosi-segmented>` component.
+Its colours follow the theme: `--tosi-input-bg` and `--tosi-text` for the options, and
+`--tosi-accent` with `--tosi-accent-text` for the current one, so `createTheme` or a
+[theme preset](/theme-presets/) restyles it. These CSS variables override them, and customize the
+rest:
 
     --segmented-align-items
     --segmented-direction
@@ -142,6 +145,14 @@ import { tosiLocalized } from './localize.js';
 import { splitCaptionIcon } from './caption-icon.js';
 import { deprecatedClass, deprecatedCreator } from './deprecated-alias.js';
 const { div, slot, label, span, input } = elements;
+/*
+The colours fall back to the theme's (`--tosi-*`, which `createTheme` and the presets set), then
+to the doc site's names, then to the old literals: a theme reaches the control without
+`--segmented-*` variables of its own (#4683). The doc site defines `--tosi-accent` but not
+`--tosi-accent-text`, hence the brand's text colour beneath it.
+*/
+const CURRENT_BG = varDefault.segmentedOptionCurrentBackground(varDefault.tosiAccent(varDefault.brandColor('#44a')));
+const CURRENT_COLOR = varDefault.segmentedOptionCurrentColor(varDefault.tosiAccentText(varDefault.brandTextColor('#eee')));
 export class TosiSegmented extends withAttributes({
     direction: 'row',
     other: '',
@@ -216,7 +227,7 @@ export class TosiSegmented extends withAttributes({
         },
         ':host label:focus': {
             outline: 'none',
-            boxShadow: varDefault.segmentedFocusShadow(`inset 0 0 0 2px ${varDefault.segmentedOptionCurrentBackground('#44a')}`),
+            boxShadow: varDefault.segmentedFocusShadow(`inset 0 0 0 2px ${CURRENT_BG}`),
             borderRadius: varDefault.segmentedOptionsBorderRadius(chainRadius(1.6)),
         },
         // Selection highlight is driven by an explicit `.current` class rather than
@@ -224,11 +235,11 @@ export class TosiSegmented extends withAttributes({
         // when a descendant radio's checked state changes via interaction, leaving the
         // previously-selected segment highlighted (works in Chrome/Safari).
         ':host label.current': {
-            color: varDefault.segmentedOptionCurrentColor('#eee'),
-            background: varDefault.segmentedOptionCurrentBackground('#44a'),
+            color: CURRENT_COLOR,
+            background: CURRENT_BG,
         },
         ':host label.current:focus': {
-            boxShadow: varDefault.segmentedCurrentFocusShadow(`inset 0 0 0 2px ${varDefault.segmentedOptionCurrentColor('#eee')}`),
+            boxShadow: varDefault.segmentedCurrentFocusShadow(`inset 0 0 0 2px ${CURRENT_COLOR}`),
         },
         ':host svg': {
             height: varDefault.segmentOptionIconSize('16px'),
@@ -244,21 +255,21 @@ export class TosiSegmented extends withAttributes({
         ':host::part(options)': {
             display: 'flex',
             borderRadius: varDefault.segmentedOptionsBorderRadius(chainRadius(1.6)),
-            background: varDefault.segmentedOptionsBackground(varDefault.inputBg('#fff')),
-            color: varDefault.segmentedOptionColor(varDefault.textColor('#222')),
+            background: varDefault.segmentedOptionsBackground(varDefault.tosiInputBg(varDefault.inputBg('#fff'))),
+            color: varDefault.segmentedOptionColor(varDefault.tosiText(varDefault.textColor('#222'))),
             overflow: 'hidden',
             alignItems: varDefault.segmentedOptionAlignItems('stretch'),
         },
         ':host::part(custom)': {
             padding: varDefault.segmentedOptionPadding('4px 12px'),
-            color: varDefault.segmentedOptionCurrentColor('#eee'),
-            background: varDefault.segmentedOptionCurrentBackground('#44a'),
+            color: CURRENT_COLOR,
+            background: CURRENT_BG,
             font: varDefault.segmentedOptionFont('16px'),
             border: '0',
             outline: 'none',
         },
         ':host::part(custom)::placeholder': {
-            color: varDefault.segmentedOptionCurrentColor('#eee'),
+            color: CURRENT_COLOR,
             opacity: varDefault.segmentedPlaceholderOpacity(0.75),
         },
     };
