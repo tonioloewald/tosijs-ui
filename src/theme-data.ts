@@ -135,13 +135,24 @@ A generator says which base values there are, and turns them into each mode's va
 - the doc system has its own, `docSystemThemeGenerator` (from
   `tosijs-ui/doc-system/doc-system-styles`), which its theme editor uses.
 
+To put the Glass or Material preset on an app's page, light and dark, use `applyThemePreset`
+(see [theme presets](/theme-presets/)).
+
 Variable names are CSS custom properties without the leading dashes: `tosi-accent`, not
 `--tosi-accent` or `tosiAccent`.
 */
 
 /*{ "parent": "Helper Libraries", "description": "A theme as plain JSON: base colours generate light, dark, high-contrast and declared modes, hand-tuned values win, and one stylesheet applies it." }*/
 
-import { Color, XinStyleRule, XinStyleSheet, invertLuminance } from 'tosijs'
+import {
+  Color,
+  XinStyleRule,
+  XinStyleSheet,
+  XinStyleMap,
+  invertLuminance,
+  vars,
+  varDefault,
+} from 'tosijs'
 import { createTheme, readableOn, replaceStyleSheet } from './theme.js'
 import { allowedFontUrl } from './theme-fonts.js'
 
@@ -700,6 +711,99 @@ export const componentThemeGenerator: ThemeGenerator = {
       })[':root'] as XinStyleRule
     ),
   dark: (_base, light) => invertedColors(light),
+}
+
+/*
+How `scheme: 'system'` picks each standard mode: from the device's settings, in CSS, so the right
+one is there at first paint. High contrast is light-only, as its class selector is, so dark high
+contrast never shows it through.
+*/
+const SYSTEM_MEDIA: Record<ThemeMode, string> = {
+  dark: '(prefers-color-scheme: dark)',
+  highContrast: '(prefers-contrast: more) and (prefers-color-scheme: light)',
+  darkHighContrast: '(prefers-contrast: more) and (prefers-color-scheme: dark)',
+}
+
+export interface ThemePresetOptions {
+  /** the accent, in place of the preset's own */
+  accent?: string
+  /**
+   * how the page picks a mode: `system` (the default) follows the device's dark and contrast
+   * settings; `classes` reads `.darkmode` and `.high-contrast`, as the doc site does
+   */
+  scheme?: 'system' | 'classes'
+  /** paint the backdrop on `<html>`, and the font and text colour on `<body>` (default true) */
+  root?: boolean
+  /** a selector per mode, in place of `:root` (or the mode's class), to scope the preset */
+  selectors?: Partial<Record<ThemeMode, string>>
+}
+
+function presetSheet(
+  theme: ThemeData,
+  { accent, scheme = 'system', root = true, selectors = {} }: ThemePresetOptions
+): { sheet: XinStyleSheet; resolved: Record<ThemeMode, ThemeValues> } {
+  const data = accent ? { ...theme, base: { ...theme.base, accent } } : theme
+  const resolved = resolveTheme(data, componentThemeGenerator)
+  let sheet: XinStyleSheet = {}
+  if (scheme === 'classes') {
+    sheet = themeStyleSheet(resolved, selectors)
+  } else {
+    for (const [mode, values] of Object.entries(resolved)) {
+      const rules = themeStyleSheet(
+        { [mode]: values },
+        { [mode]: selectors[mode] ?? ':root' }
+      )
+      const media = SYSTEM_MEDIA[mode]
+      if (!media) Object.assign(sheet, rules)
+      // themeStyleSheet writes rules only, never a nested map or a string.
+      else if (Object.keys(rules).length)
+        sheet[`@media ${media}`] = rules as XinStyleMap
+    }
+  }
+  if (root) {
+    // Zero specificity, so a rule of the app's own wins wherever it says otherwise.
+    sheet[':where(:root)'] = {
+      background: varDefault.tosiBackdrop(vars.tosiBg),
+      backgroundAttachment: 'fixed',
+      minHeight: '100%',
+      colorScheme: scheme === 'system' ? 'light dark' : 'light',
+    }
+    if (scheme === 'classes')
+      sheet[':where(.darkmode)'] = { colorScheme: 'dark' }
+    sheet[':where(body)'] = {
+      fontFamily: vars.tosiFontFamily,
+      color: vars.tosiText,
+    }
+  }
+  return { sheet, resolved }
+}
+
+/**
+ * The stylesheet for a theme preset (`tosijs-ui/theme-presets`), or any theme for
+ * `componentThemeGenerator`, on an app's own page: every mode, and the page rules that paint it.
+ */
+export function themePresetStyleSheet(
+  theme: ThemeData,
+  options: ThemePresetOptions = {}
+): XinStyleSheet {
+  return presetSheet(theme, options).sheet
+}
+
+/**
+ * Put a theme preset on the page (one stylesheet, `id`, updated in place on every call) and
+ * return what it wrote. Links the theme's `fonts`, if it names any; the presets name none.
+ */
+export function applyThemePreset(
+  theme: ThemeData,
+  {
+    id = 'tosi-theme-preset',
+    ...options
+  }: ThemePresetOptions & { id?: string } = {}
+): Record<ThemeMode, ThemeValues> {
+  const { sheet, resolved } = presetSheet(theme, options)
+  replaceStyleSheet(id, sheet)
+  applyThemeFonts(theme.fonts)
+  return resolved
 }
 
 /** Link the theme's font stylesheets, and unlink ones it no longer uses. */

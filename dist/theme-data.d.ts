@@ -136,5 +136,30 @@ export interface ApplyThemeOptions extends ThemeModeOptions {
 export declare function applyThemeData(data: ThemeData, generator: ThemeGenerator | null, { id, selectors, ...options }?: ApplyThemeOptions): Record<ThemeMode, ThemeValues>;
 /** The tosijs-ui component theme (`createTheme`), driven by accent, background and text. */
 export declare const componentThemeGenerator: ThemeGenerator;
+export interface ThemePresetOptions {
+    /** the accent, in place of the preset's own */
+    accent?: string;
+    /**
+     * how the page picks a mode: `system` (the default) follows the device's dark and contrast
+     * settings; `classes` reads `.darkmode` and `.high-contrast`, as the doc site does
+     */
+    scheme?: 'system' | 'classes';
+    /** paint the backdrop on `<html>`, and the font and text colour on `<body>` (default true) */
+    root?: boolean;
+    /** a selector per mode, in place of `:root` (or the mode's class), to scope the preset */
+    selectors?: Partial<Record<ThemeMode, string>>;
+}
+/**
+ * The stylesheet for a theme preset (`tosijs-ui/theme-presets`), or any theme for
+ * `componentThemeGenerator`, on an app's own page: every mode, and the page rules that paint it.
+ */
+export declare function themePresetStyleSheet(theme: ThemeData, options?: ThemePresetOptions): XinStyleSheet;
+/**
+ * Put a theme preset on the page (one stylesheet, `id`, updated in place on every call) and
+ * return what it wrote. Links the theme's `fonts`, if it names any; the presets name none.
+ */
+export declare function applyThemePreset(theme: ThemeData, { id, ...options }?: ThemePresetOptions & {
+    id?: string;
+}): Record<ThemeMode, ThemeValues>;
 /** Link the theme's font stylesheets, and unlink ones it no longer uses. */
 export declare function applyThemeFonts(urls?: string[]): void;

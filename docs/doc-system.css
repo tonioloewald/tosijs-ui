@@ -734,6 +734,7 @@ html:not(.tosi-js) .doc-nav:not(.-live) .nav-toggle {
   --header-color: var(--brand-text-color);
   --button-shadow: inset 1px 1.5px 1px 0 #ffffffb3, inset -1px -1.5px 1px 0 #ffffff66, 0 2px 6px #0002;
   --tosi-elevation-high: inset 0 0 0 1px var(--tosi-rim), 0 12px 32px var(--tosi-shadow-color);
+  --tosi-font-family: system-ui, -apple-system, 'Helvetica Neue', sans-serif;
 }
 
 .darkmode.tosi-style-glass:not(#tosi-theme-outrank) {
@@ -832,9 +833,9 @@ html:not(.tosi-js) .doc-nav:not(.-live) .nav-toggle {
   --placeholder-color: #6750a4;
   --code-color: #6750a4;
   --tosi-shadow-color: #0000004d;
-  --tosi-surface: color-mix(in srgb, var(--brand-color) 7%, var(--background));
-  --tosi-hover-bg: color-mix(in srgb, var(--brand-color) 8%, transparent);
-  --tosi-press-bg: color-mix(in srgb, var(--brand-color) 12%, transparent);
+  --tosi-surface: color-mix(in srgb, var(--tosi-accent) 7%, var(--tosi-bg));
+  --tosi-hover-bg: color-mix(in srgb, var(--tosi-accent) 8%, transparent);
+  --tosi-press-bg: color-mix(in srgb, var(--tosi-accent) 12%, transparent);
   --menu-item-active-color: var(--text-color);
   --menu-item-icon-active-color: var(--text-color);
   --menu-item-active-bg: color-mix(in srgb, var(--text-color) 37%, var(--background));
@@ -866,8 +867,8 @@ html:not(.tosi-js) .doc-nav:not(.-live) .nav-toggle {
   --tosi-backdrop: var(--background);
   --tosi-surface-filter: none;
   --tosi-rim: transparent;
-  --tosi-elevation-low: 0 1px 2px var(--tosi-shadow-color), 0 1px 3px 1px #00000026;
-  --tosi-elevation-mid: 0 1px 2px var(--tosi-shadow-color), 0 2px 6px 2px #00000026;
+  --tosi-elevation-low: 0 1px 2px var(--tosi-shadow-color), 0 1px 3px 1px color-mix(in srgb, var(--tosi-shadow-color) 50%, transparent);
+  --tosi-elevation-mid: 0 1px 2px var(--tosi-shadow-color), 0 2px 6px 2px color-mix(in srgb, var(--tosi-shadow-color) 50%, transparent);
   --tosi-duration: 0.2s;
   --tosi-easing: cubic-bezier(0.2, 0, 0, 1);
   --tosi-transition: var(--tosi-duration) var(--tosi-easing);
@@ -877,7 +878,8 @@ html:not(.tosi-js) .doc-nav:not(.-live) .nav-toggle {
   --header-bg: var(--brand-color);
   --header-color: var(--brand-text-color);
   --button-shadow: none;
-  --tosi-elevation-high: 0 4px 4px var(--tosi-shadow-color), 0 8px 12px 6px #00000026;
+  --tosi-elevation-high: 0 4px 4px var(--tosi-shadow-color), 0 8px 12px 6px color-mix(in srgb, var(--tosi-shadow-color) 50%, transparent);
+  --tosi-font-family: 'Roboto', system-ui, sans-serif;
 }
 
 .darkmode.tosi-style-material:not(#tosi-theme-outrank) {
@@ -889,12 +891,10 @@ html:not(.tosi-js) .doc-nav:not(.-live) .nav-toggle {
   --code-bg: #0a050d;
   --placeholder-color: #8270b4;
   --code-color: #8f7ebb;
-  --tosi-shadow-color: #ffffff4d;
+  --tosi-shadow-color: #0000004d;
   --menu-separator-color: color-mix(in srgb, var(--brand-color) 50%, transparent);
   --input-border-shadow: inset 0 0 0 1px #938f99;
-  --tosi-elevation-low: 0 1px 2px var(--tosi-shadow-color), 0 1px 3px 1px #ffffff26;
-  --tosi-elevation-mid: 0 1px 2px var(--tosi-shadow-color), 0 2px 6px 2px #ffffff26;
-  --tosi-elevation-high: 0 4px 4px var(--tosi-shadow-color), 0 8px 12px 6px #ffffff26;
+  --tosi-elevation-mid: 0 1px 2px var(--tosi-shadow-color), 0 2px 6px 2px color-mix(in srgb, var(--tosi-shadow-color) 50%, transparent);
 }
 
 .high-contrast:not(.darkmode).tosi-style-material:not(#tosi-theme-outrank) {
@@ -909,9 +909,7 @@ html:not(.tosi-js) .doc-nav:not(.-live) .nav-toggle {
   --tosi-shadow-color: #0000004d;
   --menu-separator-color: color-mix(in srgb, var(--text-color) 27%, transparent);
   --input-border-shadow: inset 0 0 0 1px #79747e;
-  --tosi-elevation-low: 0 1px 2px var(--tosi-shadow-color), 0 1px 3px 1px #00000026;
-  --tosi-elevation-mid: 0 1px 2px var(--tosi-shadow-color), 0 2px 6px 2px #00000026;
-  --tosi-elevation-high: 0 4px 4px var(--tosi-shadow-color), 0 8px 12px 6px #00000026;
+  --tosi-elevation-mid: 0 1px 2px var(--tosi-shadow-color), 0 2px 6px 2px color-mix(in srgb, var(--tosi-shadow-color) 50%, transparent);
 }
 
 .darkmode.high-contrast.tosi-style-material:not(#tosi-theme-outrank) {
@@ -923,10 +921,8 @@ html:not(.tosi-js) .doc-nav:not(.-live) .nav-toggle {
   --code-bg: #0a050d;
   --placeholder-color: #887aad;
   --code-color: #887aad;
-  --tosi-shadow-color: #ffffff4d;
+  --tosi-shadow-color: #0000004d;
   --menu-separator-color: color-mix(in srgb, var(--brand-color) 50%, transparent);
   --input-border-shadow: inset 0 0 0 1px #938f99;
-  --tosi-elevation-low: 0 1px 2px var(--tosi-shadow-color), 0 1px 3px 1px #ffffff26;
-  --tosi-elevation-mid: 0 1px 2px var(--tosi-shadow-color), 0 2px 6px 2px #ffffff26;
-  --tosi-elevation-high: 0 4px 4px var(--tosi-shadow-color), 0 8px 12px 6px #ffffff26;
+  --tosi-elevation-mid: 0 1px 2px var(--tosi-shadow-color), 0 2px 6px 2px color-mix(in srgb, var(--tosi-shadow-color) 50%, transparent);
 }

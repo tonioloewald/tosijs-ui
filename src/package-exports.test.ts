@@ -39,6 +39,7 @@ test('the documented independent subpaths are all exported', () => {
     './doc-browser',
     './diff',
     './theme',
+    './theme-presets',
   ]) {
     expect(pkg.exports[subpath]).toBeDefined()
   }

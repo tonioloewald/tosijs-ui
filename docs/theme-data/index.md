@@ -134,5 +134,8 @@ A generator says which base values there are, and turns them into each mode's va
 - the doc system has its own, `docSystemThemeGenerator` (from
   `tosijs-ui/doc-system/doc-system-styles`), which its theme editor uses.
 
+To put the Glass or Material preset on an app's page, light and dark, use `applyThemePreset`
+(see [theme presets](/theme-presets/)).
+
 Variable names are CSS custom properties without the leading dashes: `tosi-accent`, not
 `--tosi-accent` or `tosiAccent`.

@@ -360,7 +360,8 @@ out of the repository.
 [theme presets](/theme-presets/)). Their CSS is in the stylesheet, scoped to a `tosi-style-*`
 class that the head script sets before first paint. A reader's Style wins over the site's theme
 wherever they set the same variable; the theme editor's **Load preset…** copies a preset into
-the theme being edited, and takes the reader's Style off the page while it is open.
+the theme being edited, and takes the reader's Style off the page while it is open. Glass and
+Material are also exported for apps, as tree-shakeable data, from `tosijs-ui/theme-presets`.
 
 ### Accessibility (opt-in)
 

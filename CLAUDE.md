@@ -383,7 +383,7 @@ Public surface (this is the contract; the pre-1.7 ACE `theme`/`options` props we
 
 ### Subpath Exports & Tree-Shaking
 
-`package.json` `exports` expose stable subpaths — `tosijs-ui/site`, `/icons`, `/code-editor`, `/live-example`, `/doc-browser`, `/diff`, `/theme`, `/theme-editor`, `/checklist`, `/checklist-client`, `/checklist-panel` — plus a `./*` wildcard so `import 'tosijs-ui/rating'` resolves to `dist/rating.js` and registers just that element.
+`package.json` `exports` expose stable subpaths — `tosijs-ui/site`, `/icons`, `/code-editor`, `/live-example`, `/doc-browser`, `/diff`, `/theme`, `/theme-presets`, `/theme-editor`, `/checklist`, `/checklist-client`, `/checklist-panel` — plus a `./*` wildcard so `import 'tosijs-ui/rating'` resolves to `dist/rating.js` and registers just that element.
 
 **`tosijs-ui/doc-system/site/*` is excluded** (`null` in `exports`, 1.20.0, #4390): the
 wildcard made every dev-server internal importable, `dev-auth` (the security boundary) among them,

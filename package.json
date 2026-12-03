@@ -172,6 +172,11 @@
       "import": "./dist/theme.js",
       "default": "./dist/theme.js"
     },
+    "./theme-presets": {
+      "types": "./dist/theme-presets.d.ts",
+      "import": "./dist/theme-presets.js",
+      "default": "./dist/theme-presets.js"
+    },
     "./checklist": {
       "types": "./dist/checklist.d.ts",
       "import": "./dist/checklist.js",

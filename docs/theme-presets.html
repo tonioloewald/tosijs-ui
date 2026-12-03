@@ -24,16 +24,16 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="doc-system.css?v=c3577a0b8699" data-tosi-doc-system />
+  <link rel="stylesheet" href="doc-system.css?v=0445a9cac18e" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>theme presets — tosijs-ui</title>
-  <meta name="description" content="Theme presets: Original, Glass and Material as theme data over the doc theme&#39;s chain, switchable from the settings menu with no flash on load." />
+  <meta name="description" content="Glass and Material as tree-shakeable theme data: applyThemePreset puts one on an app, light and dark; doc sites offer them as Styles." />
   <link rel="canonical" href="https://ui.tosijs.net/theme-presets/" />
   <link rel="alternate" type="text/markdown" href="index.md" title="theme presets — tosijs-ui (markdown)" />
   <meta property="og:type" content="article" />
   <meta property="og:site_name" content="tosijs-ui" />
   <meta property="og:title" content="theme presets — tosijs-ui" />
-  <meta property="og:description" content="Theme presets: Original, Glass and Material as theme data over the doc theme&#39;s chain, switchable from the settings menu with no flash on load." />
+  <meta property="og:description" content="Glass and Material as tree-shakeable theme data: applyThemePreset puts one on an app, light and dark; doc sites offer them as Styles." />
   <meta property="og:url" content="https://ui.tosijs.net/theme-presets/" />
   <meta property="og:image" content="https://ui.tosijs.net/og/index.webp" />
   <meta property="og:image:width" content="1200" />
@@ -42,29 +42,155 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://ui.tosijs.net/og/index.webp" />
   <meta name="twitter:image:alt" content="theme presets — tosijs-ui" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"theme presets","description":"Theme presets: Original, Glass and Material as theme data over the doc theme's chain, switchable from the settings menu with no flash on load.","url":"https://ui.tosijs.net/theme-presets/","inLanguage":"en","image":"https://ui.tosijs.net/og/index.webp","dateModified":"2026-11-17T21:26:01+02:00","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"theme presets","description":"Glass and Material as tree-shakeable theme data: applyThemePreset puts one on an app, light and dark; doc sites offer them as Styles.","url":"https://ui.tosijs.net/theme-presets/","inLanguage":"en","image":"https://ui.tosijs.net/og/index.webp","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Helper Libraries","item":"https://ui.tosijs.net/helper-libraries/"},{"@type":"ListItem","position":2,"name":"theme presets","item":"https://ui.tosijs.net/theme-presets/"}]}</script>
   <link rel="icon" href="favicon.svg" />
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="docs.json?v=cc74a1b58c26" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
+  <tosi-doc-system docs="docs.json?v=1eb3121f0e0f" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
   <article class="doc-content" data-doc="theme-presets.ts">
 <h1 id="theme-presets">theme presets</h1>
-<p>A preset is a whole look, given as theme data: a few base colours for the doc theme&#39;s generator,
-and overrides of the theme&#39;s chain (<code>--tosi-radius</code>, <code>--tosi-surface</code>, <code>--tosi-elevation-mid</code>, …)
-in light and dark. The doc site ships three: <strong>Original</strong> (the stock theme, no overrides),
-<strong>Glass</strong> (translucent, blurred surfaces over a gradient backdrop) and <strong>Material</strong> (Material 3
-colours, shapes and elevation).</p>
-<p>Set <code>themePresets: true</code> in the site config and the settings menu gains a <strong>Style</strong> submenu.
-Every preset&#39;s CSS is in the site&#39;s stylesheet, scoped to a class (<code>tosi-style-glass</code>) on
-<code>&lt;html&gt;</code> and <code>&lt;body&gt;</code>, and the page&#39;s head script sets the class before first paint, so a
-reader who picked Glass never sees the original look flash first.</p>
+<p>A preset is a whole look, given as theme data. There are two: <strong>Glass</strong> (translucent, blurred
+surfaces with a bright rim over a gradient backdrop) and <strong>Material</strong> (Material 3 colours,
+shapes, elevation and easing). Each is a <code>ThemeData</code> for <code>componentThemeGenerator</code>: three base
+colours and the <code>--tosi-*</code> variables every component reads (corners, surfaces, blur, rim,
+elevation, easing, backdrop, font). The stock look needs no preset: it is <code>createTheme</code>.</p>
+<h2 id="in-an-app">In an app</h2>
+<p><code>applyThemePreset</code> puts one on the page, light and dark, and paints the backdrop on <code>&lt;html&gt;</code>:</p>
+<pre><code class="language-typescript" data-highlighted><span class="token keyword">import</span> <span class="token punctuation">{</span> glassTheme<span class="token punctuation">,</span> materialTheme <span class="token punctuation">}</span> <span class="token keyword">from</span> <span class="token string">'tosijs-ui/theme-presets'</span>
+<span class="token keyword">import</span> <span class="token punctuation">{</span> applyThemePreset <span class="token punctuation">}</span> <span class="token keyword">from</span> <span class="token string">'tosijs-ui/theme-data'</span>
+
+<span class="token function">applyThemePreset</span><span class="token punctuation">(</span>isAndroid <span class="token operator">?</span> materialTheme <span class="token operator">:</span> glassTheme<span class="token punctuation">,</span> <span class="token punctuation">{</span> accent<span class="token operator">:</span> <span class="token string">'#0b7a5c'</span> <span class="token punctuation">}</span><span class="token punctuation">)</span>
+</code></pre>
+<p><strong>Tree-shaking.</strong> <code>tosijs-ui/theme-presets</code> is data and nothing else: it imports no code, so
+importing <code>materialTheme</code> brings in Material&#39;s values and not Glass&#39;s, and neither brings in
+the doc system. <code>applyThemePreset</code> lives in <code>tosijs-ui/theme-data</code> (about 3.4 kB gzip with its
+colour maths), apart from the data.</p>
+<p>Options:</p>
+<ul>
+<li><code>accent</code> replaces the preset&#39;s accent. Everything derived from it (hover and pressed fills,
+Material&#39;s tonal surfaces, dark mode&#39;s accent) follows.</li>
+<li><code>scheme: &#39;system&#39;</code> (the default) follows the device&#39;s dark and contrast settings
+(<code>prefers-color-scheme</code>, <code>prefers-contrast</code>) in CSS, so the right mode is there at first
+paint. <code>scheme: &#39;classes&#39;</code> reads <code>.darkmode</code> and <code>.high-contrast</code> on <code>&lt;html&gt;</code> or <code>&lt;body&gt;</code>
+instead, as the doc site does: use it if your app has its own dark-mode switch, or uses a
+component that follows <code>.darkmode</code> (the code editor&#39;s highlighting does).</li>
+<li><code>root: false</code> leaves <code>&lt;html&gt;</code> and <code>&lt;body&gt;</code> alone. Otherwise the backdrop goes on <code>&lt;html&gt;</code>
+and the preset&#39;s font and text colour on <code>&lt;body&gt;</code>, at zero specificity (<code>:where()</code>), so any
+rule of your own wins.</li>
+<li><code>selectors</code> writes a mode under another selector (in place of <code>:root</code>, or of the mode&#39;s
+class), to scope a preset to part of a page, as below.</li>
+<li><code>themePresetStyleSheet</code> takes the same options and returns the stylesheet without applying
+it: for CSS written at build time, or a page that manages its own <code>&lt;style&gt;</code> elements.</li>
+</ul>
+<p><strong>Fonts are left to you.</strong> Material names Roboto first and falls back to the system font
+(which on Android is Roboto). The presets link no web font, so an app&#39;s
+Content-Security-Policy never meets a request it refuses; to load Roboto from Google Fonts, add
+<code>fonts: [&#39;https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;display=swap&#39;]</code> to
+the theme.</p>
+<p>A preset is ordinary theme data, so it is also a starting point: spread it and change what you
+like, or pass it to <code>&lt;tosi-theme-editor&gt;</code> as a preset (<code>{ name: &#39;glass&#39;, label: &#39;Glass&#39;, theme: glassTheme }</code>).</p>
+<h2 id="on-a-doc-site">On a doc site</h2>
+<p>Set <code>themePresets: true</code> in the site config and the settings menu gains a <strong>Style</strong> submenu:
+Original (the site&#39;s own theme), Glass and Material. The site&#39;s presets are these, plus the doc
+site&#39;s own variables (navigation, header, code, buttons and inputs), and the site links Material&#39;s
+Roboto. Every preset&#39;s CSS is in the site&#39;s stylesheet, scoped to a class (<code>tosi-style-glass</code>) on
+<code>&lt;html&gt;</code> and <code>&lt;body&gt;</code>, and the page&#39;s head script sets the class before first paint, so a reader
+who picked Glass never sees the original look flash first.</p>
 <p>A reader&#39;s Style wins over the site&#39;s own theme (<code>themeFile</code>) wherever the two set the same
-variable, so a preset looks the same on every site that offers it. A preset is ordinary theme
-data, so it is also a starting point: in the theme editor, <strong>Load preset…</strong> copies it into the
-theme being edited, and saving makes it the site&#39;s own. While the editor is open it takes the
-reader&#39;s Style off the page, so what you see is the theme you are editing.</p>
+variable, so a preset looks the same on every site that offers it. In the theme editor,
+<strong>Load preset…</strong> copies a preset into the theme being edited, and saving makes it the site&#39;s
+own. While the editor is open it takes the reader&#39;s Style off the page, so what you see is the
+theme you are editing.</p>
+<pre><code class="language-js">import {
+  themePresetStyleSheet,
+  replaceStyleSheet,
+  glassTheme,
+  materialTheme,
+} from &#39;tosijs-ui&#39;
+import { elements } from &#39;tosijs&#39;
+
+const { div, button, h4, p } = elements
+const presets = { Glass: glassTheme, Material: materialTheme }
+
+const boxes = div({ class: &#39;preset-demos&#39; })
+for (const [label, theme] of Object.entries(presets)) {
+  const box = `.preset-demo.${label.toLowerCase()}`
+  // Scoped to the box, following the page&#39;s own mode classes.
+  replaceStyleSheet(
+    `preset-demo-${label}`,
+    themePresetStyleSheet(theme, {
+      scheme: &#39;classes&#39;,
+      root: false,
+      selectors: {
+        light: box,
+        dark: `.darkmode ${box}`,
+        highContrast: `.high-contrast:not(.darkmode) ${box}`,
+        darkHighContrast: `.darkmode.high-contrast ${box}`,
+      },
+    })
+  )
+  boxes.append(
+    div(
+      { class: box.replace(/\./g, &#39; &#39;).trim() },
+      div(
+        { class: &#39;preset-card&#39; },
+        h4(label),
+        p(&#39;A surface over the backdrop, in the preset’s corners and elevation.&#39;),
+        button({ class: &#39;preset-button&#39; }, &#39;Action&#39;)
+      )
+    )
+  )
+}
+preview.append(boxes)
+</code></pre>
+<pre><code class="language-css">.preset-demos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14em, 1fr));
+  gap: 10px;
+}
+.preset-demo {
+  padding: 24px;
+  background: var(--tosi-backdrop, var(--tosi-bg));
+  font-family: var(--tosi-font-family);
+  color: var(--tosi-text);
+  border-radius: var(--tosi-radius);
+}
+.preset-card {
+  padding: 16px;
+  background: var(--tosi-surface);
+  backdrop-filter: var(--tosi-surface-filter);
+  -webkit-backdrop-filter: var(--tosi-surface-filter);
+  border-radius: calc(var(--tosi-radius) * 1.6);
+  box-shadow: var(--tosi-elevation-high, var(--tosi-elevation-mid));
+}
+.preset-card h4 {
+  margin: 0 0 8px;
+}
+.preset-button {
+  border: 0;
+  padding: 8px 20px;
+  border-radius: 999px;
+  background: var(--tosi-accent);
+  color: var(--tosi-accent-text);
+  font: inherit;
+}
+</code></pre>
+<pre><code class="language-test">test(&#39;each box wears its preset: corners, accent, and Glass’s blur&#39;, () =&gt; {
+  const glass = preview.querySelector(&#39;.preset-demo.glass&#39;)
+  const material = preview.querySelector(&#39;.preset-demo.material&#39;)
+  expect(getComputedStyle(glass).borderRadius).toBe(&#39;10px&#39;)
+  expect(getComputedStyle(material).borderRadius).toBe(&#39;12px&#39;)
+  const card = glass.querySelector(&#39;.preset-card&#39;)
+  const filter = getComputedStyle(card).backdropFilter || getComputedStyle(card).webkitBackdropFilter
+  expect(filter).toContain(&#39;blur(16px)&#39;)
+  if (!document.body.matches(&#39;.darkmode, .high-contrast&#39;)) {
+    const accent = getComputedStyle(material.querySelector(&#39;.preset-button&#39;)).backgroundColor
+    expect(accent).toBe(&#39;rgb(103, 80, 164)&#39;)
+  }
+})
+</code></pre>
 
   </article>
   <nav class="doc-nav" aria-label="Documentation">
@@ -173,6 +299,6 @@ reader&#39;s Style off the page, so what you see is the theme you are editing.</
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="hydrate-dmn0em5a.js"></script>
+  <script type="module" src="hydrate-etyh9sd2.js"></script>
 </body>
 </html>

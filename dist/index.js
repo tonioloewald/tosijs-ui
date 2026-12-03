@@ -100,6 +100,7 @@ export { version } from './version.js';
 export { scriptTag, styleSheet } from './via-tag.js';
 export * from './theme.js';
 export * from './theme-data.js';
+export * from './theme-presets.js';
 export * from './theme-chain.js';
 export * from './css-value-forms.js';
 export * from './css-value.js';
