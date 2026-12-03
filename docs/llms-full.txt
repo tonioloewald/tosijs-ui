@@ -14723,6 +14723,17 @@ omits them.
 | `tunnel.remotePort`     | derived from the project name | loopback port on the box; derived (FNV-1a into 9000-9899) so two projects can't collide                    |
 | `tunnel.localPort`      | `port + 1`                    | the loopback port the tunnel forwards to                                                                   |
 
+**The tunnel forwards only to this project's own listener.** The dev server opens its tunnel
+listener only when the site config has a `preview.tunnel` block (an empty `tunnel: {}` will
+do), and it records the port it bound, or why it could not bind it, in the build lock it holds
+for the project. `tosijs-tunnel` reads that record and refuses to open unless a live dev server
+of this project vouches for the port it is about to forward. Asking the port itself cannot tell
+you whose server answers. The default `port + 1` is also the dev port of a project on the
+next port number, so on a machine with several projects, give each one its own
+`tunnel.localPort`. `tosijs-tunnel --status` prints the reason it would refuse. An explicit
+`--local-port=` is forwarded as given, for a site served by something other than the dev
+server, and the bin says that it did not check it.
+
 #### Global keys — one link for every workspace
 
 The links above hand one workspace to one device, so every extra project means another

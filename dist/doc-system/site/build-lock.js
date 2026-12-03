@@ -122,6 +122,25 @@ function readLock(file) {
     }
 }
 /**
+ * Add facts to the record this process holds, such as the dev server's tunnel listener.
+ * Writes only when the lock is still ours, so a late call cannot overwrite a holder that took
+ * over a stale lock. Returns whether it wrote.
+ */
+export function recordInLock(root, facts, opts = {}) {
+    const file = lockPathFor(root, opts.dir);
+    const current = readLock(file);
+    if (!current || current.pid !== (opts.pid ?? process.pid))
+        return false;
+    try {
+        writeFileSync(file, JSON.stringify({ ...current, ...facts }));
+        return true;
+    }
+    catch {
+        // Same reasoning as acquireBuildLock: the lock is an aid, never a gate on serving.
+        return false;
+    }
+}
+/**
  * Claim the output tree, or report who has it.
  *
  * `release` is always safe to call — including after a re-entrant acquire, where it

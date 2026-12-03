@@ -22,7 +22,7 @@ import { preflight } from './preflight.js'
 import { auditDependencies, reportAudit } from './audit-guard.js'
 import { openDevBrowser } from './open-browser.js'
 import { resolveTunnelLocalPort } from './site-config.js'
-import { acquireBuildLock, describeHolder } from './build-lock.js'
+import { acquireBuildLock, describeHolder, recordInLock } from './build-lock.js'
 import {
   sinkPathFor,
   appendToSink,
@@ -3417,6 +3417,8 @@ export async function devServer(
           withKeySession(request, srv, (r, s) => handleRequest(r, s, true)),
         websocket: haltijaWebSocketHandlers,
       })
+      // tosijs-tunnel forwards only to a listener this project's lock vouches for (#4604).
+      recordInLock('.', { tunnel: { port: tunnelPort } })
       console.log(
         `Tunnel listener on http://127.0.0.1:${tunnelPort} (loopback only; writes require a session)`
       )
@@ -3428,11 +3430,17 @@ export async function devServer(
       `tosijs-tunnel` already refuses loudly when nothing is listening, so the failure
       still surfaces at the moment it matters.
       */
+      const reason = e instanceof Error ? e.message : String(e)
+      // Recorded so tosijs-tunnel can say WHY it will not forward, rather than probing the
+      // port and finding whoever else holds it (#4604).
+      recordInLock('.', { tunnel: { port: tunnelPort, error: reason } })
       console.warn(
-        `⚠️  Could not bind the tunnel listener on 127.0.0.1:${tunnelPort} ` +
-          `(${e instanceof Error ? e.message : String(e)}).\n` +
-          `   Serving normally; \`tosijs-tunnel\` will not work until this is free` +
-          `${configuredTunnelPort ? '' : ' — it defaults to PORT + 1'}.`
+        `⚠️  Could not bind the tunnel listener on 127.0.0.1:${tunnelPort} (${reason}).\n` +
+          `   Serving normally; \`tosijs-tunnel\` will refuse until it can bind. ` +
+          (configuredTunnelPort
+            ? `Free that port, or set \`preview.tunnel.localPort\` to another.`
+            : `It defaults to PORT + 1, which a project on the next dev port also uses: ` +
+              `set \`preview.tunnel.localPort\` to a free port.`)
       )
     }
   }

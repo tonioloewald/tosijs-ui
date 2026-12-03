@@ -45,13 +45,15 @@ const { has, flag } = parseArgv(process.argv.slice(2), {
   bin: 'tosijs-deploy',
   summary: 'rsync the built site to the preview host',
   flags: ['go'],
-  values: ['host', 'path', 'url'],
+  values: ['config', 'host', 'path', 'url'],
   usage:
     `  tosijs-deploy                        DRY RUN — shows what would transfer\n` +
     `  tosijs-deploy --go                   actually transfer\n` +
     `  --host=user@box                      override the configured preview host\n` +
     `  --path=/srv/site                     override the remote path\n` +
-    `  --url=https://…                      override the reported URL`,
+    `  --url=https://…                      override the reported URL\n` +
+    `  --config=<path>                      the site config (default ./tosijs-site.config.ts,\n` +
+    `                                       then ./site.config.ts)`,
 })
 
 const siteConfig = await resolveSiteConfig()

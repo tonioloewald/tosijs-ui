@@ -1,0 +1,77 @@
+/*
+Is the port `tosijs-tunnel` is about to forward THIS project's tunnel listener?
+
+The bin used to probe `http://127.0.0.1:<PORT + 1>/` and forward if anything answered. Two
+projects on adjacent dev ports collide there by construction: on 2026-12-02 one project (dev
+server on 8046) had no `preview.tunnel` block, so its dev server opened no listener at all, while
+a neighbour's dev server held 8047. The probe failed only because the neighbour speaks TLS on
+8047; one answering plain HTTP there would have been published under the first project's
+hostname (board #4604; GitHub #254 is the same class, seen from tjs-lang against this repo's
+8788).
+
+A probe cannot tell whose listener answers. The build lock can: it is keyed by project root, the
+dev server holds it for its whole session, and it now records the tunnel listener it bound, or
+why it could not. Forward only to a port a live holder vouches for.
+
+DOM-free and I/O-free, so every case is a unit test; the bin passes in what it read.
+*/
+import { currentHolder, lockPathFor } from './build-lock.js';
+/** The first live holder among `roots` (the config's directory, then the cwd), or null. */
+export function findProjectHolder(roots, lookup = currentHolder) {
+    for (const root of roots) {
+        const holder = lookup(root);
+        if (holder)
+            return { holder, root };
+    }
+    return { holder: null, root: roots[0] ?? '.' };
+}
+/**
+ * Why asking `devPort` would not reach this project's dev server, or null when it would.
+ * `--link` asks the dev server for a token, so a neighbour on that port would mint ITS link.
+ */
+export function devServerProblem(facts) {
+    const { holder, root, devPort } = facts;
+    if (!holder)
+        return (`This project's dev server is not running: nothing holds the build lock for ${root}.\n` +
+            `   Start it with \`bun start\`. (The lock is ${lockPathFor(root)}; a server started\n` +
+            `   in another directory, or with another TMPDIR, keeps its lock elsewhere.)`);
+    if (holder.role !== 'dev-server')
+        return (`A build (pid ${holder.pid}) holds ${root}, not a dev server.\n` +
+            `   Start one with \`bun start\` when it finishes.`);
+    if (holder.port !== undefined && holder.port !== devPort)
+        return (`This project's dev server (pid ${holder.pid}) is on :${holder.port}, but this would ` +
+            `ask :${devPort}, which is not it.\n` +
+            `   Run with PORT=${holder.port} (or --port=${holder.port}).`);
+    return null;
+}
+/**
+ * Why forwarding `tunnelLocalPort` would not reach this project's tunnel listener, or null when
+ * it would. The bin refuses on any answer but null, unless `--local-port` names the port
+ * explicitly (a site served by something other than `devServer`, GitHub #254).
+ */
+export function tunnelListenerProblem(facts) {
+    const { holder, tunnelLocalPort } = facts;
+    if (!facts.hasTunnelConfig)
+        return (`This site config has no \`preview.tunnel\` block, so its dev server opens no tunnel\n` +
+            `   listener, and whatever answers on 127.0.0.1:${tunnelLocalPort} is not this project.\n` +
+            `   Add \`preview: { tunnel: {} }\` to the site config (with \`localPort\` when PORT + 1 is\n` +
+            `   taken on this machine), then restart \`bun start\`.`);
+    const dev = devServerProblem(facts);
+    if (dev)
+        return dev;
+    const tunnel = holder.tunnel;
+    if (!tunnel)
+        return (`This project's dev server (pid ${holder.pid}) recorded no tunnel listener.\n` +
+            `   Restart \`bun start\`: a server started before this check existed records none, and\n` +
+            `   one started with DEV_NO_TUNNEL opens none.`);
+    if (tunnel.error)
+        return (`This project's dev server (pid ${holder.pid}) could not bind its tunnel listener on\n` +
+            `   127.0.0.1:${tunnel.port} (${tunnel.error}).\n` +
+            `   Another process holds that port, often a project on the next dev port. Set\n` +
+            `   \`preview.tunnel.localPort\` to a free port and restart \`bun start\`.`);
+    if (tunnel.port !== tunnelLocalPort)
+        return (`This project's dev server listens for the tunnel on 127.0.0.1:${tunnel.port}, but this\n` +
+            `   would forward 127.0.0.1:${tunnelLocalPort}. Give both the same PORT (or\n` +
+            `   \`preview.tunnel.localPort\`), or pass --local-port=${tunnel.port}.`);
+    return null;
+}

@@ -48,12 +48,14 @@ const { has, flag } = parseArgv(process.argv.slice(2), {
   bin: 'tosijs-caddy-install',
   summary: 'install the Caddy snippets the deploy/tunnel bins need',
   flags: ['go'],
-  values: ['host', 'template'],
+  values: ['config', 'host', 'template'],
   usage:
     `  tosijs-caddy-install                 DRY RUN — shows the diff, changes nothing\n` +
     `  tosijs-caddy-install --go            substitute, validate, install, reload\n` +
     `  --host=user@box                      override the configured preview host\n` +
-    `  --template=./path/to/Caddyfile       use your own template`,
+    `  --template=./path/to/Caddyfile       use your own template\n` +
+    `  --config=<path>                      the site config (default ./tosijs-site.config.ts,\n` +
+    `                                       then ./site.config.ts)`,
 })
 
 const siteConfig = await resolveSiteConfig()

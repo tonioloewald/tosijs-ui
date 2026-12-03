@@ -405,6 +405,13 @@ try {
         .trim()
         .slice(0, 300)}`
     )
+    // No dev server runs here, so the listener check (#4604) must say it would refuse. Also
+    // proves the bin resolves dist/doc-system/site/tunnel-listener.js from an install.
+    check(
+      'tosijs-tunnel --status says it would refuse with no dev server of its own',
+      /would refuse to open: .*(not running|preview\.tunnel)/.test(said),
+      `expected a refusal reason; it said:\n       ${said.trim().slice(0, 300)}`
+    )
   }
 
   // ── module resolution under NODE, not just bun ────────────────────────────

@@ -31,6 +31,12 @@ always requires a session.
 */
 
 import { $ } from 'bun'
+import * as path from 'path'
+import {
+  devServerProblem,
+  findProjectHolder,
+  tunnelListenerProblem,
+} from '../dist/doc-system/site/tunnel-listener.js'
 import {
   askDevServer,
   fetchText,
@@ -63,6 +69,7 @@ const { has, flag } = parseArgv(process.argv.slice(2), {
   summary: 'expose the local dev server through the preview host',
   flags: ['close', 'link', 'status', 'share', 'global', 'devices'],
   values: [
+    'config',
     'host',
     'port',
     'local-port',
@@ -86,7 +93,11 @@ const { has, flag } = parseArgv(process.argv.slice(2), {
     `  --revoke=<device id>                 revoke one device's edit pass, on every workspace\n` +
     `  --share-ttl=<minutes>                how long a plain share link lives (default 1440)\n` +
     `  --host=user@box                      override the configured preview host\n` +
-    `  --port= --local-port= --remote-port= override the resolved ports`,
+    `  --port= --local-port= --remote-port= override the resolved ports (an explicit\n` +
+    `                                       --local-port is forwarded without checking it\n` +
+    `                                       belongs to this project's dev server)\n` +
+    `  --config=<path>                      the site config (default ./tosijs-site.config.ts,\n` +
+    `                                       then ./site.config.ts)`,
 })
 
 {
@@ -158,6 +169,26 @@ The link logic lives in tunnel-links.ts, with everything that reaches the networ
 it can be tested without a box. These are the real ones.
 */
 const askForLink = (query: string) => askDevServer(localPort, query)
+
+/*
+Whose dev server, and whose tunnel listener, are on the ports above? The build lock answers by
+PROJECT; a port probe answers for whoever holds the port. See tunnel-listener.ts (#4604).
+The dev server locks the directory it was started in, which is normally the config's.
+*/
+const projectRoots = [
+  ...new Set([path.dirname(siteConfig.__configPath), process.cwd()]),
+]
+const { holder, root: lockRoot } = findProjectHolder(projectRoots)
+const listenerFacts = {
+  holder,
+  root: lockRoot,
+  devPort: localPort,
+  tunnelLocalPort,
+  hasTunnelConfig: Boolean(preview?.tunnel),
+}
+// An explicit --local-port may name a listener that is not a devServer (GitHub #254: a site
+// served by its own preview server). It is forwarded as given, and the bin says so.
+const explicitLocalPort = flag('local-port') !== undefined
 
 /*
 DEVICES (board #3416). Each --global edit link is a pass for one device. The box keeps the
@@ -341,6 +372,12 @@ if (has('link')) {
       process.exit(1)
     }
   } else {
+    // A neighbour on the resolved dev port would mint ITS link (#4604, GitHub #254).
+    const problem = devServerProblem(listenerFacts)
+    if (problem) {
+      console.error(`\n🛑 No link. ${problem}\n`)
+      process.exit(1)
+    }
     url = (await askForLink(share ? `?share=1${ttl}` : '')).url ?? ''
   }
   if (!url) {
@@ -434,6 +471,10 @@ if (has('status')) {
       host ?? '<no host configured>'
     } :${remotePort}  (dev server on :${localPort})`
   )
+  const problem = explicitLocalPort
+    ? null
+    : tunnelListenerProblem(listenerFacts)
+  if (problem) console.log(`  would refuse to open: ${problem}`)
   process.exit(0)
 }
 
@@ -489,6 +530,27 @@ if (existing.length) {
       `Use --close first, or --status.\n${publicUrl ?? ''}`
   )
   process.exit(0)
+}
+
+/*
+Forward only to THIS project's listener.
+
+The probe below asks whether anything answers on the port; it cannot say whose it is. Two
+projects on adjacent dev ports share PORT + 1 by construction, and one with no `preview.tunnel`
+opens no listener at all, so the probe found a neighbour's server (#4604, GitHub #254). The build
+lock is keyed by project and records the listener its dev server bound, or why it could not.
+*/
+if (explicitLocalPort) {
+  console.log(
+    `note: --local-port=${tunnelLocalPort} is forwarded as given, without checking that it ` +
+      `belongs to this project's dev server.`
+  )
+} else {
+  const problem = tunnelListenerProblem(listenerFacts)
+  if (problem) {
+    console.error(`\n🛑 Not opening the tunnel. ${problem}\n`)
+    process.exit(1)
+  }
 }
 
 /*

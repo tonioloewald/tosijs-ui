@@ -34,6 +34,16 @@ export interface LockHolder {
   root: string
   /** dev server only */
   port?: number
+  /**
+   * Dev server only: the loopback tunnel listener, once it has tried to bind one. `error` is
+   * set when the bind failed (usually: another process holds the port). Absent when the site
+   * config has no `preview.tunnel`, in test mode, or under `DEV_NO_TUNNEL`.
+   *
+   * `tosijs-tunnel` forwards only to a port recorded here by a live holder. Probing the port
+   * alone cannot tell this project's listener from a neighbour's: two projects on adjacent dev
+   * ports collide on PORT + 1 by construction (board #4604, GitHub #254).
+   */
+  tunnel?: { port: number; error?: string }
 }
 
 /** A stable per-project lock path. Two checkouts of one project lock independently. */
@@ -145,6 +155,28 @@ function readLock(file: string): LockHolder | null {
     // Unparseable (a truncated write, someone's editor) — treat as absent rather than
     // wedging the project over a file nobody meant to create.
     return null
+  }
+}
+
+/**
+ * Add facts to the record this process holds, such as the dev server's tunnel listener.
+ * Writes only when the lock is still ours, so a late call cannot overwrite a holder that took
+ * over a stale lock. Returns whether it wrote.
+ */
+export function recordInLock(
+  root: string,
+  facts: Pick<LockHolder, 'tunnel'>,
+  opts: { dir?: string; pid?: number } = {}
+): boolean {
+  const file = lockPathFor(root, opts.dir)
+  const current = readLock(file)
+  if (!current || current.pid !== (opts.pid ?? process.pid)) return false
+  try {
+    writeFileSync(file, JSON.stringify({ ...current, ...facts }))
+    return true
+  } catch {
+    // Same reasoning as acquireBuildLock: the lock is an aid, never a gate on serving.
+    return false
   }
 }
 

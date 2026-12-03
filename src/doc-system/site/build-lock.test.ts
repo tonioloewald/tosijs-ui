@@ -8,6 +8,7 @@ import {
   acquireBuildLock,
   describeHolder,
   currentHolder,
+  recordInLock,
   type LockHolder,
 } from './build-lock'
 import { canDelegateTo } from './orchestrator.js'
@@ -97,6 +98,45 @@ test('a second builder is refused while the first holds it', () => {
   expect(second.ok).toBe(false)
   expect(second.holder?.pid).toBe(111)
   expect(second.holder?.port).toBe(8030)
+})
+
+test('#4604: the holder records its tunnel listener, and a reader sees it', () => {
+  acquireBuildLock('/proj', 'dev-server', {
+    dir,
+    pid: 111,
+    port: 8046,
+    isAlive: alive,
+  })
+  expect(
+    recordInLock('/proj', { tunnel: { port: 8047 } }, { dir, pid: 111 })
+  ).toBe(true)
+  const held = currentHolder('/proj', { dir, isAlive: alive })
+  expect(held?.port).toBe(8046) // the record is extended, not replaced
+  expect(held?.tunnel).toEqual({ port: 8047 })
+  recordInLock(
+    '/proj',
+    { tunnel: { port: 8047, error: 'EADDRINUSE' } },
+    { dir, pid: 111 }
+  )
+  expect(currentHolder('/proj', { dir, isAlive: alive })?.tunnel?.error).toBe(
+    'EADDRINUSE'
+  )
+})
+
+test('#4604: only the holder can add to its record', () => {
+  // A second dev server (a test lane beside `bun start`) does not hold the lock, so it must not
+  // write its own tunnel port into the first one's record.
+  acquireBuildLock('/proj', 'dev-server', { dir, pid: 111, isAlive: alive })
+  expect(
+    recordInLock('/proj', { tunnel: { port: 9999 } }, { dir, pid: 222 })
+  ).toBe(false)
+  expect(currentHolder('/proj', { dir, isAlive: alive })?.tunnel).toBe(
+    undefined
+  )
+  // and with no lock at all there is nothing to add to
+  expect(
+    recordInLock('/elsewhere', { tunnel: { port: 1 } }, { dir, pid: 111 })
+  ).toBe(false)
 })
 
 test('after release the tree is free again', () => {

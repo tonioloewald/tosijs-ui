@@ -117,3 +117,26 @@ test('tosijs-tunnel refuses flag combinations it would silently ignore', () => {
   )
   expect(run('--devices', '--label=x')).toHaveLength(1)
 })
+
+/*
+GitHub #254: `resolveSiteConfig` tells you to "pass one explicitly with --config=<path>", and every
+bin that calls it refused that flag ("Unknown option(s): --config=…"). A bin that resolves the
+site config must accept the flag its own error message suggests.
+*/
+test('every bin that resolves the site config accepts --config', async () => {
+  const { Glob } = await import('bun')
+  const { readFileSync } = await import('fs')
+  const missing: string[] = []
+  let checked = 0
+  for (const file of new Glob('bin/*.ts').scanSync({ cwd: process.cwd() })) {
+    if (file.endsWith('.test.ts') || file.endsWith('resolve-site-config.ts'))
+      continue
+    const source = readFileSync(file, 'utf8')
+    if (!source.includes('resolveSiteConfig(')) continue
+    checked++
+    const values = source.match(/parseArgv\([\s\S]*?values:\s*\[([\s\S]*?)\]/)
+    if (!values || !/'config'/.test(values[1])) missing.push(file)
+  }
+  expect(checked).toBeGreaterThanOrEqual(3) // tunnel, deploy-preview, caddy-install
+  expect(missing).toEqual([])
+})
