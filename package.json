@@ -45,7 +45,7 @@
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.65.2",
     "@resvg/resvg-js": "^2.6.2",
-    "@types/node": "^22.20.7",
+    "@types/node": "^26.6.11",
     "@types/prismjs": "^1.26.6",
     "@types/react": "^19.3.3",
     "axe-core": "4.14.1",

@@ -202,5 +202,7 @@ export function startRevocationSweep(opts: {
       if (ended) opts.onEnded?.(ended)
     })
   }, REVOCATION_FRESH_MS)
-  if (timer && typeof timer.unref === 'function') timer.unref()
+  // A browser-typed setInterval returns a number, which has no unref.
+  if (typeof timer === 'object' && typeof timer?.unref === 'function')
+    timer.unref()
 }
