@@ -3,6 +3,8 @@ import {
   entriesFromCorpus,
   generateLlmsFullTxt,
   generateLlmsTxt,
+  LLMS_TXT_MARK,
+  rootLlmsTxtIsOurs,
 } from './make-llms-txt.js'
 import { buildSlugMap, pathForSlug, withBase } from '../routing.js'
 import { mkdtempSync, readFileSync } from 'fs'
@@ -141,6 +143,47 @@ test('…and does not when the site ships HTML only', () => {
 #3564: llms.txt in the llmstxt.org shape. It was a bare-URL list sorted by title, which reads a
 book's chapters out of order, and linked the HTML when every page has a markdown copy.
 */
+/*
+An adopter on the default docs/ kept a hand-written llms.txt at the root, an agent orientation
+file, version-stamped and tested; the first build replaced it with the generated index, without
+a word (#4791).
+*/
+describe('#4791: the build rewrites only an llms.txt that is its own', () => {
+  const generated = () => {
+    const out = join(mkdtempSync(join(tmpdir(), 'llms-')), 'llms.txt')
+    generateLlmsTxt(out, { name: 'Site', baseUrl: 'https://s.dev' }, corpus)
+    return readFileSync(out, 'utf8')
+  }
+  const handWritten = '# Site\n\nRead AGENTS.md first. Version 3.1.\n'
+
+  test('a generated index ends with the mark that says so', () => {
+    const lines = generated().trimEnd().split('\n')
+    expect(lines.at(-1)!.startsWith(LLMS_TXT_MARK)).toBe(true)
+    // and still opens as llmstxt.org asks: the H1 first
+    expect(lines[0]).toBe('# Site')
+  })
+
+  test('no file, or one carrying the mark, is the build’s', () => {
+    expect(rootLlmsTxtIsOurs(null, null)).toBe(true)
+    expect(rootLlmsTxtIsOurs(generated(), null)).toBe(true)
+    // edited by hand with the mark left in: the mark says the build rewrites it
+    expect(rootLlmsTxtIsOurs(generated() + '\nmy note\n', null)).toBe(true)
+  })
+
+  test('a hand-written one is not, on a fresh clone or after a build', () => {
+    expect(rootLlmsTxtIsOurs(handWritten, null)).toBe(false)
+    // the build served its own index beside it, so the two still differ next time
+    expect(rootLlmsTxtIsOurs(handWritten, generated())).toBe(false)
+  })
+
+  test('one written before the mark existed is the build’s if the last build served exactly it', () => {
+    const legacy = '# Site\n\n## Docs\n\n- [Guide](/guide/): How to use it.\n'
+    expect(rootLlmsTxtIsOurs(legacy, legacy)).toBe(true)
+    expect(rootLlmsTxtIsOurs(legacy, legacy + 'changed')).toBe(false)
+    expect(rootLlmsTxtIsOurs(legacy, null)).toBe(false)
+  })
+})
+
 describe('#3564: the llmstxt.org shape', () => {
   const book = [
     {

@@ -409,6 +409,10 @@ export interface SiteConfig {
    * whole corpus as one markdown file). Default true (uses `name` / `description` /
    * `baseUrl` / `projectLinks`). Set false to skip both, or pass a function for a fully
    * custom index — it receives the doc corpus and returns the file contents.
+   *
+   * The generated index is written at the project root only when the file there is the
+   * build's own (it ends with the build's mark) or absent; a hand-written `llms.txt` is left
+   * as it is and the site serves the generated one. A function is always written.
    */
   llmsTxt?: boolean | ((docs: Doc[]) => string)
   /**

@@ -84,7 +84,11 @@ import {
 import type { ExampleBake, ExampleBakes } from '../render.js'
 import { ensureSections } from './sections.js'
 import { configFingerprint, staleConfigMessage } from './config-fingerprint.js'
-import { generateLlmsTxt, generateLlmsFullTxt } from './make-llms-txt.js'
+import {
+  generateLlmsTxt,
+  generateLlmsFullTxt,
+  rootLlmsTxtIsOurs,
+} from './make-llms-txt.js'
 import { lintMetadata, metadataReport } from './page-metadata.js'
 import { sourceDates } from './page-dates.js'
 import { DEFAULT_DOC_IGNORES } from './docs.js'
@@ -645,6 +649,8 @@ whether or not the dependency audit ran — it was gated on `!opts.skipAudit`, w
 "interactive", so it never appeared under `bun start`: the workflow the report came from.
 */
 let announcedClobber = false
+/** The same, for "the project's own llms.txt was left alone" (#4791). */
+let announcedOwnLlmsTxt = false
 
 /** The axe audit runs once per process: it is a release check, not an edit-loop one (#3521). */
 let auditedAccessibility = false
@@ -836,12 +842,27 @@ export async function buildSite(
     warning never fired under the dev server: the exact workflow the report came from. Only
     `--build-only` and `--test` saw it (1.15.0 review).
     */
+    /*
+    Whether this build may write the root llms.txt (#4791). Decided here, while the previous
+    build's served copy is still in place to compare with: a hand-written file is left alone on
+    every outputDir, not only a moved one. A function `llmsTxt` is the config saying what the
+    file is, so it is always written.
+    */
+    const readIfThere = (file: string) =>
+      existsSync(file) ? readFileSync(file, 'utf8') : null
+    const writesRootLlmsTxt =
+      typeof config.llmsTxt === 'function' ||
+      (config.llmsTxt !== false &&
+        rootLlmsTxtIsOurs(
+          readIfThere('llms.txt'),
+          readIfThere(`${PUBLIC}/llms.txt`)
+        ))
     if (!announcedClobber && (config.outputDir ?? 'docs') !== 'docs') {
       announcedClobber = true
       const clobbered = writesOutsideOutputDir(
         {
           docsJson: DOCS_JSON,
-          llmsTxt: config.llmsTxt === false ? null : 'llms.txt',
+          llmsTxt: writesRootLlmsTxt ? 'llms.txt' : null,
         },
         PUBLIC,
         (f) => existsSync(path.resolve(PROJECT_ROOT, f)),
@@ -1660,26 +1681,37 @@ export async function buildSite(
         // a re-scan of src/*.ts — so it works regardless of doc source (.md, etc.)
         // and whether the project emits a dist/ library.
         const corpus = JSON.parse(await Bun.file(DOCS_JSON).text())
+        const llmsMeta = {
+          name: config.name,
+          description: config.description,
+          baseUrl: config.baseUrl,
+          basePath: config.basePath,
+          projectLinks: config.projectLinks,
+          markdownPages: config.markdownPages,
+          liveExamples: config.liveExamples,
+        }
         if (typeof config.llmsTxt === 'function') {
           await Bun.write('llms.txt', config.llmsTxt(corpus))
-        } else {
-          generateLlmsTxt(
-            'llms.txt',
-            {
-              name: config.name,
-              description: config.description,
-              baseUrl: config.baseUrl,
-              basePath: config.basePath,
-              projectLinks: config.projectLinks,
-              markdownPages: config.markdownPages,
-              liveExamples: config.liveExamples,
-            },
-            corpus
-          )
+        } else if (writesRootLlmsTxt) {
+          generateLlmsTxt('llms.txt', llmsMeta, corpus)
         }
-        // Also place it at the served web root so {baseUrl}/llms.txt resolves (the
-        // root copy stays for the npm package's `files`).
-        await $`cp llms.txt ${PUBLIC}/llms.txt`.text()
+        if (writesRootLlmsTxt) {
+          // Also place it at the served web root so {baseUrl}/llms.txt resolves (the
+          // root copy stays for the npm package's `files`).
+          await $`cp llms.txt ${PUBLIC}/llms.txt`.text()
+        } else {
+          // The project's own: left as it is. The site serves the generated index, so the
+          // next build still tells the two apart.
+          generateLlmsTxt(`${PUBLIC}/llms.txt`, llmsMeta, corpus)
+          if (!announcedOwnLlmsTxt) {
+            announcedOwnLlmsTxt = true
+            console.warn(
+              `llms.txt at the project root was not written by this build, so it is left as it is; ` +
+                `the site serves the generated index.\n` +
+                `   Delete it to have the build write it, or set llmsTxt: () => readFileSync('llms.txt', 'utf8') to serve yours.`
+            )
+          }
+        }
         // The whole corpus in one file (#3564): served only, never written beside the package.
         generateLlmsFullTxt(
           `${PUBLIC}/llms-full.txt`,
