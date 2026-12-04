@@ -1,5 +1,104 @@
 # Changelog
 
+## 1.20.3
+
+> **Notifications for phones and themes, presses you can see, from tosijs-native's asks.**
+> Notifications keep clear of the home indicator, the navigation bar and an app's tab bar, fit a
+> small screen, can come in from the top, and wear the theme: its card, its text colour, the
+> type shown on the icon alone. Every theme now says what a press looks like, and a press shows
+> at once and fades on release, on iPhones too. Also: a style given to an icon is kept. **An app
+> with a tab bar sets `--notification-bottom-inset` to its height**; one that restyled
+> notifications to fix any of this can drop its overrides. Nothing else to change.
+
+### Added
+
+- **A press shows at once and fades out when it ends, as a native control's does** (#4739,
+  asked for by tosijs-native from the owner's phones: "our buttons still lack visible feedback
+  when pressed and released"). Every theme says what a press looks like: `--tosi-press-bg` (a
+  layer over the control), `--tosi-press-opacity` (a dim) and `--tosi-press-release` (the fade,
+  0.25s). `createTheme` and Material lay the content colour over the control at 12%, Material
+  3's state layer, which also lightens a filled button; Glass dims to 0.55 and does not tint, as
+  iOS does.
+- **`chainPressable` and `chainPressed`** (exported from `tosijs-ui`) give a control of your own
+  the theme's press: spread the first into its rule, the second into its `:active` rule. The
+  layer is a background image, so a control's own background, focus ring and shadows stay; it
+  fades because `--tosi-press-amount` is a registered percentage.
+- **`enablePressFeedback()` makes presses show on a touch screen.** WebKit applies `:active` to a
+  touched element only when the page has a touch listener, so a tapped control on an iPhone
+  showed nothing. It adds one passive, empty `touchstart` listener to the document and registers
+  `--tosi-press-amount`; `applyThemePreset` and the components that wear the press call it on
+  first use.
+- **`TosiNotification.placement = 'top'`** brings notifications in from the top, under the
+  status bar, as an in-app banner is on iOS; the default, `'bottom'`, is where Material puts a
+  snackbar. The column and its stack are mirrored, Dismiss all included. It is a platform
+  matter, so the app sets it and the theme presets do not.
+- **Each notification type has its own default icon**, so its kind does not rest on colour alone
+  (WCAG 1.4.1): an error a circled `!`, a warning a triangle, a success a circled tick, a log a
+  speech bubble, info and progress the info icon. `icon` still chooses another.
+- **`chainSafeArea(side)`**, the one reader of the safe area for components:
+  `max(env(safe-area-inset-<side>), var(--tosi-safe-<side>, 0px))`.
+
+### Fixed
+
+- **Notifications on a phone sat under the system's navigation bar and the home indicator**
+  (#4718, found on a Galaxy A17 and an iPhone in tosijs-native's catalog). They were pinned to
+  `bottom: 0`. They now keep clear of the safe area (`env(safe-area-inset-*)`, or
+  `--tosi-safe-*` where that is larger: Android's WebView before 136 reports only the cutout)
+  and of what the app pins to the same edge: a tab bar sets `--notification-bottom-inset` to its
+  height (`--notification-top-inset` for a top bar).
+- **Notifications were wider than a small screen**: 360px, so on a 320px phone they ran off both
+  sides. They keep 16px from each side, inside the safe area.
+- **Notifications went under a bar the app mounted after the first one.** They took the highest
+  z-index on the page at the moment of posting; they now sit at `--notification-z-index` (1000),
+  or above anything higher.
+- **A notification's text was unreadable in an app's dark theme.** It read the doc site's
+  `--text-color`, which an app's theme does not set, and fell back to #444 on the dark card. It
+  now takes `--tosi-text` first, and the card `--tosi-surface`, then `--tosi-bg`.
+- **A card in the notification stack showed its content**: through the front card under Glass,
+  which is translucent, and in the strip below the front card in any theme when it was the
+  taller of the two. A stacked card is now the front card's size with its content hidden, and
+  the content fades in as the card comes forward.
+- **A style given to an icon was replaced by the icon's own** (#4736, found by longtime-listener
+  via tosijs-native): `icons.star({ style: { fill: 'currentColor' } })` is now a solid star.
+  makeIcon set its defaults (fill, stroke, stroke-width, round caps and joins, height) after the
+  caller's props, so a fill or stroke given in the style was dropped without a word; they are
+  now defaults that leave alone a property the caller set. The variables (`--tosi-icon-fill`, …)
+  and the F/S/W suffixes worked before and still do.
+- **`<tosi-icon>`'s `fill`, `stroke` and `stroke-width` attributes are drawn**: they went through
+  the same path and were overwritten. `stroke-width` now defaults to 0, meaning the theme's
+  `--tosi-icon-stroke-width`; it was 1 and never applied, so `stroke="red"` alone keeps the width
+  it had rather than becoming a 1-unit hairline.
+- **`tosijs-checklist post` said the list would not show** for a project that serves it with
+  `checklistHandler` on its own server (#4734, from tjs-lang). It read the dev server's lock,
+  which such a server never holds. It now says no tosijs-ui dev server is running, and to start
+  one or open the pages of a server that mounts `checklistHandler` for the list's directory.
+
+### Changed
+
+- **A notification's type no longer rings the card.** The 3px top border and the 2px ring in the
+  type's colour are gone; the card is the theme's (surface, blur, corners, elevation, Glass's
+  rim with it), and the type is shown on the icon alone. The close button is in the text colour.
+  `--notification-border-width` still gives a border, in a neutral colour
+  (`--notification-border-color`).
+- **A notification type's colour is a hue mixed with the text colour**, so it reads on a light
+  card and a dark one alike: the old exact red was too dark on a dark card, and royalblue matched
+  no theme but its own. Info and progress take the theme's accent, log is the text colour muted,
+  and each is a variable (`--notification-error-color`, `--notification-warn-color`,
+  `--notification-success-color`, `--notification-info-color`,
+  `--notification-progress-color`, `--notification-log-color`). A note's own `color` is used
+  exactly as given.
+- **Dismiss all is no longer ringed** in the colour of the most severe notification open; an ×
+  inside the pill carries that colour.
+- A notification's message is left-aligned (it was centred), and its close button and Dismiss
+  all show the theme's press.
+- `<tosi-segmented>`'s options and `<tosi-tabs>`' tabs show the theme's press; they showed
+  nothing when pressed.
+- Material's `--tosi-press-bg` is the content colour at 12% (it was the accent at 12%), so on the
+  doc site's Material style a pressed borderless button takes the text colour's layer.
+- The doc site's borderless buttons (`.transparent`, `.iconic`) wear the theme's press: Glass
+  dims them, Material lays its state layer over them. In the original style a press looks as it
+  did (its layer is 16% over the hover's 13%, the 27% it always was), and now fades on release.
+
 ## 1.20.2
 
 > **Theme presets for apps, from tosijs-native's asks.** Glass and Material, until now only
