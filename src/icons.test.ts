@@ -983,4 +983,21 @@ describe('icons', () => {
       }
     })
   })
+
+  // Feather draws play centred by its box, so its weight (the centroid, a third of the
+  // way in from the flat side) sits 2.3/24 left and it reads off-centre in a round
+  // button (#4676). Ours is moved right until the centroid is a third of a unit left of
+  // centre, which is where Material's play_arrow puts it.
+  test('play is centred by eye, not by its box', () => {
+    const points = String(iconData.play)
+      .match(/points="([^"]+)"/)![1]
+      .split(/\s+/)
+      .map(Number)
+    const xs = points.filter((_, i) => i % 2 === 0).slice(0, 3)
+    const centroid = (xs[0] + xs[1] + xs[2]) / 3
+    const boxCentre = (Math.min(...xs) + Math.max(...xs)) / 2
+    expect(centroid).toBeGreaterThan(11)
+    expect(centroid).toBeLessThan(12)
+    expect(boxCentre).toBeGreaterThan(12)
+  })
 })
