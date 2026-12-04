@@ -18,12 +18,11 @@ export declare class TosiNotification extends Component {
             _notificationWidth: number;
             _notificationPadding: string;
             _notificationBg: string;
-            _notificationAccentColor: string;
             _notificationTextColor: string;
+            _notificationAccentColor: string;
             _notificationIconSize: string;
             _notificationButtonSize: number;
             _notificationMaxLines: string;
-            _notificationBorderWidth: string;
             _notificationBorderRadius: string;
             _notificationShadow: string;
             position: string;
@@ -58,9 +57,9 @@ export declare class TosiNotification extends Component {
             borderRadius: string;
             backdropFilter: string;
             boxShadow: string;
-            borderColor: string;
             borderWidth: string;
             borderStyle: string;
+            borderColor: string;
             animation: string;
             zIndex: number;
         };
@@ -74,6 +73,8 @@ export declare class TosiNotification extends Component {
             visibility: string;
         };
         ':host .dismiss-all': {
+            backgroundImage: string;
+            transition: string;
             alignSelf: string;
             position: string;
             zIndex: number;
@@ -88,10 +89,17 @@ export declare class TosiNotification extends Component {
             boxShadow: string;
             cursor: string;
         };
+        ':host .dismiss-all:active': {
+            _tosiPressAmount: string;
+            opacity: string;
+            transitionDuration: string;
+        };
         ':host .dismiss-all[hidden]': {
             display: string;
         };
         ':host .note button': {
+            backgroundImage: string;
+            transition: string;
             display: string;
             lineHeight: string;
             padding: number;
@@ -103,21 +111,22 @@ export declare class TosiNotification extends Component {
             justifyContent: string;
             boxShadow: string;
             border: string;
-            position: string;
-        };
-        ':host .note button:hover svg': {
-            stroke: string;
-        };
-        ':host .note button:active svg': {
             borderRadius: number;
-            stroke: string;
-            background: string;
-            padding: string;
+            position: string;
+            color: string;
+            cursor: string;
+        };
+        ':host .note button:active': {
+            _tosiPressAmount: string;
+            opacity: string;
+            transitionDuration: string;
         };
         ':host .note svg': {
             height: string;
             width: string;
             pointerEvents: string;
+        };
+        ':host .note > svg, :host .note > .tosi-icon-composite': {
             color: string;
         };
         ':host .message': {
@@ -126,6 +135,10 @@ export declare class TosiNotification extends Component {
             alignItems: string;
             gap: string;
             minWidth: number;
+        };
+        ':host progress': {
+            accentColor: string;
+            width: string;
         };
         ':host .text': {
             display: string;

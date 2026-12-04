@@ -28,11 +28,11 @@ You can post a notification simply with `TosiNotification.post()` or `postNotifi
 interface NotificationSpec {
   message: string
   type?: 'success' | 'info' | 'log' | 'warn' | 'error' | 'progress' // default 'info'
-  icon?: SVGElement | string // defaults to an info icon
+  icon?: SVGElement | string // defaults to the type's icon
   duration?: number
   progress?: () => number    // return percentage completion
   close?: () => void
-  color?: string             // specify color
+  color?: string             // the icon's colour, used as given
 }
 ```
 
@@ -167,6 +167,26 @@ test('form renders', () => {
 
 This is simply a wrapper for `TosiNotification.post()`.
 
+## Colours and icons
+
+A notification is a card of the theme's: its surface, blur, corners and elevation, and its text
+in the theme's text colour (`--tosi-text`). What sets one type apart is the icon, in its shape
+and its colour, and nothing else, so an error looks like an error in any theme without ringing
+the card in a red that suits none of them.
+
+- **Shape:** an error has a circled `!`, a warning a triangle, a success a circled tick, a log a
+  speech bubble; info and progress have the info icon. Pass `icon` to choose another.
+- **Colour:** a hue (red, amber, green), mixed with the text colour, so it is darker on a light
+  card and lighter on a dark one and reads on both. Info and progress take the theme's accent; a
+  log is the text colour, muted. Each type's colour is a variable (`--notification-error-color`,
+  `--notification-warn-color`, `--notification-success-color`, `--notification-info-color`,
+  `--notification-progress-color`, `--notification-log-color`), and a note's own `color` is used
+  exactly as given.
+
+`--notification-bg`, `--notification-text-color` and `--notification-shadow` still override the
+card, and `--notification-border-width` gives it a border, in a neutral colour
+(`--notification-border-color`).
+
 ## On a phone
 
 Notifications keep clear of what the system covers (the home indicator, Android's navigation
@@ -201,6 +221,10 @@ For an app with a 56px tab bar:
 import { Component, elements, vars, varDefault } from 'tosijs'
 import { icons } from './icon-core.js'
 import { info as infoIcon } from './icons/info.js'
+import { alertCircle } from './icons/alertCircle.js'
+import { alertTriangle } from './icons/alertTriangle.js'
+import { checkCircle } from './icons/checkCircle.js'
+import { messageSquare } from './icons/messageSquare.js'
 import { x as xIcon } from './icons/x.js'
 import type { IconElement } from './icon-types.js'
 import { findHighestZ } from './track-drag.js'
@@ -209,9 +233,12 @@ import {
   chainEasing,
   chainElevation,
   chainRadius,
+  chainPressable,
+  chainPressed,
   chainSafeArea,
   chainSurface,
   chainSurfaceFilter,
+  enablePressFeedback,
 } from './theme-chain.js'
 import { deprecatedClass, deprecatedCreator } from './deprecated-alias.js'
 const { div, button } = elements
@@ -226,13 +253,38 @@ interface NotificationSpec {
   color?: string
 }
 
-const COLOR_MAP = {
-  error: 'red',
-  warn: 'orange',
-  info: 'royalblue',
-  log: 'gray',
-  success: 'green',
-  progress: 'royalblue',
+/*
+A type's colour is a hue, mixed with the notification's text colour so it reads on the theme's
+surface, light or dark: the old exact red suited a white card and was too dark on a dark one,
+and the old royalblue clashed with every accent but its own. Info and progress take the theme's
+accent; log is the text colour, muted. It colours the icon only: the card is the theme's.
+Each is a variable (`--notification-error-color`, …); a note's own `color` is used as given.
+*/
+const TEXT = vars.notificationTextColor
+const toned = (color: string) => `color-mix(in oklch, ${color} 75%, ${TEXT})`
+const hued = (hue: number) => toned(`oklch(0.62 0.17 ${hue})`)
+const ACCENT = toned(varDefault.tosiAccent('royalblue'))
+const TYPE_COLOR: Record<string, string> = {
+  error: varDefault.notificationErrorColor(hued(27)),
+  warn: varDefault.notificationWarnColor(hued(65)),
+  success: varDefault.notificationSuccessColor(hued(150)),
+  info: varDefault.notificationInfoColor(ACCENT),
+  progress: varDefault.notificationProgressColor(ACCENT),
+  log: varDefault.notificationLogColor(
+    `color-mix(in srgb, ${TEXT} 60%, transparent)`
+  ),
+}
+
+/*
+Each type has its own icon as well as its colour, so a note's kind does not rest on colour
+alone (WCAG 1.4.1): once the colour left the border, an error and a success differed only in
+the tint of the same info icon.
+*/
+const TYPE_ICON: Record<string, () => IconElement> = {
+  error: alertCircle,
+  warn: alertTriangle,
+  success: checkCircle,
+  log: messageSquare,
 }
 
 type callback = () => void
@@ -277,13 +329,16 @@ export class TosiNotification extends Component {
       The literals stay as the FALLBACK, so a page that sets no theme looks exactly as before,
       and `--notification-bg`/`--notification-text-color` still override as they always did.
       */
-      _notificationBg: chainSurface(varDefault.background('#fafafa')),
-      _notificationAccentColor: '#aaa',
-      _notificationTextColor: varDefault.textColor('#444'),
+      _notificationBg: chainSurface(
+        varDefault.tosiBg(varDefault.background('#fafafa'))
+      ),
+      // The theme's text first: an app's theme sets --tosi-text, not the doc site's
+      // --text-color, so in a dark app the message was #444 on a dark card.
+      _notificationTextColor: varDefault.tosiText(varDefault.textColor('#444')),
+      _notificationAccentColor: `color-mix(in srgb, ${TEXT} 60%, transparent)`,
       _notificationIconSize: vars.notificationSpacing300,
       _notificationButtonSize: 48,
       _notificationMaxLines: '4',
-      _notificationBorderWidth: '3px 0 0',
       _notificationBorderRadius: chainRadius(0.8),
       _notificationShadow: chainElevation.high('0 2px 8px #0006'),
       /*
@@ -330,10 +385,14 @@ export class TosiNotification extends Component {
       alignItems: 'center',
       borderRadius: vars.notificationBorderRadius,
       backdropFilter: chainSurfaceFilter,
-      boxShadow: `${vars.notificationShadow}, inset 0 0 0 2px ${vars.notificationAccentColor}`,
-      borderColor: vars.notificationAccentColor,
-      borderWidth: vars.notificationBorderWidth,
+      // The theme's elevation (Glass's carries its rim), not a ring in the type's colour.
+      boxShadow: vars.notificationShadow,
+      // None unless asked for, and then neutral: the type's colour is the icon's.
+      borderWidth: varDefault.notificationBorderWidth('0'),
       borderStyle: 'solid',
+      borderColor: varDefault.notificationBorderColor(
+        varDefault.tosiBorder(`color-mix(in srgb, ${TEXT} 20%, transparent)`)
+      ),
       /*
       Only arriving and leaving animate. Restacking (a card moving into or out of the stack, the
       room under the front card) used to transition too, and every post or close slid cards in
@@ -369,9 +428,12 @@ export class TosiNotification extends Component {
       borderRadius: 99,
       padding: `${vars.notificationSpacing50} ${vars.notificationSpacing150}`,
       backdropFilter: chainSurfaceFilter,
+      // Ringed in the colour of the most severe note open, hidden ones included (layout()).
       boxShadow: `${vars.notificationShadow}, inset 0 0 0 2px ${vars.notificationAccentColor}`,
       cursor: 'pointer',
+      ...chainPressable,
     },
+    ':host .dismiss-all:active': chainPressed,
     ':host .dismiss-all[hidden]': {
       display: 'none',
     },
@@ -387,29 +449,34 @@ export class TosiNotification extends Component {
       justifyContent: 'center',
       boxShadow: 'none',
       border: 'none',
-      position: 'relative',
-    },
-    ':host .note button:hover svg': {
-      stroke: vars.notificationAccentColor,
-    },
-    ':host .note button:active svg': {
       borderRadius: 99,
-      stroke: vars.notificationBg,
-      background: vars.notificationAccentColor,
-      padding: vars.spacing50,
+      position: 'relative',
+      color: 'inherit',
+      cursor: 'pointer',
+      // The theme's press, as every pressable control has (#4739). Last: background-image.
+      ...chainPressable,
     },
+    ':host .note button:active': chainPressed,
     ':host .note svg': {
       height: vars.notificationIconSize,
       width: vars.notificationIconSize,
       pointerEvents: 'none',
+    },
+    // The type's colour, on the type's icon only.
+    ':host .note > svg, :host .note > .tosi-icon-composite': {
       color: vars.notificationAccentColor,
     },
     ':host .message': {
       display: 'flex',
       flexDirection: 'column',
-      alignItems: 'center',
+      // Left-aligned, as both platforms set a message; it was centred.
+      alignItems: 'stretch',
       gap: vars.notificationSpacing,
       minWidth: 0,
+    },
+    ':host progress': {
+      accentColor: vars.notificationAccentColor,
+      width: '100%',
     },
     ':host .text': {
       display: '-webkit-box',
@@ -615,6 +682,7 @@ export class TosiNotification extends Component {
     const singleton = this.singleton as HTMLElement
 
     document.body.append(singleton)
+    enablePressFeedback()
     singleton.setAttribute('placement', TosiNotification.placement)
     /*
     Over the page: --notification-z-index (1000) unless something is already higher. It was
@@ -642,7 +710,7 @@ export class TosiNotification extends Component {
       root.prepend(dismiss)
     }
 
-    const _notificationAccentColor = color || COLOR_MAP[type]
+    const _notificationAccentColor = color || TYPE_COLOR[type]
     const progressBar =
       progress || type === 'progress' ? elements.progress() : {}
     const closeCallback = () => {
@@ -652,7 +720,11 @@ export class TosiNotification extends Component {
       TosiNotification.removeNote(note)
     }
     const iconElement: IconElement =
-      icon instanceof SVGElement ? icon : icon ? icons[icon]() : infoIcon()
+      icon instanceof SVGElement
+        ? icon
+        : icon
+          ? icons[icon]()
+          : (TYPE_ICON[type] ?? infoIcon)()
     // Use assertive for errors/warnings, polite for info/success
     const isUrgent = type === 'error' || type === 'warn'
     const note = div(

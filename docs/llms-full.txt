@@ -4671,11 +4671,11 @@ You can post a notification simply with `TosiNotification.post()` or `postNotifi
 interface NotificationSpec {
   message: string
   type?: 'success' | 'info' | 'log' | 'warn' | 'error' | 'progress' // default 'info'
-  icon?: SVGElement | string // defaults to an info icon
+  icon?: SVGElement | string // defaults to the type's icon
   duration?: number
   progress?: () => number    // return percentage completion
   close?: () => void
-  color?: string             // specify color
+  color?: string             // the icon's colour, used as given
 }
 ```
 
@@ -4809,6 +4809,26 @@ test('form renders', () => {
 ## `postNotification(spec: NotificationSpec | string)`
 
 This is simply a wrapper for `TosiNotification.post()`.
+
+## Colours and icons
+
+A notification is a card of the theme's: its surface, blur, corners and elevation, and its text
+in the theme's text colour (`--tosi-text`). What sets one type apart is the icon, in its shape
+and its colour, and nothing else, so an error looks like an error in any theme without ringing
+the card in a red that suits none of them.
+
+- **Shape:** an error has a circled `!`, a warning a triangle, a success a circled tick, a log a
+  speech bubble; info and progress have the info icon. Pass `icon` to choose another.
+- **Colour:** a hue (red, amber, green), mixed with the text colour, so it is darker on a light
+  card and lighter on a dark one and reads on both. Info and progress take the theme's accent; a
+  log is the text colour, muted. Each type's colour is a variable (`--notification-error-color`,
+  `--notification-warn-color`, `--notification-success-color`, `--notification-info-color`,
+  `--notification-progress-color`, `--notification-log-color`), and a note's own `color` is used
+  exactly as given.
+
+`--notification-bg`, `--notification-text-color` and `--notification-shadow` still override the
+card, and `--notification-border-width` gives it a border, in a neutral colour
+(`--notification-border-color`).
 
 ## On a phone
 

@@ -137,12 +137,25 @@ test("Dismiss all is outlined in the most severe notification's colour", async (
         .getPropertyValue('--notification-accent-color')
         .trim()
     )
+  // The colour a note of `type` carries (a hue mixed into the text colour, not a fixed name).
+  const typeColor = (type: string) =>
+    page.evaluate(
+      (type) =>
+        getComputedStyle(
+          document
+            .querySelector('tosi-notification')!
+            .shadowRoot!.querySelector<HTMLElement>(`.note.${type}`)!
+        )
+          .getPropertyValue('--notification-accent-color')
+          .trim(),
+      type
+    )
   await page.evaluate(() => {
     const { postNotification } = (window as any).xinjsui
     postNotification({ message: 'a', type: 'log' })
     postNotification({ message: 'b', type: 'success' })
   })
-  expect(await accent()).toBe('green')
+  expect(await accent()).toBe(await typeColor('success'))
   // red once an error is open, even buried in the stack where it cannot be seen
   await page.evaluate(() => {
     const { postNotification } = (window as any).xinjsui
@@ -159,7 +172,7 @@ test("Dismiss all is outlined in the most severe notification's colour", async (
       .classList.contains('buried')
   )
   expect(buried).toBe(true)
-  expect(await accent()).toBe('red')
+  expect(await accent()).toBe(await typeColor('error'))
 })
 
 test('closing the front card brings the next one forward', async ({ page }) => {
@@ -296,5 +309,93 @@ test.describe('on a phone', () => {
       .boundingBox())!
     expect(button.y + button.height).toBeLessThanOrEqual(front.top)
     expect(button.y).toBeGreaterThanOrEqual(20)
+  })
+})
+
+/*
+Theming, from the owner's screenshot of tosijs-native's catalog in dark Glass: the message was
+#444 on a dark card (it read the doc site's --text-color, which an app does not set), and the
+type's colour ringed the whole card in a royalblue that matched no theme.
+*/
+test.describe('theming', () => {
+  /** The rendered colours of the open note of `type`. */
+  const look = (page: Page, type: string) =>
+    page.evaluate((type) => {
+      const root = document.querySelector('tosi-notification')!.shadowRoot!
+      const note = root.querySelector<HTMLElement>(`.note.${type}`)!
+      const style = getComputedStyle(note)
+      const rgb = (css: string) => {
+        // Resolve any colour syntax to rgb through a canvas.
+        const ctx = document.createElement('canvas').getContext('2d')!
+        ctx.fillStyle = css
+        ctx.fillRect(0, 0, 1, 1)
+        return [...ctx.getImageData(0, 0, 1, 1).data.slice(0, 3)]
+      }
+      return {
+        text: rgb(getComputedStyle(note.querySelector('.text')!).color),
+        icon: rgb(getComputedStyle(note.querySelector(':scope > svg')!).color),
+        close: rgb(getComputedStyle(note.querySelector('.close svg')!).color),
+        borderTop: style.borderTopWidth,
+        shadow: style.boxShadow,
+      }
+    }, type)
+
+  test('the text is the theme’s, the border is not the type’s, the icon is', async ({
+    page,
+  }) => {
+    await open(page)
+    await page.evaluate(() => {
+      const s = document.documentElement.style
+      s.setProperty('--tosi-text', 'rgb(240, 240, 240)')
+      s.setProperty('--tosi-surface', 'rgb(30, 30, 30)')
+      ;(window as any).xinjsui.postNotification({
+        message: 'boom',
+        type: 'error',
+      })
+    })
+    await page.waitForTimeout(400)
+    const dark = await look(page, 'error')
+    expect(dark.text).toEqual([240, 240, 240])
+    expect(dark.close).toEqual([240, 240, 240])
+    expect(dark.borderTop).toBe('0px')
+    expect(dark.shadow).not.toContain('inset')
+    // red, and light enough to read on the dark card
+    const [r, g, b] = dark.icon
+    expect(r).toBeGreaterThan(g + 40)
+    expect(r).toBeGreaterThan(b + 40)
+    // the same type on a light card is darker
+    await page.evaluate(() => {
+      const s = document.documentElement.style
+      s.setProperty('--tosi-text', 'rgb(20, 20, 20)')
+      s.setProperty('--tosi-surface', 'rgb(250, 250, 250)')
+    })
+    const light = await look(page, 'error')
+    const sum = (c: number[]) => c[0] + c[1] + c[2]
+    expect(sum(light.icon)).toBeLessThan(sum(dark.icon))
+    expect(light.icon[0]).toBeGreaterThan(light.icon[1] + 40)
+  })
+
+  test('info takes the theme’s accent; a note’s own colour is used as given', async ({
+    page,
+  }) => {
+    await open(page)
+    await page.evaluate(() => {
+      document.documentElement.style.setProperty(
+        '--tosi-accent',
+        'rgb(0, 160, 0)'
+      )
+      const { postNotification } = (window as any).xinjsui
+      postNotification({ message: 'hi' })
+      postNotification({
+        message: 'custom',
+        type: 'log',
+        color: 'rgb(200, 0, 200)',
+      })
+    })
+    await page.waitForTimeout(400)
+    const [r, g, b] = (await look(page, 'info')).icon
+    expect(g).toBeGreaterThan(r + 40)
+    expect(g).toBeGreaterThan(b + 40)
+    expect((await look(page, 'log')).icon).toEqual([200, 0, 200])
   })
 })
