@@ -1285,3 +1285,22 @@ gap, recorded rather than hidden.
   high), both in dev tooling; minimal caret overrides after checking publishers and the diff.
 - **Lanes:** unit 2520; haltija 99 over 27 pages; Playwright 1229 passed, 193 declared skips;
   consumer 76. CI green on the moved tag; tarball `dist/` identical to the repo's.
+
+## 1.20.2 (2026-12-04) — app theme presets, two fixes for tosijs-native, the tunnel
+
+- **tosijs-native drove most of it.** It asked for the theme presets in an app (#4670) and found
+  `<tosi-segmented>` ignoring the theme (#4683) and the play icon reading off-centre on phones
+  (#4676). Our lanes could not see any of the three: the doc site bridges its own colour
+  names onto `--tosi-*`, so a component that read only the doc names looked right here.
+- **The tree-shaking test caught a spread.** Sharing the radii between the two presets as
+  `...RADII` kept Glass in a Material-only bundle, because a bundler must assume a spread
+  can run a getter. The test bundles with the `bun build` CLI and reads the sourcemap; the
+  values are now written out in each preset.
+- **The approval wait lapsed and the run still ended green.** Staging passed, npm was still
+  checking the package when the 60-minute wait ran out, and the run concluded `success` with
+  `verify: skipped` and a warning. A green run is supposed to mean published and verified;
+  here it meant neither. The `verify_only` run after approval passed. The workflow is the
+  shared template, so a change belongs there.
+- **Lanes:** unit 2549; haltija 100 over 28 pages; Playwright 1232 passed, 193 declared skips;
+  consumer 77. Tarball `dist/` identical to the repo's (apart from the gitignored Spotlight
+  marker).
