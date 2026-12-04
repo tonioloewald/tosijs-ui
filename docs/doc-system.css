@@ -21,7 +21,7 @@
   --tosi-shadow-color: #0004;
   --tosi-surface: var(--background);
   --tosi-hover-bg: color-mix(in srgb, var(--text-color) 13%, transparent);
-  --tosi-press-bg: color-mix(in srgb, var(--text-color) 27%, transparent);
+  --tosi-press-bg: color-mix(in srgb, var(--text-color) 16%, transparent);
   --menu-item-active-color: var(--text-color);
   --menu-item-icon-active-color: var(--text-color);
   --menu-item-active-bg: color-mix(in srgb, var(--text-color) 37%, var(--background));
@@ -508,6 +508,8 @@ pre, code {
 
 .transparent, .iconic {
   background: none;
+  background-image: linear-gradient(color-mix(in srgb, var(--tosi-press-bg, color-mix(in srgb, currentColor 12%, transparent)) var(--tosi-press-amount, 0%), transparent), color-mix(in srgb, var(--tosi-press-bg, color-mix(in srgb, currentColor 12%, transparent)) var(--tosi-press-amount, 0%), transparent));
+  transition: --tosi-press-amount var(--tosi-press-release, 0.25s) ease-out, opacity var(--tosi-press-release, 0.25s) ease-out;
 }
 
 .iconic {
@@ -520,15 +522,18 @@ pre, code {
 }
 
 .transparent:hover, .iconic:hover {
-  background: var(--tosi-hover-bg);
+  background-color: var(--tosi-hover-bg);
   box-shadow: none;
   color: var(--text-color);
 }
 
 .transparent:active, .iconic:active {
-  background: var(--tosi-press-bg);
+  background-color: var(--tosi-hover-bg);
   box-shadow: none;
   color: var(--text-color);
+  --tosi-press-amount: 100%;
+  opacity: var(--tosi-press-opacity, 1);
+  transition-duration: 0s;
 }
 
 .current, .nav-branch-head:has(.current) {
@@ -690,7 +695,7 @@ html:not(.tosi-js) .doc-nav:not(.-live) .nav-toggle {
   --tosi-shadow-color: #00000033;
   --tosi-surface: #ffffffb3;
   --tosi-hover-bg: color-mix(in srgb, var(--text-color) 13%, transparent);
-  --tosi-press-bg: color-mix(in srgb, var(--text-color) 27%, transparent);
+  --tosi-press-bg: transparent;
   --menu-item-active-color: var(--text-color);
   --menu-item-icon-active-color: var(--text-color);
   --menu-item-active-bg: color-mix(in srgb, var(--text-color) 37%, var(--background));
@@ -734,6 +739,7 @@ html:not(.tosi-js) .doc-nav:not(.-live) .nav-toggle {
   --header-color: var(--brand-text-color);
   --button-shadow: inset 1px 1.5px 1px 0 #ffffffb3, inset -1px -1.5px 1px 0 #ffffff66, 0 2px 6px #0002;
   --tosi-elevation-high: inset 0 0 0 1px var(--tosi-rim), 0 12px 32px var(--tosi-shadow-color);
+  --tosi-press-opacity: 0.55;
   --tosi-font-family: system-ui, -apple-system, 'Helvetica Neue', sans-serif;
 }
 
@@ -835,7 +841,7 @@ html:not(.tosi-js) .doc-nav:not(.-live) .nav-toggle {
   --tosi-shadow-color: #0000004d;
   --tosi-surface: color-mix(in srgb, var(--tosi-accent) 7%, var(--tosi-bg));
   --tosi-hover-bg: color-mix(in srgb, var(--tosi-accent) 8%, transparent);
-  --tosi-press-bg: color-mix(in srgb, var(--tosi-accent) 12%, transparent);
+  --tosi-press-bg: color-mix(in srgb, currentColor 12%, transparent);
   --menu-item-active-color: var(--text-color);
   --menu-item-icon-active-color: var(--text-color);
   --menu-item-active-bg: color-mix(in srgb, var(--text-color) 37%, var(--background));

@@ -15,6 +15,30 @@ export declare const chainElevation: {
 export declare const chainSurface: (fallback: string) => string;
 /** The blur behind a surface (`none` unless a glass theme sets one). */
 export declare const chainSurfaceFilter: string;
+/** The transition a pressable control needs; add its own after a comma if it has any. */
+export declare const chainPressTransition: string;
+/**
+ * Spread LAST into a pressable control's rule: it sets `background-image` (the layer, clear
+ * until pressed) and `transition`. A `background` shorthand after it would clear the layer.
+ */
+export declare const chainPressable: {
+    backgroundImage: string;
+    transition: string;
+};
+/** Spread into the control's `:active` rule. */
+export declare const chainPressed: {
+    _tosiPressAmount: string;
+    opacity: string;
+    transitionDuration: string;
+};
+/**
+ * Make presses show on touch screens, once per page; tosijs-ui's pressable components call it
+ * when they connect, and applyThemePreset does. It registers `--tosi-press-amount`, so a press
+ * fades out, and adds a passive touchstart listener to the document, because WebKit applies
+ * `:active` to a touched element only when there is a touch listener (without one, a tapped
+ * row on an iPhone shows nothing).
+ */
+export declare function enablePressFeedback(): void;
 /**
  * The part of the screen's `side` that the system covers (the home indicator, a navigation
  * bar, a notch), or `--tosi-safe-<side>` if that is larger. The variable is for a host that

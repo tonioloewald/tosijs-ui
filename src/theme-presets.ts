@@ -46,6 +46,36 @@ Content-Security-Policy never meets a request it refuses; to load Roboto from Go
 `fonts: ['https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap']` to
 the theme.
 
+### A press
+
+Each theme says what a pressed control looks like, and a press shows at once and fades out
+when it ends, as a native control's does (easing it in puts it over before a quick tap shows
+anything):
+
+- `--tosi-press-bg`, a layer over the control. Material's is the content colour at 12%, its
+  state layer, which also lightens a filled button; `createTheme`'s is the same.
+- `--tosi-press-opacity`, a dim. Glass's is 0.55 (iOS dims a pressed control rather than
+  tinting it, so Glass's layer is transparent).
+- `--tosi-press-release`, the fade when the press ends: 0.25s.
+
+`<tosi-segmented>`'s options, `<tosi-tabs>`' tabs and the doc site's borderless buttons wear it.
+For your own controls, spread `chainPressable` into the control's rule (last: it sets
+`background-image` and `transition`) and `chainPressed` into its `:active` rule:
+
+```typescript
+import { chainPressable, chainPressed } from 'tosijs-ui'
+
+const styles = {
+  '.app-button': { background: 'var(--app-button-bg)', ...chainPressable },
+  '.app-button:active': chainPressed,
+}
+```
+
+The layer is a background image, so the control's own background, focus ring and shadows stay.
+On a touch screen WebKit applies `:active` only when the page has a touch listener;
+`applyThemePreset` adds one (a passive, empty `touchstart` on the document), as the components
+that wear the press do when they connect. Without either, call `enablePressFeedback()` yourself.
+
 A preset is ordinary theme data, so it is also a starting point: spread it and change what you
 like, or pass it to `<tosi-theme-editor>` as a preset (`{ name: 'glass', label: 'Glass',
 theme: glassTheme }`).
@@ -193,6 +223,9 @@ export const glassTheme: ThemeData = {
       'tosi-elevation-high':
         'inset 0 0 0 1px var(--tosi-rim), 0 12px 32px var(--tosi-shadow-color)',
       'tosi-radius': '10px',
+      // A press dims the control, as iOS does, rather than tinting it.
+      'tosi-press-bg': 'transparent',
+      'tosi-press-opacity': '0.55',
       'tosi-font-family':
         "system-ui, -apple-system, 'Helvetica Neue', sans-serif",
     },
@@ -235,8 +268,8 @@ export const materialTheme: ThemeData = {
       'tosi-elevation-mid': MATERIAL_MID,
       'tosi-elevation-high': `0 4px 4px var(--tosi-shadow-color), 0 8px 12px 6px ${AMBIENT}`,
       'tosi-hover-bg': 'color-mix(in srgb, var(--tosi-accent) 8%, transparent)',
-      'tosi-press-bg':
-        'color-mix(in srgb, var(--tosi-accent) 12%, transparent)',
+      // The state layer: the content colour at 12%, which also lightens a filled control.
+      'tosi-press-bg': 'color-mix(in srgb, currentColor 12%, transparent)',
       'tosi-easing': 'cubic-bezier(0.2, 0, 0, 1)',
       'tosi-font-family': "'Roboto', system-ui, sans-serif",
     },

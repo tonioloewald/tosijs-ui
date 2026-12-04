@@ -36,12 +36,19 @@ export declare class TosiSegmented extends TosiSegmented_base {
             flexDirection: string;
         };
         ':host label': {
+            backgroundImage: string;
+            transition: string;
             display: string;
             alignItems: string;
             gap: string;
             gridTemplateColumns: string;
             padding: string;
             font: string;
+        };
+        ':host label:active': {
+            _tosiPressAmount: string;
+            opacity: string;
+            transitionDuration: string;
         };
         ':host label:focus': {
             outline: string;
@@ -50,7 +57,7 @@ export declare class TosiSegmented extends TosiSegmented_base {
         };
         ':host label.current': {
             color: string;
-            background: string;
+            backgroundColor: string;
         };
         ':host label.current:focus': {
             boxShadow: string;

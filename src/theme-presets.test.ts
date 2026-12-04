@@ -85,6 +85,7 @@ describe('tree-shaking (#4670)', () => {
         `applyThemePreset(glassTheme)`
     )
     expect(sources.sort()).toEqual([
+      'theme-chain.ts', // enablePressFeedback (#4739)
       'theme-data.ts',
       'theme-fonts.ts',
       'theme-presets.ts',

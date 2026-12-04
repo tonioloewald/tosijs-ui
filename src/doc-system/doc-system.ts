@@ -100,6 +100,7 @@ import {
 import { hasChecklistEndpoint } from './checklist-client.js'
 import { allowedFontUrl } from '../theme-fonts.js'
 import { sourceWritable } from '../live-example/source-access.js'
+import { enablePressFeedback } from '../theme-chain.js'
 
 const { button, div } = elements
 
@@ -706,6 +707,8 @@ export class TosiDocSystem extends withAttributes({
 
   connectedCallback(): void {
     super.connectedCallback()
+    // The site's borderless buttons show the theme's press; on an iPhone only after this.
+    enablePressFeedback()
     // A doc page can demo the doc system itself. The page's browser (depth 0)
     // and one embedded demo (depth 1) are fine, but a demo INSIDE that demo
     // (depth ≥ 2) would recurse forever — so render an inert placeholder and

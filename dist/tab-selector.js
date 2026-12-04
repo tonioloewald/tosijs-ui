@@ -143,7 +143,7 @@ initTooltips()
 /*{ "parent": "Components", "headTitle": "<tosi-tabs> tab panel — tosijs-ui", "description": "<tosi-tabs> builds a tab panel from its children's name attributes, with closeable tabs and methods to add or remove tabs." }*/
 import { elements, vars, withAttributes, } from 'tosijs';
 import { tosiLocalized, TosiLocalized } from './localize.js';
-import { chainDuration, chainEasing } from './theme-chain.js';
+import { chainDuration, chainEasing, chainPressable, chainPressed, enablePressFeedback, } from './theme-chain.js';
 import { x as xIcon } from './icons/x.js';
 import { deprecatedCreator } from './deprecated-alias.js';
 const { div, slot, span } = elements;
@@ -236,7 +236,10 @@ export class TosiTabs extends withAttributes({
             cursor: 'default',
             display: 'flex',
             alignItems: 'baseline',
+            // The theme's press: at once, fading on release (#4739). Last: it sets background-image.
+            ...chainPressable,
         },
+        ':host .tabs > div:active': chainPressed,
         ':host .tabs > [aria-selected]': {
             '--text-color': vars.tosiTabsSelectedColor,
             color: vars.textColor,
@@ -364,6 +367,7 @@ export class TosiTabs extends withAttributes({
     };
     connectedCallback() {
         super.connectedCallback();
+        enablePressFeedback();
         const { tabs } = this.parts;
         tabs.addEventListener('click', this.pickTab);
         tabs.addEventListener('keydown', this.keyTab);

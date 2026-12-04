@@ -172,6 +172,12 @@ export const baseVariables: XinStyleRule = {
   _tosiBorderRadius: '4px',
   _tosiBorderRadiusLg: '8px',
   _tosiTransition: '0.15s ease-out',
+
+  // A press: a layer over the control, a dim, and how long it takes to fade on release
+  // (theme-chain.ts's chainPressable and chainPressed read them).
+  _tosiPressBg: 'color-mix(in srgb, currentColor 12%, transparent)',
+  _tosiPressOpacity: '1',
+  _tosiPressRelease: '0.25s',
 }
 
 // ============================================================================

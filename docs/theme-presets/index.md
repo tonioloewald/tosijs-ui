@@ -45,6 +45,36 @@ Content-Security-Policy never meets a request it refuses; to load Roboto from Go
 `fonts: ['https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap']` to
 the theme.
 
+### A press
+
+Each theme says what a pressed control looks like, and a press shows at once and fades out
+when it ends, as a native control's does (easing it in puts it over before a quick tap shows
+anything):
+
+- `--tosi-press-bg`, a layer over the control. Material's is the content colour at 12%, its
+  state layer, which also lightens a filled button; `createTheme`'s is the same.
+- `--tosi-press-opacity`, a dim. Glass's is 0.55 (iOS dims a pressed control rather than
+  tinting it, so Glass's layer is transparent).
+- `--tosi-press-release`, the fade when the press ends: 0.25s.
+
+`<tosi-segmented>`'s options, `<tosi-tabs>`' tabs and the doc site's borderless buttons wear it.
+For your own controls, spread `chainPressable` into the control's rule (last: it sets
+`background-image` and `transition`) and `chainPressed` into its `:active` rule:
+
+```typescript
+import { chainPressable, chainPressed } from 'tosijs-ui'
+
+const styles = {
+  '.app-button': { background: 'var(--app-button-bg)', ...chainPressable },
+  '.app-button:active': chainPressed,
+}
+```
+
+The layer is a background image, so the control's own background, focus ring and shadows stay.
+On a touch screen WebKit applies `:active` only when the page has a touch listener;
+`applyThemePreset` adds one (a passive, empty `touchstart` on the document), as the components
+that wear the press do when they connect. Without either, call `enablePressFeedback()` yourself.
+
 A preset is ordinary theme data, so it is also a starting point: spread it and change what you
 like, or pass it to `<tosi-theme-editor>` as a preset (`{ name: 'glass', label: 'Glass',
 theme: glassTheme }`).

@@ -51,10 +51,17 @@ export declare class TosiTabs extends TosiTabs_base {
             display: string;
         };
         ':host .tabs > div': {
+            backgroundImage: string;
+            transition: string;
             padding: string;
             cursor: string;
             display: string;
             alignItems: string;
+        };
+        ':host .tabs > div:active': {
+            _tosiPressAmount: string;
+            opacity: string;
+            transitionDuration: string;
         };
         ':host .tabs > [aria-selected]': {
             '--text-color': string;

@@ -27,6 +27,7 @@ export const SIDEBAR_BREAKPOINT = 600;
 // The contrast helpers live with the theme, which generates high-contrast modes from them.
 export { contrastRatio, readableOn } from '../theme.js';
 import { readableOn } from '../theme.js';
+import { chainPressable, chainPressed } from '../theme-chain.js';
 import { invertedColors, invertedColorsWithin, ruleValues, } from '../theme-data.js';
 /*
 The theme's CHAIN: links that hang from a few roots, written as CSS so that overriding one link
@@ -163,7 +164,8 @@ export function docSystemColors(theme = {}) {
         _tosiShadowColor: '#0004',
         _tosiSurface: vars.background,
         _tosiHoverBg: veil(vars.textColor, 13),
-        _tosiPressBg: veil(vars.textColor, 27),
+        // Over the hover's 13%: together the 27% a press always was.
+        _tosiPressBg: veil(vars.textColor, 16),
         _menuItemActiveColor: vars.textColor,
         _menuItemIconActiveColor: vars.textColor,
         _menuItemActiveBg: tint(vars.textColor, 37, vars.background),
@@ -705,6 +707,8 @@ export function docSystemStyleSpec(theme = {}, { fontImport = true } = {}) {
         ...highlightStyleSpec,
         '.transparent, .iconic': {
             background: 'none',
+            // The theme's press (#4739): Glass dims, Material lays its state layer over it.
+            ...chainPressable,
         },
         '.iconic': {
             padding: '0',
@@ -715,14 +719,20 @@ export function docSystemStyleSpec(theme = {}, { fontImport = true } = {}) {
             textAlign: 'center',
         },
         '.transparent:hover, .iconic:hover': {
-            background: vars.tosiHoverBg,
+            // The colour only: the shorthand would clear the press layer.
+            backgroundColor: vars.tosiHoverBg,
             boxShadow: 'none',
             color: vars.textColor,
         },
+        /*
+        Over the hover colour, which a press on a touch screen gets too. It sets the background
+        colour itself so the brand fill of `button:active` does not reach a borderless button.
+        */
         '.transparent:active, .iconic:active': {
-            background: vars.tosiPressBg,
+            backgroundColor: vars.tosiHoverBg,
             boxShadow: 'none',
             color: vars.textColor,
+            ...chainPressed,
         },
         '.current, .nav-branch-head:has(.current)': {
             background: vars.background,

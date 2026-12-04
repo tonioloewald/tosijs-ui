@@ -152,7 +152,13 @@ import {
 } from 'tosijs'
 
 import { tosiLocalized, TosiLocalized } from './localize.js'
-import { chainDuration, chainEasing } from './theme-chain.js'
+import {
+  chainDuration,
+  chainEasing,
+  chainPressable,
+  chainPressed,
+  enablePressFeedback,
+} from './theme-chain.js'
 
 import { x as xIcon } from './icons/x.js'
 import { deprecatedCreator } from './deprecated-alias.js'
@@ -267,7 +273,10 @@ export class TosiTabs extends withAttributes({
       cursor: 'default',
       display: 'flex',
       alignItems: 'baseline',
+      // The theme's press: at once, fading on release (#4739). Last: it sets background-image.
+      ...chainPressable,
     },
+    ':host .tabs > div:active': chainPressed,
     ':host .tabs > [aria-selected]': {
       '--text-color': vars.tosiTabsSelectedColor,
       color: vars.textColor,
@@ -414,6 +423,7 @@ export class TosiTabs extends withAttributes({
 
   connectedCallback(): void {
     super.connectedCallback()
+    enablePressFeedback()
     const { tabs } = this.parts
     tabs.addEventListener('click', this.pickTab)
     tabs.addEventListener('keydown', this.keyTab)

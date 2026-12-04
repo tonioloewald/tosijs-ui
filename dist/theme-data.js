@@ -145,6 +145,7 @@ Variable names are CSS custom properties without the leading dashes: `tosi-accen
 import { Color, invertLuminance, vars, varDefault, } from 'tosijs';
 import { createTheme, readableOn, replaceStyleSheet } from './theme.js';
 import { allowedFontUrl } from './theme-fonts.js';
+import { enablePressFeedback } from './theme-chain.js';
 export { FONT_ORIGINS, allowedFontUrl, fontFamilies, parseFontImport, } from './theme-fonts.js';
 /** The modes a theme has unless it declares its own. */
 export const THEME_MODE_SPECS = [
@@ -563,6 +564,8 @@ export function applyThemePreset(theme, { id = 'tosi-theme-preset', ...options }
     const { sheet, resolved } = presetSheet(theme, options);
     replaceStyleSheet(id, sheet);
     applyThemeFonts(theme.fonts);
+    // The presets define a press; on a touch screen it shows only once this has run (#4739).
+    enablePressFeedback();
     return resolved;
 }
 /** Link the theme's font stylesheets, and unlink ones it no longer uses. */

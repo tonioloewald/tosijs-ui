@@ -140,7 +140,7 @@ rest:
 /*{ "parent": "Form Components", "description": "<tosi-segmented> is a form-associated segmented control for choosing one value or several, with icons and labels." }*/
 import { elements, varDefault, withAttributes } from 'tosijs';
 import { icons } from './icon-core.js';
-import { chainRadius } from './theme-chain.js';
+import { chainPressable, chainPressed, chainRadius, enablePressFeedback, } from './theme-chain.js';
 import { tosiLocalized } from './localize.js';
 import { splitCaptionIcon } from './caption-icon.js';
 import { deprecatedClass, deprecatedCreator } from './deprecated-alias.js';
@@ -224,7 +224,10 @@ export class TosiSegmented extends withAttributes({
             gridTemplateColumns: varDefault.segmentedOptionGridColumns('0px 24px 1fr'),
             padding: varDefault.segmentedOptionPadding('4px 12px'),
             font: varDefault.segmentedOptionFont('16px'),
+            // The theme's press: at once, fading on release (#4739). Last: it sets background-image.
+            ...chainPressable,
         },
+        ':host label:active': chainPressed,
         ':host label:focus': {
             outline: 'none',
             boxShadow: varDefault.segmentedFocusShadow(`inset 0 0 0 2px ${CURRENT_BG}`),
@@ -236,7 +239,8 @@ export class TosiSegmented extends withAttributes({
         // previously-selected segment highlighted (works in Chrome/Safari).
         ':host label.current': {
             color: CURRENT_COLOR,
-            background: CURRENT_BG,
+            // Not the `background` shorthand, which would clear the press layer.
+            backgroundColor: CURRENT_BG,
         },
         ':host label.current:focus': {
             boxShadow: varDefault.segmentedCurrentFocusShadow(`inset 0 0 0 2px ${CURRENT_COLOR}`),
@@ -356,6 +360,7 @@ export class TosiSegmented extends withAttributes({
     };
     connectedCallback() {
         super.connectedCallback();
+        enablePressFeedback();
         // Parse choices from HTML attribute if present and not already set programmatically
         const choicesAttr = this.getAttribute('choices');
         if (choicesAttr && this._choices.length === 0) {

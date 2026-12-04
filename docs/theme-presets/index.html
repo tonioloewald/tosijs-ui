@@ -24,7 +24,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="../doc-system.css?v=ab4b8be9ef51" data-tosi-doc-system />
+  <link rel="stylesheet" href="../doc-system.css?v=1f8660058e8e" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>theme presets — tosijs-ui</title>
   <meta name="description" content="Glass and Material as tree-shakeable theme data: applyThemePreset puts one on an app, light and dark; doc sites offer them as Styles." />
@@ -42,13 +42,13 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://ui.tosijs.net/og/index.webp" />
   <meta name="twitter:image:alt" content="theme presets — tosijs-ui" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"theme presets","description":"Glass and Material as tree-shakeable theme data: applyThemePreset puts one on an app, light and dark; doc sites offer them as Styles.","url":"https://ui.tosijs.net/theme-presets/","inLanguage":"en","image":"https://ui.tosijs.net/og/index.webp","dateModified":"2026-12-03T23:38:46+02:00","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"theme presets","description":"Glass and Material as tree-shakeable theme data: applyThemePreset puts one on an app, light and dark; doc sites offer them as Styles.","url":"https://ui.tosijs.net/theme-presets/","inLanguage":"en","image":"https://ui.tosijs.net/og/index.webp","dateModified":"2026-12-04T16:35:31.514Z","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Helper Libraries","item":"https://ui.tosijs.net/helper-libraries/"},{"@type":"ListItem","position":2,"name":"theme presets","item":"https://ui.tosijs.net/theme-presets/"}]}</script>
   <link rel="icon" href="../favicon.svg" />
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="../docs.json?v=d0eccb03dac1" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
+  <tosi-doc-system docs="../docs.json?v=19f729b10163" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
   <article class="doc-content" data-doc="theme-presets.ts">
 <h1 id="theme-presets">theme presets</h1>
 <p>A preset is a whole look, given as theme data. There are two: <strong>Glass</strong> (translucent, blurred
@@ -89,6 +89,31 @@ it: for CSS written at build time, or a page that manages its own <code>&lt;styl
 Content-Security-Policy never meets a request it refuses; to load Roboto from Google Fonts, add
 <code>fonts: [&#39;https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;display=swap&#39;]</code> to
 the theme.</p>
+<h3 id="a-press">A press</h3>
+<p>Each theme says what a pressed control looks like, and a press shows at once and fades out
+when it ends, as a native control&#39;s does (easing it in puts it over before a quick tap shows
+anything):</p>
+<ul>
+<li><code>--tosi-press-bg</code>, a layer over the control. Material&#39;s is the content colour at 12%, its
+state layer, which also lightens a filled button; <code>createTheme</code>&#39;s is the same.</li>
+<li><code>--tosi-press-opacity</code>, a dim. Glass&#39;s is 0.55 (iOS dims a pressed control rather than
+tinting it, so Glass&#39;s layer is transparent).</li>
+<li><code>--tosi-press-release</code>, the fade when the press ends: 0.25s.</li>
+</ul>
+<p><code>&lt;tosi-segmented&gt;</code>&#39;s options, <code>&lt;tosi-tabs&gt;</code>&#39; tabs and the doc site&#39;s borderless buttons wear it.
+For your own controls, spread <code>chainPressable</code> into the control&#39;s rule (last: it sets
+<code>background-image</code> and <code>transition</code>) and <code>chainPressed</code> into its <code>:active</code> rule:</p>
+<pre><code class="language-typescript" data-highlighted><span class="token keyword">import</span> <span class="token punctuation">{</span> chainPressable<span class="token punctuation">,</span> chainPressed <span class="token punctuation">}</span> <span class="token keyword">from</span> <span class="token string">'tosijs-ui'</span>
+
+<span class="token keyword">const</span> styles <span class="token operator">=</span> <span class="token punctuation">{</span>
+  <span class="token string-property property">'.app-button'</span><span class="token operator">:</span> <span class="token punctuation">{</span> background<span class="token operator">:</span> <span class="token string">'var(--app-button-bg)'</span><span class="token punctuation">,</span> <span class="token operator">...</span>chainPressable <span class="token punctuation">}</span><span class="token punctuation">,</span>
+  <span class="token string-property property">'.app-button:active'</span><span class="token operator">:</span> chainPressed<span class="token punctuation">,</span>
+<span class="token punctuation">}</span>
+</code></pre>
+<p>The layer is a background image, so the control&#39;s own background, focus ring and shadows stay.
+On a touch screen WebKit applies <code>:active</code> only when the page has a touch listener;
+<code>applyThemePreset</code> adds one (a passive, empty <code>touchstart</code> on the document), as the components
+that wear the press do when they connect. Without either, call <code>enablePressFeedback()</code> yourself.</p>
 <p>A preset is ordinary theme data, so it is also a starting point: spread it and change what you
 like, or pass it to <code>&lt;tosi-theme-editor&gt;</code> as a preset (<code>{ name: &#39;glass&#39;, label: &#39;Glass&#39;, theme: glassTheme }</code>).</p>
 <h2 id="on-a-doc-site">On a doc site</h2>
@@ -299,6 +324,6 @@ preview.append(boxes)
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="../hydrate-e6gxkm4v.js"></script>
+  <script type="module" src="../hydrate-xm2stxbp.js"></script>
 </body>
 </html>

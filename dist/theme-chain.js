@@ -33,6 +33,69 @@ export const chainElevation = {
 export const chainSurface = (fallback) => varDefault.tosiSurface(fallback);
 /** The blur behind a surface (`none` unless a glass theme sets one). */
 export const chainSurfaceFilter = varDefault.tosiSurfaceFilter('none');
+/*
+A press, as a native control shows one (#4739): at once, and fading out over
+`--tosi-press-release` (0.25s) when it ends. Easing it in, as a transition on the control does,
+puts it over before a quick tap shows it. What it looks like is the theme's: a layer laid over
+the control (`--tosi-press-bg`; Material's is the content colour at 12%, its state layer) and a
+dim (`--tosi-press-opacity`; Glass's is 0.55, as iOS dims).
+
+The layer is a background image, so a control's own background, focus ring and shadows stay.
+It fades because `--tosi-press-amount` is a registered percentage that transitions
+(enablePressFeedback registers it); where it cannot be registered, the press still shows, it
+just ends at once.
+*/
+const PRESS_BG = varDefault.tosiPressBg('color-mix(in srgb, currentColor 12%, transparent)');
+const PRESS_AMOUNT = varDefault.tosiPressAmount('0%');
+const PRESS_RELEASE = varDefault.tosiPressRelease('0.25s');
+const PRESS_LAYER_COLOR = `color-mix(in srgb, ${PRESS_BG} ${PRESS_AMOUNT}, transparent)`;
+/** The transition a pressable control needs; add its own after a comma if it has any. */
+export const chainPressTransition = `--tosi-press-amount ${PRESS_RELEASE} ease-out, opacity ${PRESS_RELEASE} ease-out`;
+/**
+ * Spread LAST into a pressable control's rule: it sets `background-image` (the layer, clear
+ * until pressed) and `transition`. A `background` shorthand after it would clear the layer.
+ */
+export const chainPressable = {
+    backgroundImage: `linear-gradient(${PRESS_LAYER_COLOR}, ${PRESS_LAYER_COLOR})`,
+    transition: chainPressTransition,
+};
+/** Spread into the control's `:active` rule. */
+export const chainPressed = {
+    _tosiPressAmount: '100%',
+    opacity: varDefault.tosiPressOpacity('1'),
+    transitionDuration: '0s',
+};
+let pressFeedback = false;
+/**
+ * Make presses show on touch screens, once per page; tosijs-ui's pressable components call it
+ * when they connect, and applyThemePreset does. It registers `--tosi-press-amount`, so a press
+ * fades out, and adds a passive touchstart listener to the document, because WebKit applies
+ * `:active` to a touched element only when there is a touch listener (without one, a tapped
+ * row on an iPhone shows nothing).
+ */
+export function enablePressFeedback() {
+    if (pressFeedback || typeof document === 'undefined')
+        return;
+    pressFeedback = true;
+    // Without registerProperty (an old browser, happy-dom) a press still shows; it ends at once.
+    if (typeof CSS !== 'undefined' &&
+        typeof CSS.registerProperty === 'function') {
+        try {
+            CSS.registerProperty({
+                name: '--tosi-press-amount',
+                syntax: '<percentage>',
+                inherits: false,
+                initialValue: '0%',
+            });
+        }
+        catch (e) {
+            // Another copy of tosijs-ui on the page registered it first, with the same descriptor.
+            if (e.name !== 'InvalidModificationError')
+                throw e;
+        }
+    }
+    document.addEventListener('touchstart', () => { }, { passive: true });
+}
 const SAFE = {
     top: varDefault.tosiSafeTop('0px'),
     right: varDefault.tosiSafeRight('0px'),

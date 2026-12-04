@@ -155,6 +155,7 @@ import {
 } from 'tosijs'
 import { createTheme, readableOn, replaceStyleSheet } from './theme.js'
 import { allowedFontUrl } from './theme-fonts.js'
+import { enablePressFeedback } from './theme-chain.js'
 
 export {
   FONT_ORIGINS,
@@ -803,6 +804,8 @@ export function applyThemePreset(
   const { sheet, resolved } = presetSheet(theme, options)
   replaceStyleSheet(id, sheet)
   applyThemeFonts(theme.fonts)
+  // The presets define a press; on a touch screen it shows only once this has run (#4739).
+  enablePressFeedback()
   return resolved
 }
 
