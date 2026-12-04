@@ -246,7 +246,9 @@ test('a card behind the front one is only its edge; its content fades in as it c
       ),
     }
   })
-  expect((await arriving.jsonValue()).opacity).toBeLessThan(1)
+  // waitForFunction resolves only on a truthy value, so it is the object
+  const { opacity } = (await arriving.jsonValue()) as { opacity: number }
+  expect(opacity).toBeLessThan(1)
   await page.waitForTimeout(600)
   const forward = (await look()).find((n) => n.message === 'note 1')!
   expect(forward.stacked).toBe(false)
