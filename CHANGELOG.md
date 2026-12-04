@@ -1,5 +1,80 @@
 # Changelog
 
+## 1.20.2
+
+> **Theme presets for apps, from tosijs-native's asks.** Glass and Material, until now only
+> Styles on a doc site, are exported as theme data any page can apply (`tosijs-ui/theme-presets`,
+> tree-shakeable: Material alone is 401 bytes gzip). `<tosi-segmented>` now follows the theme,
+> and the play icon is centred by eye. Also a tunnel fix: with two projects on adjacent dev
+> ports, `tosijs-tunnel` could publish the neighbour's dev server. **After upgrading, restart
+> `bun start` before running `tosijs-tunnel`.** Nothing else to change.
+
+### Added
+
+- **`tosijs-ui/theme-presets` exports the Glass and Material looks as theme data**
+  (`glassTheme`, `materialTheme`) for any page, not only the doc site. The module imports no
+  code, so importing Material bundles 401 bytes gzip and none of Glass. Reaching them through
+  the doc system cost 32 kB, because the icon set and the doc stylesheet came along.
+- **`applyThemePreset(theme, { accent, scheme, root, selectors })`** puts a preset on an app's
+  page in light, dark and high contrast, and `themePresetStyleSheet` returns the same
+  stylesheet without applying it. By default it follows the device's settings in CSS
+  (`prefers-color-scheme`, `prefers-contrast`), so the right mode is there at first paint;
+  `scheme: 'classes'` reads `.darkmode` and `.high-contrast` instead. It paints the backdrop on
+  `<html>` at zero specificity and links no web font, so an app's Content-Security-Policy meets
+  no Google Fonts request (Material's font stack falls back to the system font). A preset plus
+  the apply path is 4.1 kB gzip. See [theme presets](https://ui.tosijs.net/theme-presets/).
+
+### Fixed
+
+- **`<tosi-segmented>` ignored the theme** (#4683, from tosijs-native). Its colours fell back
+  to the doc site's `--input-bg` and `--text-color` and to a fixed #44a, none of which
+  `createTheme` or a theme preset sets, so in an app's dark Glass it stayed white with a #44a
+  current option. It now falls back to `--tosi-input-bg`, `--tosi-text`, `--tosi-accent` and
+  `--tosi-accent-text` (then the doc site's names, then the old colours). The `--segmented-*`
+  variables still override them. On a doc site the current option now takes the brand colour,
+  with the brand's text colour, rather than #44a.
+- **The play icon reads centred in a round or square button** (#4676, from tosijs-native).
+  Feather draws it centred by its box, which puts the triangle's weight 2.3/24 left of centre.
+  It now sits 2 units right, which puts its centroid where Material's play_arrow puts it. An app
+  that nudged the icon itself (a `translateX` on the svg) should drop the nudge.
+- **The doc site's Material style had white shadows in dark mode**: the theme generator
+  inverted the preset's shadow colours. Shadows now stay dark, and menus keep Material's shadow
+  rather than the dark mode's accent ring.
+
+### Tunnel
+
+Dev tooling only: nothing here reaches an adopter's product or its readers.
+
+- **`tosijs-tunnel` forwarded to whatever answered on its local port** (closes #254). Two
+  projects on adjacent dev ports share PORT + 1 by construction, and a project with no
+  `preview.tunnel` block opens no listener at all, so the tunnel could publish a neighbour's
+  dev server under this project's hostname. The dev server now records the tunnel listener it
+  bound, or why it could not, in the build lock it holds for the project, and the bin refuses to
+  open unless a live dev server of this project vouches for the port. It names the reason: no
+  `preview.tunnel` block, dev server not running, the bind failed (with the error), or the
+  ports disagree. `--status` prints it. An explicit `--local-port=` is forwarded as given, and
+  the bin says it did not check it.
+- **`tosijs-tunnel --link` asks the dev server for its token only when that server is this
+  project's**, so a neighbour on the resolved dev port can no longer mint the link.
+- **`tosijs-tunnel`, `tosijs-deploy` and `tosijs-caddy-install` accept `--config=<path>`**,
+  which their own "no site config found" message suggested and their argument parser refused.
+- **After upgrading, restart `bun start` before `tosijs-tunnel`**: a dev server started
+  earlier records no tunnel listener, and the bin refuses until it does, saying so. When the
+  tunnel port is taken, the dev server's warning now suggests `preview.tunnel.localPort`.
+
+### Changed
+
+- **Live examples on a site that loads tjs-lang from the CDN** (no copy of its own installed)
+  now compile with tjs-lang 0.14.1, up from 0.14.0-rc.5. tjs-lang's changelog lists what it now
+  refuses (annotations that used to check nothing, unknown CSS property names) and that a
+  polymorphic class needs Safari 16.4 or later. A site with tjs-lang installed is unaffected:
+  its own copy wins. A transform that throws, as 0.14.1's new "tjs internal error" guard can,
+  shows its message in the example rather than leaving it blank.
+- **The doc site's Glass and Material styles also set `--tosi-font-family`**, so components
+  that read it (the theme editor) use the style's font.
+- **The bundled editor takes CodeMirror patch releases** (commands 6.11.2, lang-markdown 6.5.3,
+  lint 6.9.8, search 6.7.3, view 6.44.2); iife.js +0.8 kB gzip.
+
 ## 1.20.1
 
 > **Two fixes that adopters found, and one the calendar found.** On a doc site that loads the
