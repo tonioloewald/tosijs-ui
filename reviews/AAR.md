@@ -1304,3 +1304,29 @@ gap, recorded rather than hidden.
 - **Lanes:** unit 2549; haltija 100 over 28 pages; Playwright 1232 passed, 193 declared skips;
   consumer 77. Tarball `dist/` identical to the repo's (apart from the gitignored Spotlight
   marker).
+
+## 1.20.3 (2026-12-04) — notifications for phones and themes, the theme's press, kept icon styles
+
+- **tosijs-native drove it again, from real phones.** Notifications under the navigation bar and
+  tab bar on a Galaxy A17 and an iPhone (#4718), no visible press feedback (#4739), an icon's
+  style dropped (#4736, from longtime-listener), and the owner's screenshot of notifications
+  unreadable in dark Glass. Our lanes could see none of it: Playwright runs desktop viewports
+  with no safe area and no touch, and the doc site bridges `--text-color`, which an app's theme
+  does not set.
+- **A new test was too weak until it was run against the old build.** The late tab bar test
+  passed on the old code, because the doc page's own z-indexes already sat above the bar; it
+  bites only once the bar is above the highest z-index on the page. Every phone test was then
+  confirmed to fail on the old build.
+- **release-doctor caught what the four lanes cannot.** The first publish run failed before
+  staging: a new Playwright test read `.opacity` off `false | { opacity }`, and no lane
+  typechecks `tsconfig.tests.json`. release-doctor does, and it had not been run locally before
+  `git tag`. 1.20.3 was unpublished, so the tag moved to the fix. Run release-doctor locally
+  before tagging, not only in the workflow.
+- **`release-check` refuses once the version is tagged**, even with `--version`, so re-gating a
+  moved tag takes `--since=<previous tag>`. A `;` where `&&` belonged let the tag move run
+  before that exit code was read; the gate passed when run over the range, but the chain should
+  have stopped.
+- **`release-check` warned about `[change]` in a patch**: seven visual changes (the
+  notification card, its colours, Dismiss all, the press). Shipped as a patch under the
+  cosmetic rulings, with the Changed section saying what moved. Published and verified in one
+  run; the tarball's `dist/` is identical to the repo's.
