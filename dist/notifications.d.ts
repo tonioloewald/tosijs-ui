@@ -68,6 +68,14 @@ export declare class TosiNotification extends Component {
             left: number;
             right: number;
             pointerEvents: string;
+            boxSizing: string;
+        };
+        ':host .note > *': {
+            transition: string;
+        };
+        ':host .note.stacked > *': {
+            opacity: number;
+            transitionDuration: string;
         };
         ':host .note.buried': {
             visibility: string;
@@ -78,6 +86,10 @@ export declare class TosiNotification extends Component {
             alignSelf: string;
             position: string;
             zIndex: number;
+            display: string;
+            alignItems: string;
+            gap: string;
+            _tosiIconSize: string;
             font: string;
             fontSize: string;
             color: string;
@@ -88,6 +100,10 @@ export declare class TosiNotification extends Component {
             backdropFilter: string;
             boxShadow: string;
             cursor: string;
+        };
+        ':host .dismiss-all svg': {
+            color: string;
+            pointerEvents: string;
         };
         ':host .dismiss-all:active': {
             _tosiPressAmount: string;

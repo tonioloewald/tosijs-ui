@@ -10,11 +10,12 @@ Notifications stack up from the bottom of the screen, newest on top. Up to
 and the lowest of them becomes the front of a stack: older notifications sit underneath it,
 newest first, each one's lower edge showing below
 the card in front by `TosiNotification.stackOffsets` (`[16, 8, 4]`, in px: each peeks out half
-as far as the last). Any beyond that are hidden until the ones in front are closed. Close the
-front card and the next one comes forward.
+as far as the last). A card in the stack is only its edge: the front card's size, its content
+hidden. Any beyond the offsets are hidden until the ones in front are closed. Close the front
+card and the next one comes forward, its content fading in.
 
 When more than one notification is showing, a **Dismiss all** button sits centred at the bottom,
-over the edges of any stacked cards, outlined in the colour of the most severe notification open,
+over the edges of any stacked cards. Its × is in the colour of the most severe notification open,
 hidden ones included. It closes every notification, firing each one's `close` callback as if the
 user had closed it; `TosiNotification.dismissAll()` does the same from code.
 
@@ -265,7 +266,7 @@ const MOVE_MS = 200;
 const nextFrame = (fn) => typeof requestAnimationFrame === 'function'
     ? requestAnimationFrame(fn)
     : setTimeout(fn, 16);
-/** How much a note's type demands attention, for the Dismiss all button's outline. */
+/** How much a note's type demands attention, for the colour of Dismiss all's ×. */
 const SEVERITY = {
     error: 4,
     warn: 3,
@@ -370,6 +371,21 @@ export class TosiNotification extends Component {
             left: 0,
             right: 0,
             pointerEvents: 'none',
+            // layout() gives it the front card's height, border included.
+            boxSizing: 'border-box',
+        },
+        /*
+        A card in the stack is its edge and nothing else. Its content showed: through a Glass front
+        card, which is translucent, and below an opaque one, where a card taller than the front
+        card put its second line in the strip that should show only edges. It goes at once, as the
+        card slides in behind, and fades back in when the card comes forward.
+        */
+        ':host .note > *': {
+            transition: `opacity ${chainDuration()} ${chainEasing}`,
+        },
+        ':host .note.stacked > *': {
+            opacity: 0,
+            transitionDuration: '0s',
         },
         // Hidden outright, so a pile of subtle shadows does not darken into a smudge.
         ':host .note.buried': {
@@ -380,6 +396,10 @@ export class TosiNotification extends Component {
             // Above the stacked cards' edges, which it overlaps.
             position: 'relative',
             zIndex: 2,
+            display: 'flex',
+            alignItems: 'center',
+            gap: vars.notificationSpacing50,
+            _tosiIconSize: vars.notificationSpacing200,
             font: 'inherit',
             fontSize: vars.fontSize75,
             color: vars.notificationTextColor,
@@ -388,10 +408,15 @@ export class TosiNotification extends Component {
             borderRadius: 99,
             padding: `${vars.notificationSpacing50} ${vars.notificationSpacing150}`,
             backdropFilter: chainSurfaceFilter,
-            // Ringed in the colour of the most severe note open, hidden ones included (layout()).
-            boxShadow: `${vars.notificationShadow}, inset 0 0 0 2px ${vars.notificationAccentColor}`,
+            boxShadow: vars.notificationShadow,
             cursor: 'pointer',
             ...chainPressable,
+        },
+        // The colour of the most severe note open, hidden ones included (layout()), on the × only:
+        // a ring in it suited no theme, as it did not on the cards.
+        ':host .dismiss-all svg': {
+            color: vars.notificationAccentColor,
+            pointerEvents: 'none',
         },
         ':host .dismiss-all:active': chainPressed,
         ':host .dismiss-all[hidden]': {
@@ -575,7 +600,7 @@ export class TosiNotification extends Component {
                 continue;
             note.classList.remove('stacked', 'buried');
             note.inert = false;
-            for (const prop of ['transform', 'z-index', 'bottom', 'top']) {
+            for (const prop of ['transform', 'z-index', 'bottom', 'top', 'height']) {
                 note.style.removeProperty(prop);
             }
         }
@@ -613,6 +638,9 @@ export class TosiNotification extends Component {
             ? front.offsetTop
             : this.clientHeight - front.offsetTop - front.offsetHeight;
         const towardEdge = fromTop ? -1 : 1;
+        // Every card behind is the front card's size, so only edges show: a taller one rose above
+        // the front card, a shorter one did not reach its far side.
+        const frontHeight = front.offsetHeight;
         let offset = 0;
         behind.forEach((note, depth) => {
             const buried = depth >= stackOffsets.length;
@@ -623,6 +651,7 @@ export class TosiNotification extends Component {
             note.inert = true;
             note.style.removeProperty(away);
             note.style.setProperty(edge, `${frontInset}px`);
+            note.style.height = `${frontHeight}px`;
             note.style.transform = `translateY(${offset * towardEdge}px)`;
             note.style.zIndex = String(-1 - depth);
         });
@@ -648,6 +677,9 @@ export class TosiNotification extends Component {
         const root = singleton.shadowRoot;
         let dismiss = root.querySelector('.dismiss-all');
         if (!dismiss) {
+            // Its label names it; the × is decoration in the colour of the worst note open.
+            const dismissIcon = xIcon();
+            dismissIcon.setAttribute('aria-hidden', 'true');
             // First child, so `column-reverse` puts it below the bottom note.
             dismiss = button({
                 class: 'dismiss-all',
@@ -655,7 +687,7 @@ export class TosiNotification extends Component {
                 apply(elt) {
                     elt.addEventListener('click', TosiNotification.dismissAll);
                 },
-            }, 'Dismiss all');
+            }, dismissIcon, 'Dismiss all');
             root.prepend(dismiss);
         }
         const _notificationAccentColor = color || TYPE_COLOR[type];

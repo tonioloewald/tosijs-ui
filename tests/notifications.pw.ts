@@ -123,31 +123,28 @@ test('past three, the bottom note becomes a receding stack', async ({
   expect(onTop).toBe('dismiss-all')
 })
 
-test("Dismiss all is outlined in the most severe notification's colour", async ({
+test("Dismiss all's × is in the most severe notification's colour, and the pill is not ringed", async ({
   page,
 }) => {
   await open(page)
   const accent = () =>
-    page.evaluate(() =>
-      getComputedStyle(
-        document
-          .querySelector('tosi-notification')!
-          .shadowRoot!.querySelector('.dismiss-all')!
-      )
-        .getPropertyValue('--notification-accent-color')
-        .trim()
+    page.evaluate(
+      () =>
+        getComputedStyle(
+          document
+            .querySelector('tosi-notification')!
+            .shadowRoot!.querySelector('.dismiss-all svg')!
+        ).color
     )
-  // The colour a note of `type` carries (a hue mixed into the text colour, not a fixed name).
+  // The colour of a note of `type`'s icon (a hue mixed into the text colour, not a fixed name).
   const typeColor = (type: string) =>
     page.evaluate(
       (type) =>
         getComputedStyle(
           document
             .querySelector('tosi-notification')!
-            .shadowRoot!.querySelector<HTMLElement>(`.note.${type}`)!
-        )
-          .getPropertyValue('--notification-accent-color')
-          .trim(),
+            .shadowRoot!.querySelector<HTMLElement>(`.note.${type} > svg`)!
+        ).color,
       type
     )
   await page.evaluate(() => {
@@ -156,6 +153,19 @@ test("Dismiss all is outlined in the most severe notification's colour", async (
     postNotification({ message: 'b', type: 'success' })
   })
   expect(await accent()).toBe(await typeColor('success'))
+  const pill = await page.evaluate(() => {
+    const dismiss = document
+      .querySelector('tosi-notification')!
+      .shadowRoot!.querySelector<HTMLElement>('.dismiss-all')!
+    return {
+      shadow: getComputedStyle(dismiss).boxShadow,
+      label: dismiss.textContent!.trim(),
+      hidden: dismiss.querySelector('svg')!.getAttribute('aria-hidden'),
+    }
+  })
+  expect(pill.shadow).not.toContain('inset')
+  expect(pill.label).toBe('Dismiss all')
+  expect(pill.hidden).toBe('true')
   // red once an error is open, even buried in the stack where it cannot be seen
   await page.evaluate(() => {
     const { postNotification } = (window as any).xinjsui
@@ -173,6 +183,76 @@ test("Dismiss all is outlined in the most severe notification's colour", async (
   )
   expect(buried).toBe(true)
   expect(await accent()).toBe(await typeColor('error'))
+})
+
+/*
+In Glass the front card is translucent, and the warning behind it read through it; in any theme
+a card behind that was taller than the front one put its second line in the strip below it.
+*/
+test('a card behind the front one is only its edge; its content fades in as it comes forward', async ({
+  page,
+}) => {
+  await open(page)
+  // the two oldest wrap to several lines: taller than the one-line front card
+  await post(page, 5, (i) =>
+    i < 2
+      ? `note ${i} ` + 'a message long enough to wrap '.repeat(5)
+      : `note ${i}`
+  )
+  const look = () =>
+    page.evaluate(() => {
+      const root = document.querySelector('tosi-notification')!.shadowRoot!
+      return [...root.querySelectorAll<HTMLElement>('.note:not(.closing)')].map(
+        (note) => {
+          const r = note.getBoundingClientRect()
+          return {
+            message: note.querySelector('.text')!.textContent!.slice(0, 6),
+            stacked: note.classList.contains('stacked'),
+            top: r.top,
+            height: r.height,
+            opacity: [...note.children].map((c) => getComputedStyle(c).opacity),
+          }
+        }
+      )
+    })
+  const shown = await look()
+  const front = shown.find((n) => n.message === 'note 2')!
+  const behind = shown.filter((n) => n.stacked)
+  expect(behind.map((n) => n.message)).toEqual(['note 0', 'note 1'])
+  expect(front.opacity.every((o) => o === '1')).toBe(true)
+  for (const n of behind) {
+    expect(n.opacity.every((o) => o === '0')).toBe(true)
+    // the front card's size, so nothing rises above it
+    expect(Math.abs(n.height - front.height)).toBeLessThan(1)
+    expect(n.top).toBeGreaterThan(front.top)
+  }
+  // close the front card: note 1 comes forward, empty, and its content fades in
+  await page.evaluate(() => {
+    const root = document.querySelector('tosi-notification')!.shadowRoot!
+    const front = [...root.querySelectorAll<HTMLElement>('.note')].find(
+      (n) => n.querySelector('.text')!.textContent === 'note 2'
+    )!
+    front.querySelector<HTMLElement>('.close')!.click()
+  })
+  const arriving = await page.waitForFunction(() => {
+    const root = document.querySelector('tosi-notification')!.shadowRoot!
+    const note = [...root.querySelectorAll<HTMLElement>('.note')].find((n) =>
+      n.querySelector('.text')!.textContent!.startsWith('note 1')
+    )!
+    if (note.classList.contains('stacked')) return false
+    return {
+      opacity: Number(
+        getComputedStyle(note.querySelector('.message')!).opacity
+      ),
+    }
+  })
+  expect((await arriving.jsonValue()).opacity).toBeLessThan(1)
+  await page.waitForTimeout(600)
+  const forward = (await look()).find((n) => n.message === 'note 1')!
+  expect(forward.stacked).toBe(false)
+  expect(forward.opacity.every((o) => o === '1')).toBe(true)
+  // its own height again, which is more than the one-line front card's
+  expect(forward.height).toBeGreaterThan(front.height + 10)
 })
 
 test('closing the front card brings the next one forward', async ({ page }) => {
