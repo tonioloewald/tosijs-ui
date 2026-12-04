@@ -279,32 +279,41 @@ function makeIcon(spec: string, parts: ElementPart[]): SVGElement {
     ...parts,
     ...sourceSvg.children
   )
-  svg.style.strokeWidth = varDefault.tosiIconStrokeWidth('2px')
+  /*
+  The icon's own styles are defaults: a property the caller's props already set is left alone.
+  They used to be assigned over the caller's, so `icons.star({ style: { fill: 'currentColor' } })`
+  stayed an outline without a word (#4736).
+  */
+  const style = (property: string, value: string) => {
+    if (!svg.style.getPropertyValue(property))
+      svg.style.setProperty(property, value)
+  }
+  style('stroke-width', varDefault.tosiIconStrokeWidth('2px'))
   // Round ends and corners, as <tosi-icon> and the feather/lucide geometry assume.
-  svg.style.strokeLinecap = varDefault.tosiIconStrokeLinecap('round')
-  svg.style.strokeLinejoin = varDefault.tosiIconStrokeLinejoin('round')
+  style('stroke-linecap', varDefault.tosiIconStrokeLinecap('round'))
+  style('stroke-linejoin', varDefault.tosiIconStrokeLinejoin('round'))
   if (classes.has('stroked') && classes.has('filled')) {
     /*
     An outline in the ink over a knockout in the colour behind it, as tosijs-3d draws them.
     `filled` alone used to win here, which removed every stroke. A path that should stay
     open carries its own `fill="none"` from the generator (tosijs-ui#249).
     */
-    svg.style.stroke = varDefault.tosiIconStroke('currentColor')
-    svg.style.fill = varDefault.tosiIconKnockout(varDefault.tosiBg('#fafafa'))
+    style('stroke', varDefault.tosiIconStroke('currentColor'))
+    style('fill', varDefault.tosiIconKnockout(varDefault.tosiBg('#fafafa')))
   } else if (classes.has('filled')) {
-    svg.style.stroke = 'none'
-    svg.style.fill = 'currentColor'
+    style('stroke', 'none')
+    style('fill', 'currentColor')
   } else if (classes.has('stroked')) {
-    svg.style.stroke = varDefault.tosiIconStroke('currentColor')
+    style('stroke', varDefault.tosiIconStroke('currentColor'))
     // Honor an explicit fill (default none) so a stroked icon can also be
     // filled — the modern single-icon model (e.g. a star that's outlined when
     // empty and solid when active).
-    svg.style.fill = varDefault.tosiIconFill('none')
+    style('fill', varDefault.tosiIconFill('none'))
   } else {
-    svg.style.stroke = varDefault.tosiIconStroke('currentColor')
-    svg.style.fill = varDefault.tosiIconFill('currentColor')
+    style('stroke', varDefault.tosiIconStroke('currentColor'))
+    style('fill', varDefault.tosiIconFill('currentColor'))
   }
-  svg.style.height = varDefault.tosiIconSize('16px')
+  style('height', varDefault.tosiIconSize('16px'))
   return svg
 }
 
@@ -553,7 +562,8 @@ export class SvgIcon extends withAttributes({
   size: 0,
   fill: '',
   stroke: '',
-  strokeWidth: 1,
+  // 0 is the theme's width (--tosi-icon-stroke-width). It was 1 and never applied (#4736).
+  strokeWidth: 0,
 }) {
   static preferredTagName = 'tosi-icon'
   static lightStyleSpec = {
@@ -589,10 +599,8 @@ export class SvgIcon extends withAttributes({
       // Legacy alias
       this.style.setProperty('--xin-icon-size', `${this.size}px`)
     }
-    if (this.stroke) {
-      style.stroke = this.stroke
-      style.strokeWidth = this.strokeWidth
-    }
+    if (this.stroke) style.stroke = this.stroke
+    if (this.strokeWidth) style.strokeWidth = String(this.strokeWidth)
     if (this.fill) {
       style.fill = this.fill
     }

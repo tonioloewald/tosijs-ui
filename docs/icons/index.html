@@ -24,7 +24,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="../doc-system.css?v=985e43a8d4fd" data-tosi-doc-system />
+  <link rel="stylesheet" href="../doc-system.css?v=e0832a9d8d5e" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>SVG icon library and composition — tosijs-ui</title>
   <meta name="description" content="SVG icons as element creators (icons.chevronDown()), themeable with CSS variables, with a small language for composing new icons from old." />
@@ -42,13 +42,13 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://ui.tosijs.net/og/icons.webp" />
   <meta name="twitter:image:alt" content="SVG icon library and composition — tosijs-ui" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"SVG icon library and composition","description":"SVG icons as element creators (icons.chevronDown()), themeable with CSS variables, with a small language for composing new icons from old.","url":"https://ui.tosijs.net/icons/","inLanguage":"en","image":"https://ui.tosijs.net/og/icons.webp","dateModified":"2026-11-16T13:24:52+02:00","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"SVG icon library and composition","description":"SVG icons as element creators (icons.chevronDown()), themeable with CSS variables, with a small language for composing new icons from old.","url":"https://ui.tosijs.net/icons/","inLanguage":"en","image":"https://ui.tosijs.net/og/icons.webp","dateModified":"2026-12-04T16:21:32.511Z","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Components","item":"https://ui.tosijs.net/components/"},{"@type":"ListItem","position":2,"name":"icons","item":"https://ui.tosijs.net/icons/"}]}</script>
   <link rel="icon" href="../favicon.svg" />
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="../docs.json?v=deb53e84f4fd" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
+  <tosi-doc-system docs="../docs.json?v=3c21c2388f19" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
   <article class="doc-content" data-doc="icons.ts">
 <h1 id="icons">icons</h1>
 <div class="center" style="display: flex; gap: 10px; padding: 10px">
@@ -317,20 +317,39 @@ preview.append(icon)
 <h2 id="tosi-icon"><code>&lt;tosi-icon&gt;</code></h2>
 <p><code>&lt;tosi-icon&gt;</code> is a simple component that lets you embed icons as HTML. Check the CSS tab to see
 how it&#39;s styled.</p>
-<p><code>&lt;tosi-icon&gt;</code> supports four attributes:</p>
+<p><code>&lt;tosi-icon&gt;</code> supports five attributes:</p>
 <ul>
-<li><code>size</code> (defaults to 0) if non-zero sets the height of the icon in pixels</li>
 <li><code>icon</code> is the name of the icon</li>
-<li><code>color</code> is the fill color (if you don&#39;t want to style it using CSS)</li>
-<li><code>stroke</code> is the stroke color</li>
-<li><code>stroke-width</code> (defaults to 1) is the width of the stroke assuming the icon&#39;s viewBox is 1024 units tall but the
-icon is rendered at 32px (so it&#39;s multiplied by 32).</li>
+<li><code>size</code> (defaults to 0) if non-zero sets the height of the icon in pixels</li>
+<li><code>fill</code> is the fill colour</li>
+<li><code>stroke</code> is the stroke colour</li>
+<li><code>stroke-width</code> (defaults to 0, the theme&#39;s <code>--tosi-icon-stroke-width</code>) is the width of the
+stroke in the icon&#39;s own units (most icons are drawn 24 units tall)</li>
 </ul>
-<blockquote>
-<p><strong>Aside</strong>: the tool used to build the icon library scales up the viewBox to 1024 tall and then rounds
-all coordinates to nearest integer on the assumption that this is plenty precise enough for icons and
-makes everything smaller and easier to compress.</p>
-</blockquote>
+<h3 id="a-style-you-give-an-icon-wins">A style you give an icon wins</h3>
+<p>The icon&#39;s own styles (<code>fill</code>, <code>stroke</code>, <code>stroke-width</code>, round caps and joins, <code>height</code>) are
+defaults: a property you set yourself is kept. So <code>icons.star({ style: { fill: &#39;currentColor&#39; } })</code>
+is a solid star. Before 1.20.3 the defaults were set after your style and replaced it without a
+word, and <code>&lt;tosi-icon&gt;</code>&#39;s <code>fill</code>, <code>stroke</code> and <code>stroke-width</code> did nothing. The variables
+(<code>--tosi-icon-fill</code> and the rest) and the <code>F</code>/<code>S</code>/<code>W</code> suffixes worked then and still do.</p>
+<pre><code class="language-js">import { icons } from &#39;tosijs-ui&#39;
+
+preview.append(
+  icons.star({ style: { height: &#39;48px&#39; } }),
+  icons.star({ style: { height: &#39;48px&#39;, fill: &#39;currentColor&#39; } }),
+  icons.star({ style: { height: &#39;48px&#39;, fill: &#39;gold&#39;, stroke: &#39;darkgoldenrod&#39; } })
+)
+</code></pre>
+<pre><code class="language-test">test(&#39;a fill, stroke or height given in the style is kept&#39;, () =&gt; {
+  const [outline, solid, gold] = preview.querySelectorAll(&#39;svg&#39;)
+  expect(outline.style.fill).toContain(&#39;--tosi-icon-fill&#39;)
+  expect(solid.style.fill.toLowerCase()).toBe(&#39;currentcolor&#39;)
+  expect(gold.style.stroke).toBe(&#39;darkgoldenrod&#39;)
+  expect(gold.style.height).toBe(&#39;48px&#39;)
+  // what the caller did not set is still the icon&#39;s own
+  expect(gold.style.strokeWidth).toContain(&#39;--tosi-icon-stroke-width&#39;)
+})
+</code></pre>
 <h2 id="svgs-as-data-urls">SVGs as data-urls</h2>
 <pre><code class="language-js">import { elements } from &#39;tosijs&#39;
 import { icons, svg2DataUrl } from &#39;tosijs-ui&#39;
@@ -730,6 +749,6 @@ copies or substantial portions of the Software.</p>
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="../hydrate-mdrqkqyw.js"></script>
+  <script type="module" src="../hydrate-qfq2s4ws.js"></script>
 </body>
 </html>

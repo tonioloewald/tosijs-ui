@@ -193,6 +193,62 @@ describe('icons', () => {
       icon.icon = 'x'
       expect(icon.icon).toBe('x')
     })
+
+    // The attributes above were stored and never drawn: makeIcon set its defaults over them.
+    test('fill, stroke and stroke-width reach the drawn svg (#4736)', () => {
+      const icon = svgIcon({ icon: 'star', fill: 'red', stroke: 'blue' })
+      container.appendChild(icon)
+      icon.render()
+      const svg = icon.querySelector('svg')!
+      expect(svg.style.fill).toBe('red')
+      expect(svg.style.stroke).toBe('blue')
+      // stroke alone keeps the theme's width rather than a 1-unit hairline
+      expect(svg.style.strokeWidth).toContain('--tosi-icon-stroke-width')
+      icon.strokeWidth = 3
+      icon.render()
+      expect(icon.querySelector('svg')!.style.strokeWidth).toBe('3')
+    })
+  })
+
+  describe('a style given to an icon wins over its defaults (#4736)', () => {
+    test('fill, stroke, stroke-width and height', () => {
+      const svg = icons.star({
+        style: {
+          fill: 'red',
+          stroke: 'blue',
+          strokeWidth: '3px',
+          height: '40px',
+        },
+      }) as SVGElement
+      expect(svg.style.fill).toBe('red')
+      expect(svg.style.stroke).toBe('blue')
+      expect(svg.style.strokeWidth).toBe('3px')
+      expect(svg.style.height).toBe('40px')
+      // what the caller did not set is still the icon's own
+      expect(svg.style.strokeLinecap).toContain('--tosi-icon-stroke-linecap')
+    })
+
+    test('a filled icon keeps a stroke the caller gave', () => {
+      defineIcons({
+        filledProbe:
+          '<svg class="filled" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/></svg>',
+      })
+      const svg = icons.filledProbe({ style: { stroke: 'red' } }) as SVGElement
+      expect(svg.style.stroke).toBe('red')
+      expect(svg.style.fill.toLowerCase()).toBe('currentcolor')
+    })
+
+    test('no style: the defaults, as before', () => {
+      const svg = icons.star() as SVGElement
+      expect(svg.style.fill).toContain('--tosi-icon-fill')
+      expect(svg.style.stroke).toContain('--tosi-icon-stroke')
+      expect(svg.style.height).toContain('--tosi-icon-size')
+    })
+
+    test('a suffix still overrides the default', () => {
+      const svg = icons.star_ff0000F() as SVGElement
+      expect(svg.style.fill).toMatch(/ff0000|255, 0, 0/i)
+    })
   })
 
   describe('style suffixes', () => {
