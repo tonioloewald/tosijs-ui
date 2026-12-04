@@ -166,6 +166,34 @@ test('form renders', () => {
 ## `postNotification(spec: NotificationSpec | string)`
 
 This is simply a wrapper for `TosiNotification.post()`.
+
+## On a phone
+
+Notifications keep clear of what the system covers (the home indicator, Android's navigation
+bar, a notch) and are never wider than the screen. Three things are the app's to say:
+
+- **Which edge.** `TosiNotification.placement = 'top'` brings them in from the top, as an
+  in-app banner is on iOS; the default, `'bottom'`, is where Material puts a snackbar. It is a
+  platform matter, not a look, so the theme presets leave it alone. From the top, the column is
+  mirrored: the stack peeks out above the front card, and Dismiss all sits at the top.
+- **What else is on that edge.** A tab bar or a bottom app bar sets
+  `--notification-bottom-inset` to its height (`--notification-top-inset` for a top bar), and
+  the notifications sit above it.
+- **What the browser does not know.** The safe area comes from `env(safe-area-inset-*)`, which is
+  0 unless the page's viewport meta has `viewport-fit=cover`, and which Android's WebView before
+  136 reports for the cutout only. A host that knows better sets `--tosi-safe-top`,
+  `--tosi-safe-bottom`, `--tosi-safe-left` and `--tosi-safe-right`; the larger value wins.
+
+They sit at z-index 1000 (`--notification-z-index`), or above the highest z-index on the page
+when something there is higher.
+
+For an app with a 56px tab bar:
+
+```css:static
+:root {
+  --notification-bottom-inset: 56px;
+}
+```
 */
 
 /*{ "parent": "Components", "description": "postNotification() shows stacked toast notifications: info, success, warning, error or progress, timed or persistent, newest on top." }*/
@@ -181,6 +209,7 @@ import {
   chainEasing,
   chainElevation,
   chainRadius,
+  chainSafeArea,
   chainSurface,
   chainSurfaceFilter,
 } from './theme-chain.js'
@@ -257,12 +286,20 @@ export class TosiNotification extends Component {
       _notificationBorderWidth: '3px 0 0',
       _notificationBorderRadius: chainRadius(0.8),
       _notificationShadow: chainElevation.high('0 2px 8px #0006'),
+      /*
+      On a phone (#4718): clear of what the system covers (the home indicator, Android's
+      navigation bar) and of what the app pins to the same edge (a tab bar sets
+      --notification-bottom-inset), never wider than the screen, and over the app's own bars.
+      It sat at bottom: 0 at 360px, so on a 320px screen it overflowed, and it was under both.
+      */
       position: 'fixed',
-      left: 0,
-      right: 0,
-      bottom: 0,
+      left: chainSafeArea('left'),
+      right: chainSafeArea('right'),
+      bottom: `calc(${chainSafeArea('bottom')} + ${varDefault.notificationBottomInset('0px')})`,
       paddingBottom: vars.notificationSpacing,
       width: vars.notificationWidth,
+      maxWidth: `calc(100% - ${chainSafeArea('left')} - ${chainSafeArea('right')} - ${vars.notificationSpacing200} - ${vars.notificationSpacing200})`,
+      zIndex: varDefault.notificationZIndex('1000'),
       display: 'flex',
       flexDirection: 'column-reverse',
       margin: '0 auto',
@@ -270,6 +307,17 @@ export class TosiNotification extends Component {
       // No scrolling: past `maxVisible`, the bottom note becomes a stack (see layout).
       boxShadow: 'none !important',
       color: vars.notificationTextColor,
+    },
+    /*
+    From the top, as an in-app banner is on iOS: the same column mirrored, so the oldest note
+    is nearest the edge and the stack peeks out above the front card.
+    */
+    ':host([placement="top"])': {
+      top: `calc(${chainSafeArea('top')} + ${varDefault.notificationTopInset('0px')})`,
+      bottom: 'auto',
+      flexDirection: 'column',
+      paddingBottom: 0,
+      paddingTop: vars.notificationSpacing,
     },
     ':host .note': {
       display: 'grid',
@@ -390,6 +438,11 @@ export class TosiNotification extends Component {
    * offset are hidden.
    */
   static stackOffsets = [16, 8, 4]
+  /**
+   * Which edge the notifications come from: `'bottom'`, as a Material snackbar does, or
+   * `'top'`, as an iOS banner does. A platform matter, so the app sets it, not a theme.
+   */
+  static placement: 'bottom' | 'top' = 'bottom'
 
   private static closers = new WeakMap<HTMLElement, callback>()
 
@@ -471,13 +524,18 @@ export class TosiNotification extends Component {
   /**
    * Lay out the open notes. They are in the DOM oldest first, which `column-reverse` puts at
    * the bottom, so the newest is on top. The newest `maxVisible` sit in a column; the lowest of
-   * them is the front of a stack, with every older note behind it, newest first.
+   * them is the front of a stack, with every older note behind it, newest first. With
+   * `placement` top, all of it is mirrored: the front card is the highest, the stack peeks out
+   * above it.
    */
   layout(): void {
     const root = this.shadowRoot
     if (!root) return
     const notes = [...root.querySelectorAll<HTMLElement>('.note:not(.closing)')]
     const { maxVisible, stackOffsets } = TosiNotification
+    const fromTop = this.getAttribute('placement') === 'top'
+    // The front card's side towards the edge, and the opposite one.
+    const [edge, away] = fromTop ? ['top', 'bottom'] : ['bottom', 'top']
     // The newest `maxVisible` stay in the column; the oldest of them is the front of the stack,
     // and everything older sits behind it, newest first.
     const visible = Math.max(maxVisible, 1)
@@ -487,10 +545,11 @@ export class TosiNotification extends Component {
     const front = notes[split]
     for (const note of notes) {
       note.style.removeProperty('margin-bottom')
+      note.style.removeProperty('margin-top')
       if (stacked.has(note)) continue
       note.classList.remove('stacked', 'buried')
       note.inert = false
-      for (const prop of ['transform', 'z-index', 'bottom']) {
+      for (const prop of ['transform', 'z-index', 'bottom', 'top']) {
         note.style.removeProperty(prop)
       }
     }
@@ -509,23 +568,25 @@ export class TosiNotification extends Component {
           worst.style.getPropertyValue('--notification-accent-color')
         )
     }
-    if (!behind.length) {
-      dismiss?.style.removeProperty('margin-top')
-      return
-    }
+    dismiss?.style.removeProperty('margin-top')
+    dismiss?.style.removeProperty('margin-bottom')
+    if (!behind.length) return
     const depthShown = Math.min(behind.length, stackOffsets.length)
     const room = stackOffsets
       .slice(0, depthShown)
       .reduce((sum, step) => sum + step, 0)
-    // Room below the front card for the cards peeking out from under it, which the Dismiss all
-    // button then rides up over.
-    front.style.marginBottom = `${room}px`
-    dismiss?.style.setProperty('margin-top', `${-room}px`)
+    // Room between the front card and the edge for the cards peeking out from under it, which
+    // the Dismiss all button then rides over.
+    front.style.setProperty(`margin-${edge}`, `${room}px`)
+    dismiss?.style.setProperty(`margin-${away}`, `${-room}px`)
     // Out of the flow before measuring: a note just pushed into the stack still takes room.
     for (const note of behind) note.classList.add('stacked')
-    // Distance from the host's bottom edge to the front card's bottom: it does not move when
-    // notes above the front card come and go, because the host grows upward.
-    const frontBottom = this.clientHeight - front.offsetTop - front.offsetHeight
+    // Distance from the host's edge to the front card's edge: it does not move when notes
+    // beyond the front card come and go, because the host grows away from its edge.
+    const frontInset = fromTop
+      ? front.offsetTop
+      : this.clientHeight - front.offsetTop - front.offsetHeight
+    const towardEdge = fromTop ? -1 : 1
     let offset = 0
     behind.forEach((note, depth) => {
       const buried = depth >= stackOffsets.length
@@ -533,8 +594,9 @@ export class TosiNotification extends Component {
       note.classList.add('stacked')
       note.classList.toggle('buried', buried)
       note.inert = true
-      note.style.bottom = `${frontBottom}px`
-      note.style.transform = `translateY(${offset}px)`
+      note.style.removeProperty(away)
+      note.style.setProperty(edge, `${frontInset}px`)
+      note.style.transform = `translateY(${offset * towardEdge}px)`
       note.style.zIndex = String(-1 - depth)
     })
   }
@@ -553,7 +615,16 @@ export class TosiNotification extends Component {
     const singleton = this.singleton as HTMLElement
 
     document.body.append(singleton)
-    singleton.style.zIndex = String(findHighestZ() + 1)
+    singleton.setAttribute('placement', TosiNotification.placement)
+    /*
+    Over the page: --notification-z-index (1000) unless something is already higher. It was
+    only ever the highest z-index at the moment of posting, so a tab bar that mounted after the
+    first note drew over it (#4718).
+    */
+    singleton.style.removeProperty('z-index')
+    const highest = findHighestZ('body *:not(tosi-notification)')
+    if (highest >= (parseFloat(getComputedStyle(singleton).zIndex) || 0))
+      singleton.style.zIndex = String(highest + 1)
     const root = singleton.shadowRoot!
     let dismiss = root.querySelector('.dismiss-all')
     if (!dismiss) {

@@ -4810,6 +4810,34 @@ test('form renders', () => {
 
 This is simply a wrapper for `TosiNotification.post()`.
 
+## On a phone
+
+Notifications keep clear of what the system covers (the home indicator, Android's navigation
+bar, a notch) and are never wider than the screen. Three things are the app's to say:
+
+- **Which edge.** `TosiNotification.placement = 'top'` brings them in from the top, as an
+  in-app banner is on iOS; the default, `'bottom'`, is where Material puts a snackbar. It is a
+  platform matter, not a look, so the theme presets leave it alone. From the top, the column is
+  mirrored: the stack peeks out above the front card, and Dismiss all sits at the top.
+- **What else is on that edge.** A tab bar or a bottom app bar sets
+  `--notification-bottom-inset` to its height (`--notification-top-inset` for a top bar), and
+  the notifications sit above it.
+- **What the browser does not know.** The safe area comes from `env(safe-area-inset-*)`, which is
+  0 unless the page's viewport meta has `viewport-fit=cover`, and which Android's WebView before
+  136 reports for the cutout only. A host that knows better sets `--tosi-safe-top`,
+  `--tosi-safe-bottom`, `--tosi-safe-left` and `--tosi-safe-right`; the larger value wins.
+
+They sit at z-index 1000 (`--notification-z-index`), or above the highest z-index on the page
+when something there is higher.
+
+For an app with a 56px tab bar:
+
+```css:static
+:root {
+  --notification-bottom-inset: 56px;
+}
+```
+
 Source: https://ui.tosijs.net/notifications/
 
 ---

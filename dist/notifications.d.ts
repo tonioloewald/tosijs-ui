@@ -27,17 +27,26 @@ export declare class TosiNotification extends Component {
             _notificationBorderRadius: string;
             _notificationShadow: string;
             position: string;
-            left: number;
-            right: number;
-            bottom: number;
+            left: string;
+            right: string;
+            bottom: string;
             paddingBottom: string;
             width: string;
+            maxWidth: string;
+            zIndex: string;
             display: string;
             flexDirection: string;
             margin: string;
             gap: string;
             boxShadow: string;
             color: string;
+        };
+        ':host([placement="top"])': {
+            top: string;
+            bottom: string;
+            flexDirection: string;
+            paddingBottom: number;
+            paddingTop: string;
         };
         ':host .note': {
             display: string;
@@ -148,6 +157,11 @@ export declare class TosiNotification extends Component {
      * offset are hidden.
      */
     static stackOffsets: number[];
+    /**
+     * Which edge the notifications come from: `'bottom'`, as a Material snackbar does, or
+     * `'top'`, as an iOS banner does. A platform matter, so the app sets it, not a theme.
+     */
+    static placement: 'bottom' | 'top';
     private static closers;
     private static leaving;
     static removeNote(note: HTMLElement): void;
@@ -161,7 +175,9 @@ export declare class TosiNotification extends Component {
     /**
      * Lay out the open notes. They are in the DOM oldest first, which `column-reverse` puts at
      * the bottom, so the newest is on top. The newest `maxVisible` sit in a column; the lowest of
-     * them is the front of a stack, with every older note behind it, newest first.
+     * them is the front of a stack, with every older note behind it, newest first. With
+     * `placement` top, all of it is mirrored: the front card is the highest, the stack peeks out
+     * above it.
      */
     layout(): void;
     static post(spec: NotificationSpec | string): callback;

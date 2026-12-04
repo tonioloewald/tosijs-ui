@@ -47,3 +47,21 @@ export const chainSurface = (fallback: string): string =>
 
 /** The blur behind a surface (`none` unless a glass theme sets one). */
 export const chainSurfaceFilter: string = varDefault.tosiSurfaceFilter('none')
+
+const SAFE = {
+  top: varDefault.tosiSafeTop('0px'),
+  right: varDefault.tosiSafeRight('0px'),
+  bottom: varDefault.tosiSafeBottom('0px'),
+  left: varDefault.tosiSafeLeft('0px'),
+}
+
+/**
+ * The part of the screen's `side` that the system covers (the home indicator, a navigation
+ * bar, a notch), or `--tosi-safe-<side>` if that is larger. The variable is for a host that
+ * knows better than the browser: Android's WebView before 136 reports only the cutout, so
+ * tosijs-native's shell sets it. `env()` is 0 unless the page's viewport meta says
+ * `viewport-fit=cover`.
+ */
+export const chainSafeArea = (
+  side: 'top' | 'right' | 'bottom' | 'left'
+): string => `max(env(safe-area-inset-${side}, 0px), ${SAFE[side]})`

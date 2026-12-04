@@ -15,3 +15,11 @@ export declare const chainElevation: {
 export declare const chainSurface: (fallback: string) => string;
 /** The blur behind a surface (`none` unless a glass theme sets one). */
 export declare const chainSurfaceFilter: string;
+/**
+ * The part of the screen's `side` that the system covers (the home indicator, a navigation
+ * bar, a notch), or `--tosi-safe-<side>` if that is larger. The variable is for a host that
+ * knows better than the browser: Android's WebView before 136 reports only the cutout, so
+ * tosijs-native's shell sets it. `env()` is 0 unless the page's viewport meta says
+ * `viewport-fit=cover`.
+ */
+export declare const chainSafeArea: (side: "top" | "right" | "bottom" | "left") => string;

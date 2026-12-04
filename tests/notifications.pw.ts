@@ -209,3 +209,92 @@ test('Dismiss all closes every note and fires each close callback', async ({
   expect(closed).toBe(7)
   await expect(dismiss).toBeHidden()
 })
+
+/*
+On a phone (#4718): tosijs-native's catalog, on a Galaxy A17 and an iPhone, had them under the
+system's navigation bar and the app's tab bar, and wider than a small screen.
+*/
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 320, height: 568 } })
+
+  test('never wider than the screen', async ({ page }) => {
+    await open(page)
+    await post(page, 1)
+    const [note] = await notes(page)
+    expect(note.left).toBeGreaterThanOrEqual(16)
+    expect(note.right).toBeLessThanOrEqual(320 - 16)
+  })
+
+  test('clear of the safe area and of a bar the app pins to the bottom', async ({
+    page,
+  }) => {
+    await open(page)
+    await post(page, 1)
+    const [before] = await notes(page)
+    await page.evaluate(() => {
+      document.documentElement.style.setProperty('--tosi-safe-bottom', '34px')
+      document.documentElement.style.setProperty(
+        '--notification-bottom-inset',
+        '56px'
+      )
+    })
+    const [after] = await notes(page)
+    expect(Math.round(before.bottom - after.bottom)).toBe(90)
+  })
+
+  test('over a bar that mounts after the first note', async ({ page }) => {
+    await open(page)
+    await post(page, 1)
+    const [note] = await notes(page)
+    const hit = await page.evaluate(
+      ({ x, y }) => {
+        const bar = document.createElement('div')
+        bar.className = 'late-bar'
+        Object.assign(bar.style, {
+          position: 'fixed',
+          inset: 'auto 0 0 0',
+          height: '200px',
+          // as high as the note was at posting, which a later sibling then wins
+          zIndex: String(
+            (window as any).xinjsui.findHighestZ(
+              'body *:not(tosi-notification)'
+            ) + 1
+          ),
+          background: 'red',
+        })
+        document.body.append(bar)
+        return document.elementFromPoint(x, y)?.tagName
+      },
+      { x: note.left + 10, y: note.bottom - 10 }
+    )
+    expect(hit).toBe('TOSI-NOTIFICATION')
+  })
+
+  test('placement top: from under the status bar, the stack mirrored', async ({
+    page,
+  }) => {
+    await open(page)
+    await page.evaluate(() => {
+      ;(window as any).xinjsui.TosiNotification.placement = 'top'
+      document.documentElement.style.setProperty('--tosi-safe-top', '20px')
+    })
+    await post(page, 5)
+    const shown = await notes(page)
+    const named = (m: string) => shown.find((n) => n.message === m)!
+    // the three newest in a column going down, the oldest of them nearest the edge
+    const [front, middle, last] = ['note 2', 'note 3', 'note 4'].map(named)
+    expect(front.top).toBeLessThan(middle.top)
+    expect(middle.bottom).toBeLessThanOrEqual(last.top)
+    // two older ones peek out ABOVE the front card, newest first
+    const behind = ['note 1', 'note 0'].map(named)
+    expect(behind.map((n) => n.stacked)).toEqual([true, true])
+    expect(behind.map((n) => Math.round(front.top - n.top))).toEqual([16, 24])
+    // all of it below the safe area, Dismiss all at the top over the peeking edges
+    expect(behind[1].top).toBeGreaterThanOrEqual(20)
+    const button = (await page
+      .locator('tosi-notification .dismiss-all')
+      .boundingBox())!
+    expect(button.y + button.height).toBeLessThanOrEqual(front.top)
+    expect(button.y).toBeGreaterThanOrEqual(20)
+  })
+})
