@@ -71,10 +71,16 @@ if (command === 'post') {
   console.log(
     `posted "${list.title}" (${count} ${count === 1 ? 'item' : 'items'}, id ${list.id})`
   )
+  /*
+  No lock holder means no tosijs-ui dev server, not that nothing serves the list: a server that
+  mounts checklistHandler (a preview that builds in a worktree, say) shows it and holds no lock.
+  This used to say the list would not show, and an agent could stop there (#4734).
+  */
   console.log(
     holder?.port
       ? `open any page of https://localhost:${holder.port}/ (or its tunnel URL): a badge shows the list`
-      : 'no dev server is running for this project: start it, and any page will show the list'
+      : `no tosijs-ui dev server is running for this project: start one and any page shows the list,\n` +
+          `or open the pages of a server that mounts checklistHandler for ${dir}`
   )
 } else if (command === 'status') {
   console.log(formatChecklistResults(checklistResults(dir), dir))
