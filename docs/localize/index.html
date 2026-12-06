@@ -24,7 +24,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="../doc-system.css?v=1ff0ed1e6d87" data-tosi-doc-system />
+  <link rel="stylesheet" href="../doc-system.css?v=2a15146b577d" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>localize — tosijs-ui</title>
   <meta name="description" content="Localize an interface: localize() for strings, &lt;tosi-localized&gt; for markup, and &lt;tosi-locale-picker&gt; so readers can choose the language." />
@@ -42,13 +42,13 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://ui.tosijs.net/og/localize.webp" />
   <meta name="twitter:image:alt" content="localize — tosijs-ui" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"localize","description":"Localize an interface: localize() for strings, \u003ctosi-localized> for markup, and \u003ctosi-locale-picker> so readers can choose the language.","url":"https://ui.tosijs.net/localize/","inLanguage":"en","image":"https://ui.tosijs.net/og/localize.webp","dateModified":"2026-12-06T15:14:15.532Z","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"localize","description":"Localize an interface: localize() for strings, \u003ctosi-localized> for markup, and \u003ctosi-locale-picker> so readers can choose the language.","url":"https://ui.tosijs.net/localize/","inLanguage":"en","image":"https://ui.tosijs.net/og/localize.webp","dateModified":"2026-12-06T16:08:53.059Z","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Helper Libraries","item":"https://ui.tosijs.net/helper-libraries/"},{"@type":"ListItem","position":2,"name":"localize","item":"https://ui.tosijs.net/localize/"}]}</script>
   <link rel="icon" href="../favicon.svg" />
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="../docs.json?v=aa975b619024" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
+  <tosi-doc-system docs="../docs.json?v=b5f2d2d942e5" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
   <article class="doc-content" data-doc="localize.ts">
 <h1 id="localize">localize</h1>
 <p><code>tosijs-ui</code> provides support for localization via the <code>localize</code> method and the <code>&lt;tosi-locale-picker&gt;</code>
@@ -179,6 +179,35 @@ sentence key.</p>
 <p>Each miss is reported once per language, until the table is loaded again or the handler is
 replaced; nothing is reported before a table is loaded. The handler runs inside <code>localize</code>,
 often during a render, so keep it cheap. <code>null</code> removes it.</p>
+<h2 id="layers">Layers</h2>
+<p>A customer&#39;s own strings, or a user&#39;s, go in a <strong>layer</strong> over the app&#39;s table: a table in the
+same format, set with <code>setLocalizationLayers</code>. The app names the layers and passes them in
+order, and one call sets the whole list (<code>[]</code> removes them all). The interface updates as it
+does on a language change.</p>
+<pre data-example-mode="static"><code class="language-js" data-highlighted><span class="token keyword">import</span> <span class="token punctuation">{</span> initLocalization<span class="token punctuation">,</span> setLocalizationLayers <span class="token punctuation">}</span> <span class="token keyword">from</span> <span class="token string">'tosijs-ui'</span>
+
+<span class="token function">initLocalization</span><span class="token punctuation">(</span>appStrings<span class="token punctuation">)</span>
+<span class="token comment">// after sign-in</span>
+<span class="token function">setLocalizationLayers</span><span class="token punctuation">(</span><span class="token punctuation">[</span>
+  <span class="token punctuation">{</span> <span class="token literal-property property">name</span><span class="token operator">:</span> <span class="token string">'user'</span><span class="token punctuation">,</span> <span class="token literal-property property">strings</span><span class="token operator">:</span> userStrings <span class="token punctuation">}</span><span class="token punctuation">,</span>
+  <span class="token punctuation">{</span> <span class="token literal-property property">name</span><span class="token operator">:</span> <span class="token string">'customer'</span><span class="token punctuation">,</span> <span class="token literal-property property">strings</span><span class="token operator">:</span> customerStrings <span class="token punctuation">}</span><span class="token punctuation">,</span>
+<span class="token punctuation">]</span><span class="token punctuation">)</span>
+</code></pre>
+<ul>
+<li><strong>The app&#39;s table has the final word.</strong> A layer adds strings the app&#39;s table doesn&#39;t have,
+such as a customer&#39;s field names, and can&#39;t replace one it does, so a layer can&#39;t relabel the
+app&#39;s own buttons. That includes <code>Key#sense</code> when the app has <code>Key</code>, because the app&#39;s table
+answers it from the bare row. Rows that try are ignored, with a warning. Set <code>override: true</code> on a layer
+you trust to replace the app&#39;s strings; it does so cell by cell, wherever it has a
+translation.</li>
+<li><strong>Earlier layers win</strong> over later ones, and an empty cell falls through to the next table.</li>
+<li><strong>A layer can&#39;t add a language.</strong> Its first column must be the app&#39;s reference language, and
+columns for languages the app&#39;s table lacks are dropped, with a warning: otherwise whoever
+supplies a layer could show a whole interface in a language the app&#39;s translators never saw.</li>
+</ul>
+<p>Layers set before the app&#39;s table loads apply when it does. <code>i18n.stringMap</code> holds the strings
+in effect, layers included, and the missing-translation handler hears only what no table
+answers.</p>
 <h2 id="setlocalelanguage-string"><code>setLocale(language: string)</code></h2>
 <pre><code class="language-js">import { button, p } from &#39;tosijs&#39;.elements
 import { setLocale } from &#39;tosijs-ui&#39;
@@ -345,7 +374,7 @@ locale programmatically (e.g. <code>i18n.locale = &#39;en&#39;</code>).</p>
 </code></pre>
 <h2 id="without-a-dom">Without a DOM</h2>
 <p><code>tosijs-ui/localize-core</code> has <code>localize</code>, <code>localizePhrase</code>, <code>initLocalization</code>, <code>setLocale</code>,
-<code>bestLocale</code> and <code>setMissingLocalizationHandler</code> without the elements, so code that only translates can import it where
+<code>bestLocale</code>, <code>setLocalizationLayers</code> and <code>setMissingLocalizationHandler</code> without the elements, so code that only translates can import it where
 there is no DOM: a formatting module, a test without happy-dom, <code>tjs check</code>.</p>
 <pre data-example-mode="static"><code class="language-js" data-highlighted><span class="token keyword">import</span> <span class="token punctuation">{</span> initLocalization<span class="token punctuation">,</span> setLocale<span class="token punctuation">,</span> localize <span class="token punctuation">}</span> <span class="token keyword">from</span> <span class="token string">'tosijs-ui/localize-core'</span>
 </code></pre>
@@ -718,6 +747,6 @@ an instance without one throws, and stops every instance after it updating.</p>
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="../hydrate-332gmd9m.js"></script>
+  <script type="module" src="../hydrate-vs05nzqs.js"></script>
 </body>
 </html>

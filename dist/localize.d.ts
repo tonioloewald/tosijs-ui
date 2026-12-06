@@ -1,6 +1,6 @@
 import { TosiSelect } from './select.js';
 import { type TranslationMap } from './localize-core.js';
-export { bestLocale, initLocalization, localize, localizePhrase, setLocale, setMissingLocalizationHandler, type MissingLocalization, type MissingLocalizationHandler, } from './localize-core.js';
+export { bestLocale, initLocalization, localize, localizePhrase, setLocale, setLocalizationLayers, setMissingLocalizationHandler, type LocalizationLayer, type MissingLocalization, type MissingLocalizationHandler, } from './localize-core.js';
 interface LocaleOption {
     icon: any;
     caption: string;

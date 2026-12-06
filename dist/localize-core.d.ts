@@ -60,6 +60,35 @@ export declare function setLocale(language?: string): void;
  * is stored without it. See https://ui.tosijs.net/localize/
  */
 export declare function initLocalization(localizedStrings: string): void;
+/** A table over the app's, from `setLocalizationLayers`. */
+export interface LocalizationLayer {
+    /** What warnings call it. */
+    name: string;
+    /**
+     * TSV in `initLocalization`'s format. Its first column must be the app's reference language,
+     * and only columns for languages the app's table has are used.
+     */
+    strings: string;
+    /**
+     * Let this layer's strings replace the app's own. Off by default: the app's table has the
+     * final word, and the layer only adds strings it doesn't have.
+     */
+    override?: boolean;
+}
+/**
+ * Put tables over the app's own (`initLocalization`'s): a customer's strings, or a user's.
+ * One call sets the whole list, in order; `[]` removes them all. The interface updates as it
+ * does on a language change.
+ *
+ * By default the app's table has the final word: a layer only adds strings the app's table
+ * doesn't have, and earlier layers win over later ones. A layer set with `override: true`
+ * replaces the app's strings too, cell by cell, where it has a translation. A layer can't add a
+ * language: columns for languages the app's table lacks are dropped, with a warning.
+ *
+ * Layers set before the app's table loads apply when it does.
+ * See https://ui.tosijs.net/localize/
+ */
+export declare function setLocalizationLayers(list: LocalizationLayer[]): void;
 /** A string `localize` had no translation for. */
 export interface MissingLocalization {
     /** The string as asked for, annotation included (`Okay#confirm`), before `{values}`. */

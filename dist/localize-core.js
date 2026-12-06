@@ -95,7 +95,7 @@ translators keyed sentences as they appear on screen:
   readable without changing what `localize('ON THIS DEVICE')` means, so this warns, once per load,
   naming both rows.
 */
-function buildStringMap(rows) {
+function buildStringMap(rows, label = '') {
     const map = {};
     // Where each key was last seen, as written, for the warning.
     const seen = {};
@@ -115,7 +115,7 @@ function buildStringMap(rows) {
         seen[key] = where;
     });
     if (collisions.length) {
-        console.warn(`[localize] ${collisions.length} row(s) can never be read: their keys match an earlier ` +
+        console.warn(`[localize]${label} ${collisions.length} row(s) can never be read: their keys match an earlier ` +
             `row's once lowercased (or once a trailing … is removed), and the later row wins. ` +
             `Give one of each pair a #annotation:\n${collisions.join('\n')}`);
     }
@@ -137,17 +137,136 @@ export function initLocalization(localizedStrings) {
         .map((line) => line.split('\t'));
     if (locales && languages && emoji && strings) {
         reported.clear();
-        store.load({
+        appTable = {
             locales,
             languages,
             emoji,
             stringMap: buildStringMap(strings),
-        });
+        };
+        store.load(withLayers(appTable, layers));
         if (!locales.includes(store.locale())) {
             store.setLocale(bestLocale(store.locale(), locales) || locales[0]);
         }
         store.changed?.();
     }
+}
+/*
+Layers (#4907), as the owner decided them:
+
+- **The app names and orders them.** One call sets the whole list, so the order is whatever the
+  app passes, and there's no hidden insertion order to reason about.
+- **The app has the final word by default.** A layer adds strings the app's table lacks (a
+  customer's own field names, a user's extended labels) and can't replace one it defines, so a
+  layer can't relabel the app's buttons. `override: true` is the app saying otherwise for one
+  layer.
+- **A layer can't add a language.** Whoever supplies a layer could otherwise show a whole
+  interface in a language the app's translators never saw. Its other columns are dropped, with a
+  warning.
+
+The layers are merged into one map whenever the app's table or the layers change, so `localize`,
+annotations, ditto marks and the missing-translation handler work exactly as they do on one table.
+Per string and language, the answer is the first non-empty cell along: the override layers in
+order, the app's table, then (for strings the app doesn't define) the other layers in order.
+*/
+let appTable = null;
+let layers = [];
+function withLayers(app, list) {
+    if (!list.length)
+        return app;
+    const { locales } = app;
+    const parsed = list.flatMap((layer) => {
+        const label = ` layer "${layer.name}"`;
+        const [header, , , , ...rows] = layer.strings
+            .split('\n')
+            .map((line) => line.split('\t'));
+        if (!header || header[0] !== locales[0]) {
+            console.warn(`[localize]${label} ignored: its first column is "${header?.[0] ?? ''}", and must ` +
+                `be the app's reference language, "${locales[0]}".`);
+            return [];
+        }
+        const extra = header.slice(1).filter((l) => l && !locales.includes(l));
+        if (extra.length) {
+            console.warn(`[localize]${label}: column(s) ${extra.join(', ')} ignored: a layer can't add a ` +
+                `language the app's table doesn't have.`);
+        }
+        // For each of the app's columns, the layer's column holding it, or -1.
+        const columns = locales.map((locale, i) => i === 0 ? 0 : header.indexOf(locale));
+        return [{ layer, label, columns, map: buildStringMap(rows, label + ':') }];
+    });
+    // A layer's row with its cells moved into the app's column order.
+    const remap = (columns, row) => columns.map((c) => (c > -1 ? (row[c] ?? '') : ''));
+    /*
+    Does the app's table answer this key? Its own row, or for `Key#sense`, the bare `Key` row it
+    falls back to: otherwise a layer adding `Cancel#dialog` would relabel a button the app's own
+    `Cancel` row answers.
+    */
+    const appAnswers = (key) => {
+        if (app.stringMap[key])
+            return true;
+        const at = annotationIndex(key);
+        return at > -1 && !!app.stringMap[key.slice(0, at)];
+    };
+    const stringMap = { ...app.stringMap };
+    const ignored = new Map();
+    const keys = new Set(parsed.flatMap(({ map }) => Object.keys(map)));
+    for (const key of keys) {
+        const own = app.stringMap[key];
+        const sources = [];
+        for (const p of parsed) {
+            if (p.layer.override && p.map[key])
+                sources.push(remap(p.columns, p.map[key]));
+        }
+        if (own)
+            sources.push(own);
+        const answered = appAnswers(key);
+        for (const p of parsed) {
+            if (p.layer.override || !p.map[key])
+                continue;
+            if (answered) {
+                ignored.set(p.label, [...(ignored.get(p.label) ?? []), p.map[key][0]]);
+            }
+            else {
+                sources.push(remap(p.columns, p.map[key]));
+            }
+        }
+        if (!sources.length || (sources.length === 1 && sources[0] === own)) {
+            continue;
+        }
+        stringMap[key] = locales.map((_, i) => i === 0
+            ? (own ?? sources[0])[0]
+            : (sources.find((row) => row[i])?.[i] ?? ''));
+    }
+    for (const [label, rows] of ignored) {
+        const shown = rows
+            .slice(0, 5)
+            .map((k) => `"${k}"`)
+            .join(', ');
+        console.warn(`[localize]${label}: ${rows.length} row(s) ignored: the app's table already has them, ` +
+            `and a layer only adds strings unless it's set with override: true. ` +
+            `${shown}${rows.length > 5 ? ', …' : ''}`);
+    }
+    return { ...app, stringMap };
+}
+/**
+ * Put tables over the app's own (`initLocalization`'s): a customer's strings, or a user's.
+ * One call sets the whole list, in order; `[]` removes them all. The interface updates as it
+ * does on a language change.
+ *
+ * By default the app's table has the final word: a layer only adds strings the app's table
+ * doesn't have, and earlier layers win over later ones. A layer set with `override: true`
+ * replaces the app's strings too, cell by cell, where it has a translation. A layer can't add a
+ * language: columns for languages the app's table lacks are dropped, with a warning.
+ *
+ * Layers set before the app's table loads apply when it does.
+ * See https://ui.tosijs.net/localize/
+ */
+export function setLocalizationLayers(list) {
+    layers = [...list];
+    if (!appTable)
+        return;
+    reported.clear();
+    store.load(withLayers(appTable, layers));
+    store.changed?.();
 }
 /*
 Instead of a coverage report (#4901): the owner's call was a callback the app wires to whatever

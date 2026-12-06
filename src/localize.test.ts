@@ -9,6 +9,7 @@ import {
   bestLocale,
   tosiLocalized,
   setMissingLocalizationHandler,
+  setLocalizationLayers,
   type MissingLocalization,
 } from './localize.js'
 import {
@@ -34,6 +35,7 @@ const testTSV = [
 ].join('\n')
 
 beforeEach(() => {
+  setLocalizationLayers([])
   initLocalization(testTSV)
   i18n.locale.value = 'en-US'
   if (typeof document !== 'undefined') {
@@ -675,6 +677,157 @@ test('#4901: nothing before a table is loaded; a reload or a new handler hears m
   } finally {
     setMissingLocalizationHandler(null)
   }
+})
+
+// --- layers (#4907): the app names and orders them, and has the final word by default ------
+
+const layer = (name: string, header: string, ...rows: string[]) => ({
+  name,
+  strings: [header, header, header, header, ...rows].join('\n'),
+})
+
+/** Run `fn` with console.warn captured, and return what it was given. */
+const warnings = (fn: () => void): string[] => {
+  const warn = spyOn(console, 'warn').mockImplementation(() => {})
+  try {
+    fn()
+    return warn.mock.calls.map((call) => String(call[0]))
+  } finally {
+    warn.mockRestore()
+  }
+}
+
+test('#4907: a layer adds strings the app lacks, and cannot replace the app’s', () => {
+  initLocalization(deTSV('Cancel\tAnnuler\tAbbrechen', 'Save\tEnregistrer\t'))
+  const warned = warnings(() =>
+    setLocalizationLayers([
+      layer(
+        'customer',
+        'en-US\tfr\tde',
+        'Cancel\tFiche\tWeg',
+        // the app answers Cancel#dialog from its bare Cancel row
+        'Cancel#dialog\tFiche\tWeg',
+        // the app defines Save, even with an empty German cell
+        'Save\tGarder\tSpeichern',
+        'Invoice number\tNuméro de facture\tRechnungsnummer'
+      ),
+    ])
+  )
+  i18n.locale.value = 'de'
+  expect(localize('Cancel')).toBe('Abbrechen')
+  expect(localize('Cancel#dialog')).toBe('Abbrechen')
+  expect(localize('Save')).toBe('Save')
+  expect(localize('Invoice number')).toBe('Rechnungsnummer')
+  expect(warned.length).toBe(1)
+  expect(warned[0]).toContain('layer "customer": 3 row(s) ignored')
+  expect(warned[0]).toContain('"Cancel", "Cancel#dialog", "Save"')
+  expect(warned[0]).toContain('override: true')
+})
+
+test('#4907: earlier layers win, an empty cell falls through, and [] removes them', () => {
+  initLocalization(deTSV('Cancel\tAnnuler\tAbbrechen'))
+  setLocalizationLayers([
+    layer('user', 'en-US\tfr\tde', 'Invoice\t\tMeine Rechnung'),
+    layer('customer', 'en-US\tde\tfr', 'Invoice\tRechnung\tFacture'),
+  ])
+  i18n.locale.value = 'de'
+  expect(localize('Invoice')).toBe('Meine Rechnung')
+  i18n.locale.value = 'fr'
+  // columns are matched by locale, not position
+  expect(localize('Invoice')).toBe('Facture')
+  setLocalizationLayers([])
+  expect(localize('Invoice')).toBe('Invoice')
+})
+
+test('#4907: override replaces the app’s strings cell by cell, where it has a translation', () => {
+  initLocalization(deTSV('Cancel\tAnnuler\tAbbrechen', 'Save\tEnregistrer\t'))
+  setLocalizationLayers([
+    {
+      ...layer(
+        'brand',
+        'en-US\tfr\tde',
+        'Cancel\t\tVerwerfen',
+        'Save\t\tSichern'
+      ),
+      override: true,
+    },
+  ])
+  i18n.locale.value = 'de'
+  expect(localize('Cancel')).toBe('Verwerfen')
+  expect(localize('Save')).toBe('Sichern')
+  i18n.locale.value = 'fr'
+  expect(localize('Cancel')).toBe('Annuler')
+  // the app's key, as written, still decides case
+  expect(localize('cancel')).toBe('annuler')
+})
+
+test('#4907: a layer cannot add a language', () => {
+  initLocalization(deTSV('Cancel\tAnnuler\tAbbrechen'))
+  const warned = warnings(() =>
+    setLocalizationLayers([
+      layer('extra', 'en-US\tko\tde', 'Invoice\t청구서\tRechnung'),
+      layer('wrong-first', 'de\ten-US', 'Rechnung\tInvoice'),
+    ])
+  )
+  expect(warned).toEqual([
+    expect.stringContaining('layer "extra": column(s) ko ignored'),
+    expect.stringContaining(
+      'layer "wrong-first" ignored: its first column is "de", and must be the app\'s reference language, "en-US"'
+    ),
+  ])
+  expect(i18n.locales.value).toEqual(['en-US', 'fr', 'de'])
+  const error = spyOn(console, 'error').mockImplementation(() => {})
+  try {
+    setLocale('ko')
+    expect(error).toHaveBeenCalled()
+  } finally {
+    error.mockRestore()
+  }
+  i18n.locale.value = 'de'
+  expect(localize('Invoice')).toBe('Rechnung')
+  expect(localize('Rechnung')).toBe('Rechnung')
+})
+
+test('#4907: layers set first apply when the app’s table loads, and the UI follows a change', async () => {
+  setLocalizationLayers([
+    layer('user', 'en-US\tfr\tde', 'Invoice\tFacture\tRechnung'),
+  ])
+  initLocalization(deTSV('Cancel\tAnnuler\tAbbrechen'))
+  i18n.locale.value = 'de'
+  const el = tosiLocalized({ refString: 'Invoice' })
+  document.body.append(el)
+  await flushMutations()
+  expect(el.textContent).toBe('Rechnung')
+  setLocalizationLayers([
+    layer('user', 'en-US\tfr\tde', 'Invoice\tFacture\tFaktura'),
+  ])
+  await flushMutations()
+  expect(el.textContent).toBe('Faktura')
+})
+
+test('#4907: annotations and ditto marks work through layers; misses are what no table answers', () => {
+  initLocalization(deTSV('Okay\tD’accord\tIn Ordnung'))
+  setLocalizationLayers([
+    layer(
+      'user',
+      'en-US\tfr\tde',
+      'Ship#verb\tExpédier\tVersenden',
+      'Ship#noun\t"\tSchiff',
+      'Ship\tNavire\t'
+    ),
+  ])
+  const heard = misses(() => {
+    i18n.locale.value = 'fr'
+    expect(localize('Ship#noun')).toBe('Navire')
+    expect(localize('Ship#verb')).toBe('Expédier')
+    i18n.locale.value = 'de'
+    expect(localize('Ship#noun')).toBe('Schiff')
+    expect(localize('Ship')).toBe('Ship')
+    expect(localize('Okay')).toBe('In Ordnung')
+  })
+  expect(heard).toEqual([
+    { ref: 'Ship', locale: 'de', reason: 'no-translation' },
+  ])
 })
 
 test('#4904: the core and the element module share one table and one language', () => {
