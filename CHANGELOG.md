@@ -1,5 +1,103 @@
 # Changelog
 
+## 1.20.6
+
+> **Localization, done properly: layers, missing-string warnings, a DOM-free core, and a table
+> that means what it says.** A customer's or a user's strings can sit over the app's table
+> without relabelling its buttons, `localize` says when a string has no row, and the case,
+> ellipsis and `setLocale` rules now do what the docs always said. **When you upgrade:** an app
+> that loads a table will see a console warning for each string the table has no row for
+> (strings with no letters, like `1.0×`, never warn). Add the rows, use `localizeOptional` for
+> text that comes from content, or pass your own handler to `setMissingLocalizationHandler`
+> (`null` turns it off).
+
+### Added
+
+- **Layers over the app's table** (#4907). `setLocalizationLayers([{ name, strings, override?
+  }])` puts a customer's or a user's strings, in `initLocalization`'s format, over the app's
+  own. The app names the layers and passes them in order: one call sets the whole list, `[]`
+  removes it, and the interface updates as it does on a language change. The app's table has
+  the final word: a layer only adds strings the app's table can't answer, so it can't relabel
+  the app's buttons (that includes `Cancel#dialog` when the app has `Cancel`, which the app
+  answers from the bare row). Earlier layers win, and an empty cell falls through.
+  `override: true` is the app trusting one layer to replace its strings, cell by cell. A layer
+  can't add a language: its first column must be the app's reference language, and columns for
+  other languages are dropped, because whoever supplies a layer could otherwise show a whole
+  interface in a language the app's translators never saw. Each refusal warns, naming the
+  layer. Layers set before the app's table loads apply when it does.
+- **Hearing about missing translations** (#4901). `setMissingLocalizationHandler(({ ref,
+  locale, reason }) => …)` is told when `localize` or `localizePhrase` can't translate a
+  string: `no-row` when the table has no row (so it's missing in every language, often an
+  English sentence edited after translation; reported once), `no-translation` when its cell
+  for the current language is empty (once per language). `ref` is the key to add, with its
+  `#annotation` and before `{values}` are filled. Nothing is reported before a table loads.
+  `warnMissingLocalization` is the default handler (see Changed), exported so your own handler
+  can keep the warning or put it back.
+- **`localizeOptional(ref, values)` and `<tosi-localized optional>`** translate when the table
+  has the string and never report a miss, for text that comes from content. The doc browser's
+  navigation shows page titles this way, so a site can translate its titles without having to.
+- **`tosijs-ui/localize-core`** (#4904): `localize`, `localizePhrase`, `initLocalization`,
+  `setLocale`, `bestLocale`, the layers and the missing-translation handler, importable where
+  there is no DOM (a formatter, a test without happy-dom, `tjs check`). `tosijs-ui/localize`
+  re-exports them and both share one table and one current language; the core's state moves
+  into `i18n` when `tosijs-ui/localize` loads. `i18n` itself stays there, because tosijs needs
+  a DOM to import.
+- **`<tosi-localized>` takes `values`** for a sentence with `{placeholders}` (#4902), filled
+  again on a language change and whenever `values` is set.
+- **`bestLocale(language)`** returns the table's best match for a language without switching
+  to it (#4903).
+- **`initLocalization` warns about rows it can never read** (#4901): two keys equal once
+  lowercased (or once a trailing `…` is removed), where the later row silently replaced the
+  earlier. Once per load, naming both rows by line and suggesting a `#annotation`.
+
+### Fixed
+
+- **`localize` lowercased exact matches** (#4900, found localizing a 356-row app into 10
+  languages). A row keyed `45 minutes` gave `45 minuten`, and German nouns in naturally
+  lowercase keys lost their capitals: 68 rows of that app's 356. It now lowercases only when a
+  lowercase reference matches a row keyed otherwise (`cancel` for `Cancel`), as documented.
+- **A table row keyed with a trailing `…` was never read**, because `localize` strips the
+  ellipsis before the lookup, so 10 of that app's rows stayed English. `initLocalization` now
+  takes it off the key and its cells.
+- **`setLocale('de-AT')` refused a table with `de`** (#4903). `setLocale` takes the best match
+  in the table (`en-GB` → `en-US`), and with no argument uses the device's language. The match
+  compares the language subtag, not two characters, which read Filipino (`fil`) as Finnish
+  (`fi`).
+- **The doc site's localization table was wrong in about a quarter of its cells** (#4870). It
+  named Chinese and Korean with the words for the people (中国人, 한국인) instead of the
+  languages (简体中文, 한국어), and its machine translation had picked the wrong sense:
+  "Paste" as dough, "Table" as furniture, "Save" as saving money, "Quit" as resigning, "Bold"
+  as daring, "Justify" as justifying oneself, plus infinitives where a button takes an
+  imperative. 191 of 765 cells corrected. It's the table adopters copy
+  (`/localized-strings.txt`). It also gains 12 of the library's own strings that the new
+  warning found missing: crud's `{count} records` and `loading…`, the table's `Column
+  Options`, schema-form's `move up`, `move down`, `remove`, `Proposed`, `Accept`, `Reject`,
+  `Problems in fields not shown here` and `No schema, and nothing to infer one from.`, and the
+  localize demo's `Add {item}`. Every doc page now loads with no warnings.
+
+### Changed
+
+- **`localize` warns about a string with no row**, once per string, once a table is loaded,
+  unless the string has no letters: `1.0×`, `→`, `42%` and emoji read the same in every
+  language (`1.0x` warns, because `×` is the glyph). An empty cell never warns, because it can
+  be deliberate, such as a currency prefix one language doesn't have. To mark a string with
+  letters as deliberately the same everywhere, such as a product name, give it a row with the
+  other cells empty. A handler passed to `setMissingLocalizationHandler` replaces the warning,
+  and `null` turns it off.
+- **localize's exports carry doc comments in the published `.d.ts`** (#4909): the case rule,
+  the ellipsis and placeholders on `localize`, the table layout on `initLocalization`, the best
+  match on `setLocale` and `bestLocale`, `i18n` and observing it, `refString`, `values` and
+  `localeChanged` on `TosiLocalized`, the `allInstances` protocol, and `data-tosi-localized`
+  on `applyLocalized`. An adopter working from the types filed five gaps the docs already
+  covered.
+- **"Creating Localized String Data" recommends translating the whole table with a language
+  model, given context,** rather than the Google Sheet whose `googletranslate` formula
+  translates one cell at a time: tell it what each string is (a command, a label, a word
+  describing something), which platform's conventions to follow and the shape to keep, then
+  have a speaker of each language read it. The sheet stays, as a template with that note. This
+  site's own table is the evidence: about a quarter of its cells were the wrong sense of the
+  word.
+
 ## 1.20.5
 
 > **A one-time-code input, menus you can reach and read, and checklists that keep their
