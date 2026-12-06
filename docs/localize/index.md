@@ -356,8 +356,8 @@ rest. Any spreadsheet that exports TSV will hold it.
 
 My [localized](https://docs.google.com/spreadsheets/d/1L0_4g_dDhVCwVVxLzYbMj_H86xSp9lsRCKj7IS9psso/edit?usp=sharing)
 Google Sheet is laid out this way, and you're welcome to copy it as a template. Its cells fill
-themselves with `googletranslate` formulas. If you code with a language model, that model is a
-far better translator than the formulas, for the reasons below.
+themselves with `googletranslate` formulas. If you code with a language model, **that model is a
+far better translator** than the formulas, for the reasons below.
 
 **Translate the whole table at once with a language model, and tell it what each string is.**
 Don't translate cell by cell. A per-cell translation formula in a spreadsheet was the simple
