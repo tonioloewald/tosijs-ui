@@ -24,7 +24,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="../doc-system.css?v=8d3733d9686a" data-tosi-doc-system />
+  <link rel="stylesheet" href="../doc-system.css?v=6af430348872" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>localize — tosijs-ui</title>
   <meta name="description" content="Localize an interface: localize() for strings, &lt;tosi-localized&gt; for markup, and &lt;tosi-locale-picker&gt; so readers can choose the language." />
@@ -42,13 +42,13 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://ui.tosijs.net/og/localize.webp" />
   <meta name="twitter:image:alt" content="localize — tosijs-ui" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"localize","description":"Localize an interface: localize() for strings, \u003ctosi-localized> for markup, and \u003ctosi-locale-picker> so readers can choose the language.","url":"https://ui.tosijs.net/localize/","inLanguage":"en","image":"https://ui.tosijs.net/og/localize.webp","dateModified":"2026-12-06T12:47:37.583Z","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"localize","description":"Localize an interface: localize() for strings, \u003ctosi-localized> for markup, and \u003ctosi-locale-picker> so readers can choose the language.","url":"https://ui.tosijs.net/localize/","inLanguage":"en","image":"https://ui.tosijs.net/og/localize.webp","dateModified":"2026-12-06T13:07:10.803Z","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Helper Libraries","item":"https://ui.tosijs.net/helper-libraries/"},{"@type":"ListItem","position":2,"name":"localize","item":"https://ui.tosijs.net/localize/"}]}</script>
   <link rel="icon" href="../favicon.svg" />
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="../docs.json?v=cd5e140a74d9" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
+  <tosi-doc-system docs="../docs.json?v=aaa810c890db" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
   <article class="doc-content" data-doc="localize.ts">
 <h1 id="localize">localize</h1>
 <p><code>tosijs-ui</code> provides support for localization via the <code>localize</code> method and the <code>&lt;tosi-locale-picker&gt;</code>
@@ -74,12 +74,20 @@ and date format. Most European locales use commas where we use decimal points in
 </code></pre>
 <h2 id="localize-1"><code>localize()</code></h2>
 <p>If you just want to localize a string with code, use <code>localize(s: string): string</code>.</p>
-<p>If the reference string only matches when both are converted to
-lowercase, the output string will also be lowercase.</p>
-<p>E.g. if you have localized <code>Cancel</code> as <code>Annuler</code>, then <code>localize(&quot;cancel&quot;) will output </code>annuler`.</p>
+<p>If the reference string is all lowercase and matches its row only when both are lowercased,
+the output is lowercased too: if you have localized <code>Cancel</code> as <code>Annuler</code>, then
+<code>localize(&quot;cancel&quot;)</code> outputs <code>annuler</code>. A reference that matches its row&#39;s key exactly keeps
+the translation as written, so a row keyed <code>45 minutes</code> gives <code>45 Minuten</code> in German.</p>
 <h3 id="ellipses">ellipses</h3>
 <p>If you end a string with an ellipsis, <code>localize</code> will ignore the ellipsis,
 localize the string, and then append the ellipsis.</p>
+<p>A table row whose key ends in <code>…</code> works too: <code>initLocalization</code> takes the ellipsis off the key
+and off each of its cells, so the row <code>Searching…</code> answers <code>localize(&#39;Searching…&#39;)</code>.</p>
+<h3 id="keys-that-differ-only-in-case">keys that differ only in case</h3>
+<p>Rows are looked up without regard to case, so two keys that are equal once lowercased
+(<code>on this device</code> and <code>On this device</code>) are one key, and the later row wins.
+<code>initLocalization</code> warns about each such pair. Give one of them a <code>#annotation</code>
+(<code>on this device#saved</code>) and both work.</p>
 <h3 id="placeholders">placeholders</h3>
 <p><code>localize(pattern, values)</code> fills <code>{name}</code> placeholders <strong>after</strong> translating, so the
 translation key is the whole sentence:</p>
@@ -185,6 +193,12 @@ preview.append(
 )
 </code></pre>
 <p>If you want to directly set locale, just use <code>setLocale()</code>.</p>
+<p><code>setLocale</code> takes the best match in the table: the exact locale, else the first locale in
+the same language, so <code>setLocale(&#39;de-AT&#39;)</code> picks <code>de</code> and <code>setLocale(&#39;en-GB&#39;)</code> picks <code>en-US</code>.
+A language the table doesn&#39;t have logs an error and changes nothing. With no argument it
+uses the device&#39;s language (<code>navigator.language</code>), which is what a &quot;Same as device&quot; setting
+wants.</p>
+<p><code>bestLocale(language)</code> returns that match (or <code>undefined</code>) without switching to it.</p>
 <h2 id="data-tosi-localized-directive"><code>data-tosi-localized</code> directive</h2>
 <p>Set the <code>data-tosi-localized</code> attribute on any element with a JSON object mapping
 attribute names to localization keys. The library applies <code>localize()</code> to each
@@ -235,9 +249,8 @@ inaccessible by design.</p>
 </code></pre>
 <h2 id="tosilocalized">TosiLocalized</h2>
 <p>A span-replacement that automatically localizes its text content.
-By default the case in the localized data is preserved unless the
-reference text is all lowercase, in which case the localized text
-is also lowercased.</p>
+The case in the localized data is preserved, unless the reference text is all lowercase and
+its row&#39;s key is not, in which case the localized text is also lowercased (as <code>localize</code>).</p>
 <p>While viewing this documentation, all <code>&lt;tosi-localized&gt;</code> elements should display a <strong>red
 underline</strong>.</p>
 <pre><code class="language-html">&lt;h3&gt;Localized Widgets&lt;/h3&gt;
@@ -268,6 +281,28 @@ preview.append(tosiLocalized({
 </code></pre>
 <p><code>&lt;tosi-localized&gt;</code> has a <code>refString</code> attribute (which defaults to its initial <code>textContent</code>)
 which is the text that it localizes. You can set it directly.</p>
+<p>For a sentence with <code>{placeholders}</code>, set its <code>values</code> property. It fills them after
+translating, and again on every language change and whenever <code>values</code> is set:</p>
+<pre><code class="language-js">import { button } from &#39;tosijs&#39;.elements
+import { tosiLocalized } from &#39;tosijs-ui&#39;
+
+const page = tosiLocalized({ refString: &#39;Page {n}&#39;, values: { n: 1 } })
+preview.append(
+  page,
+  &#39; &#39;,
+  button({ onClick() { page.values = { n: page.values.n + 1 } } }, &#39;+1&#39;),
+)
+</code></pre>
+<pre><code class="language-test">test(&#39;values fill the placeholder, and setting them re-renders&#39;, async () =&gt; {
+  const wait = () =&gt; new Promise((r) =&gt; setTimeout(r, 0))
+  await wait()
+  const page = preview.querySelector(&#39;tosi-localized&#39;)
+  expect(page.textContent).toContain(&#39;1&#39;)
+  expect(page.textContent).not.toContain(&#39;{n}&#39;)
+  page.values = { n: 42 }
+  expect(page.textContent).toContain(&#39;42&#39;)
+})
+</code></pre>
 <p>It also has an <code>localeChanged</code> method which defaults to setting the content of the element
 to the localized reference string, but which you can override, to (for example) set a property
 or attribute of the parent element.</p>
@@ -284,6 +319,16 @@ locale programmatically (e.g. <code>i18n.locale = &#39;en&#39;</code>).</p>
   i18n.locale = &#39;fr&#39;
 }
 </code></pre>
+<h2 id="without-a-dom">Without a DOM</h2>
+<p><code>tosijs-ui/localize-core</code> has <code>localize</code>, <code>localizePhrase</code>, <code>initLocalization</code>, <code>setLocale</code>
+and <code>bestLocale</code> without the elements, so code that only translates can import it where
+there is no DOM: a formatting module, a test without happy-dom, <code>tjs check</code>.</p>
+<pre data-example-mode="static"><code class="language-js" data-highlighted><span class="token keyword">import</span> <span class="token punctuation">{</span> initLocalization<span class="token punctuation">,</span> setLocale<span class="token punctuation">,</span> localize <span class="token punctuation">}</span> <span class="token keyword">from</span> <span class="token string">'tosijs-ui/localize-core'</span>
+</code></pre>
+<p><code>tosijs-ui/localize</code> and <code>tosijs-ui</code> export the same functions, so all three entry points
+share one table and one current language. When <code>tosijs-ui/localize</code> loads, that state moves into <code>i18n</code>, and
+a table loaded before then carries over. <code>i18n</code> itself isn&#39;t in the core: it&#39;s a tosijs
+observable, and tosijs needs a DOM to import.</p>
 <h2 id="string-annotations-">String Annotations (<code>#</code>)</h2>
 <p>Sometimes a single term in your reference language needs different translations
 depending on context. For example, &quot;OK&quot; might translate to both &quot;D&#39;accord&quot; and
@@ -506,6 +551,12 @@ the content thus:</p>
 </code></pre>
 <p>You use this data using <code>initLocalization()</code>.</p>
 <h2 id="leveraging-tosilocalized-automatic-updates">Leveraging TosiLocalized Automatic Updates</h2>
+<p>To redraw your own UI when the language changes, observe <code>i18n.locale</code>. <code>observe</code> returns
+the function that stops it:</p>
+<pre><code>const stop = i18n.locale.observe(redraw)
+// when that UI goes away
+stop()
+</code></pre>
 <p>If you want to leverage TosiLocalized&#39;s automatic updates you simply need to
 implement <code>localeChanged</code> and register yourself with <code>TosiLocalized.allInstances</code>
 (which is a <code>Set&lt;AbstractLocalized&gt;</code>). <code>localeChanged</code> is what a locale change calls;
@@ -643,6 +694,6 @@ an instance without one throws, and stops every instance after it updating.</p>
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="../hydrate-cd52d75t.js"></script>
+  <script type="module" src="../hydrate-dycjbqgk.js"></script>
 </body>
 </html>

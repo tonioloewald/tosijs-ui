@@ -33,16 +33,25 @@ A selector that lets the user pick from among supported languages.
 
 If you just want to localize a string with code, use `localize(s: string): string`.
 
-If the reference string only matches when both are converted to
-lowercase, the output string will also be lowercase.
-
-E.g. if you have localized `Cancel` as `Annuler`, then `localize("cancel")
-will output `annuler`.
+If the reference string is all lowercase and matches its row only when both are lowercased,
+the output is lowercased too: if you have localized `Cancel` as `Annuler`, then
+`localize("cancel")` outputs `annuler`. A reference that matches its row's key exactly keeps
+the translation as written, so a row keyed `45 minutes` gives `45 Minuten` in German.
 
 ### ellipses
 
 If you end a string with an ellipsis, `localize` will ignore the ellipsis,
 localize the string, and then append the ellipsis.
+
+A table row whose key ends in `…` works too: `initLocalization` takes the ellipsis off the key
+and off each of its cells, so the row `Searching…` answers `localize('Searching…')`.
+
+### keys that differ only in case
+
+Rows are looked up without regard to case, so two keys that are equal once lowercased
+(`on this device` and `On this device`) are one key, and the later row wins.
+`initLocalization` warns about each such pair. Give one of them a `#annotation`
+(`on this device#saved`) and both work.
 
 ### placeholders
 
@@ -140,6 +149,14 @@ preview.append(
 
 If you want to directly set locale, just use `setLocale()`.
 
+`setLocale` takes the best match in the table: the exact locale, else the first locale in
+the same language, so `setLocale('de-AT')` picks `de` and `setLocale('en-GB')` picks `en-US`.
+A language the table doesn't have logs an error and changes nothing. With no argument it
+uses the device's language (`navigator.language`), which is what a "Same as device" setting
+wants.
+
+`bestLocale(language)` returns that match (or `undefined`) without switching to it.
+
 ## `data-tosi-localized` directive
 
 Set the `data-tosi-localized` attribute on any element with a JSON object mapping
@@ -202,9 +219,8 @@ test('data-tosi-localized: insert and runtime mutation both apply', async () => 
 ## TosiLocalized
 
 A span-replacement that automatically localizes its text content.
-By default the case in the localized data is preserved unless the
-reference text is all lowercase, in which case the localized text
-is also lowercased.
+The case in the localized data is preserved, unless the reference text is all lowercase and
+its row's key is not, in which case the localized text is also lowercased (as `localize`).
 
 While viewing this documentation, all `<tosi-localized>` elements should display a **red
 underline**.
@@ -242,6 +258,32 @@ preview.append(tosiLocalized({
 `<tosi-localized>` has a `refString` attribute (which defaults to its initial `textContent`)
 which is the text that it localizes. You can set it directly.
 
+For a sentence with `{placeholders}`, set its `values` property. It fills them after
+translating, and again on every language change and whenever `values` is set:
+
+```js
+import { button } from 'tosijs'.elements
+import { tosiLocalized } from 'tosijs-ui'
+
+const page = tosiLocalized({ refString: 'Page {n}', values: { n: 1 } })
+preview.append(
+  page,
+  ' ',
+  button({ onClick() { page.values = { n: page.values.n + 1 } } }, '+1'),
+)
+```
+```test
+test('values fill the placeholder, and setting them re-renders', async () => {
+  const wait = () => new Promise((r) => setTimeout(r, 0))
+  await wait()
+  const page = preview.querySelector('tosi-localized')
+  expect(page.textContent).toContain('1')
+  expect(page.textContent).not.toContain('{n}')
+  page.values = { n: 42 }
+  expect(page.textContent).toContain('42')
+})
+```
+
 It also has an `localeChanged` method which defaults to setting the content of the element
 to the localized reference string, but which you can override, to (for example) set a property
 or attribute of the parent element.
@@ -262,6 +304,21 @@ if (i18n.locales.includes('fr')) {
   i18n.locale = 'fr'
 }
 ```
+
+## Without a DOM
+
+`tosijs-ui/localize-core` has `localize`, `localizePhrase`, `initLocalization`, `setLocale`
+and `bestLocale` without the elements, so code that only translates can import it where
+there is no DOM: a formatting module, a test without happy-dom, `tjs check`.
+
+```js:static
+import { initLocalization, setLocale, localize } from 'tosijs-ui/localize-core'
+```
+
+`tosijs-ui/localize` and `tosijs-ui` export the same functions, so all three entry points
+share one table and one current language. When `tosijs-ui/localize` loads, that state moves into `i18n`, and
+a table loaded before then carries over. `i18n` itself isn't in the core: it's a tosijs
+observable, and tosijs needs a DOM to import.
 
 ## String Annotations (`#`)
 
@@ -415,6 +472,15 @@ export default `( content of tsv file )`
 You use this data using `initLocalization()`.
 
 ## Leveraging TosiLocalized Automatic Updates
+
+To redraw your own UI when the language changes, observe `i18n.locale`. `observe` returns
+the function that stops it:
+
+```
+const stop = i18n.locale.observe(redraw)
+// when that UI goes away
+stop()
+```
 
 If you want to leverage TosiLocalized's automatic updates you simply need to
 implement `localeChanged` and register yourself with `TosiLocalized.allInstances`

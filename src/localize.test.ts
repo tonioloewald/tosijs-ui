@@ -1,11 +1,19 @@
-import { test, expect, beforeEach } from 'bun:test'
+import { test, expect, beforeEach, spyOn } from 'bun:test'
 import {
   initLocalization,
   localize,
   localizePhrase,
   i18n,
   applyLocalized,
+  setLocale,
+  bestLocale,
+  tosiLocalized,
 } from './localize.js'
+import {
+  initLocalization as coreInit,
+  localize as coreLocalize,
+  setLocale as coreSetLocale,
+} from './localize-core.js'
 
 // Wait long enough for the MutationObserver to flush its records.
 const flushMutations = (): Promise<void> =>
@@ -436,3 +444,188 @@ test('REGRESSION: a phrase translated to ITSELF still counts as translated', () 
     localizePhrase('Sort Ascending', ['Sort#order', 'Ascending#sort-order'])
   ).toBe('Sort Ascending')
 })
+
+// --- #4900–#4904: found adopting localize in a 356-row, 10-language app ------------------
+
+const deTSV = (...rows: string[]) =>
+  [
+    'en-US\tfr\tde',
+    'English\tFrench\tGerman',
+    'English\tFrançais\tDeutsch',
+    '🇺🇸\t🇫🇷\t🇩🇪',
+    ...rows,
+  ].join('\n')
+
+test('#4900: a key that matches exactly keeps the translation as written', () => {
+  initLocalization(
+    deTSV('45 minutes\t45 minutes\t45 Minuten', 'Cancel\tAnnuler\tAbbrechen')
+  )
+  i18n.locale.value = 'de'
+  // It came back '45 minuten': any all-lowercase reference lowercased the translation.
+  expect(localize('45 minutes')).toBe('45 Minuten')
+  expect(localize('45 minutes', {})).toBe('45 Minuten')
+  // Lowercasing still happens when only a lowercased comparison matches.
+  expect(localize('cancel')).toBe('abbrechen')
+  expect(localize('Cancel')).toBe('Abbrechen')
+  // A reference that is not all lowercase is never lowercased.
+  expect(localize('CANCEL')).toBe('Abbrechen')
+})
+
+test('#4900: an annotated key that falls back to an exact base row keeps its capitals', () => {
+  initLocalization(deTSV('later\tplus tard\tSpäter', 'later#time\t"\t"'))
+  i18n.locale.value = 'de'
+  expect(localize('later#time')).toBe('Später')
+  expect(localize('later')).toBe('Später')
+})
+
+test('#4901: a row keyed with a trailing … answers the ellipsis form', () => {
+  initLocalization(
+    deTSV('Searching…\tRecherche…\tSuche…', 'Back up…\tSauvegarder\tSichern…')
+  )
+  i18n.locale.value = 'fr'
+  // localize strips the … before the lookup, so the row was never read.
+  expect(localize('Searching…')).toBe('Recherche…')
+  expect(localize('Searching')).toBe('Recherche')
+  // A cell without the ellipsis still gets one, as localize always appends it.
+  expect(localize('Back up…')).toBe('Sauvegarder…')
+  i18n.locale.value = 'de'
+  expect(localize('Back up…')).toBe('Sichern…')
+})
+
+test('#4901: keys equal once lowercased warn, naming both rows; a clean table does not', () => {
+  const warn = spyOn(console, 'warn').mockImplementation(() => {})
+  try {
+    initLocalization(deTSV('Cancel\tAnnuler\tAbbrechen', 'Yes\tOui\tJa'))
+    expect(warn).not.toHaveBeenCalled()
+
+    initLocalization(
+      deTSV(
+        'On this device\tSur cet appareil\tAuf diesem Gerät',
+        'Yes\tOui\tJa',
+        'on this device\tsur cet appareil\tauf diesem Gerät gespeichert',
+        'Searching\tRecherche\tSuche',
+        'Searching…\tRecherche…\tSuche…'
+      )
+    )
+    expect(warn).toHaveBeenCalledTimes(1)
+    const message = String(warn.mock.calls[0][0])
+    expect(message).toContain('2 row(s)')
+    expect(message).toContain('"On this device" (line 5)')
+    expect(message).toContain('"on this device" (line 7)')
+    expect(message).toContain('"Searching…" (line 9)')
+    expect(message).toContain('#annotation')
+  } finally {
+    warn.mockRestore()
+  }
+})
+
+test('#4903: setLocale takes the best match, and the device language with no argument', () => {
+  const error = spyOn(console, 'error').mockImplementation(() => {})
+  try {
+    initLocalization(deTSV('Cancel\tAnnuler\tAbbrechen'))
+    setLocale('de-AT')
+    expect(i18n.locale.value).toBe('de')
+    setLocale('EN-us')
+    expect(i18n.locale.value).toBe('en-US')
+    setLocale('en-GB')
+    expect(i18n.locale.value).toBe('en-US')
+    setLocale('fr')
+    setLocale('qq')
+    expect(i18n.locale.value).toBe('fr')
+    expect(error).toHaveBeenCalledTimes(1)
+    // happy-dom has no navigator.language; the core falls back to en-US, as it does headless.
+    setLocale()
+    expect(i18n.locale.value).toBe(
+      bestLocale(navigator.language || 'en-US') ?? 'fr'
+    )
+  } finally {
+    error.mockRestore()
+  }
+})
+
+test('#4903: bestLocale compares the language subtag, not two characters', () => {
+  expect(bestLocale('de-AT', ['en-US', 'de'])).toBe('de')
+  expect(bestLocale('zh-Hans-CN', ['en-US', 'zh'])).toBe('zh')
+  // substring(0, 2) read Filipino as Finnish.
+  expect(bestLocale('fil-PH', ['fi', 'fil'])).toBe('fil')
+  expect(bestLocale('qq', ['en-US', 'de'])).toBeUndefined()
+})
+
+test('#4902: <tosi-localized> fills {values}, again when they are set and on a language change', async () => {
+  initLocalization(deTSV('Page {n}\tPage {n}\tSeite {n}'))
+  i18n.locale.value = 'en-US'
+  const el = tosiLocalized({ refString: 'Page {n}', values: { n: 3 } })
+  document.body.append(el)
+  await flushMutations()
+  // A property, not an attribute stringified by the element creator.
+  expect(el.hasAttribute('values')).toBe(false)
+  expect(el.textContent).toBe('Page 3')
+  el.values = { n: 4 }
+  expect(el.textContent).toBe('Page 4')
+  i18n.locale.value = 'de'
+  await flushMutations()
+  expect(el.textContent).toBe('Seite 4')
+})
+
+test('#4902: observing i18n.locale returns the function that stops it, as the docs say', async () => {
+  let calls = 0
+  const stop = i18n.locale.observe(() => calls++)
+  expect(typeof stop).toBe('function')
+  i18n.locale.value = 'fr'
+  await flushMutations()
+  expect(calls).toBe(1)
+  stop()
+  i18n.locale.value = 'de'
+  await flushMutations()
+  expect(calls).toBe(1)
+})
+
+test('#4904: the core and the element module share one table and one language', () => {
+  coreInit(deTSV('Cancel\tAnnuler\tAbbrechen'))
+  expect(i18n.locales.value).toEqual(['en-US', 'fr', 'de'])
+  coreSetLocale('fr')
+  expect(i18n.locale.value).toBe('fr')
+  expect(coreLocalize('Cancel')).toBe('Annuler')
+  i18n.locale.value = 'de'
+  expect(coreLocalize('Cancel')).toBe('Abbrechen')
+})
+
+test('#4904: localize-core imports nothing, so it loads where there is no DOM', async () => {
+  /*
+  The invariant is at the source: tosijs's main entry needs a DOM at import (Component extends
+  HTMLElement), and `tosijs/state` is a separate registry, so the core must import nothing.
+  Then prove it on the BUILT file, in a child process with no happy-dom preload: that is what
+  `tjs check` or a bare `bun test` sees.
+  */
+  const src = await Bun.file(`${import.meta.dir}/localize-core.ts`).text()
+  expect(src.match(/^import .*$/gm) ?? []).toEqual([])
+
+  const { mkdtemp, rm } = await import('fs/promises')
+  const { tmpdir } = await import('os')
+  const { join } = await import('path')
+  const dir = await mkdtemp(join(tmpdir(), 'localize-core-'))
+  try {
+    const core = JSON.stringify(
+      join(import.meta.dir, '../dist/localize-core.js')
+    )
+    const script = [
+      `const { initLocalization, setLocale, localize } = await import(${core})`,
+      `initLocalization(${JSON.stringify(deTSV('45 minutes\t45 minutes\t45 Minuten'))})`,
+      `setLocale('de-AT')`,
+      `console.log(typeof document, typeof HTMLElement, localize('45 minutes'))`,
+    ].join('\n')
+    const proc = Bun.spawn(['bun', '-e', script], {
+      cwd: dir,
+      stdout: 'pipe',
+      stderr: 'pipe',
+    })
+    const [out, err] = await Promise.all([
+      new Response(proc.stdout).text(),
+      new Response(proc.stderr).text(),
+    ])
+    expect(await proc.exited, err).toBe(0)
+    expect(out.trim()).toBe('undefined undefined 45 Minuten')
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+}, 30_000)

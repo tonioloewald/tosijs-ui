@@ -55,6 +55,7 @@ No	Non	Ei	Nej	否	いいえ	아니요	No	Nein	No
 Notifications	Notifications	Ilmoitukset	Aviseringar	通知	通知	알림	Notificaciones	Benachrichtigungen	Notifiche
 Okay	D'accord	OK	Okej	好的	OK	확인	Aceptar	Okay	Va bene
 Open	Ouvrir	Avaa	Öppna	打开	開く	열기	Abrir	Öffnen	Apri
+Page {n}	Page {n}	Sivu {n}	Sida {n}	第 {n} 页	{n} ページ	{n}페이지	Página {n}	Seite {n}	Pagina {n}
 Paste	Coller	Liitä	Klistra in	粘贴	ペースト	붙여넣기	Pegar	Einfügen	Incolla
 Pin#fasten	Épingler	Kiinnitä	Fäst	固定	ピン留め	고정	Fijar	Anheften	Fissa
 Quit	Quitter	Lopeta	Avsluta	退出	終了	종료	Salir	Beenden	Esci

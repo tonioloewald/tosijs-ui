@@ -34,16 +34,25 @@ A selector that lets the user pick from among supported languages.
 
 If you just want to localize a string with code, use `localize(s: string): string`.
 
-If the reference string only matches when both are converted to
-lowercase, the output string will also be lowercase.
-
-E.g. if you have localized `Cancel` as `Annuler`, then `localize("cancel")
-will output `annuler`.
+If the reference string is all lowercase and matches its row only when both are lowercased,
+the output is lowercased too: if you have localized `Cancel` as `Annuler`, then
+`localize("cancel")` outputs `annuler`. A reference that matches its row's key exactly keeps
+the translation as written, so a row keyed `45 minutes` gives `45 Minuten` in German.
 
 ### ellipses
 
 If you end a string with an ellipsis, `localize` will ignore the ellipsis,
 localize the string, and then append the ellipsis.
+
+A table row whose key ends in `…` works too: `initLocalization` takes the ellipsis off the key
+and off each of its cells, so the row `Searching…` answers `localize('Searching…')`.
+
+### keys that differ only in case
+
+Rows are looked up without regard to case, so two keys that are equal once lowercased
+(`on this device` and `On this device`) are one key, and the later row wins.
+`initLocalization` warns about each such pair. Give one of them a `#annotation`
+(`on this device#saved`) and both work.
 
 ### placeholders
 
@@ -141,6 +150,14 @@ preview.append(
 
 If you want to directly set locale, just use `setLocale()`.
 
+`setLocale` takes the best match in the table: the exact locale, else the first locale in
+the same language, so `setLocale('de-AT')` picks `de` and `setLocale('en-GB')` picks `en-US`.
+A language the table doesn't have logs an error and changes nothing. With no argument it
+uses the device's language (`navigator.language`), which is what a "Same as device" setting
+wants.
+
+`bestLocale(language)` returns that match (or `undefined`) without switching to it.
+
 ## `data-tosi-localized` directive
 
 Set the `data-tosi-localized` attribute on any element with a JSON object mapping
@@ -203,9 +220,8 @@ test('data-tosi-localized: insert and runtime mutation both apply', async () => 
 ## TosiLocalized
 
 A span-replacement that automatically localizes its text content.
-By default the case in the localized data is preserved unless the
-reference text is all lowercase, in which case the localized text
-is also lowercased.
+The case in the localized data is preserved, unless the reference text is all lowercase and
+its row's key is not, in which case the localized text is also lowercased (as `localize`).
 
 While viewing this documentation, all `<tosi-localized>` elements should display a **red
 underline**.
@@ -243,6 +259,32 @@ preview.append(tosiLocalized({
 `<tosi-localized>` has a `refString` attribute (which defaults to its initial `textContent`)
 which is the text that it localizes. You can set it directly.
 
+For a sentence with `{placeholders}`, set its `values` property. It fills them after
+translating, and again on every language change and whenever `values` is set:
+
+```js
+import { button } from 'tosijs'.elements
+import { tosiLocalized } from 'tosijs-ui'
+
+const page = tosiLocalized({ refString: 'Page {n}', values: { n: 1 } })
+preview.append(
+  page,
+  ' ',
+  button({ onClick() { page.values = { n: page.values.n + 1 } } }, '+1'),
+)
+```
+```test
+test('values fill the placeholder, and setting them re-renders', async () => {
+  const wait = () => new Promise((r) => setTimeout(r, 0))
+  await wait()
+  const page = preview.querySelector('tosi-localized')
+  expect(page.textContent).toContain('1')
+  expect(page.textContent).not.toContain('{n}')
+  page.values = { n: 42 }
+  expect(page.textContent).toContain('42')
+})
+```
+
 It also has an `localeChanged` method which defaults to setting the content of the element
 to the localized reference string, but which you can override, to (for example) set a property
 or attribute of the parent element.
@@ -263,6 +305,21 @@ if (i18n.locales.includes('fr')) {
   i18n.locale = 'fr'
 }
 ```
+
+## Without a DOM
+
+`tosijs-ui/localize-core` has `localize`, `localizePhrase`, `initLocalization`, `setLocale`
+and `bestLocale` without the elements, so code that only translates can import it where
+there is no DOM: a formatting module, a test without happy-dom, `tjs check`.
+
+```js:static
+import { initLocalization, setLocale, localize } from 'tosijs-ui/localize-core'
+```
+
+`tosijs-ui/localize` and `tosijs-ui` export the same functions, so all three entry points
+share one table and one current language. When `tosijs-ui/localize` loads, that state moves into `i18n`, and
+a table loaded before then carries over. `i18n` itself isn't in the core: it's a tosijs
+observable, and tosijs needs a DOM to import.
 
 ## String Annotations (`#`)
 
@@ -417,6 +474,15 @@ You use this data using `initLocalization()`.
 
 ## Leveraging TosiLocalized Automatic Updates
 
+To redraw your own UI when the language changes, observe `i18n.locale`. `observe` returns
+the function that stops it:
+
+```
+const stop = i18n.locale.observe(redraw)
+// when that UI goes away
+stop()
+```
+
 If you want to leverage TosiLocalized's automatic updates you simply need to
 implement `localeChanged` and register yourself with `TosiLocalized.allInstances`
 (which is a `Set<AbstractLocalized>`). `localeChanged` is what a locale change calls;
@@ -454,21 +520,30 @@ import { tosi, tosiValue, elements, bindings, withAttributes } from 'tosijs';
 import { makeSorter } from './make-sorter.js';
 import { tosiSelect, TosiSelect } from './select.js';
 import { deprecatedClass, deprecatedCreator } from './deprecated-alias.js';
+import { localize, localizationSnapshot, setLocalizationStore, } from './localize-core.js';
+// The DOM-free half (#4904): `tosijs-ui/localize-core` has these without the elements.
+export { bestLocale, initLocalization, localize, localizePhrase, setLocale, } from './localize-core.js';
 const { span } = elements;
+const captionSort = makeSorter((locale) => [
+    locale.caption.toLocaleLowerCase(),
+]);
+const localeOptionsFor = ({ locales, languages, emoji, }) => locales
+    .map((locale, index) => ({
+    icon: span({ title: locale }, emoji[index] ?? ''),
+    caption: languages[index] ?? locale,
+    value: locale,
+}))
+    .sort(captionSort);
+// Whatever the DOM-free core already holds (a table loaded before this module) carries over.
+const initial = localizationSnapshot();
 export const { i18n } = tosi({
     i18n: {
-        locale: window.navigator.language,
-        locales: [window.navigator.language],
-        languages: [window.navigator.language],
-        emoji: [''],
-        stringMap: {},
-        localeOptions: [
-            {
-                icon: span(),
-                caption: window.navigator.language,
-                value: window.navigator.language,
-            },
-        ],
+        locale: initial.locale,
+        locales: initial.locales,
+        languages: initial.languages,
+        emoji: initial.emoji,
+        stringMap: initial.stringMap,
+        localeOptions: localeOptionsFor(initial),
     },
 });
 bindings.localeOptions = {
@@ -478,14 +553,6 @@ bindings.localeOptions = {
         }
     },
 };
-export const setLocale = (language) => {
-    if (i18n.locales.value.includes(language)) {
-        i18n.locale.value = language;
-    }
-    else {
-        console.error(`language ${language} is not available`);
-    }
-};
 export const updateLocalized = () => {
     const localizeds = Array.from(TosiLocalized.allInstances);
     for (const localized of localizeds) {
@@ -493,6 +560,24 @@ export const updateLocalized = () => {
     }
     applyLocalizedEverywhere();
 };
+// From here on the core reads and writes the observable `i18n`, so `i18n.locale = 'fr'`,
+// bindings to `i18n.*`, and `setLocale` all move the same value.
+setLocalizationStore({
+    locale: () => i18n.locale.value,
+    setLocale(locale) {
+        i18n.locale.value = locale;
+    },
+    locales: () => i18n.locales.value,
+    stringMap: () => tosiValue(i18n.stringMap),
+    load(data) {
+        i18n.locales.value = data.locales;
+        i18n.languages.value = data.languages;
+        i18n.emoji.value = data.emoji;
+        i18n.stringMap.value = data.stringMap;
+        i18n.localeOptions.value = localeOptionsFor(data);
+    },
+    changed: updateLocalized,
+});
 // Use BoxedScalar's observe method directly
 i18n.locale.observe(updateLocalized);
 // --- data-tosi-localized directive --------------------------------------
@@ -580,179 +665,6 @@ if (typeof document !== 'undefined' &&
     };
     startObserver();
 }
-const captionSort = makeSorter((locale) => [
-    locale.caption.toLocaleLowerCase(),
-]);
-export function initLocalization(localizedStrings) {
-    const [locales, , languages, emoji, ...strings] = localizedStrings
-        .split('\n')
-        .map((line) => line.split('\t'));
-    if (locales && languages && emoji && strings) {
-        i18n.locales.value = locales;
-        i18n.languages.value = languages;
-        i18n.emoji.value = emoji;
-        i18n.stringMap.value = strings.reduce((map, row) => {
-            map[row[0].toLocaleLowerCase()] = row;
-            return map;
-        }, {});
-        i18n.localeOptions.value = locales
-            .map((locale, index) => ({
-            icon: span({ title: locales[index] }, emoji[index]),
-            caption: languages[index],
-            value: locale,
-        }))
-            .sort(captionSort);
-        // if user locale isn't available, find the best match
-        if (!i18n.locales.value.includes(i18n.locale.value)) {
-            const language = i18n.locale.value.substring(0, 2);
-            i18n.locale.value =
-                i18n.locales.value.find((locale) => locale.substring(0, 2) === language) || i18n.locales.value[0];
-        }
-        updateLocalized();
-    }
-}
-/*
-Where does an annotation start — and is there one at all?
-
-`#` separates a string from a context annotation (`Okay#confirm`). It used to be treated
-as an annotation marker EVERYWHERE, so any literal `#` was destroyed: `'C# Tutorial'`
-became `'C'` and `'#hashtag'` became `''` (tosijs-ui#55).
-
-An annotation is a **suffix identifier**, so require it to look like one: `#` immediately
-preceded by a non-space, followed by identifier characters, running to the end. That makes
-every prose `#` literal with no author action and no data migration, while every documented
-annotation form keeps working:
-
-    Okay#confirm   → annotation        C# Tutorial → literal (space after)
-    tag#42         → annotation        Issue #42   → literal (space before)
-                                       #hashtag    → literal (nothing before)
-                                       C#          → literal (empty annotation)
-
-`\#` escapes the residue — a literal that genuinely looks like a suffix annotation.
-*/
-const ANNOTATION = /(?<=[^\s\\])#[A-Za-z0-9_-]+$/;
-/** Index of the annotation's `#`, or -1 when the string has none. */
-function annotationIndex(ref) {
-    const m = ANNOTATION.exec(ref);
-    return m ? m.index : -1;
-}
-/** The string without its annotation, and with `\#` collapsed to a literal `#`. */
-function stripAnnotation(ref) {
-    const at = annotationIndex(ref);
-    return (at === -1 ? ref : ref.slice(0, at)).replace(/\\#/g, '#');
-}
-/*
-`{name}` placeholders, filled AFTER translation.
-
-The point is that the KEY is the whole sentence — `'Add {item}'`, never `'Add ' + item` — so
-a translator sees the sentence and can put the placeholder where their language puts it.
-Concatenating translated fragments cannot express that: word order is not universal, and
-`localize('Sort') + ' ' + localize('Ascending')` is only correct in languages that happen to
-agree with English about which comes first.
-
-An unknown placeholder is left alone rather than blanked, so a typo in a translation shows up
-as `{itme}` on screen instead of a silent hole.
-*/
-function interpolate(text, values) {
-    return text.replace(/\{([A-Za-z0-9_]+)\}/g, (whole, name) => Object.prototype.hasOwnProperty.call(values, name)
-        ? String(values[name])
-        : whole);
-}
-export function localize(ref, values) {
-    if (values)
-        return interpolate(localize(ref), values);
-    if (ref.endsWith('…')) {
-        return localize(ref.substring(0, ref.length - 1)) + '…';
-    }
-    const index = i18n.locales.value.indexOf(i18n.locale.value);
-    if (index > -1) {
-        const stringMapValue = tosiValue(i18n.stringMap);
-        const lowerRef = ref.toLocaleLowerCase();
-        const map = stringMapValue[lowerRef];
-        let localized = map && map[index];
-        // fall back to base string for ditto marks (") and missing annotations
-        const at = annotationIndex(lowerRef);
-        if ((!localized || localized === '"') && at > -1) {
-            const baseMap = stringMapValue[lowerRef.substring(0, at)];
-            localized = baseMap && baseMap[index];
-        }
-        if (localized) {
-            /*
-            Strip the annotation from the value ONLY when the value is the key echoed back.
-      
-            `initLocalization` fills the reference-locale column with the key itself, annotation
-            and all (`okay#confirm → ["Okay#confirm", …]`), so that one case does need stripping.
-            Everything else must not be touched: the previous code ran
-            `localized.split('#', 2)[0]` unconditionally, which truncated genuine translations
-            containing `#` even when the source string had none — `'Sharp'` → `'Dièse #1'` came
-            back as `'Dièse '` (tosijs-ui#55).
-      
-            Matching on the exact annotation suffix, rather than on any `#`, is what separates
-            the two: an echoed key ends with the same `#annotation` the key does; a translation
-            that happens to contain `#` does not.
-            */
-            if (at > -1) {
-                const suffix = lowerRef.slice(at);
-                if (localized.toLocaleLowerCase().endsWith(suffix)) {
-                    localized = localized.slice(0, -suffix.length);
-                }
-            }
-            localized = localized.replace(/\\#/g, '#');
-            ref =
-                ref.toLocaleLowerCase() === ref
-                    ? localized.toLocaleLowerCase()
-                    : localized;
-        }
-        else {
-            ref = stripAnnotation(ref);
-        }
-    }
-    else {
-        ref = stripAnnotation(ref);
-    }
-    return ref;
-}
-/**
- * A whole-sentence key, falling back to joined fragments when nobody has translated it yet.
- *
- * The key is the sentence, which is the only form a translator can actually work with: word
- * order is not universal, so `localize('Sort') + ' ' + localize('Ascending')` can only ever
- * be right in languages that agree with English about which comes first. Measured against
- * this project's own shipped table, all five languages checked were wrong — German and
- * Korean reverse the pair, Japanese needs a particle and no space, Chinese needs no space,
- * French needs an article.
- *
- * The fallback is what makes adopting this **safe**: `localize` returns its input when there
- * is no row, so a table whose translations predate the sentence key keeps exactly the
- * behaviour it has today, and adding one row upgrades it. No translation is orphaned, so this
- * does not have to wait for a major.
- *
- *     localizePhrase('Sort Ascending', ['Sort#order', 'Ascending#sort-order'])
- */
-export function localizePhrase(key, fragments) {
-    /*
-    Ask whether a ROW EXISTS, rather than whether the output differs from the input.
-  
-    Comparing the result to the key was wrong twice. A locale that deliberately maps a phrase to
-    itself — an English variant, or a language that borrows the term — read as "nobody
-    translated this" and fell back to joined fragments, which is the behaviour the row was added
-    to replace. And it re-implemented annotation stripping with a weaker regex than this
-    module's own `stripAnnotation`, whose lookbehind and `\#` un-escaping exist because of
-    tosijs-ui#55 — so the two already disagreed about a key like `tag\#42`.
-    */
-    const index = i18n.locales.value.indexOf(i18n.locale.value);
-    if (index > -1) {
-        const map = tosiValue(i18n.stringMap);
-        const lower = key.toLocaleLowerCase();
-        const row = map[lower] ?? map[stripAnnotation(key).toLocaleLowerCase()];
-        const cell = row && row[index];
-        // A ditto mark means "same as the base translation", which `localize` resolves — but it
-        // is still a row, so the sentence wins over the fragments.
-        if (cell)
-            return localize(key);
-    }
-    return fragments.map((f) => localize(f)).join(' ');
-}
 export class TosiLocalePicker extends withAttributes({
     hideCaption: false,
 }) {
@@ -787,6 +699,22 @@ export class TosiLocalized extends withAttributes({
     };
     static allInstances = new Set();
     contents = () => elements.tosiSlot();
+    /*
+    `{name}` values for the reference string (#4902), so `'{n} episodes'` can be a live element
+    like any other: it re-interpolates on a language change and whenever `values` is set. A
+    property, not an attribute, and `null` rather than `undefined` by default, because tosijs's
+    element creator only assigns a prop as a PROPERTY when the instance's current value is not
+    `undefined` (otherwise it stringifies it into an attribute).
+    */
+    _values = null;
+    get values() {
+        return this._values;
+    }
+    set values(values) {
+        this._values = values;
+        if (this.isConnected)
+            this.localeChanged();
+    }
     connectedCallback() {
         super.connectedCallback();
         TosiLocalized.allInstances.add(this);
@@ -799,7 +727,9 @@ export class TosiLocalized extends withAttributes({
         if (!this.refString) {
             this.refString = this.textContent || '';
         }
-        this.textContent = this.refString ? localize(this.refString) : '';
+        this.textContent = this.refString
+            ? localize(this.refString, this._values ?? undefined)
+            : '';
     }
     render() {
         super.render();

@@ -1,0 +1,292 @@
+/*
+The DOM-free half of `localize` (#4904): looking strings up, loading the table, choosing the
+language. `tosijs-ui/localize` re-exports all of it beside the elements, so most code never
+imports this file by name. Code that only translates (a formatter, a test without happy-dom,
+`tjs check` running a module's examples) imports `tosijs-ui/localize-core` instead, and runs
+where there is no DOM.
+
+**Where the state lives.** Nothing here imports `tosijs`, because its main entry defines
+`Component extends HTMLElement` at import and so throws without a DOM. `tosijs/state` does not,
+but it is a separate bundle with its OWN registry (measured: a value registered through it is
+invisible to `tosijs`'s `observe` and `xin`), so an `i18n` built on it would break every
+binding to `xin.i18n`. So the state starts in a plain object here, and `tosijs-ui/localize` —
+which has a DOM — moves it into the observable `i18n` when it loads (`setLocalizationStore`).
+One source of truth at any moment: the plain object before that, `i18n` after.
+*/
+const deviceLanguage = () => globalThis.navigator?.language ||
+    'en-US';
+const plain = {
+    locale: deviceLanguage(),
+    locales: [deviceLanguage()],
+    languages: [deviceLanguage()],
+    emoji: [''],
+    stringMap: {},
+};
+let store = {
+    locale: () => plain.locale,
+    setLocale(locale) {
+        plain.locale = locale;
+    },
+    locales: () => plain.locales,
+    stringMap: () => plain.stringMap,
+    load(data) {
+        Object.assign(plain, data);
+    },
+};
+/**
+ * The state as it stands, for a store taking over from the plain one.
+ *
+ * @internal used by `tosijs-ui/localize`.
+ */
+export function localizationSnapshot() {
+    return { ...plain };
+}
+/**
+ * Move the state into another store.
+ *
+ * @internal used by `tosijs-ui/localize`, which installs one backed by `i18n`.
+ */
+export function setLocalizationStore(next) {
+    store = next;
+}
+/*
+The best available locale for a requested one (#4903): exact, then exact ignoring case, then the
+first locale in the table with the same LANGUAGE (the primary subtag: `de` for `de-AT`, `zh` for
+`zh-Hans-CN`). `undefined` when the table has nothing in that language.
+
+It used to live only inside `initLocalization`, as `substring(0, 2)`, so `setLocale` refused
+`de-AT` against a table with `de` and an app offering "the device's language" had to copy the
+rule. `substring(0, 2)` was also wrong for three-letter codes (`fil`, `yue`).
+*/
+export function bestLocale(language, locales = store.locales()) {
+    if (locales.includes(language))
+        return language;
+    const lower = language.toLocaleLowerCase();
+    const caseless = locales.find((l) => l.toLocaleLowerCase() === lower);
+    if (caseless)
+        return caseless;
+    const primary = lower.split('-')[0];
+    return locales.find((l) => l.toLocaleLowerCase().split('-')[0] === primary);
+}
+/**
+ * Switch the interface language. Takes the best match in the table (`de-AT` → `de`), and with
+ * no argument, the device's language.
+ */
+export function setLocale(language = deviceLanguage()) {
+    const locale = bestLocale(language);
+    if (locale) {
+        store.setLocale(locale);
+    }
+    else {
+        console.error(`language ${language} is not available`);
+    }
+}
+/*
+Rows a table can contain but `localize` could never read (#4901), found by an adopter whose
+translators keyed sentences as they appear on screen:
+
+- A key ending in `…`. `localize` strips a trailing ellipsis BEFORE the lookup, so the row
+  `Searching…` was never consulted. Such a row is normalised: the ellipsis comes off the key and
+  off each cell, and `localize` puts it back.
+- Two keys that are equal once lowercased (`on this device` / `On this device`). The map is keyed
+  by the lowercased key, so the later row silently replaced the earlier. Nothing can make both
+  readable without changing what `localize('ON THIS DEVICE')` means, so this warns, once per load,
+  naming both rows.
+*/
+function buildStringMap(rows) {
+    const map = {};
+    // Where each key was last seen, as written, for the warning.
+    const seen = {};
+    const collisions = [];
+    rows.forEach((source, i) => {
+        if (!source[0])
+            return;
+        const row = source[0].endsWith('…')
+            ? source.map((cell) => (cell.endsWith('…') ? cell.slice(0, -1) : cell))
+            : source;
+        const key = row[0].toLocaleLowerCase();
+        // +5: lines are 1-based and the table has four header rows.
+        const where = `"${source[0]}" (line ${i + 5})`;
+        if (key in map)
+            collisions.push(`  ${seen[key]} and ${where}`);
+        map[key] = row;
+        seen[key] = where;
+    });
+    if (collisions.length) {
+        console.warn(`[localize] ${collisions.length} row(s) can never be read: their keys match an earlier ` +
+            `row's once lowercased (or once a trailing … is removed), and the later row wins. ` +
+            `Give one of each pair a #annotation:\n${collisions.join('\n')}`);
+    }
+    return map;
+}
+/** Load a translation table (TSV). See the localize docs for its layout. */
+export function initLocalization(localizedStrings) {
+    const [locales, , languages, emoji, ...strings] = localizedStrings
+        .split('\n')
+        .map((line) => line.split('\t'));
+    if (locales && languages && emoji && strings) {
+        store.load({
+            locales,
+            languages,
+            emoji,
+            stringMap: buildStringMap(strings),
+        });
+        if (!locales.includes(store.locale())) {
+            store.setLocale(bestLocale(store.locale(), locales) || locales[0]);
+        }
+        store.changed?.();
+    }
+}
+/*
+Where does an annotation start — and is there one at all?
+
+`#` separates a string from a context annotation (`Okay#confirm`). It used to be treated
+as an annotation marker EVERYWHERE, so any literal `#` was destroyed: `'C# Tutorial'`
+became `'C'` and `'#hashtag'` became `''` (tosijs-ui#55).
+
+An annotation is a **suffix identifier**, so require it to look like one: `#` immediately
+preceded by a non-space, followed by identifier characters, running to the end. That makes
+every prose `#` literal with no author action and no data migration, while every documented
+annotation form keeps working:
+
+    Okay#confirm   → annotation        C# Tutorial → literal (space after)
+    tag#42         → annotation        Issue #42   → literal (space before)
+                                       #hashtag    → literal (nothing before)
+                                       C#          → literal (empty annotation)
+
+`\#` escapes the residue — a literal that genuinely looks like a suffix annotation.
+*/
+const ANNOTATION = /(?<=[^\s\\])#[A-Za-z0-9_-]+$/;
+/** Index of the annotation's `#`, or -1 when the string has none. */
+function annotationIndex(ref) {
+    const m = ANNOTATION.exec(ref);
+    return m ? m.index : -1;
+}
+/** The string without its annotation, and with `\#` collapsed to a literal `#`. */
+function stripAnnotation(ref) {
+    const at = annotationIndex(ref);
+    return (at === -1 ? ref : ref.slice(0, at)).replace(/\\#/g, '#');
+}
+/*
+`{name}` placeholders, filled AFTER translation.
+
+The point is that the KEY is the whole sentence — `'Add {item}'`, never `'Add ' + item` — so
+a translator sees the sentence and can put the placeholder where their language puts it.
+Concatenating translated fragments cannot express that: word order is not universal, and
+`localize('Sort') + ' ' + localize('Ascending')` is only correct in languages that happen to
+agree with English about which comes first.
+
+An unknown placeholder is left alone rather than blanked, so a typo in a translation shows up
+as `{itme}` on screen instead of a silent hole.
+*/
+function interpolate(text, values) {
+    return text.replace(/\{([A-Za-z0-9_]+)\}/g, (whole, name) => Object.prototype.hasOwnProperty.call(values, name)
+        ? String(values[name])
+        : whole);
+}
+export function localize(ref, values) {
+    if (values)
+        return interpolate(localize(ref), values);
+    if (ref.endsWith('…')) {
+        return localize(ref.substring(0, ref.length - 1)) + '…';
+    }
+    const index = store.locales().indexOf(store.locale());
+    if (index > -1) {
+        const stringMapValue = store.stringMap();
+        const lowerRef = ref.toLocaleLowerCase();
+        const row = stringMapValue[lowerRef];
+        let localized = row && row[index];
+        // Did the reference match its row exactly, or only once both were lowercased?
+        let exact = !!row && row[0] === ref;
+        // fall back to base string for ditto marks (") and missing annotations
+        const at = annotationIndex(lowerRef);
+        if ((!localized || localized === '"') && at > -1) {
+            const baseRow = stringMapValue[lowerRef.substring(0, at)];
+            localized = baseRow && baseRow[index];
+            exact = exact || (!!baseRow && baseRow[0] === ref.substring(0, at));
+        }
+        if (localized) {
+            /*
+            Strip the annotation from the value ONLY when the value is the key echoed back.
+      
+            `initLocalization` fills the reference-locale column with the key itself, annotation
+            and all (`okay#confirm → ["Okay#confirm", …]`), so that one case does need stripping.
+            Everything else must not be touched: the previous code ran
+            `localized.split('#', 2)[0]` unconditionally, which truncated genuine translations
+            containing `#` even when the source string had none — `'Sharp'` → `'Dièse #1'` came
+            back as `'Dièse '` (tosijs-ui#55).
+      
+            Matching on the exact annotation suffix, rather than on any `#`, is what separates
+            the two: an echoed key ends with the same `#annotation` the key does; a translation
+            that happens to contain `#` does not.
+            */
+            if (at > -1) {
+                const suffix = lowerRef.slice(at);
+                if (localized.toLocaleLowerCase().endsWith(suffix)) {
+                    localized = localized.slice(0, -suffix.length);
+                }
+            }
+            localized = localized.replace(/\\#/g, '#');
+            /*
+            Lowercase the translation only when a lowercase reference matched a row keyed
+            otherwise: `localize('cancel')` for a row keyed `Cancel` gives `annuler`.
+      
+            It used to lowercase whenever the reference was all lowercase, exact match or not, so a
+            row keyed `45 minutes` came back `45 minuten`, and every German noun in a naturally
+            lowercase key lost its capital (#4900: 68 rows of one adopter's 356).
+            */
+            ref =
+                !exact && ref.toLocaleLowerCase() === ref
+                    ? localized.toLocaleLowerCase()
+                    : localized;
+        }
+        else {
+            ref = stripAnnotation(ref);
+        }
+    }
+    else {
+        ref = stripAnnotation(ref);
+    }
+    return ref;
+}
+/**
+ * A whole-sentence key, falling back to joined fragments when nobody has translated it yet.
+ *
+ * The key is the sentence, which is the only form a translator can actually work with: word
+ * order is not universal, so `localize('Sort') + ' ' + localize('Ascending')` can only ever
+ * be right in languages that agree with English about which comes first. Measured against
+ * this project's own shipped table, all five languages checked were wrong — German and
+ * Korean reverse the pair, Japanese needs a particle and no space, Chinese needs no space,
+ * French needs an article.
+ *
+ * The fallback is what makes adopting this **safe**: `localize` returns its input when there
+ * is no row, so a table whose translations predate the sentence key keeps exactly the
+ * behaviour it has today, and adding one row upgrades it. No translation is orphaned, so this
+ * does not have to wait for a major.
+ *
+ *     localizePhrase('Sort Ascending', ['Sort#order', 'Ascending#sort-order'])
+ */
+export function localizePhrase(key, fragments) {
+    /*
+    Ask whether a ROW EXISTS, rather than whether the output differs from the input.
+  
+    Comparing the result to the key was wrong twice. A locale that deliberately maps a phrase to
+    itself — an English variant, or a language that borrows the term — read as "nobody
+    translated this" and fell back to joined fragments, which is the behaviour the row was added
+    to replace. And it re-implemented annotation stripping with a weaker regex than this
+    module's own `stripAnnotation`, whose lookbehind and `\#` un-escaping exist because of
+    tosijs-ui#55 — so the two already disagreed about a key like `tag\#42`.
+    */
+    const index = store.locales().indexOf(store.locale());
+    if (index > -1) {
+        const map = store.stringMap();
+        const lower = key.toLocaleLowerCase();
+        const row = map[lower] ?? map[stripAnnotation(key).toLocaleLowerCase()];
+        const cell = row && row[index];
+        // A ditto mark means "same as the base translation", which `localize` resolves — but it
+        // is still a row, so the sentence wins over the fragments.
+        if (cell)
+            return localize(key);
+    }
+    return fragments.map((f) => localize(f)).join(' ');
+}

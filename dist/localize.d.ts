@@ -1,6 +1,10 @@
 import { TosiSelect } from './select.js';
-interface TranslationMap {
-    [key: string]: string[];
+import { type TranslationMap } from './localize-core.js';
+export { bestLocale, initLocalization, localize, localizePhrase, setLocale, } from './localize-core.js';
+interface LocaleOption {
+    icon: any;
+    caption: string;
+    value: string;
 }
 export declare const i18n: {
     locale: import("tosijs").BoxedScalar<string>;
@@ -14,32 +18,15 @@ export declare const i18n: {
         icon: any;
         caption: import("tosijs").BoxedScalar<string>;
         value: import("tosijs").BoxedScalar<string>;
-    } & import("tosijs").TosiProps<{
-        icon: any;
-        caption: string;
-        value: string;
-    }>)[] & import("tosijs").TosiProps<{
-        icon: any;
-        caption: string;
-        value: string;
-    }[]> & import("tosijs").BoxedArrayProps<{
-        icon: any;
-        caption: string;
-        value: string;
-    }>;
+    } & import("tosijs").TosiProps<LocaleOption>)[] & import("tosijs").TosiProps<LocaleOption[]> & import("tosijs").BoxedArrayProps<LocaleOption>;
 } & import("tosijs").TosiProps<{
     locale: string;
     locales: string[];
     languages: string[];
     emoji: string[];
     stringMap: TranslationMap;
-    localeOptions: {
-        icon: any;
-        caption: string;
-        value: string;
-    }[];
+    localeOptions: LocaleOption[];
 }>;
-export declare const setLocale: (language: string) => void;
 export declare const updateLocalized: () => void;
 /**
  * Apply localization to every attribute listed in the element's
@@ -48,26 +35,6 @@ export declare const updateLocalized: () => void;
  * MutationObserver below does not descend into shadow roots.
  */
 export declare function applyLocalized(el: Element): void;
-export declare function initLocalization(localizedStrings: string): void;
-export declare function localize(ref: string, values?: Record<string, unknown>): string;
-/**
- * A whole-sentence key, falling back to joined fragments when nobody has translated it yet.
- *
- * The key is the sentence, which is the only form a translator can actually work with: word
- * order is not universal, so `localize('Sort') + ' ' + localize('Ascending')` can only ever
- * be right in languages that agree with English about which comes first. Measured against
- * this project's own shipped table, all five languages checked were wrong — German and
- * Korean reverse the pair, Japanese needs a particle and no space, Chinese needs no space,
- * French needs an article.
- *
- * The fallback is what makes adopting this **safe**: `localize` returns its input when there
- * is no row, so a table whose translations predate the sentence key keeps exactly the
- * behaviour it has today, and adding one row upgrades it. No translation is orphaned, so this
- * does not have to wait for a major.
- *
- *     localizePhrase('Sort Ascending', ['Sort#order', 'Ascending#sort-order'])
- */
-export declare function localizePhrase(key: string, fragments: string[]): string;
 declare const TosiLocalePicker_base: import("tosijs").WithAttributes<{
     hideCaption: boolean;
 }>;
@@ -100,6 +67,9 @@ export declare class TosiLocalized extends TosiLocalized_base {
     };
     static allInstances: Set<AbstractLocalized>;
     contents: () => any;
+    private _values;
+    get values(): Record<string, unknown> | null;
+    set values(values: Record<string, unknown> | null);
     connectedCallback(): void;
     disconnectedCallback(): void;
     localeChanged(): void;
@@ -112,4 +82,3 @@ export declare const XinLocalized: typeof TosiLocalized;
 export declare const tosiLocalized: import("tosijs").ElementCreator<TosiLocalized>;
 /** @deprecated Use tosiLocalized instead */
 export declare const xinLocalized: import("tosijs").ElementCreator<TosiLocalized>;
-export {};

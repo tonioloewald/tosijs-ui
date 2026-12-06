@@ -559,6 +559,18 @@ try {
     checklistClient.stdout.toString().includes('OK'),
     checklistClient.stderr.toString().slice(0, 200)
   )
+  // localize's DOM-free half, for code that only translates (#4904: `tosijs-ui/localize`
+  // threw `HTMLElement is not defined` under bun and node). Also holds #4900 and #4903.
+  const localizeCore =
+    await $`node -e ${"import('tosijs-ui/localize-core').then(m=>{m.initLocalization('en-US\\tde\\nEnglish\\tGerman\\nEnglish\\tDeutsch\\n-\\t-\\n45 minutes\\t45 Minuten');m.setLocale('de-AT');const s=m.localize('45 minutes');if(s!=='45 Minuten')throw new Error('got '+s);console.log('OK')})"}`
+      .cwd(proj)
+      .nothrow()
+      .quiet()
+  check(
+    'tosijs-ui/localize-core imports without a DOM and translates',
+    localizeCore.stdout.toString().includes('OK'),
+    localizeCore.stderr.toString().slice(0, 200)
+  )
   const dataExtensions =
     await $`bun -e ${"import('tosijs-ui/site').then(m=>{if(!Array.isArray(m.DATA_EXTENSIONS)||!m.DATA_EXTENSIONS.includes('.json'))throw new Error('no DATA_EXTENSIONS');console.log('OK')})"}`
       .cwd(proj)
