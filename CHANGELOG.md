@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.20.4
+
+> **The build no longer overwrites a hand-written `llms.txt`.** It rewrites the project's root
+> `llms.txt` only when it wrote that file itself, and says so once when it leaves one alone.
+> Nothing to change: a site that serves its own with `llmsTxt: () => readFileSync('llms.txt',
+> 'utf8')` can go on doing so.
+
+### Fixed
+
+- **The build replaced a hand-written `llms.txt` at the project root** (#4791, from
+  tosijs-platform). With `outputDir` left at `docs/`, every build overwrote the root `llms.txt`
+  with the generated index, without a word; #154's warning covered only a moved `outputDir`. The
+  generated file now ends with a line saying the build writes it, and the build rewrites the root
+  file only when it carries that line, is absent, or is exactly what the last build served (a
+  file generated before the line existed, so existing sites move over on their next build). Any
+  other `llms.txt` is left as it is, the site serves the generated index at `/llms.txt`, and the
+  build says so once; `llmsTxt: () => readFileSync('llms.txt', 'utf8')` serves yours.
+
 ## 1.20.3
 
 > **Notifications for phones and themes, presses you can see, from tosijs-native's asks.**
