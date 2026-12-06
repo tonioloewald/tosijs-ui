@@ -1,6 +1,6 @@
 import { TosiSelect } from './select.js';
 import { type TranslationMap } from './localize-core.js';
-export { bestLocale, initLocalization, localize, localizePhrase, setLocale, setLocalizationLayers, setMissingLocalizationHandler, type LocalizationLayer, type MissingLocalization, type MissingLocalizationHandler, } from './localize-core.js';
+export { bestLocale, initLocalization, localize, localizeOptional, localizePhrase, setLocale, setLocalizationLayers, setMissingLocalizationHandler, warnMissingLocalization, type LocalizationLayer, type MissingLocalization, type MissingLocalizationHandler, } from './localize-core.js';
 interface LocaleOption {
     icon: any;
     caption: string;
@@ -77,6 +77,7 @@ interface AbstractLocalized {
 }
 declare const TosiLocalized_base: import("tosijs").WithAttributes<{
     refString: string;
+    optional: boolean;
 }>;
 /**
  * `<tosi-localized>`: text that follows the language. `refString` is the key (it defaults to

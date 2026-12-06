@@ -1,4 +1,4 @@
-import { test, expect, afterEach, describe } from 'bun:test'
+import { test, expect, afterEach, afterAll, describe } from 'bun:test'
 import { tosiTable, derivedMaxVisibleRows, columnLayout } from './data-table.js'
 import { initLocalization, i18n } from './localize.js'
 
@@ -38,6 +38,10 @@ afterEach(() => {
   i18n.locale.value = 'en-US'
   document.body.replaceChildren()
 })
+
+// Leave no table loaded: test files share one process, and with a table loaded, every later
+// file's untranslated strings would warn (the default missing-translation warning).
+afterAll(() => initLocalization('en-US\nEnglish\nEnglish\n🇺🇸'))
 
 test('an unlocalized table names its controls with the key verbatim', () => {
   const table = makeTable()

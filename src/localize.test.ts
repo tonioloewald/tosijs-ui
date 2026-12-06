@@ -1,4 +1,4 @@
-import { test, expect, beforeEach, spyOn } from 'bun:test'
+import { test, expect, beforeEach, afterAll, spyOn } from 'bun:test'
 import {
   initLocalization,
   localize,
@@ -10,6 +10,8 @@ import {
   tosiLocalized,
   setMissingLocalizationHandler,
   setLocalizationLayers,
+  warnMissingLocalization,
+  localizeOptional,
   type MissingLocalization,
 } from './localize.js'
 import {
@@ -34,7 +36,17 @@ const testTSV = [
   'Okay#accept\tBien\t"',
 ].join('\n')
 
+// The default warns about strings with no row, and many tests here ask for one on purpose; the
+// warning has tests of its own. Other test files get the default back, and no table: they share
+// this process, and with a table loaded every untranslated string in them would warn.
+afterAll(() => {
+  setLocalizationLayers([])
+  initLocalization('en-US\nEnglish\nEnglish\n🇺🇸')
+  setMissingLocalizationHandler(warnMissingLocalization)
+})
+
 beforeEach(() => {
+  setMissingLocalizationHandler(null)
   setLocalizationLayers([])
   initLocalization(testTSV)
   i18n.locale.value = 'en-US'
@@ -598,7 +610,7 @@ const misses = (fn: () => void): MissingLocalization[] => {
   return heard
 }
 
-test('#4901: a string with no row, or an empty cell, is reported once per language', () => {
+test('#4901: a string with no row is reported once; an empty cell once per language', () => {
   initLocalization(deTSV('Cancel\tAnnuler\t', 'Yes\tOui\tJa'))
   const heard = misses(() => {
     i18n.locale.value = 'de'
@@ -617,8 +629,84 @@ test('#4901: a string with no row, or an empty cell, is reported once per langua
     { ref: 'Cancel', locale: 'de', reason: 'no-translation' },
     { ref: 'Cancel#dialog', locale: 'de', reason: 'no-translation' },
     { ref: 'Edited sentence', locale: 'de', reason: 'no-row' },
-    { ref: 'Edited sentence', locale: 'fr', reason: 'no-row' },
   ])
+})
+
+test('by default, a string with no row warns once, unless it has no letters; an empty cell does not', () => {
+  // The owner's rule: `1.0×` and emoji read the same everywhere, `1.0x` should have used `×`,
+  // and an empty cell can be deliberate (a currency prefix one language doesn't have).
+  initLocalization(deTSV('Price {amount}\tPrix {amount}\t', 'tosijs'))
+  setMissingLocalizationHandler(warnMissingLocalization)
+  const refs = [
+    'Price {amount}',
+    'tosijs',
+    '1.0×',
+    '→',
+    '42%',
+    '🙂',
+    '🇩🇪',
+    '{n} ×',
+    '1.0×#zoom',
+    'Edited sentence',
+    'Edited sentence',
+    '1.0x',
+  ]
+  const warned = warnings(() => {
+    i18n.locale.value = 'de'
+    refs.forEach((ref) => localize(ref))
+    i18n.locale.value = 'fr'
+    refs.forEach((ref) => localize(ref))
+  })
+  expect(warned).toEqual([
+    `[localize] "Edited sentence" has no row in the localization table, so it isn't translated`,
+    `[localize] "1.0x" has no row in the localization table, so it isn't translated`,
+  ])
+
+  // A handler replaces the warning, and null turns reporting off.
+  setMissingLocalizationHandler(warnMissingLocalization)
+  const replaced = warnings(() => {
+    setMissingLocalizationHandler(() => {})
+    localize('Another sentence')
+    setMissingLocalizationHandler(null)
+    localize('A third sentence')
+  })
+  expect(replaced).toEqual([])
+})
+
+test('localizeOptional and <tosi-localized optional> translate, and never report a miss', async () => {
+  // The doc browser's nav shows page titles this way: 66 titles warned on every page load.
+  initLocalization(deTSV('Cancel\tAnnuler\tAbbrechen'))
+  i18n.locale.value = 'de'
+  const heard: string[] = []
+  setMissingLocalizationHandler((miss) => heard.push(miss.ref))
+  try {
+    expect(localizeOptional('Cancel')).toBe('Abbrechen')
+    expect(localizeOptional('affix')).toBe('affix')
+    expect(localizeOptional('Page {n}', { n: 2 })).toBe('Page 2')
+    localize('Reported')
+
+    const quiet = tosiLocalized({ optional: true }, 'Helper Libraries')
+    const loud = tosiLocalized('Components')
+    document.body.append(quiet, loud)
+    await flushMutations()
+    expect(quiet.textContent).toBe('Helper Libraries')
+    // Only what this test asked for: in the whole suite, elements other files left behind
+    // re-render on the language change and ask for strings of their own.
+    const ours = [
+      'Cancel',
+      'affix',
+      'Page {n}',
+      'Reported',
+      'Helper Libraries',
+      'Components',
+    ]
+    expect(heard.filter((ref) => ours.includes(ref))).toEqual([
+      'Reported',
+      'Components',
+    ])
+  } finally {
+    setMissingLocalizationHandler(null)
+  }
 })
 
 test('#4901: the reported ref is the key to add: annotation kept, values unfilled, … off', () => {

@@ -1786,7 +1786,9 @@ export function createDocBrowser(options) {
                 class: 'doc-link',
                 href: hrefFor(node.doc.filename),
                 onClick: navClick(node.doc),
-            }, tosiLocalized(node.doc.title));
+            }, 
+            // A title is content: translated if the site's table has it, never a missing-string warning.
+            tosiLocalized({ optional: true }, node.doc.title));
             if (node.children.length === 0) {
                 const item = li(link);
                 leaves.set(node.doc.filename, { li: item, link });
@@ -1875,7 +1877,7 @@ export function createDocBrowser(options) {
                 go(String(doc.filename));
                 event.preventDefault();
             },
-        }, tosiLocalized({ bindText: '^.title' }))));
+        }, tosiLocalized({ bindText: '^.title', optional: true }))));
     /*
     The page's main landmark, and focusable: a page of plain prose has nothing else to tab
     to, so a keyboard user could not scroll it at all (WCAG 2.1.1; axe

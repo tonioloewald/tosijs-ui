@@ -2145,7 +2145,8 @@ export function createDocBrowser(options: DocBrowserOptions): HTMLElement {
           href: hrefFor(node.doc.filename),
           onClick: navClick(node.doc),
         },
-        tosiLocalized(node.doc.title)
+        // A title is content: translated if the site's table has it, never a missing-string warning.
+        tosiLocalized({ optional: true }, node.doc.title)
       )
       if (node.children.length === 0) {
         const item = li(link)
@@ -2257,7 +2258,7 @@ export function createDocBrowser(options: DocBrowserOptions): HTMLElement {
                   event.preventDefault()
                 },
               },
-              tosiLocalized({ bindText: '^.title' })
+              tosiLocalized({ bindText: '^.title', optional: true })
             )
           )
         )

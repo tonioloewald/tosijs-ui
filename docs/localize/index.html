@@ -24,7 +24,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="../doc-system.css?v=2a15146b577d" data-tosi-doc-system />
+  <link rel="stylesheet" href="../doc-system.css?v=65d6477bb12f" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>localize — tosijs-ui</title>
   <meta name="description" content="Localize an interface: localize() for strings, &lt;tosi-localized&gt; for markup, and &lt;tosi-locale-picker&gt; so readers can choose the language." />
@@ -42,13 +42,13 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://ui.tosijs.net/og/localize.webp" />
   <meta name="twitter:image:alt" content="localize — tosijs-ui" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"localize","description":"Localize an interface: localize() for strings, \u003ctosi-localized> for markup, and \u003ctosi-locale-picker> so readers can choose the language.","url":"https://ui.tosijs.net/localize/","inLanguage":"en","image":"https://ui.tosijs.net/og/localize.webp","dateModified":"2026-12-06T16:08:53.059Z","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"localize","description":"Localize an interface: localize() for strings, \u003ctosi-localized> for markup, and \u003ctosi-locale-picker> so readers can choose the language.","url":"https://ui.tosijs.net/localize/","inLanguage":"en","image":"https://ui.tosijs.net/og/localize.webp","dateModified":"2026-12-06T18:02:35.136Z","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Helper Libraries","item":"https://ui.tosijs.net/helper-libraries/"},{"@type":"ListItem","position":2,"name":"localize","item":"https://ui.tosijs.net/localize/"}]}</script>
   <link rel="icon" href="../favicon.svg" />
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="../docs.json?v=b5f2d2d942e5" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
+  <tosi-doc-system docs="../docs.json?v=41b832a1782e" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
   <article class="doc-content" data-doc="localize.ts">
 <h1 id="localize">localize</h1>
 <p><code>tosijs-ui</code> provides support for localization via the <code>localize</code> method and the <code>&lt;tosi-locale-picker&gt;</code>
@@ -157,13 +157,31 @@ nothing matches; add one row and it upgrades. No existing translation is orphane
 to sentence keys does not have to wait for a major version.</p>
 <h2 id="finding-missing-translations">Finding missing translations</h2>
 <p>That fallback also hides a missing string: an English sentence edited after it was
-translated quietly comes back in English in every language. <code>setMissingLocalizationHandler</code>
-tells you instead. Wire it to whatever you already use:</p>
-<pre data-example-mode="static"><code class="language-js" data-highlighted><span class="token keyword">import</span> <span class="token punctuation">{</span> setMissingLocalizationHandler <span class="token punctuation">}</span> <span class="token keyword">from</span> <span class="token string">'tosijs-ui'</span>
+translated quietly comes back in English in every language. So once a table is loaded,
+<code>localize</code> <strong>warns in the console about a string the table has no row for</strong>, once per string.</p>
+<p>It doesn&#39;t warn about a string with no letters, which reads the same in every language:
+<code>1.0×</code>, <code>→</code>, <code>42%</code>, an emoji. (So a localized zoom menu should say <code>1.0×</code> with the
+multiplication sign, not <code>1.0x</code>, which warns.) To say that a string with letters is
+deliberately the same everywhere, such as a product name, give it a row with the other cells
+empty.</p>
+<p>For text that may or may not be in the table, such as titles that come from content, use
+<code>localizeOptional(ref, values)</code> or <code>&lt;tosi-localized optional&gt;</code>. They translate when the table
+has the string, and never report a miss. The doc browser&#39;s navigation shows page titles this
+way, so a site can translate its titles without having to.</p>
+<p>An empty cell doesn&#39;t warn, because it can be deliberate: a currency symbol that comes before
+the number in one language is an empty prefix in a language that puts it after.</p>
+<p>To handle misses yourself, pass a handler to <code>setMissingLocalizationHandler</code>. It replaces the
+warning, and <code>null</code> turns reporting off. The warning is <code>warnMissingLocalization</code>, so you can
+keep it from your own handler, or put it back:</p>
+<pre data-example-mode="static"><code class="language-js" data-highlighted><span class="token keyword">import</span> <span class="token punctuation">{</span>
+  setMissingLocalizationHandler<span class="token punctuation">,</span>
+  warnMissingLocalization<span class="token punctuation">,</span>
+<span class="token punctuation">}</span> <span class="token keyword">from</span> <span class="token string">'tosijs-ui'</span>
 
-<span class="token comment">// in development, say so in the console</span>
-<span class="token function">setMissingLocalizationHandler</span><span class="token punctuation">(</span><span class="token punctuation">(</span><span class="token parameter"><span class="token punctuation">{</span> ref<span class="token punctuation">,</span> locale<span class="token punctuation">,</span> reason <span class="token punctuation">}</span></span><span class="token punctuation">)</span> <span class="token operator">=></span> <span class="token punctuation">{</span>
-  console<span class="token punctuation">.</span><span class="token function">warn</span><span class="token punctuation">(</span><span class="token template-string"><span class="token template-punctuation string">`</span><span class="token string">[localize] </span><span class="token interpolation"><span class="token interpolation-punctuation punctuation">${</span>reason<span class="token interpolation-punctuation punctuation">}</span></span><span class="token string"> for "</span><span class="token interpolation"><span class="token interpolation-punctuation punctuation">${</span>ref<span class="token interpolation-punctuation punctuation">}</span></span><span class="token string">" in </span><span class="token interpolation"><span class="token interpolation-punctuation punctuation">${</span>locale<span class="token interpolation-punctuation punctuation">}</span></span><span class="token template-punctuation string">`</span></span><span class="token punctuation">)</span>
+<span class="token comment">// send them to whatever you already use, and still warn</span>
+<span class="token function">setMissingLocalizationHandler</span><span class="token punctuation">(</span><span class="token punctuation">(</span><span class="token parameter">miss</span><span class="token punctuation">)</span> <span class="token operator">=></span> <span class="token punctuation">{</span>
+  errorTracker<span class="token punctuation">.</span><span class="token function">note</span><span class="token punctuation">(</span><span class="token template-string"><span class="token template-punctuation string">`</span><span class="token interpolation"><span class="token interpolation-punctuation punctuation">${</span>miss<span class="token punctuation">.</span>reason<span class="token interpolation-punctuation punctuation">}</span></span><span class="token string"> for "</span><span class="token interpolation"><span class="token interpolation-punctuation punctuation">${</span>miss<span class="token punctuation">.</span>ref<span class="token interpolation-punctuation punctuation">}</span></span><span class="token string">" in </span><span class="token interpolation"><span class="token interpolation-punctuation punctuation">${</span>miss<span class="token punctuation">.</span>locale<span class="token interpolation-punctuation punctuation">}</span></span><span class="token template-punctuation string">`</span></span><span class="token punctuation">)</span>
+  <span class="token function">warnMissingLocalization</span><span class="token punctuation">(</span>miss<span class="token punctuation">)</span>
 <span class="token punctuation">}</span><span class="token punctuation">)</span>
 
 <span class="token comment">// or collect them, and print a table on demand</span>
@@ -171,14 +189,15 @@ tells you instead. Wire it to whatever you already use:</p>
 <span class="token function">setMissingLocalizationHandler</span><span class="token punctuation">(</span><span class="token punctuation">(</span><span class="token parameter">miss</span><span class="token punctuation">)</span> <span class="token operator">=></span> missing<span class="token punctuation">.</span><span class="token function">push</span><span class="token punctuation">(</span>miss<span class="token punctuation">)</span><span class="token punctuation">)</span>
 <span class="token comment">// later: console.table(missing)</span>
 </code></pre>
-<p><code>reason</code> is <code>no-row</code> when the table has no row for the string (so it&#39;s missing in every
-language) and <code>no-translation</code> when the row is there but its cell for the current language
-is empty. <code>ref</code> is the string as asked for, <code>#annotation</code> included and before <code>{values}</code> are
+<p>A handler hears every miss, letters or not. <code>reason</code> is <code>no-row</code> when the table has no row
+for the string (so it&#39;s missing in every language, and reported once) and <code>no-translation</code>
+when the row is there but its cell for the current language is empty (reported once per
+language). <code>ref</code> is the string as asked for, <code>#annotation</code> included and before <code>{values}</code> are
 filled, so it&#39;s the key to add. When <code>localizePhrase</code> falls back to fragments, it reports the
 sentence key.</p>
-<p>Each miss is reported once per language, until the table is loaded again or the handler is
-replaced; nothing is reported before a table is loaded. The handler runs inside <code>localize</code>,
-often during a render, so keep it cheap. <code>null</code> removes it.</p>
+<p>Misses are reported again after the table is loaded again or the handler is replaced, and
+never before a table is loaded. The handler runs inside <code>localize</code>, often during a render, so
+keep it cheap.</p>
 <h2 id="layers">Layers</h2>
 <p>A customer&#39;s own strings, or a user&#39;s, go in a <strong>layer</strong> over the app&#39;s table: a table in the
 same format, set with <code>setLocalizationLayers</code>. The app names the layers and passes them in
@@ -333,7 +352,8 @@ preview.append(tosiLocalized({
 }))
 </code></pre>
 <p><code>&lt;tosi-localized&gt;</code> has a <code>refString</code> attribute (which defaults to its initial <code>textContent</code>)
-which is the text that it localizes. You can set it directly.</p>
+which is the text that it localizes. You can set it directly. Its <code>optional</code> attribute is for
+text that may not be in the table: a miss isn&#39;t reported (see <code>localizeOptional</code>).</p>
 <p>For a sentence with <code>{placeholders}</code>, set its <code>values</code> property. It fills them after
 translating, and again on every language change and whenever <code>values</code> is set:</p>
 <pre><code class="language-js">import { button } from &#39;tosijs&#39;.elements
@@ -373,8 +393,9 @@ locale programmatically (e.g. <code>i18n.locale = &#39;en&#39;</code>).</p>
 }
 </code></pre>
 <h2 id="without-a-dom">Without a DOM</h2>
-<p><code>tosijs-ui/localize-core</code> has <code>localize</code>, <code>localizePhrase</code>, <code>initLocalization</code>, <code>setLocale</code>,
-<code>bestLocale</code>, <code>setLocalizationLayers</code> and <code>setMissingLocalizationHandler</code> without the elements, so code that only translates can import it where
+<p><code>tosijs-ui/localize-core</code> has <code>localize</code>, <code>localizeOptional</code>, <code>localizePhrase</code>, <code>initLocalization</code>, <code>setLocale</code>,
+<code>bestLocale</code>, <code>setLocalizationLayers</code>, <code>setMissingLocalizationHandler</code> and
+<code>warnMissingLocalization</code> without the elements, so code that only translates can import it where
 there is no DOM: a formatting module, a test without happy-dom, <code>tjs check</code>.</p>
 <pre data-example-mode="static"><code class="language-js" data-highlighted><span class="token keyword">import</span> <span class="token punctuation">{</span> initLocalization<span class="token punctuation">,</span> setLocale<span class="token punctuation">,</span> localize <span class="token punctuation">}</span> <span class="token keyword">from</span> <span class="token string">'tosijs-ui/localize-core'</span>
 </code></pre>
@@ -747,6 +768,6 @@ an instance without one throws, and stops every instance after it updating.</p>
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="../hydrate-vs05nzqs.js"></script>
+  <script type="module" src="../hydrate-hpx3tx5y.js"></script>
 </body>
 </html>

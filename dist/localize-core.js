@@ -274,31 +274,75 @@ it already uses — a console table in development, an error tracker in producti
 report format chosen here. The fallback that makes adoption safe (no row → the input comes back)
 is also what hides a missing string, so this is the one place a miss can be seen.
 
-Once per string per locale: `localize` runs on every render and every language change, and a
-handler wired to an error tracker must not hear the same miss hundreds of times.
+Once per string (and, for an empty cell, per language): `localize` runs on every render and every
+language change, and a handler wired to an error tracker must not hear the same miss hundreds of
+times. A missing row is missing in every language, so it's one report, not one per language.
 */
-let missingHandler = null;
+/*
+Does a string need translating at all? Only if it has a letter, once its annotation and
+`{placeholders}` are set aside: `1.0×`, `→`, `42%` and emoji read the same in every language, so
+a localized menu of zoom levels mustn't warn. `1.0x` does warn, and should: `×` is the glyph.
+*/
+const needsTranslating = (ref) => /\p{L}/u.test(stripAnnotation(ref).replace(/\{[A-Za-z0-9_]+\}/g, ''));
+/*
+The default, the owner's call: warn about a string with no row, unless it has no letters. An
+empty cell doesn't warn, because it can be deliberate: a currency symbol that comes before the
+number in one language is an empty prefix in another.
+*/
+/**
+ * The default missing-translation handler: warns in the console about a string with no row,
+ * unless it has no letters (`1.0×`, `→`, emoji), and ignores empty cells. Call it from your own
+ * handler to keep the warning, or pass it to `setMissingLocalizationHandler` to put it back.
+ */
+export const warnMissingLocalization = ({ ref, reason, }) => {
+    if (reason === 'no-row' && needsTranslating(ref)) {
+        console.warn(`[localize] "${ref}" has no row in the localization table, so it isn't translated`);
+    }
+};
+let missingHandler = warnMissingLocalization;
 const reported = new Set();
 /**
- * Call `handler` when `localize` (or `localizePhrase`) finds no translation for a string in the
- * current language, once per string and language until the table is loaded again or the handler
- * is replaced. `null` removes it. Nothing is reported before a table is loaded.
+ * Call `handler` when `localize` (or `localizePhrase`) finds no translation for a string: once
+ * for a string the table has no row for, and once per language for an empty cell, until the
+ * table is loaded again or the handler is replaced. Nothing is reported before a table is
+ * loaded. It's called from inside `localize`, often during a render, so keep it cheap.
  *
- * It's called from inside `localize`, often during a render, so keep it cheap.
+ * It replaces the default, `warnMissingLocalization`, which warns in the console about a string
+ * with no row unless the string has no letters (`1.0×`, `→`, emoji), and ignores empty cells.
+ * `null` turns reporting off.
  *
  *     setMissingLocalizationHandler(({ ref, locale, reason }) =>
- *       console.warn(`[localize] ${reason} for "${ref}" in ${locale}`)
+ *       errorTracker.note(`${reason} for "${ref}" in ${locale}`)
  *     )
  */
 export function setMissingLocalizationHandler(handler) {
     missingHandler = handler;
     reported.clear();
 }
+/*
+How deep we are in `localizeOptional`. A counter rather than a flag, so a nested call can't
+turn reporting back on early.
+*/
+let optional = 0;
+/**
+ * `localize`, for text that may or may not be in the table, such as titles that come from
+ * content: it translates when the table has the string, and a miss isn't reported. The doc
+ * browser's navigation shows page titles this way.
+ */
+export function localizeOptional(ref, values) {
+    optional++;
+    try {
+        return localize(ref, values);
+    }
+    finally {
+        optional--;
+    }
+}
 function reportMissing(ref, reason, map) {
-    if (!missingHandler)
+    if (!missingHandler || optional)
         return;
     const locale = store.locale();
-    const key = `${locale}\t${ref}`;
+    const key = reason === 'no-row' ? `*\t${ref}` : `${locale}\t${ref}`;
     if (reported.has(key))
         return;
     // Before a table is loaded every string is "missing", and that isn't news.

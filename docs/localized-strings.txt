@@ -2,6 +2,9 @@ en-US	fr	fi	sv	zh	ja	ko	es	de	it
 English	French	Finnish	Swedish	Chinese	Japanese	Korean	Spanish	German	Italian
 English	Français	suomi	Svenska	简体中文	日本語	한국어	Español	Deutsch	Italiano
 🇺🇸	🇫🇷	🇫🇮	🇸🇪	🇨🇳	🇯🇵	🇰🇷	🇪🇸	🇩🇪	🇮🇹
+{count} records	{count} enregistrements	{count} tietuetta	{count} poster	{count} 条记录	{count} 件のレコード	레코드 {count}개	{count} registros	{count} Datensätze	{count} record
+Accept	Accepter	Hyväksy	Godkänn	接受	承認	수락	Aceptar	Übernehmen	Accetta
+Add {item}	Ajouter {item}	Lisää {item}	Lägg till {item}	添加{item}	{item}を追加	{item} 추가	Añadir {item}	{item} hinzufügen	Aggiungi {item}
 Body	Corps	Leipäteksti	Brödtext	正文	本文	본문	Cuerpo	Textkörper	Corpo
 Bold	Gras	Lihavoitu	Fet	粗体	太字	굵게	Negrita	Fett	Grassetto
 Cancel	Annuler	Peruuta	Avbryt	取消	キャンセル	취소	Cancelar	Abbrechen	Annulla
@@ -18,6 +21,7 @@ Style	Style	Tyyli	Stil	样式	スタイル	스타일	Estilo	Stil	Stile
 Original	Original	Alkuperäinen	Original	原始	オリジナル	기본	Original	Original	Originale
 Glass	Verre	Lasi	Glas	玻璃	ガラス	글래스	Cristal	Glas	Vetro
 Material	Material	Material	Material	Material	Material	Material	Material	Material	Material
+Column Options	Options de colonne	Sarakkeen asetukset	Kolumnalternativ	列选项	列のオプション	열 옵션	Opciones de columna	Spaltenoptionen	Opzioni colonna
 Copy	Copier	Kopioi	Kopiera	复制	コピー	복사	Copiar	Kopieren	Copia
 Cut	Couper	Leikkaa	Klipp ut	剪切	カット	잘라내기	Cortar	Ausschneiden	Taglia
 Dark	Sombre	Tumma	Mörk	深色	ダーク	다크	Oscuro	Dunkel	Scuro
@@ -40,6 +44,7 @@ Language	Langue	Kieli	Språk	语言	言語	언어	Idioma	Sprache	Lingua
 Left#direction	Gauche	Vasen	Vänster	左边	左	왼쪽	Izquierda	Links	Sinistra
 Library	Bibliothèque	Kirjasto	Bibliotek	库	ライブラリ	라이브러리	Biblioteca	Bibliothek	Biblioteca
 Light	Clair	Vaalea	Ljus	浅色	ライト	라이트	Claro	Hell	Chiaro
+Loading	Chargement	Ladataan	Läser in	正在加载	読み込み中	불러오는 중	Cargando	Wird geladen	Caricamento
 Localize	Localiser	Lokalisoi	Lokalisera	本地化	ローカライズ	현지화	Localizar	Lokalisieren	Localizzare
 Localized Placeholder	Espace réservé localisé	Lokalisoitu paikkamerkki	Lokaliserad platshållare	本地化占位符	ローカライズされたプレースホルダー	지역화된 플레이스홀더	Marcador de posición localizado	Lokalisierter Platzhalter	Segnaposto localizzato
 Map	Carte	Kartta	Karta	地图	地図	지도	Mapa	Karte	Mappa
@@ -48,19 +53,26 @@ Menu	Menu	Valikko	Meny	菜单	メニュー	메뉴	Menú	Menü	Menu
 Minimize	Minimiser	Minimoi	Minimera	最小化	最小化	최소화	Minimizar	Minimieren	Minimizza
 Moderate	Modéré	Kohtalainen	Måttlig	中等	普通	보통	Moderado	Mäßig	Media
 Move	Déplacer	Siirrä	Flytta	移动	移動	이동	Mover	Verschieben	Sposta
+Move down	Descendre	Siirrä alas	Flytta ned	下移	下へ移動	아래로 이동	Bajar	Nach unten	Sposta giù
+Move up	Monter	Siirrä ylös	Flytta upp	上移	上へ移動	위로 이동	Subir	Nach oben	Sposta su
 Name	Nom	Nimi	Namn	姓名	名前	이름	Nombre	Name	Nome
 Navigate	Naviguer	Siirry	Navigera	导航	移動	이동	Navegar	Navigieren	Naviga
 New	Nouveau	Uusi	Ny	新建	新規	새로 만들기	Nuevo	Neu	Nuovo
 No	Non	Ei	Nej	否	いいえ	아니요	No	Nein	No
+No schema, and nothing to infer one from.	Aucun schéma, et rien à partir de quoi en déduire un.	Ei skeemaa, eikä mitään, mistä sellaisen voisi päätellä.	Inget schema, och inget att härleda ett från.	没有模式，也没有可从中推断模式的数据。	スキーマがなく、推論の元になるデータもありません。	스키마가 없고, 스키마를 추론할 데이터도 없습니다.	No hay esquema, ni nada de lo que inferir uno.	Kein Schema, und nichts, woraus sich eines ableiten ließe.	Nessuno schema, e niente da cui dedurne uno.
 Notifications	Notifications	Ilmoitukset	Aviseringar	通知	通知	알림	Notificaciones	Benachrichtigungen	Notifiche
 Okay	D'accord	OK	Okej	好的	OK	확인	Aceptar	Okay	Va bene
 Open	Ouvrir	Avaa	Öppna	打开	開く	열기	Abrir	Öffnen	Apri
 Page {n}	Page {n}	Sivu {n}	Sida {n}	第 {n} 页	{n} ページ	{n}페이지	Página {n}	Seite {n}	Pagina {n}
 Paste	Coller	Liitä	Klistra in	粘贴	ペースト	붙여넣기	Pegar	Einfügen	Incolla
 Pin#fasten	Épingler	Kiinnitä	Fäst	固定	ピン留め	고정	Fijar	Anheften	Fissa
+Problems in fields not shown here	Problèmes dans des champs non affichés ici	Ongelmia kentissä, joita ei näytetä tässä	Problem i fält som inte visas här	此处未显示的字段中存在问题	ここに表示されていないフィールドに問題があります	여기에 표시되지 않은 필드에 문제가 있습니다	Problemas en campos que no se muestran aquí	Probleme in Feldern, die hier nicht angezeigt werden	Problemi in campi non mostrati qui
+Proposed	Proposé	Ehdotettu	Föreslaget	建议	提案	제안	Propuesto	Vorgeschlagen	Proposto
 Quit	Quitter	Lopeta	Avsluta	退出	終了	종료	Salir	Beenden	Esci
 Rating	Notation	Arvosana	Betyg	评分	評価	평가	Valoración	Bewertung	Valutazione
 Redo	Refaire	Tee uudelleen	Gör om	重做	やり直す	다시 실행	Rehacer	Wiederholen	Ripeti
+Reject	Rejeter	Hylkää	Avvisa	拒绝	却下	거부	Rechazar	Ablehnen	Rifiuta
+Remove	Supprimer	Poista	Ta bort	移除	削除	제거	Quitar	Entfernen	Rimuovi
 Right#direction	Droite	Oikea	Höger	右	右	오른쪽	Derecha	Rechts	Destra
 Save	Sauvegarder	Tallenna	Spara	保存	保存	저장	Guardar	Speichern	Salva
 Search	Rechercher	Haku	Sök	搜索	検索	검색	Buscar	Suchen	Cerca

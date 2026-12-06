@@ -93,7 +93,7 @@ export declare function setLocalizationLayers(list: LocalizationLayer[]): void;
 export interface MissingLocalization {
     /** The string as asked for, annotation included (`Okay#confirm`), before `{values}`. */
     ref: string;
-    /** The current locale. */
+    /** The current locale (for `no-row`, the one it was first noticed in). */
     locale: string;
     /**
      * `no-row`: the table has no row for it, so it's missing in every language (often an
@@ -104,17 +104,32 @@ export interface MissingLocalization {
 }
 export type MissingLocalizationHandler = (missing: MissingLocalization) => void;
 /**
- * Call `handler` when `localize` (or `localizePhrase`) finds no translation for a string in the
- * current language, once per string and language until the table is loaded again or the handler
- * is replaced. `null` removes it. Nothing is reported before a table is loaded.
+ * The default missing-translation handler: warns in the console about a string with no row,
+ * unless it has no letters (`1.0×`, `→`, emoji), and ignores empty cells. Call it from your own
+ * handler to keep the warning, or pass it to `setMissingLocalizationHandler` to put it back.
+ */
+export declare const warnMissingLocalization: MissingLocalizationHandler;
+/**
+ * Call `handler` when `localize` (or `localizePhrase`) finds no translation for a string: once
+ * for a string the table has no row for, and once per language for an empty cell, until the
+ * table is loaded again or the handler is replaced. Nothing is reported before a table is
+ * loaded. It's called from inside `localize`, often during a render, so keep it cheap.
  *
- * It's called from inside `localize`, often during a render, so keep it cheap.
+ * It replaces the default, `warnMissingLocalization`, which warns in the console about a string
+ * with no row unless the string has no letters (`1.0×`, `→`, emoji), and ignores empty cells.
+ * `null` turns reporting off.
  *
  *     setMissingLocalizationHandler(({ ref, locale, reason }) =>
- *       console.warn(`[localize] ${reason} for "${ref}" in ${locale}`)
+ *       errorTracker.note(`${reason} for "${ref}" in ${locale}`)
  *     )
  */
 export declare function setMissingLocalizationHandler(handler: MissingLocalizationHandler | null): void;
+/**
+ * `localize`, for text that may or may not be in the table, such as titles that come from
+ * content: it translates when the table has the string, and a miss isn't reported. The doc
+ * browser's navigation shows page titles this way.
+ */
+export declare function localizeOptional(ref: string, values?: Record<string, unknown>): string;
 /**
  * Translate `ref` into the current language, or return it (without any `#annotation`) when
  * the table has no row for it.
