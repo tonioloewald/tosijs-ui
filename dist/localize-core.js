@@ -136,6 +136,7 @@ export function initLocalization(localizedStrings) {
         .split('\n')
         .map((line) => line.split('\t'));
     if (locales && languages && emoji && strings) {
+        reported.clear();
         store.load({
             locales,
             languages,
@@ -147,6 +148,45 @@ export function initLocalization(localizedStrings) {
         }
         store.changed?.();
     }
+}
+/*
+Instead of a coverage report (#4901): the owner's call was a callback the app wires to whatever
+it already uses — a console table in development, an error tracker in production — rather than a
+report format chosen here. The fallback that makes adoption safe (no row → the input comes back)
+is also what hides a missing string, so this is the one place a miss can be seen.
+
+Once per string per locale: `localize` runs on every render and every language change, and a
+handler wired to an error tracker must not hear the same miss hundreds of times.
+*/
+let missingHandler = null;
+const reported = new Set();
+/**
+ * Call `handler` when `localize` (or `localizePhrase`) finds no translation for a string in the
+ * current language, once per string and language until the table is loaded again or the handler
+ * is replaced. `null` removes it. Nothing is reported before a table is loaded.
+ *
+ * It's called from inside `localize`, often during a render, so keep it cheap.
+ *
+ *     setMissingLocalizationHandler(({ ref, locale, reason }) =>
+ *       console.warn(`[localize] ${reason} for "${ref}" in ${locale}`)
+ *     )
+ */
+export function setMissingLocalizationHandler(handler) {
+    missingHandler = handler;
+    reported.clear();
+}
+function reportMissing(ref, reason, map) {
+    if (!missingHandler)
+        return;
+    const locale = store.locale();
+    const key = `${locale}\t${ref}`;
+    if (reported.has(key))
+        return;
+    // Before a table is loaded every string is "missing", and that isn't news.
+    if (Object.keys(map).length === 0)
+        return;
+    reported.add(key);
+    missingHandler({ ref, locale, reason });
 }
 /*
 Where does an annotation start — and is there one at all?
@@ -223,12 +263,14 @@ export function localize(ref, values) {
         let localized = row && row[index];
         // Did the reference match its row exactly, or only once both were lowercased?
         let exact = !!row && row[0] === ref;
+        let hasRow = !!row;
         // fall back to base string for ditto marks (") and missing annotations
         const at = annotationIndex(lowerRef);
         if ((!localized || localized === '"') && at > -1) {
             const baseRow = stringMapValue[lowerRef.substring(0, at)];
             localized = baseRow && baseRow[index];
             exact = exact || (!!baseRow && baseRow[0] === ref.substring(0, at));
+            hasRow = hasRow || !!baseRow;
         }
         if (localized) {
             /*
@@ -266,6 +308,7 @@ export function localize(ref, values) {
                     : localized;
         }
         else {
+            reportMissing(ref, hasRow ? 'no-translation' : 'no-row', stringMapValue);
             ref = stripAnnotation(ref);
         }
     }
@@ -312,6 +355,8 @@ export function localizePhrase(key, fragments) {
         // is still a row, so the sentence wins over the fragments.
         if (cell)
             return localize(key);
+        // The fragments are a stopgap; the sentence is what a translator should add.
+        reportMissing(key, row ? 'no-translation' : 'no-row', map);
     }
     return fragments.map((f) => localize(f)).join(' ');
 }

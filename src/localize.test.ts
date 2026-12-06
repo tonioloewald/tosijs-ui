@@ -8,6 +8,8 @@ import {
   setLocale,
   bestLocale,
   tosiLocalized,
+  setMissingLocalizationHandler,
+  type MissingLocalization,
 } from './localize.js'
 import {
   initLocalization as coreInit,
@@ -578,6 +580,101 @@ test('#4902: observing i18n.locale returns the function that stops it, as the do
   i18n.locale.value = 'de'
   await flushMutations()
   expect(calls).toBe(1)
+})
+
+// --- missing translations: the owner's callback in place of a coverage report (#4901) ------
+
+/** Collect what the handler hears while `fn` runs, and always remove it. */
+const misses = (fn: () => void): MissingLocalization[] => {
+  const heard: MissingLocalization[] = []
+  setMissingLocalizationHandler((miss) => heard.push(miss))
+  try {
+    fn()
+  } finally {
+    setMissingLocalizationHandler(null)
+  }
+  return heard
+}
+
+test('#4901: a string with no row, or an empty cell, is reported once per language', () => {
+  initLocalization(deTSV('Cancel\tAnnuler\t', 'Yes\tOui\tJa'))
+  const heard = misses(() => {
+    i18n.locale.value = 'de'
+    expect(localize('Yes')).toBe('Ja')
+    expect(localize('Cancel')).toBe('Cancel')
+    expect(localize('Cancel')).toBe('Cancel')
+    // No annotated row, and the bare row's cell is empty: untranslated, not unknown.
+    expect(localize('Cancel#dialog')).toBe('Cancel')
+    expect(localize('Edited sentence')).toBe('Edited sentence')
+    expect(localize('Edited sentence')).toBe('Edited sentence')
+    i18n.locale.value = 'fr'
+    expect(localize('Cancel')).toBe('Annuler')
+    expect(localize('Edited sentence')).toBe('Edited sentence')
+  })
+  expect(heard).toEqual([
+    { ref: 'Cancel', locale: 'de', reason: 'no-translation' },
+    { ref: 'Cancel#dialog', locale: 'de', reason: 'no-translation' },
+    { ref: 'Edited sentence', locale: 'de', reason: 'no-row' },
+    { ref: 'Edited sentence', locale: 'fr', reason: 'no-row' },
+  ])
+})
+
+test('#4901: the reported ref is the key to add: annotation kept, values unfilled, … off', () => {
+  const heard = misses(() => {
+    i18n.locale.value = 'fr'
+    // Answered by the bare row, so not missing.
+    expect(localize('Cancel#dialog')).toBe('Annuler')
+    expect(localize('Nope#dialog')).toBe('Nope')
+    expect(localize('Add {item}', { item: 'a row' })).toBe('Add a row')
+    expect(localize('Searching…')).toBe('Searching…')
+  })
+  expect(heard.map((m) => m.ref)).toEqual([
+    'Nope#dialog',
+    'Add {item}',
+    'Searching',
+  ])
+})
+
+test('#4901: localizePhrase reports the sentence when it falls back to fragments', () => {
+  initLocalization(phraseTSV)
+  const heard = misses(() => {
+    i18n.locale.value = 'de'
+    expect(
+      localizePhrase('Sort Ascending', ['Sort#order', 'Ascending#sort-order'])
+    ).toBe('Aufsteigend sortieren')
+    localizePhrase('Hide Column', ['Sort#order', 'Column#table'])
+  })
+  expect(heard).toEqual([
+    { ref: 'Hide Column', locale: 'de', reason: 'no-row' },
+    { ref: 'Column#table', locale: 'de', reason: 'no-row' },
+  ])
+})
+
+test('#4901: nothing before a table is loaded; a reload or a new handler hears misses afresh', () => {
+  const heard: MissingLocalization[] = []
+  setMissingLocalizationHandler((miss) => heard.push(miss))
+  try {
+    initLocalization(deTSV())
+    localize('Cancel')
+    expect(heard).toEqual([])
+
+    initLocalization(testTSV)
+    localize('Missing')
+    localize('Missing')
+    expect(heard.length).toBe(1)
+    initLocalization(testTSV)
+    localize('Missing')
+    expect(heard.length).toBe(2)
+    setMissingLocalizationHandler((miss) => heard.push(miss))
+    localize('Missing')
+    expect(heard.length).toBe(3)
+
+    setMissingLocalizationHandler(null)
+    localize('Also missing')
+    expect(heard.length).toBe(3)
+  } finally {
+    setMissingLocalizationHandler(null)
+  }
 })
 
 test('#4904: the core and the element module share one table and one language', () => {

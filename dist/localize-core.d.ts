@@ -60,6 +60,32 @@ export declare function setLocale(language?: string): void;
  * is stored without it. See https://ui.tosijs.net/localize/
  */
 export declare function initLocalization(localizedStrings: string): void;
+/** A string `localize` had no translation for. */
+export interface MissingLocalization {
+    /** The string as asked for, annotation included (`Okay#confirm`), before `{values}`. */
+    ref: string;
+    /** The current locale. */
+    locale: string;
+    /**
+     * `no-row`: the table has no row for it, so it's missing in every language (often an
+     * English sentence edited after it was translated). `no-translation`: the row exists,
+     * but its cell for `locale` is empty.
+     */
+    reason: 'no-row' | 'no-translation';
+}
+export type MissingLocalizationHandler = (missing: MissingLocalization) => void;
+/**
+ * Call `handler` when `localize` (or `localizePhrase`) finds no translation for a string in the
+ * current language, once per string and language until the table is loaded again or the handler
+ * is replaced. `null` removes it. Nothing is reported before a table is loaded.
+ *
+ * It's called from inside `localize`, often during a render, so keep it cheap.
+ *
+ *     setMissingLocalizationHandler(({ ref, locale, reason }) =>
+ *       console.warn(`[localize] ${reason} for "${ref}" in ${locale}`)
+ *     )
+ */
+export declare function setMissingLocalizationHandler(handler: MissingLocalizationHandler | null): void;
 /**
  * Translate `ref` into the current language, or return it (without any `#annotation`) when
  * the table has no row for it.

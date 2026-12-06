@@ -108,6 +108,36 @@ sentence key keeps exactly the behaviour it has, because `localize` returns its 
 nothing matches; add one row and it upgrades. No existing translation is orphaned, so moving
 to sentence keys does not have to wait for a major version.
 
+## Finding missing translations
+
+That fallback also hides a missing string: an English sentence edited after it was
+translated quietly comes back in English in every language. `setMissingLocalizationHandler`
+tells you instead. Wire it to whatever you already use:
+
+```js:static
+import { setMissingLocalizationHandler } from 'tosijs-ui'
+
+// in development, say so in the console
+setMissingLocalizationHandler(({ ref, locale, reason }) => {
+  console.warn(`[localize] ${reason} for "${ref}" in ${locale}`)
+})
+
+// or collect them, and print a table on demand
+const missing = []
+setMissingLocalizationHandler((miss) => missing.push(miss))
+// later: console.table(missing)
+```
+
+`reason` is `no-row` when the table has no row for the string (so it's missing in every
+language) and `no-translation` when the row is there but its cell for the current language
+is empty. `ref` is the string as asked for, `#annotation` included and before `{values}` are
+filled, so it's the key to add. When `localizePhrase` falls back to fragments, it reports the
+sentence key.
+
+Each miss is reported once per language, until the table is loaded again or the handler is
+replaced; nothing is reported before a table is loaded. The handler runs inside `localize`,
+often during a render, so keep it cheap. `null` removes it.
+
 ## `setLocale(language: string)`
 
 ```js
@@ -308,8 +338,8 @@ if (i18n.locales.includes('fr')) {
 
 ## Without a DOM
 
-`tosijs-ui/localize-core` has `localize`, `localizePhrase`, `initLocalization`, `setLocale`
-and `bestLocale` without the elements, so code that only translates can import it where
+`tosijs-ui/localize-core` has `localize`, `localizePhrase`, `initLocalization`, `setLocale`,
+`bestLocale` and `setMissingLocalizationHandler` without the elements, so code that only translates can import it where
 there is no DOM: a formatting module, a test without happy-dom, `tjs check`.
 
 ```js:static
@@ -522,7 +552,7 @@ import { tosiSelect, TosiSelect } from './select.js';
 import { deprecatedClass, deprecatedCreator } from './deprecated-alias.js';
 import { localize, localizationSnapshot, setLocalizationStore, } from './localize-core.js';
 // The DOM-free half (#4904): `tosijs-ui/localize-core` has these without the elements.
-export { bestLocale, initLocalization, localize, localizePhrase, setLocale, } from './localize-core.js';
+export { bestLocale, initLocalization, localize, localizePhrase, setLocale, setMissingLocalizationHandler, } from './localize-core.js';
 const { span } = elements;
 const captionSort = makeSorter((locale) => [
     locale.caption.toLocaleLowerCase(),
