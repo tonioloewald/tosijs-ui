@@ -1349,3 +1349,27 @@ gap, recorded rather than hidden.
   that job holds the 60-minute approval wait, so the owner was told only after it lapsed. Watch
   for the "Wait for approval" step to start. Approved afterwards; the `verify_only` run passed,
   and the tarball's `dist/` and `llms.txt` are identical to the repo's.
+
+## 1.20.5 (2026-12-06) — `<tosi-otp>`, menus that take focus and follow the theme, checklists that keep answers
+
+- **A new component went out in a patch, at the owner's request** (`<tosi-otp>`, #4831, asked for
+  by textreceipts). It is purely additive, but by this file's rule a feature rollout earns a
+  minor; flagged to the owner rather than decided silently. #4831 stays open: its "done when"
+  needs a person on an iPhone (SMS and Mail QuickType), Android Chrome and the native shells,
+  which no lane here can stand in for.
+- **WebKit decided two of the OTP's design points.** `maxlength` made WebKit truncate
+  `beforeinput` data to the room left, so overtyping a full code inserted nothing; it was removed,
+  with the reason in the source. WebKit's focus timer also reset a tapped box's selection, so the
+  selection is re-applied in a timeout. Both surfaced only because the Playwright spec runs in
+  three engines; Chromium passed both from the start.
+- **A commit landed with a failing test.** a882a57d3 broke the root-barrel byte ceiling (+3.0kB
+  for the new component), and the check that should have caught it ended in `grep`, which hid the
+  test's exit code. The next commit raised the ceiling 110kB → 115kB with the measurement recorded.
+  Pipe a test only under `set -o pipefail`.
+- **A menu test passed on the old code until it was made specific.** The first select test checked
+  the button's text, which was the chosen option's text either way; it now asserts the selected
+  option itself has focus, and fails without the fix.
+- **The approval wait lapsed again**, though this time the owner was told when the "Wait for
+  approval" step started (with the staged time misstated by about ten minutes). Approved
+  afterwards; the `verify_only` run passed, and the tarball's `dist/`, `llms.txt` and checklist bin
+  are identical to the repo's.
