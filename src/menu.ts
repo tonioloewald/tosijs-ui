@@ -234,6 +234,16 @@ export interface PopMenuOptions {
 
 `popMenu` will spawn a menu on a target element. A menu is just a `MenuItem[]`.
 
+### Focus and keys
+
+A menu takes focus when it opens, as a native menu does, so a keyboard or screen reader
+user is in it rather than left on the button: the first item, or a listbox's checked
+option. Up and Down move between items (round the end), Home and End go to the first and
+last, Right opens a submenu and Left closes it. When the menu closes with focus still in
+it (Escape, or an item whose action leaves focus alone), focus goes back to where it was
+when the menu opened, or to the target. A menu opened while you type in a field or an
+editor leaves focus there, so an editable `<tosi-select>` keeps filtering as you type.
+
 ## MenuItem
 
 A `MenuItem` can be one of four things:
@@ -335,6 +345,11 @@ e.g.
 - `⌥x`, `⎇x`, `alt-x` or `option-x`
 
 ## Theming ONE component's menus
+
+A menu wears the theme's surface and text (`--tosi-surface`, `--tosi-text`), and its hover,
+press and separators are washes of its text colour, so it reads in a dark theme with nothing
+set. `--menu-item-color`, `--menu-item-hover-bg`, `--menu-item-active-bg` and
+`--menu-item-active-color` still override them.
 
 Menu metrics are all theme variables — `--menu-item-height`, `--menu-item-padding`,
 `--menu-bg`, `--menu-inset`, `--menu-separator-margin`, `--menu-item-gap`. Setting them on
@@ -982,6 +997,13 @@ export const filterForClick = (
   return cleanSeparators(filtered)
 }
 
+const MENU_TEXT = varDefault.menuItemColor(
+  varDefault.tosiText(varDefault.textColor('#222'))
+)
+// Washes of the item's own colour, so they read on a light surface and a dark one alike.
+const textWash = (percent: number) =>
+  `color-mix(in srgb, currentColor ${percent}%, transparent)`
+
 // @deprecated xin-menu-* classes — use tosi-menu-* instead; remove in next major
 const menuStyles = {
   overflow: 'hidden auto',
@@ -990,7 +1012,13 @@ const menuStyles = {
   overscrollBehavior: 'contain',
   maxHeight: `calc(${vars.maxHeight} - ${varDefault.menuInset('8px')})`,
   borderRadius: varDefault.tosiRadius(vars.spacing50),
-  background: varDefault.menuBg(chainSurface('#fafafa')),
+  // The surface and the text are the theme's pair, as a notification's are (#4813): the items
+  // were #222 on any surface, so a dark theme's menu was near-black on near-black. The
+  // literals stay as the fallback, so a page with no theme looks as before.
+  background: varDefault.menuBg(
+    chainSurface(varDefault.tosiBg(varDefault.background('#fafafa')))
+  ),
+  color: MENU_TEXT,
   backdropFilter: chainSurfaceFilter,
   boxShadow: varDefault.menuShadow(
     chainElevation.mid(
@@ -1017,16 +1045,17 @@ const menuItemStyles = {
   textAlign: 'left',
 }
 const menuItemColorStyles = {
-  color: varDefault.menuItemColor('#222'),
+  color: MENU_TEXT,
 }
+const MENU_HOVER_BG = varDefault.menuItemHoverBg(textWash(6))
 const menuItemHoverStyles = {
   boxShadow: 'none !important',
-  background: varDefault.menuItemHoverBg('#eee'),
+  background: MENU_HOVER_BG,
 }
 const menuItemActiveStyles = {
   boxShadow: 'none !important',
-  background: varDefault.menuItemActiveBg('#aaa'),
-  color: varDefault.menuItemActiveColor('#000'),
+  background: varDefault.menuItemActiveBg(textWash(35)),
+  color: varDefault.menuItemActiveColor(MENU_TEXT),
 }
 const dropOverStyles = {
   background: `${varDefault.menuDropOverBg('#2196F3')} !important`,
@@ -1059,7 +1088,7 @@ const menuHelperStyleSpec = {
     content: ' ',
     height: '1px',
     width: '100%',
-    background: varDefault.menuSeparatorColor('#2224'),
+    background: varDefault.menuSeparatorColor(textWash(27)),
     margin: varDefault.menuSeparatorMargin('8px 0'),
   },
   '.xin-menu-element, .tosi-menu-element': {
@@ -1086,11 +1115,11 @@ const menuHelperStyleSpec = {
     alignSelf: 'center',
   },
   '.xin-menu-item svg, .tosi-menu-item svg': {
-    stroke: varDefault.menuItemIconColor('#222'),
+    stroke: varDefault.menuItemIconColor('currentColor'),
   },
   '.xin-menu-item.xin-menu-item-checked, .tosi-menu-item.tosi-menu-item-checked':
     {
-      background: varDefault.menuItemHoverBg('#eee'),
+      background: MENU_HOVER_BG,
     },
   '.xin-menu-item > span:nth-child(2), .tosi-menu-item > span:nth-child(2)': {
     whiteSpace: 'nowrap',
@@ -1099,15 +1128,17 @@ const menuHelperStyleSpec = {
     textAlign: 'left',
   },
   '.xin-menu-item:hover, .tosi-menu-item:hover': menuItemHoverStyles,
+  // The item a keyboard has reached is lit as a hovered one is, as a native menu's is.
+  '.tosi-menu-item:focus-visible': { ...menuItemHoverStyles, outline: 'none' },
   '.xin-menu-item.drag-target:hover, .tosi-menu-item.drag-target:hover':
     dragTargetHoverStyles,
   '.xin-menu-item:active, .tosi-menu-item:active': menuItemActiveStyles,
   '.xin-menu-item:active svg, .tosi-menu-item:active svg': {
-    stroke: varDefault.menuItemIconActiveColor('#000'),
+    stroke: varDefault.menuItemIconActiveColor('currentColor'),
   },
   '.xin-menu-item-highlight, .tosi-menu-item-highlight': menuItemActiveStyles,
   '.xin-menu-item-highlight svg, .tosi-menu-item-highlight svg': {
-    stroke: varDefault.menuItemIconActiveColor('#000'),
+    stroke: varDefault.menuItemIconActiveColor('currentColor'),
   },
   '.xin-drop-over, .tosi-drop-over': dropOverStyles,
   '.xin-drop-over > span, .tosi-drop-over > span': dropOverSpanStyles,
@@ -1275,6 +1306,8 @@ export const createSubMenu = (
   const submenuItem = button(
     props,
     {
+      role: options.role === 'listbox' ? 'option' : 'menuitem',
+      ariaHaspopup: 'menu',
       disabled: !(!item.enabled || item.enabled()),
       onClick(event: Event) {
         if (options._dropMode) return
@@ -1457,6 +1490,39 @@ export const menu = (options: PopMenuOptions): HTMLDivElement => {
           removeLastMenu(0)
         }
       },
+      // What role=menu promises (#4808).
+      onKeydown(event: KeyboardEvent) {
+        if (options._dropMode) return
+        const items = enabledItems(menuDiv)
+        const current = items.indexOf(document.activeElement as HTMLElement)
+        switch (event.key) {
+          case 'ArrowDown':
+            focusItem(items[(current + 1) % items.length])
+            break
+          case 'ArrowUp':
+            focusItem(items[current < 1 ? items.length - 1 : current - 1])
+            break
+          case 'Home':
+            focusItem(items[0])
+            break
+          case 'End':
+            focusItem(items[items.length - 1])
+            break
+          case 'ArrowRight':
+            // Opens the submenu, which takes focus.
+            if (!items[current]?.hasAttribute('aria-haspopup')) return
+            items[current].click()
+            break
+          case 'ArrowLeft':
+            if (menuDepth === 0) return
+            removeLastMenu(menuDepth)
+            break
+          default:
+            return
+        }
+        event.preventDefault()
+        event.stopPropagation()
+      },
       onDragover(event: DragEvent) {
         if (!options._dropMode) return
         event.preventDefault()
@@ -1502,6 +1568,44 @@ interface PoppedMenu {
   target: HTMLElement
   menu: HTMLElement
   onClose?: () => void
+  /** Where focus goes when the menu closes with focus in it; unset if it never took focus. */
+  returnFocus?: HTMLElement
+}
+
+/** The focused element, inside shadow roots too (a `<tosi-select>`'s field is in one). */
+const deepActiveElement = (): Element | null => {
+  let el = document.activeElement
+  while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement
+  return el
+}
+
+const NOT_TYPED_INTO = [
+  'button',
+  'checkbox',
+  'radio',
+  'submit',
+  'reset',
+  'image',
+  'file',
+  'color',
+  'range',
+]
+/** Is someone typing here? A menu that opens beside a field leaves the typing alone. */
+const isTextEntry = (el: Element | null): boolean =>
+  el instanceof HTMLTextAreaElement ||
+  (el instanceof HTMLInputElement && !NOT_TYPED_INTO.includes(el.type)) ||
+  (el instanceof HTMLElement && el.isContentEditable)
+
+const enabledItems = (menuEl: Element): HTMLElement[] =>
+  Array.from(menuEl.querySelectorAll<HTMLElement>('.tosi-menu-item')).filter(
+    (item) => !item.hasAttribute('disabled')
+  )
+
+const focusItem = (item: HTMLElement | undefined) => {
+  if (!item) return
+  // Not the page: a page scroll closes the menu.
+  item.focus({ preventScroll: true })
+  item.scrollIntoView?.({ block: 'nearest' })
 }
 let lastPopped: PoppedMenu | undefined
 const poppedMenus: PoppedMenu[] = []
@@ -1530,11 +1634,24 @@ export const removeLastMenu = (depth = 0): PoppedMenu | undefined => {
       .forEach((el) => el.classList.remove('xin-drop-over', 'tosi-drop-over'))
   }
   const toBeRemoved = poppedMenus.splice(depth)
+  // Asked before the menus go: once removed, focus in them has already fallen to the body.
+  // Focus that an item's action moved elsewhere stays where the action put it (#4808).
+  const active = deepActiveElement()
+  const focusWasInside = toBeRemoved.some((popped) =>
+    popped.menu.contains(active)
+  )
   for (const popped of toBeRemoved) {
     popped.menu.remove()
     if (popped.onClose) {
       popped.onClose()
     }
+  }
+  const returnFocus = toBeRemoved[0]?.returnFocus
+  const fell =
+    !document.activeElement || document.activeElement === document.body
+  // `fell`: an onClose that put focus somewhere itself is left alone.
+  if (focusWasInside && fell && returnFocus?.isConnected) {
+    returnFocus.focus({ preventScroll: true })
   }
   lastPopped = toBeRemoved[0]
   return depth > 0 ? poppedMenus[depth - 1] : undefined
@@ -1574,6 +1691,8 @@ export interface PopMenuOptions {
    */
   menuClass?: string
   _dropMode?: boolean
+  /** A shortcut's menu, shown and closed before its action: focus stays where it is. */
+  _keepFocus?: boolean
   _dataTypes?: readonly string[]
   disclosureDelay?: number
 }
@@ -1625,11 +1744,32 @@ export const popMenu = (options: PopMenuOptions): void => {
     position,
   })
   float.remainOnScroll = options._dropMode ? 'remain' : 'remove'
+  // A menu takes focus, so a keyboard or screen reader user is in it rather than left on the
+  // button with the menu at the end of the document (#4808). Not a drop menu (a drag is in
+  // progress), and not over someone typing: an editable select filters as you type.
+  const wasFocused = deepActiveElement()
+  const takesFocus =
+    !options._dropMode && !options._keepFocus && !isTextEntry(wasFocused)
   poppedMenus.push({
     target,
     menu: float,
     onClose: options.onClose,
+    returnFocus: !takesFocus
+      ? undefined
+      : submenuDepth! > 0 ||
+          !(wasFocused instanceof HTMLElement) ||
+          wasFocused === document.body
+        ? target
+        : wasFocused,
   })
+  if (takesFocus) {
+    const items = enabledItems(content)
+    focusItem(
+      (options.role === 'listbox' &&
+        items.find((item) => item.hasAttribute('aria-selected'))) ||
+        items[0]
+    )
+  }
 }
 
 export const popDropMenu = (options: PopDropMenuOptions): void => {
@@ -1882,6 +2022,8 @@ export class TosiMenu extends withAttributes({
       width: this.menuWidth,
       localized: this.localized,
       menuItems: this.menuItems,
+      menuClass: this.menuClass,
+      _keepFocus: true,
     })
     await new Promise((r) => setTimeout(r, 80))
 
@@ -1901,6 +2043,8 @@ export class TosiMenu extends withAttributes({
         menuItems: resolveMenuItems(path[i].menuItems),
         submenuDepth: depth,
         position: 'side' as FloatPosition,
+        menuClass: this.menuClass,
+        _keepFocus: true,
       })
       await new Promise((r) => setTimeout(r, 80))
     }
