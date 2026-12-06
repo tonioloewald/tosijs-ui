@@ -15,8 +15,10 @@ import {
   checklistVerdict,
   clearChecklist,
   formatChecklistResults,
+  markChecklistRead,
   normalizeChecklist,
   postChecklist,
+  unreadChecklistAnswers,
 } from '../dist/doc-system/site/checklist-store.js'
 import { currentHolder } from '../dist/doc-system/site/build-lock.js'
 import { parseArgv } from './resolve-site-config.ts'
@@ -26,10 +28,12 @@ const { flag, has } = parseArgv(argv, {
   bin: 'tosijs-checklist',
   summary:
     'ask a person to check things on the dev site, and wait for the answers',
-  flags: ['fail-fast'],
+  flags: ['fail-fast', 'replace'],
   values: ['timeout', 'dir'],
   usage:
-    `  tosijs-checklist post <file.json | ->   post a list (it replaces the current one)\n` +
+    `  tosijs-checklist post <file.json | ->   post a list (it replaces the current one, which is\n` +
+    `                                          kept in history/ if it was answered)\n` +
+    `      --replace                           even if its answers have not been read\n` +
     `  tosijs-checklist status                 print the answers so far\n` +
     `  tosijs-checklist wait                   wait until every item is answered\n` +
     `      --timeout=SECONDS                   give up after this long (exit 2)\n` +
@@ -65,7 +69,25 @@ if (command === 'post') {
     console.error(`not posted: ${list.problem}`)
     process.exit(1)
   }
-  postChecklist(dir, list)
+  /*
+  The current list's answers that no status or wait has printed: posting would replace them
+  before anyone read them (#4853). They are printed here instead, which reads them, so posting
+  again goes through.
+  */
+  const unread = Object.keys(unreadChecklistAnswers(dir)).length
+  if (unread && !has('replace')) {
+    const current = checklistResults(dir)
+    console.log(formatChecklistResults(current, dir))
+    markChecklistRead(dir, current)
+    console.error(
+      `not posted: the current list has ${unread} ${unread === 1 ? 'answer' : 'answers'} that no status or wait had printed (above).\n` +
+        `Post again to replace it (it is kept in ${dir}/history), or post --replace to skip this check.`
+    )
+    process.exit(1)
+  }
+  const kept = postChecklist(dir, list)
+  if (kept)
+    console.log(`the list it replaced, answers and all, is kept in ${kept}`)
   const count = list.sections.reduce((n, s) => n + s.items.length, 0)
   const holder = currentHolder('.')
   console.log(
@@ -83,7 +105,9 @@ if (command === 'post') {
           `or open the pages of a server that mounts checklistHandler for ${dir}`
   )
 } else if (command === 'status') {
-  console.log(formatChecklistResults(checklistResults(dir), dir))
+  const results = checklistResults(dir)
+  console.log(formatChecklistResults(results, dir))
+  markChecklistRead(dir, results)
 } else if (command === 'wait') {
   const timeout = flag('timeout')
   const seconds = timeout === undefined ? Infinity : Number(timeout)
@@ -101,10 +125,12 @@ if (command === 'post') {
     const verdict = checklistVerdict(results, has('fail-fast'))
     if (verdict !== 'open') {
       console.log(formatChecklistResults(results, dir))
+      markChecklistRead(dir, results)
       process.exit(verdict === 'pass' ? 0 : 1)
     }
     if (Date.now() >= deadline) {
       console.log(formatChecklistResults(results, dir))
+      markChecklistRead(dir, results)
       console.error(`timed out with ${results.open} still to check`)
       process.exit(2)
     }

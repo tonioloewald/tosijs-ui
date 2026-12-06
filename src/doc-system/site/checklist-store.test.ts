@@ -8,6 +8,7 @@ import {
   mkdirSync,
   symlinkSync,
   statSync,
+  readdirSync,
 } from 'fs'
 import { tmpdir } from 'os'
 import path from 'path'
@@ -17,10 +18,12 @@ import {
   clearChecklist,
   checklistVerdict,
   formatChecklistResults,
+  markChecklistRead,
   normalizeChecklist,
   parseAnswerBody,
   postChecklist,
   saveChecklistAnswer,
+  unreadChecklistAnswers,
   MAX_ANSWER_BYTES,
   MAX_INFLATED_BYTES,
   type Checklist,
@@ -337,4 +340,95 @@ test('what a reader sends cannot forge a report line or reach the terminal raw',
   // eslint-disable-next-line no-control-regex -- asserting none survive
   expect(report).not.toMatch(/[\u0000-\u0008\u000b-\u001f\u007f]/)
   expect(report).toContain('\\u{1b}]52;c;')
+})
+
+/*
+#4853: an agent re-posted a list for a new build and the answers a person had just given were
+deleted, unread. A replaced list that was answered is kept, and the bin refuses to post over
+answers no status or wait has printed.
+*/
+test('posting over an answered list keeps it, answers and schematics, in history/', () => {
+  const first = posted({ title: 'build 1', items: ['a', 'b'] })
+  saveChecklistAnswer(dir, {
+    listId: first.id,
+    itemId: 's1-1',
+    verdict: 'fail',
+    comment: 'jumps on tap',
+    schematic: '<svg></svg>',
+  })
+  const second = normalizeChecklist({ title: 'build 2', items: ['a', 'b'] })
+  if ('problem' in second) throw new Error(second.problem)
+  const kept = postChecklist(dir, second)
+  expect(kept).toStartWith(path.join(dir, 'history'))
+  const keptAnswers = JSON.parse(
+    readFileSync(path.join(kept!, 'answers.json'), 'utf8')
+  )
+  expect(keptAnswers.answers['s1-1'].comment).toBe('jumps on tap')
+  expect(
+    readFileSync(
+      path.join(kept!, keptAnswers.answers['s1-1'].schematic),
+      'utf8'
+    )
+  ).toStartWith('<svg')
+  expect(
+    JSON.parse(readFileSync(path.join(kept!, 'list.json'), 'utf8')).title
+  ).toBe('build 1')
+  // The new list starts with nothing answered.
+  expect(checklistResults(dir)).toMatchObject({ open: 2, pass: 0, fail: 0 })
+  // A list nobody answered is not worth keeping.
+  const third = normalizeChecklist({ title: 'build 3', items: ['a'] })
+  if ('problem' in third) throw new Error(third.problem)
+  expect(postChecklist(dir, third)).toBeNull()
+  // clear takes the kept lists with it.
+  clearChecklist(dir)
+  expect(existsSync(path.join(dir, 'history'))).toBe(false)
+})
+
+test('the last 20 replaced lists are kept, not every one', () => {
+  for (let i = 0; i < 23; i++) {
+    const list = normalizeChecklist(
+      { title: `build ${i}`, items: ['a'] },
+      new Date(Date.UTC(2026, 11, 6, 0, i))
+    ) as Checklist
+    postChecklist(dir, list)
+    saveChecklistAnswer(dir, {
+      listId: list.id,
+      itemId: 's1-1',
+      verdict: 'pass',
+    })
+  }
+  postChecklist(
+    dir,
+    normalizeChecklist({ title: 'last', items: ['a'] }) as Checklist
+  )
+  const kept = readdirSync(path.join(dir, 'history')).sort()
+  expect(kept).toHaveLength(20)
+  // The oldest went: build 0 to 2 were posted at minutes 0 to 2.
+  expect(kept[0]).toStartWith('2026-12-06T00-03-')
+})
+
+test('answers are unread until status or wait prints them', () => {
+  const list = posted({ title: 't', items: ['a', 'b'] })
+  expect(unreadChecklistAnswers(dir)).toEqual({})
+  const answer = (itemId: string, at: string, body: object = {}) =>
+    saveChecklistAnswer(
+      dir,
+      { listId: list.id, itemId, verdict: 'pass', ...body },
+      new Date(at)
+    )
+  answer('s1-1', '2026-12-06T09:00:00Z')
+  expect(Object.keys(unreadChecklistAnswers(dir))).toEqual(['s1-1'])
+  markChecklistRead(dir, checklistResults(dir))
+  expect(unreadChecklistAnswers(dir)).toEqual({})
+  // One given after they were printed is unread; a cleared, empty one says nothing.
+  answer('s1-2', '2026-12-06T09:05:00Z')
+  answer('s1-1', '2026-12-06T09:06:00Z', { verdict: null, comment: '' })
+  expect(Object.keys(unreadChecklistAnswers(dir))).toEqual(['s1-2'])
+  // A new list starts with nothing read and nothing to read.
+  postChecklist(
+    dir,
+    normalizeChecklist({ title: 'u', items: ['a'] }) as Checklist
+  )
+  expect(unreadChecklistAnswers(dir)).toEqual({})
+  expect(existsSync(path.join(dir, 'read.json'))).toBe(false)
 })
