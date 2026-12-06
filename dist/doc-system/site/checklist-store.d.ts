@@ -54,12 +54,26 @@ export declare function safeItemUrl(url: string): boolean;
 export declare function normalizeChecklist(input: unknown, now?: Date): Checklist | {
     problem: string;
 };
-/** Post a list. It replaces the current one, and the old answers and schematics go with it. */
-export declare function postChecklist(dir: string, list: Checklist): void;
 /**
- * Remove the list and everything answered against it: only the files the store writes, so a
- * `--dir` that names a folder with anything else in it loses nothing else. The folder itself
- * goes only if that leaves it empty.
+ * Post a list. It replaces the current one. If that one was answered, it is kept with its
+ * answers and schematics in a folder under `history/` (the last 20), and that folder is
+ * returned; otherwise `null`.
+ */
+export declare function postChecklist(dir: string, list: Checklist): string | null;
+/**
+ * The current list's answers given since `status` or `wait` last printed it: what posting a
+ * new list would replace before anyone has read it (#4853).
+ */
+export declare function unreadChecklistAnswers(dir: string): Record<string, ChecklistAnswer>;
+/**
+ * Record that these results were printed, so their answers are read. By the newest answer
+ * printed, not the clock: one given while they were being printed is still unread.
+ */
+export declare function markChecklistRead(dir: string, results: ChecklistResults): void;
+/**
+ * Remove the list and everything answered against it, the kept lists in `history/` included:
+ * only the files the store writes, so a `--dir` that names a folder with anything else in it
+ * loses nothing else. The folder itself goes only if that leaves it empty.
  */
 export declare function clearChecklist(dir: string): void;
 export declare const readChecklist: (dir: string) => Checklist | null;

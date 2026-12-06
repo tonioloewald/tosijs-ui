@@ -2,7 +2,7 @@
 
 > Simple, robust web-components for use with tosijs or anything else.
 
-Version 1.20.4.
+Version 1.20.5.
 
 - Docs: https://ui.tosijs.net/
 - Source: https://github.com/tonioloewald/tosijs-ui
@@ -66,6 +66,7 @@ don't clobber each other; the `iframe` attribute isolates DOM/CSS, not state.
 - [<tosi-filter> query and filter builder](https://ui.tosijs.net/filter-builder/index.md): <tosi-filter> builds array filter functions from a Finder-style query editor, with extensible filter types and a state you can save as JSON.
 - [<tosi-form> forms with native validation](https://ui.tosijs.net/form/index.md): <tosi-form> and <tosi-field> build forms with native client-side validation and a submit callback that receives the form's values.
 - [<tosi-month> calendar and date picker](https://ui.tosijs.net/month/index.md): <tosi-month> shows a calendar month and, when selectable, lets readers pick a date or a date range: a friendlier date picker.
+- [<tosi-otp> one-time code input](https://ui.tosijs.net/otp/index.md): <tosi-otp> takes a verification code as boxes over one real input, so iOS and Android can fill it from a text or email, with paste that behaves.
 - [password strength](https://ui.tosijs.net/password-strength/index.md): Wrap an <input> in <tosi-password-strength> to rate a password as it is typed and securely check whether it appears in known breaches.
 - [<tosi-rating> star rating input](https://ui.tosijs.net/rating/index.md): <tosi-rating> is a form-associated rating input drawn with icons, with half steps, custom icons and sizes, that behaves like an <input>.
 - [rich text](https://ui.tosijs.net/rich-text/index.md): <tosi-rich-text> is a small, extensible WYSIWYG editor with a customizable toolbar, editing its own contents or a value you set.

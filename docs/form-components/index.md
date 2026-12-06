@@ -10,6 +10,7 @@ in native `<form>` (and `<tosi-form>`) submission and validation.
 - [filter](/filter-builder/)
 - [forms](/form/)
 - [month](/month/)
+- [one-time code](/otp/)
 - [password strength](/password-strength/)
 - [rating](/rating/)
 - [rich text](/rich-text/)

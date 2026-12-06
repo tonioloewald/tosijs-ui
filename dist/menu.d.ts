@@ -53,6 +53,8 @@ interface PoppedMenu {
     target: HTMLElement;
     menu: HTMLElement;
     onClose?: () => void;
+    /** Where focus goes when the menu closes with focus in it; unset if it never took focus. */
+    returnFocus?: HTMLElement;
 }
 export declare const removeLastMenu: (depth?: number) => PoppedMenu | undefined;
 export interface PopMenuOptions {
@@ -92,6 +94,8 @@ export interface PopMenuOptions {
      */
     menuClass?: string;
     _dropMode?: boolean;
+    /** A shortcut's menu, shown and closed before its action: focus stays where it is. */
+    _keepFocus?: boolean;
     _dataTypes?: readonly string[];
     disclosureDelay?: number;
 }

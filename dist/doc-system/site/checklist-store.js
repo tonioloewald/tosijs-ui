@@ -37,7 +37,11 @@ export function checklistDirFor(root, setting, dir = tmpdir()) {
 }
 const LIST_FILE = 'list.json';
 const ANSWERS_FILE = 'answers.json';
+// Written by the bin only, never by the server, so it cannot race an answer being saved.
+const READ_FILE = 'read.json';
 const SCHEMATICS = 'schematics';
+const HISTORY = 'history';
+const HISTORY_KEPT = 20;
 /*
 The store folder is private to this user. The default is a predictable name in the temp dir,
 which on a multi-user Linux host another user could create first, or link elsewhere, to read
@@ -188,27 +192,93 @@ export function normalizeChecklist(input, now = new Date()) {
         sections,
     };
 }
-/** Post a list. It replaces the current one, and the old answers and schematics go with it. */
-export function postChecklist(dir, list) {
-    ensureStore(dir);
-    rmSync(path.join(dir, SCHEMATICS), { recursive: true, force: true });
-    rmSync(path.join(dir, ANSWERS_FILE), { force: true });
-    writeAtomic(dir, LIST_FILE, JSON.stringify(list, null, 2) + '\n');
+/** Does this answer say anything? A cleared verdict with no comment does not. */
+const says = (answer) => answer.verdict !== null || answer.comment.trim() !== '';
+/*
+A replaced list that was answered is kept, never deleted (#4853): an agent posted a list for a
+new build and deleted the answers a person had just given to the last one, unread. The last
+HISTORY_KEPT are kept, so a store in the temp dir does not grow without bound.
+*/
+function keepAnsweredList(dir) {
+    const list = readChecklist(dir);
+    if (!list)
+        return null;
+    const { answers } = readAnswers(dir, list);
+    if (!Object.values(answers).some(says))
+        return null;
+    const history = path.join(dir, HISTORY);
+    const safe = (text) => String(text).replace(/[^A-Za-z0-9_-]/g, '-');
+    let into = path.join(history, `${safe(list.postedAt)}-${safe(list.id)}`);
+    if (existsSync(into))
+        into += `-${Date.now()}`;
+    mkdirSync(into, { recursive: true, mode: 0o700 });
+    writeFileSync(path.join(into, LIST_FILE), JSON.stringify(list, null, 2) + '\n', 'utf8');
+    renameSync(path.join(dir, ANSWERS_FILE), path.join(into, ANSWERS_FILE));
+    // Moved with the answers, so their `schematic` paths still resolve from the kept folder.
+    if (existsSync(path.join(dir, SCHEMATICS))) {
+        renameSync(path.join(dir, SCHEMATICS), path.join(into, SCHEMATICS));
+    }
+    const kept = readdirSync(history).sort();
+    for (const old of kept.slice(0, Math.max(0, kept.length - HISTORY_KEPT))) {
+        rmSync(path.join(history, old), { recursive: true, force: true });
+    }
+    return into;
 }
 /**
- * Remove the list and everything answered against it: only the files the store writes, so a
- * `--dir` that names a folder with anything else in it loses nothing else. The folder itself
- * goes only if that leaves it empty.
+ * Post a list. It replaces the current one. If that one was answered, it is kept with its
+ * answers and schematics in a folder under `history/` (the last 20), and that folder is
+ * returned; otherwise `null`.
+ */
+export function postChecklist(dir, list) {
+    ensureStore(dir);
+    const kept = keepAnsweredList(dir);
+    rmSync(path.join(dir, SCHEMATICS), { recursive: true, force: true });
+    rmSync(path.join(dir, ANSWERS_FILE), { force: true });
+    rmSync(path.join(dir, READ_FILE), { force: true });
+    writeAtomic(dir, LIST_FILE, JSON.stringify(list, null, 2) + '\n');
+    return kept;
+}
+/**
+ * The current list's answers given since `status` or `wait` last printed it: what posting a
+ * new list would replace before anyone has read it (#4853).
+ */
+export function unreadChecklistAnswers(dir) {
+    const list = readChecklist(dir);
+    if (!list)
+        return {};
+    const { answers } = readAnswers(dir, list);
+    const read = readJson(path.join(dir, READ_FILE));
+    const since = read?.listId === list.id ? read.at : '';
+    return Object.fromEntries(Object.entries(answers).filter(([, answer]) => says(answer) && answer.at > since));
+}
+/**
+ * Record that these results were printed, so their answers are read. By the newest answer
+ * printed, not the clock: one given while they were being printed is still unread.
+ */
+export function markChecklistRead(dir, results) {
+    if (!results.list)
+        return;
+    const newest = Object.values(results.answers).reduce((at, answer) => (answer.at > at ? answer.at : at), '');
+    if (!newest)
+        return;
+    writeAtomic(dir, READ_FILE, JSON.stringify({ listId: results.list.id, at: newest }) + '\n');
+}
+/**
+ * Remove the list and everything answered against it, the kept lists in `history/` included:
+ * only the files the store writes, so a `--dir` that names a folder with anything else in it
+ * loses nothing else. The folder itself goes only if that leaves it empty.
  */
 export function clearChecklist(dir) {
     if (!existsSync(dir))
         return;
     assertOwnedStore(dir);
     rmSync(path.join(dir, SCHEMATICS), { recursive: true, force: true });
+    rmSync(path.join(dir, HISTORY), { recursive: true, force: true });
     for (const name of readdirSync(dir)) {
         if (name === LIST_FILE ||
             name === ANSWERS_FILE ||
-            /^(list|answers)\.json\.\d+\.tmp$/.test(name)) {
+            name === READ_FILE ||
+            /^(list|answers|read)\.json\.\d+\.tmp$/.test(name)) {
             rmSync(path.join(dir, name), { force: true });
         }
     }

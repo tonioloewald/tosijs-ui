@@ -849,7 +849,7 @@ feels smooth on a phone. When an agent finishes a change, it can post a list of 
 and wait for the answers the way it waits for CI:
 
 ```bash
-tosijs-checklist post checks.json     # or - to read stdin; replaces any current list
+tosijs-checklist post checks.json     # or - to read stdin; replaces the current list
 tosijs-checklist wait --timeout=3600  # exit 0: all passed · 1: something failed · 2: timed out
 tosijs-checklist status               # the answers so far
 tosijs-checklist clear
@@ -892,9 +892,16 @@ path of each schematic.
 The list, answers and schematics live outside the repo, in a per-project folder in the temp
 directory. A file under the project root would be swept into a build, a `git add -A` or a
 tarball. `DEV_CHECKLIST_DIR` (or `--dir`) moves the folder, and must be set the same for the dev
-server and the bin. Posting a list removes the last list's answers. An answer is capped at
+server and the bin. An answer is capped at
 1 MB as sent, gzipped by the page, and 8 MB inflated; inflation stops at the cap rather than
 after it. The list itself is capped at 200 items.
+
+**Posting never loses answers.** A list that was answered is kept, with its answers and
+schematics, in a folder under `history/` in the store (the last 20), and `post` prints where.
+`post` also refuses while the current list has answers that no `status` or `wait` has printed:
+it prints them instead and exits 1, so the answers reach whoever posted, and posting again goes
+through. `--replace` skips that check. An agent posting a list for each new build would
+otherwise replace answers a person had just given, unread. `clear` removes the kept lists too.
 
 The panel is [`<tosi-checklist>`](/checklist/), which you can use on its own: it shows a list and
 collects answers, and leaves saving them to you.

@@ -1,5 +1,57 @@
 # Changelog
 
+## 1.20.5
+
+> **A one-time-code input, menus you can reach and read, and checklists that keep their
+> answers.** `<tosi-otp>` is new: a verification code drawn as boxes over one real input, so a
+> phone fills it from a text message or an email. A popped menu now takes focus and answers the
+> arrow keys, and its colours follow the theme, so it reads in a dark theme. `tosijs-checklist
+> post` no longer deletes answers. Nothing to change; an app that set `--menu-item-*` to make
+> dark menus readable can drop them.
+
+### Added
+
+- **`<tosi-otp>`, a one-time-code input a phone can fill** (#4831, asked for by textreceipts).
+  It looks like a row of boxes but is one real input with `autocomplete="one-time-code"`, so
+  iOS offers the code from Messages (and, since iOS 17, Mail) above the keyboard, Android's
+  keyboard offers it from Messages, and accepting it fills every box. A row of one-character
+  inputs, the usual widget, breaks that: the code lands in the first box, cut to one digit.
+  Paste fills every box from any box and finds the code in `123 456`, `123-456` or "Your code
+  is 123456"; a code filled twice over does not overflow; Backspace, Delete, the arrows and a
+  tap behave; typing over a box replaces it, and focusing a full code selects it for retyping.
+  `complete` fires once per completion, and it is form-associated (`valueMissing`,
+  `tooShort`) with its form value set before `complete`, so a form can submit itself.
+  Attributes: `length`, `charset` (`numeric` or `alphanumeric`), `groups` (`3-3`), `masked`,
+  `label`, `error` (shown under the boxes, read out, shakes them unless the reader prefers
+  reduced motion, and selects the code), `invalid`, `disabled`, `required`, `name`, and
+  `web-otp` for Chrome on Android's WebOTP. It wears the theme's input colours and accent.
+
+### Fixed
+
+- **A popped menu left focus on the button that opened it** (#4808, from tosijs-native). A
+  screen reader or keyboard user stayed on the button while the menu sat at the end of the
+  document, and `role=menu` promised arrow keys it did not have. A menu now takes focus when it
+  opens (the first item, or a listbox's chosen option, so `<tosi-select>` too); Up, Down, Home
+  and End move between items; Right opens a submenu and Left closes it; and when it closes with
+  focus still in it (Escape, or an item whose action leaves focus alone) focus goes back where
+  it was. A menu opened while you type in a field or an editor leaves focus there, so an
+  editable `<tosi-select>` filters as before, and a menu shown by a keyboard shortcut does not
+  move focus either. The item a keyboard reaches is lit as a hovered one is.
+- **Menu items were near-black on a dark theme's menu** (#4813, from tosijs-native, found on an
+  iPhone under the Glass preset). The menu's surface followed the theme but its items were
+  `#222` whatever it said, and a hover flashed `#eee`. Items now take the theme's text
+  (`--tosi-text`), the surface pairs with it as a notification's does, and hover, press,
+  separators and icons are washes of the text colour. With no theme a menu looks exactly as
+  before, and `--menu-item-*` still override.
+- **`tosijs-checklist post` deleted the current list's answers** (#4853, from tosijs-native),
+  even ones a person had just given and no agent had read: an agent re-posting a list for each
+  new build replaced the owner's answers without a trace. A replaced list that was answered is
+  now kept with its answers and schematics in a folder under `history/` in the store (the last
+  20), and `post` prints where. `post` also refuses while the current list has answers no
+  `status` or `wait` has printed: it prints them and exits 1, so posting again goes through,
+  and `--replace` skips the check. `clear` removes the kept lists too, and `postChecklist`
+  returns the kept folder (or `null`).
+
 ## 1.20.4
 
 > **The build no longer overwrites a hand-written `llms.txt`.** It rewrites the project's root

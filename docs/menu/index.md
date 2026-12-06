@@ -233,6 +233,16 @@ export interface PopMenuOptions {
 
 `popMenu` will spawn a menu on a target element. A menu is just a `MenuItem[]`.
 
+### Focus and keys
+
+A menu takes focus when it opens, as a native menu does, so a keyboard or screen reader
+user is in it rather than left on the button: the first item, or a listbox's checked
+option. Up and Down move between items (round the end), Home and End go to the first and
+last, Right opens a submenu and Left closes it. When the menu closes with focus still in
+it (Escape, or an item whose action leaves focus alone), focus goes back to where it was
+when the menu opened, or to the target. A menu opened while you type in a field or an
+editor leaves focus there, so an editable `<tosi-select>` keeps filtering as you type.
+
 ## MenuItem
 
 A `MenuItem` can be one of four things:
@@ -334,6 +344,11 @@ e.g.
 - `⌥x`, `⎇x`, `alt-x` or `option-x`
 
 ## Theming ONE component's menus
+
+A menu wears the theme's surface and text (`--tosi-surface`, `--tosi-text`), and its hover,
+press and separators are washes of its text colour, so it reads in a dark theme with nothing
+set. `--menu-item-color`, `--menu-item-hover-bg`, `--menu-item-active-bg` and
+`--menu-item-active-color` still override them.
 
 Menu metrics are all theme variables — `--menu-item-height`, `--menu-item-padding`,
 `--menu-bg`, `--menu-inset`, `--menu-separator-margin`, `--menu-item-gap`. Setting them on

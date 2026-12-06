@@ -77,6 +77,7 @@ export * from './markdown-viewer.js';
 export * from './menu.js';
 export * from './month.js';
 export * from './notifications.js';
+export * from './otp.js';
 export * from './password-strength.js';
 export * from './pocket-bar.js';
 export * from './affix.js';
