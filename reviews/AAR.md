@@ -1330,3 +1330,22 @@ gap, recorded rather than hidden.
   notification card, its colours, Dismiss all, the press). Shipped as a patch under the
   cosmetic rulings, with the Changed section saying what moved. Published and verified in one
   run; the tarball's `dist/` is identical to the repo's.
+
+## 1.20.4 (2026-12-06) — the build stops overwriting a hand-written `llms.txt`
+
+- **A one-fix patch from an adopter's report (#4791, tosijs-platform).** With `outputDir` left at
+  `docs/`, every build replaced a hand-written root `llms.txt`; #154's warning fired only for a
+  moved `outputDir`, so the default case was silent. The consumer smoke test now builds a project
+  on the default with a hand-written `llms.txt` and checks it survives: no lane had ever built a
+  site that owned that file.
+- **The ownership rule needed a migration path.** Files generated before the marker line carry no
+  marker, so "carries the marker" alone would have frozen every existing site's generated index.
+  The rule also accepts a file identical to what the last build served, which moved this repo's
+  own `llms.txt` over on its first build.
+- **Last release's lesson held.** release-doctor ran locally before `git tag` and passed (0
+  failed, the same three known warnings), and release-check ran after the release commit. The
+  first publish run went through.
+- **The approval wait lapsed unannounced.** The watcher waited for the stage job to finish, but
+  that job holds the 60-minute approval wait, so the owner was told only after it lapsed. Watch
+  for the "Wait for approval" step to start. Approved afterwards; the `verify_only` run passed,
+  and the tarball's `dist/` and `llms.txt` are identical to the repo's.
