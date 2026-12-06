@@ -137,6 +137,9 @@ test('#133/F9: no heavy source reaches a bundle built from the barrel', async ()
     theme editor reached the barrel through a deprecated re-export in `live-theme.ts` and cost
     +7% (105.5kB → 113.4kB gzip) before anything here noticed. ~2.4% headroom (107.4kB measured by this test at 1.20.0): a dependency bump
     may need it raised, deliberately, with the reason recorded here.
+
+    Raised 110kB → 115kB at 1.20.5: `<tosi-otp>` joined the barrel, as every component does
+    (109.0kB → 112.0kB measured, +3.0kB), which left 0.8kB. ~2.7% headroom again.
     */
     const gzipped = Bun.gzipSync(
       await readFile(join(out, 'entry.js'))
@@ -145,7 +148,7 @@ test('#133/F9: no heavy source reaches a bundle built from the barrel', async ()
       gzipped,
       `the barrel bundle is ${gzipped} bytes gzipped. Something heavy joined the root barrel: ` +
         `find it in the sourcemap and move it behind a subpath.`
-    ).toBeLessThan(110_000)
+    ).toBeLessThan(115_000)
   } finally {
     await rm(dir, { recursive: true, force: true })
   }
