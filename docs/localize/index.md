@@ -351,21 +351,34 @@ is not the question they need answered.
 
 ## Creating Localized String Data
 
-You can create your own localization data using any spreadsheet and exporting TSV.
+The data is a TSV table (the format is below): write the reference column, then fill in the
+rest. Any spreadsheet that exports TSV will hold it.
 
-E.g. you can automatically create localization data
-using something like my [localized](https://docs.google.com/spreadsheets/d/1L0_4g_dDhVCwVVxLzYbMj_H86xSp9lsRCKj7IS9psso/edit?usp=sharing)
-Google Sheet which leverages `googletranslate` to automatically translate reference strings
-(and which you can manually override as you like).
+**Translate the whole table at once with a language model, and tell it what each string is.**
+Don't translate cell by cell. A per-cell translation formula in a spreadsheet was the simple
+option until recently, and it gets the sense wrong all the time, because it sees one word and
+cannot know that "Paste" is a button or that "Strong" describes a password. This site's table
+was made that way, and in December 2026 about a quarter of its cells were wrong:
 
-**Machine translation picks the wrong sense of a word, often.** It has no idea a string is a
-button. This site's table started that way and in December 2026 about a quarter of its cells
-were wrong: "Chinese" and "Korean" as the words for the people (中国人, 한국인) rather than the
-languages (中文, 한국어), as "Finnish" had been before it; "Paste" as *dough* in Korean and
-Italian; "Table" as furniture in German, Spanish, Italian and Chinese; "Save" as saving money;
-"Quit" as resigning from a job; "Justify" as justifying oneself. Have someone who speaks each
-language read the table before you ship it, and give them the context — say which strings are
-commands, which are labels, and what a password-strength word describes.
+- "Chinese" and "Korean" were the words for the people (中国人, 한국인), not the languages
+  (中文, 한국어). "Finnish" had the same error before it.
+- "Paste" was *dough* in Korean and Italian.
+- "Table" was furniture in German, Spanish, Italian and Chinese.
+- "Save" was saving money, "Quit" was resigning from a job, and "Justify" was justifying
+  oneself.
+- Buttons used infinitives where Finnish and Swedish interfaces use imperatives.
+
+Given the whole table, a model can tell which sense each string needs, and it corrected these.
+Give it:
+
+- the table, with the reference column filled in and the `#annotations` kept;
+- what each string is: a command on a button or menu item, a label or heading, or a word
+  describing something (and what it describes);
+- which platform's conventions to follow where they differ, e.g. Japanese uses カット and
+  ペースト on macOS but 切り取り and 貼り付け on Windows;
+- the shape to keep: the same rows and columns, tab-separated, `"` where a cell inherits.
+
+Then have someone who speaks each language read the rows you use before you ship them.
 
 The format of the input data is a table in TSV format, that looks like this:
 
@@ -386,11 +399,6 @@ Cancel | Annuler | Peruuta | Avbryt | 取消
 - Row 4 is the flag emoji for that language (yes, that's problematic, but languages
   do not have flags, per se)
 - Rows 5 and on are user interface strings you want to localize
-
-In the spreadsheet provided, each cell contains a formula that translates the term
-in the left-most column from the language in that column to the language in the
-destination column. Once you have an automatic translation, you can hand off the
-sheet to language experts to vet the translations.
 
 Finally, create a `tsv` file and then turn that into a Typescript file by wrapping
 the content thus:
