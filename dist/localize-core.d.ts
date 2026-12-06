@@ -37,14 +37,43 @@ export declare function localizationSnapshot(): LocalizationData & {
  * @internal used by `tosijs-ui/localize`, which installs one backed by `i18n`.
  */
 export declare function setLocalizationStore(next: LocalizationStore): void;
+/**
+ * The best locale in the table for a requested one: exact, then exact ignoring case, then the
+ * first locale with the same language (`de` for `de-AT`, `zh` for `zh-Hans-CN`). `undefined`
+ * when the table has nothing in that language. Doesn't switch to it: `setLocale` does.
+ */
 export declare function bestLocale(language: string, locales?: string[]): string | undefined;
 /**
- * Switch the interface language. Takes the best match in the table (`de-AT` → `de`), and with
- * no argument, the device's language.
+ * Switch the interface language. Takes the best match in the table (`de-AT` → `de`, see
+ * `bestLocale`), and with no argument, the device's language. A language the table doesn't
+ * have logs an error and changes nothing.
  */
 export declare function setLocale(language?: string): void;
-/** Load a translation table (TSV). See the localize docs for its layout. */
+/**
+ * Load a translation table: TSV, one column per locale, the first column the reference
+ * language. Four header rows (locale codes, each language's name in the reference language,
+ * its name in itself, a flag emoji), then one row per string. A `Key#annotation` row gives a
+ * sense of its own, and a `"` cell in it means "as the bare `Key` row". If the current
+ * locale isn't in the table, switches to the best match, else the first column.
+ *
+ * Warns about rows that can never be read (keys equal once lowercased). A key ending in `…`
+ * is stored without it. See https://ui.tosijs.net/localize/
+ */
 export declare function initLocalization(localizedStrings: string): void;
+/**
+ * Translate `ref` into the current language, or return it (without any `#annotation`) when
+ * the table has no row for it.
+ *
+ * - `values` fill `{name}` placeholders after translating, so the key is the whole sentence:
+ *   `localize('Add {item}', { item })`. An unknown placeholder is left showing.
+ * - A trailing `…` is taken off, the rest translated, and the `…` put back.
+ * - Rows are matched without regard to case. When an all-lowercase `ref` matches only that
+ *   way (`cancel` for a row keyed `Cancel`), the translation is lowercased; an exact match
+ *   keeps it as written.
+ * - `Key#annotation` asks for one sense of `Key`, and falls back to the `Key` row.
+ *
+ * See https://ui.tosijs.net/localize/
+ */
 export declare function localize(ref: string, values?: Record<string, unknown>): string;
 /**
  * A whole-sentence key, falling back to joined fragments when nobody has translated it yet.

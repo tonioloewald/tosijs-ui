@@ -536,6 +536,13 @@ const localeOptionsFor = ({ locales, languages, emoji, }) => locales
     .sort(captionSort);
 // Whatever the DOM-free core already holds (a table loaded before this module) carries over.
 const initial = localizationSnapshot();
+/**
+ * The localization state, observable (`xin.i18n`): `locale` (defaults to the device's
+ * language, best-matched when a table loads), `locales`, `languages`, `emoji`, `stringMap`
+ * and `localeOptions` (what `<tosi-locale-picker>` lists). Setting `i18n.locale.value` switches
+ * the language like `setLocale`, without the best match. To redraw your own UI on a language
+ * change: `const stop = i18n.locale.observe(redraw)`.
+ */
 export const { i18n } = tosi({
     i18n: {
         locale: initial.locale,
@@ -553,6 +560,10 @@ bindings.localeOptions = {
         }
     },
 };
+/**
+ * Re-localize everything now: each `TosiLocalized.allInstances` member's `localeChanged()`,
+ * and every `data-tosi-localized` element. A language change and `initLocalization` call it.
+ */
 export const updateLocalized = () => {
     const localizeds = Array.from(TosiLocalized.allInstances);
     for (const localized of localizeds) {
@@ -583,10 +594,14 @@ i18n.locale.observe(updateLocalized);
 // --- data-tosi-localized directive --------------------------------------
 const LOCALIZED_ATTR = 'data-tosi-localized';
 /**
- * Apply localization to every attribute listed in the element's
- * data-tosi-localized JSON map. Exported so components that build shadow-DOM
- * subtrees with localized children can apply at construction time, since the
- * MutationObserver below does not descend into shadow roots.
+ * Apply the element's `data-tosi-localized` attribute: a JSON map of attribute names to
+ * keys, e.g. `data-tosi-localized='{"title":"Delete","placeholder":"Filter…"}'`. Each
+ * attribute is set to `localize(key)`.
+ *
+ * You rarely call this: the library applies the directive when an element enters the light
+ * DOM, when the attribute changes, and on every language change (open shadow roots
+ * included). Call it for an element inserted into a shadow root between language changes,
+ * which the MutationObserver can't see.
  */
 export function applyLocalized(el) {
     const spec = el.getAttribute(LOCALIZED_ATTR);
@@ -665,6 +680,10 @@ if (typeof document !== 'undefined' &&
     };
     startObserver();
 }
+/**
+ * `<tosi-locale-picker>`: a `<tosi-select>` of the table's languages, bound to `i18n.locale`.
+ * `hide-caption` shows only the flags.
+ */
 export class TosiLocalePicker extends withAttributes({
     hideCaption: false,
 }) {
@@ -685,9 +704,17 @@ export class TosiLocalePicker extends withAttributes({
 }
 /** @deprecated Use TosiLocalePicker instead */
 export const LocalePicker = TosiLocalePicker;
+/** Creates a `<tosi-locale-picker>`. */
 export const tosiLocalePicker = TosiLocalePicker.elementCreator();
 /** @deprecated Use tosiLocalePicker instead */
 export const localePicker = tosiLocalePicker;
+/**
+ * `<tosi-localized>`: text that follows the language. `refString` is the key (it defaults to
+ * the element's initial text), `values` fills its `{placeholders}`, and `localeChanged()` is
+ * what a language change calls: by default it sets the text to
+ * `localize(refString, values)`, and you can override it to localize something else, such as
+ * an attribute of the parent. See https://ui.tosijs.net/localize/
+ */
 export class TosiLocalized extends withAttributes({
     refString: '',
 }) {
@@ -697,16 +724,25 @@ export class TosiLocalized extends withAttributes({
             pointerEvents: 'none',
         },
     };
+    /**
+     * Everything a language change re-localizes. `<tosi-localized>` adds itself while connected.
+     * Your own component can join: add itself in `connectedCallback`, delete itself in
+     * `disconnectedCallback`, and implement `localeChanged()` (a member without one throws, and
+     * stops every member after it updating). Observing `i18n.locale` is the simpler way to
+     * redraw on a language change.
+     */
     static allInstances = new Set();
     contents = () => elements.tosiSlot();
     /*
-    `{name}` values for the reference string (#4902), so `'{n} episodes'` can be a live element
-    like any other: it re-interpolates on a language change and whenever `values` is set. A
-    property, not an attribute, and `null` rather than `undefined` by default, because tosijs's
+    A property, not an attribute, and `null` rather than `undefined` by default, because tosijs's
     element creator only assigns a prop as a PROPERTY when the instance's current value is not
-    `undefined` (otherwise it stringifies it into an attribute).
+    `undefined` (otherwise it stringifies it into an attribute). #4902.
     */
     _values = null;
+    /**
+     * Values for `{name}` placeholders in `refString`, filled after translating:
+     * `tosiLocalized({ refString: '{n} episodes', values: { n } })`. Setting it re-renders.
+     */
     get values() {
         return this._values;
     }
@@ -738,6 +774,7 @@ export class TosiLocalized extends withAttributes({
 }
 /** @deprecated Use TosiLocalized instead */
 export const XinLocalized = deprecatedClass(TosiLocalized, 'XinLocalized', 'TosiLocalized');
+/** Creates a `<tosi-localized>`, e.g. `tosiLocalized('Cancel')` or `tosiLocalized({ refString, values })`. */
 export const tosiLocalized = TosiLocalized.elementCreator();
 /** @deprecated Use tosiLocalized instead */
 export const xinLocalized = deprecatedCreator(tosiLocalized, 'xinLocalized', 'tosiLocalized');

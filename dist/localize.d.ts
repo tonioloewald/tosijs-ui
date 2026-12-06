@@ -6,6 +6,13 @@ interface LocaleOption {
     caption: string;
     value: string;
 }
+/**
+ * The localization state, observable (`xin.i18n`): `locale` (defaults to the device's
+ * language, best-matched when a table loads), `locales`, `languages`, `emoji`, `stringMap`
+ * and `localeOptions` (what `<tosi-locale-picker>` lists). Setting `i18n.locale.value` switches
+ * the language like `setLocale`, without the best match. To redraw your own UI on a language
+ * change: `const stop = i18n.locale.observe(redraw)`.
+ */
 export declare const i18n: {
     locale: import("tosijs").BoxedScalar<string>;
     locales: import("tosijs").BoxedScalar<string>[] & import("tosijs").TosiProps<string[]> & import("tosijs").BoxedArrayProps<string>;
@@ -27,17 +34,29 @@ export declare const i18n: {
     stringMap: TranslationMap;
     localeOptions: LocaleOption[];
 }>;
+/**
+ * Re-localize everything now: each `TosiLocalized.allInstances` member's `localeChanged()`,
+ * and every `data-tosi-localized` element. A language change and `initLocalization` call it.
+ */
 export declare const updateLocalized: () => void;
 /**
- * Apply localization to every attribute listed in the element's
- * data-tosi-localized JSON map. Exported so components that build shadow-DOM
- * subtrees with localized children can apply at construction time, since the
- * MutationObserver below does not descend into shadow roots.
+ * Apply the element's `data-tosi-localized` attribute: a JSON map of attribute names to
+ * keys, e.g. `data-tosi-localized='{"title":"Delete","placeholder":"Filter…"}'`. Each
+ * attribute is set to `localize(key)`.
+ *
+ * You rarely call this: the library applies the directive when an element enters the light
+ * DOM, when the attribute changes, and on every language change (open shadow roots
+ * included). Call it for an element inserted into a shadow root between language changes,
+ * which the MutationObserver can't see.
  */
 export declare function applyLocalized(el: Element): void;
 declare const TosiLocalePicker_base: import("tosijs").WithAttributes<{
     hideCaption: boolean;
 }>;
+/**
+ * `<tosi-locale-picker>`: a `<tosi-select>` of the table's languages, bound to `i18n.locale`.
+ * `hide-caption` shows only the flags.
+ */
 export declare class TosiLocalePicker extends TosiLocalePicker_base {
     static preferredTagName: string;
     content: () => TosiSelect;
@@ -47,6 +66,7 @@ export declare class TosiLocalePicker extends TosiLocalePicker_base {
 export type LocalePicker = TosiLocalePicker;
 /** @deprecated Use TosiLocalePicker instead */
 export declare const LocalePicker: typeof TosiLocalePicker;
+/** Creates a `<tosi-locale-picker>`. */
 export declare const tosiLocalePicker: import("tosijs").ElementCreator<TosiLocalePicker>;
 /** @deprecated Use tosiLocalePicker instead */
 export declare const localePicker: import("tosijs").ElementCreator<TosiLocalePicker>;
@@ -58,6 +78,13 @@ interface AbstractLocalized {
 declare const TosiLocalized_base: import("tosijs").WithAttributes<{
     refString: string;
 }>;
+/**
+ * `<tosi-localized>`: text that follows the language. `refString` is the key (it defaults to
+ * the element's initial text), `values` fills its `{placeholders}`, and `localeChanged()` is
+ * what a language change calls: by default it sets the text to
+ * `localize(refString, values)`, and you can override it to localize something else, such as
+ * an attribute of the parent. See https://ui.tosijs.net/localize/
+ */
 export declare class TosiLocalized extends TosiLocalized_base {
     static preferredTagName: string;
     static lightStyleSpec: {
@@ -65,9 +92,20 @@ export declare class TosiLocalized extends TosiLocalized_base {
             pointerEvents: string;
         };
     };
+    /**
+     * Everything a language change re-localizes. `<tosi-localized>` adds itself while connected.
+     * Your own component can join: add itself in `connectedCallback`, delete itself in
+     * `disconnectedCallback`, and implement `localeChanged()` (a member without one throws, and
+     * stops every member after it updating). Observing `i18n.locale` is the simpler way to
+     * redraw on a language change.
+     */
     static allInstances: Set<AbstractLocalized>;
     contents: () => any;
     private _values;
+    /**
+     * Values for `{name}` placeholders in `refString`, filled after translating:
+     * `tosiLocalized({ refString: '{n} episodes', values: { n } })`. Setting it re-renders.
+     */
     get values(): Record<string, unknown> | null;
     set values(values: Record<string, unknown> | null);
     connectedCallback(): void;
@@ -79,6 +117,7 @@ export declare class TosiLocalized extends TosiLocalized_base {
 export type XinLocalized = TosiLocalized;
 /** @deprecated Use TosiLocalized instead */
 export declare const XinLocalized: typeof TosiLocalized;
+/** Creates a `<tosi-localized>`, e.g. `tosiLocalized('Cancel')` or `tosiLocalized({ refString, values })`. */
 export declare const tosiLocalized: import("tosijs").ElementCreator<TosiLocalized>;
 /** @deprecated Use tosiLocalized instead */
 export declare const xinLocalized: import("tosijs").ElementCreator<TosiLocalized>;
