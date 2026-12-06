@@ -1373,3 +1373,31 @@ gap, recorded rather than hidden.
   approval" step started (with the staged time misstated by about ten minutes). Approved
   afterwards; the `verify_only` run passed, and the tarball's `dist/`, `llms.txt` and checklist bin
   are identical to the repo's.
+
+## 1.20.6 (2026-12-06) — localization: layers, missing-string warnings, a DOM-free core, a corrected table
+
+- **The release grew from one table fix into a localization feature set**, driven by cards from
+  an adopter localizing 356 rows into 10 languages (#4900–#4904, #4909) and by the owner's
+  design calls, each recorded on its card: a callback instead of a coverage report (#4901);
+  layers named and ordered by the app, with the app's table having the final word, and no new
+  languages (#4907); a default warning for strings with no row unless they have no letters.
+  Shipped as a patch: all additive except the new console warning, which fits the 1.16.2 rule
+  (the only thing an adopter has to change is turning off something new), and the notes say so.
+- **Turning the default warning on found our own doc site warning about 70 times per page load.**
+  The nav sends every page title through `localize`, and 12 of the library's interface strings
+  were missing from the doc table. A probe loaded all 83 doc pages before and after;
+  `localizeOptional`, `<tosi-localized optional>` and 12 translated rows brought it to zero.
+  A new default warning has to be run against our own site before it ships.
+- **Global state made two tests lie about order.** A table loaded by one test file stayed loaded
+  for the files after it, so 25 warnings appeared in unrelated files (the two files that load a
+  table now unload it). A test asserting everything a global handler heard failed in the full
+  suite because a palette left by another file re-rendered during its `await`; it now checks only
+  the strings it asks for. `bun test --randomize` still fails three older tests (#4594).
+- **Every new rule was mutation-checked**: each test fails with its rule removed. One rule (an
+  annotated key whose base row exists counts as untranslated, not unknown) had no failing test
+  until that check, and got one.
+- **The publish went through in one run.** All four lanes passed first time, release-check flagged
+  the `[change]` bullets in a patch (expected and justified above), and release-doctor reported 0
+  failures. The owner was told when the "Wait for approval" step started (18:24 UTC) and approved
+  inside the window; the run's verify job passed, and the published `dist/` is identical to the
+  repo's.
