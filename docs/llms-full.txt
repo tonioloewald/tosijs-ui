@@ -11723,8 +11723,14 @@ using something like my [localized](https://docs.google.com/spreadsheets/d/1L0_4
 Google Sheet which leverages `googletranslate` to automatically translate reference strings
 (and which you can manually override as you like).
 
-E.g. in this demo I've replaced the incorrect translation of "Finnish"
-(`googletranslate` used the word for Finnish nationality rather than the language).
+**Machine translation picks the wrong sense of a word, often.** It has no idea a string is a
+button. This site's table started that way and in December 2026 about a quarter of its cells
+were wrong: "Chinese" and "Korean" as the words for the people (中国人, 한국인) rather than the
+languages (中文, 한국어), as "Finnish" had been before it; "Paste" as *dough* in Korean and
+Italian; "Table" as furniture in German, Spanish, Italian and Chinese; "Save" as saving money;
+"Quit" as resigning from a job; "Justify" as justifying oneself. Have someone who speaks each
+language read the table before you ship it, and give them the context — say which strings are
+commands, which are labels, and what a password-strength word describes.
 
 The format of the input data is a table in TSV format, that looks like this:
 
@@ -11734,8 +11740,8 @@ English (US) | French | Finnish | Swedish | Chinese (Mandarin)
 English (US) | Français | suomi | svenska | 中文（普通话）
 🇺🇸 | 🇫🇷 | 🇫🇮 | 🇸🇪 | 🇨🇳
 Icon | Icône | Kuvake | Ikon | 图标
-Ok | D'accord | Ok | Ok | 好的
-Cancel | Annuler | Peruuttaa | Avboka | 取消
+Ok | D'accord | OK | OK | 好的
+Cancel | Annuler | Peruuta | Avbryt | 取消
 
 - Column 1 is your reference language.
 - Row 1 is [language code](https://en.wikipedia.org/wiki/List_of_ISO_639_language_codes).

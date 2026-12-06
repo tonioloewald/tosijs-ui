@@ -357,7 +357,7 @@ test('an annotated row wins over the bare one — which is the point', () => {
 const phraseTSV = [
   'en-US\tde\tko',
   'English\tGerman\tKorean',
-  'English\tDeutsch\t한국인',
+  'English\tDeutsch\t한국어',
   '🇺🇸\t🇩🇪\t🇰🇷',
   'Sort#order\tSortieren\t정렬',
   'Ascending#sort-order\tAufsteigend\t오름차순',
