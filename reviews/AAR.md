@@ -1401,3 +1401,26 @@ gap, recorded rather than hidden.
   failures. The owner was told when the "Wait for approval" step started (18:24 UTC) and approved
   inside the window; the run's verify job passed, and the published `dist/` is identical to the
   repo's.
+
+## 1.20.7 (2026-12-08) — the test checklist fits an iPhone
+
+- **One bug, reported by the owner from a phone** (#5010): the checklist panel was sized by
+  `100vh`, which Mobile Safari measures with its toolbars hidden, so its last item sat under the
+  bottom toolbar; dragging it up to reach that item took the title bar off the top, and nothing
+  bounded a `<tosi-float>` drag. Fixed in the panel, not in `<tosi-float>`: `100svh` less the
+  bottom safe area, `overscroll-behavior: contain` on the list, and a clamp after each drag that
+  keeps the title bar and × on screen and refits the height below the new top.
+- **The gate can't see the half that mattered most.** No desktop engine has Mobile Safari's
+  toolbars, so `svh` equals `vh` in every lane. The new Playwright tests hold the drags (without
+  the fix the title bar ends at y = -43, and without the refit the panel's bottom is at 958 on a
+  664px screen); the sizing was checked by the owner on an iPhone over the tunnel, through a
+  checklist posted for it: 7 of 7, including the keyboard and landscape, which the fix didn't
+  target. The checklist checked its own fix.
+- **A panel test needs no store.** Routing `GET /__checklist` in the page lets every engine run
+  the phone-sized tests beside the one-engine round trip that owns the real store.
+- **The lane wrapper exited 1 after "ALL GATES EXITED 0"**: its summary assigned `status`, which
+  is read-only in zsh. It failed in the safe direction and the lanes' own logs were right, but a
+  wrapper's exit code is part of the gate. Name it `rc`.
+- **The publish went through in one run.** Staged at 19:43 UTC, the owner told at the step start,
+  approved inside the window; the verify job passed at 19:59 and the published `dist/` is
+  identical to the repo's.
