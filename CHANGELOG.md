@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.20.7
+
+> **The test checklist fits an iPhone.** One fix, to the dev-only panel an agent's checklist
+> opens in. Nothing in a site or an app changes.
+
+### Fixed
+
+- **The test checklist panel fits an iPhone screen** (#5010). It was sized by `100vh`, which
+  Mobile Safari measures with its toolbars hidden, so with them showing the last item sat
+  under the bottom toolbar. It now uses `100svh` less the bottom safe area (the old rule stays
+  for browsers without `svh`), and scrolling past the end of the list no longer scrolls the
+  page behind it, which on a phone also slid the toolbars in and out.
+- **After a drag, the checklist panel comes back on screen** (#5010), with its title bar where
+  it can be grabbed and its × in view, and it fits the room below wherever it was put. Dragging
+  it up to reach the last item used to take the title bar off the top of the screen, where
+  there was no getting it back. Checked on an iPhone, with the keyboard up and in landscape.
+
 ## 1.20.6
 
 > **Localization, done properly: layers, missing-string warnings, a DOM-free core, and a table
