@@ -64,15 +64,29 @@ const remembered = (): boolean => {
   }
 }
 
+// Where the panel opens, and the gap it keeps from the edges of the screen.
+const TOP = 64
+const EDGE = 16
+
+/*
+The room below a panel whose top is at `top`. Mobile Safari's 100vh is the height with its
+toolbars HIDDEN, so with them showing the bottom of the panel sat under the toolbar: the reader
+dragged it up to reach the last item and lost the title bar off the top. 100svh is the height
+with the toolbars showing, the least the screen ever gives.
+*/
+const roomBelow = (top: number): string =>
+  `calc(100svh - ${top + EDGE}px - env(safe-area-inset-bottom, 0px))`
+
 // Fixed colours, like the theme editor's panel: the page's theme cannot make it unreadable.
 const panelStyles = {
   '.checklist-panel': {
     position: 'fixed',
-    top: '64px',
-    right: '16px',
+    top: `${TOP}px`,
+    right: `${EDGE}px`,
     zIndex: '1000',
-    width: 'min(420px, calc(100vw - 32px))',
-    maxHeight: 'calc(100vh - 80px)',
+    width: `min(420px, calc(100vw - ${2 * EDGE}px))`,
+    // for a browser without svh
+    maxHeight: `calc(100vh - ${TOP + EDGE}px)`,
     display: 'flex',
     flexDirection: 'column',
     background: '#ffffff',
@@ -83,8 +97,14 @@ const panelStyles = {
     fontSize: '16px',
     colorScheme: 'light',
   },
+  '@supports (height: 100svh)': {
+    '.checklist-panel': { maxHeight: roomBelow(TOP) },
+  },
   '.checklist-panel tosi-checklist': {
     overflowY: 'auto',
+    // Scrolling past the end of the list does not scroll the page behind it, which on a phone
+    // also slides the browser's toolbars in and out under the reader's thumb.
+    overscrollBehavior: 'contain',
     minHeight: '0',
     padding: '8px 12px',
   },
@@ -187,9 +207,44 @@ async function refresh(): Promise<void> {
   updateBadge()
 }
 
+const clamp = (value: number, low: number, high: number): number =>
+  Math.round(Math.max(low, Math.min(value, high)))
+
+/*
+After a drag, put the panel back on screen with its title bar where it can be grabbed again, and
+fit it to the room below wherever it was put, so its last item can still be scrolled to.
+*/
+function keepInView(): void {
+  if (!panel?.isConnected || !panel.style.top) return // never dragged: the stylesheet places it
+  const vv = window.visualViewport
+  const visible = vv
+    ? {
+        top: vv.offsetTop,
+        left: vv.offsetLeft,
+        bottom: vv.offsetTop + vv.height,
+        right: vv.offsetLeft + vv.width,
+      }
+    : { top: 0, left: 0, bottom: innerHeight, right: innerWidth }
+  const title = panel.querySelector<HTMLElement>('.checklist-panel-title')
+  const top = clamp(
+    panel.offsetTop,
+    visible.top + EDGE,
+    visible.bottom - (title?.offsetHeight ?? 0) - EDGE
+  )
+  const left = clamp(
+    panel.offsetLeft,
+    visible.left + EDGE,
+    visible.right - panel.offsetWidth - EDGE
+  )
+  panel.style.top = `${top}px`
+  panel.style.left = `${left}px`
+  panel.style.maxHeight = roomBelow(top)
+}
+
 /** Close the panel; the badge comes back while there is something left to check. */
 export function closeChecklist(): void {
   flushComments()
+  window.removeEventListener('mouseup', keepInView)
   panel?.remove()
   panel = null
   remember(false)
@@ -305,6 +360,10 @@ export async function openChecklist(): Promise<void> {
     editor,
     status
   ) as TosiFloat
+  // A touch drag ends on the panel; a mouse drag ends on the overlay that tracks it.
+  panel.addEventListener('touchend', keepInView, { passive: true })
+  panel.addEventListener('touchcancel', keepInView, { passive: true })
+  window.addEventListener('mouseup', keepInView)
   document.body.append(panel)
   remember(true)
   updateBadge()

@@ -143,6 +143,121 @@ async function answerTheList(page: import('@playwright/test').Page) {
   await expect(badge).toHaveCount(0)
 }
 
+/*
+On a phone the panel fits the screen, and a drag cannot lose its title bar. The list comes from
+a route, not the store, so every engine can run this beside the round trip above. Desktop
+engines cannot show what 100svh fixed (Mobile Safari's toolbars); the drags they can.
+*/
+test.describe('the panel on a phone-sized screen', () => {
+  test.use({ viewport: { width: 390, height: 664 } })
+
+  const items = Array.from({ length: 30 }, (_, i) => ({
+    id: `i${i + 1}`,
+    text: `Item ${i + 1}`,
+  }))
+
+  async function openPanel(page: import('@playwright/test').Page) {
+    await page.route('**/__checklist', (route) =>
+      route.request().method() === 'GET'
+        ? route.fulfill({
+            json: {
+              list: normalizeChecklist({ id: 'fit', title: 'Fit', items }),
+              answers: {},
+              total: items.length,
+              pass: 0,
+              fail: 0,
+              open: items.length,
+            },
+          })
+        : route.fallback()
+    )
+    await page.goto('/')
+    await page.locator('.checklist-badge').click()
+    const panel = page.locator('.checklist-panel')
+    await expect(panel).toBeVisible()
+    return panel
+  }
+
+  const box = async (locator: import('@playwright/test').Locator) =>
+    (await locator.boundingBox())!
+
+  // The last item can be scrolled into view inside the panel, on screen.
+  async function lastItemReachable(
+    page: import('@playwright/test').Page,
+    panel: import('@playwright/test').Locator
+  ) {
+    await panel
+      .locator('tosi-checklist')
+      .evaluate((list) => (list.scrollTop = list.scrollHeight))
+    const last = await box(panel.locator('tosi-checklist [data-id="i30"]'))
+    const { height } = page.viewportSize()!
+    expect(last.y + last.height).toBeLessThanOrEqual(height)
+  }
+
+  test('it fits, and its last item can be reached', async ({ page }) => {
+    const panel = await openPanel(page)
+    const { height } = page.viewportSize()!
+    const opened = await box(panel)
+    expect(opened.y + opened.height).toBeLessThanOrEqual(height)
+    await lastItemReachable(page, panel)
+  })
+
+  test('a mouse drag keeps the title bar on screen', async ({ page }) => {
+    const panel = await openPanel(page)
+    const title = panel.locator('.checklist-panel-title')
+    const { height } = page.viewportSize()!
+
+    // Up past the top of the screen.
+    let grab = await box(title)
+    await page.mouse.move(grab.x + 40, grab.y + grab.height - 4)
+    await page.mouse.down()
+    await page.mouse.move(grab.x + 40, 1, { steps: 5 })
+    await page.mouse.up()
+    expect((await box(title)).y).toBeGreaterThanOrEqual(0)
+
+    // Down the screen: the panel shrinks to the room below it.
+    grab = await box(title)
+    await page.mouse.move(grab.x + 40, grab.y + grab.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(grab.x + 40, height * 0.6, { steps: 5 })
+    await page.mouse.up()
+    const moved = await box(panel)
+    expect(moved.y).toBeGreaterThan(height / 2)
+    expect(moved.y + moved.height).toBeLessThanOrEqual(height)
+    await lastItemReachable(page, panel)
+  })
+
+  test.describe('by touch', () => {
+    test.skip(
+      ({ browserName }) => browserName !== 'chromium',
+      'touches are dispatched through CDP'
+    )
+    test.use({ hasTouch: true })
+
+    test('a touch drag keeps the title bar on screen', async ({ page }) => {
+      const panel = await openPanel(page)
+      const title = panel.locator('.checklist-panel-title')
+      const grab = await box(title)
+      const x = grab.x + 40
+      const cdp = await page.context().newCDPSession(page)
+      const touch = (
+        type: 'touchStart' | 'touchMove' | 'touchEnd',
+        y?: number
+      ) =>
+        cdp.send('Input.dispatchTouchEvent', {
+          type,
+          touchPoints: y === undefined ? [] : [{ x, y }],
+        })
+      await touch('touchStart', grab.y + grab.height - 4)
+      for (const y of [60, 30, 1]) await touch('touchMove', y)
+      await touch('touchEnd')
+      await expect
+        .poll(async () => (await box(title)).y)
+        .toBeGreaterThanOrEqual(0)
+    })
+  })
+})
+
 test('every engine can draw the schematic and gzip it', async ({ page }) => {
   await page.goto('/')
   await expect(page.locator('tosi-doc-system')).toBeVisible()
