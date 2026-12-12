@@ -20,6 +20,8 @@ export interface ExampleParts extends PartsMap {
   redo: HTMLButtonElement
   // The example toolbar: the fixture of the example affix; its tests check carries the status.
   exampleWidgets: HTMLElement
+  previewPopOut: HTMLButtonElement
+  editorPopOut: HTMLButtonElement
   testsCheckbox: HTMLInputElement
   editors: TosiTabs
   code: HTMLElement

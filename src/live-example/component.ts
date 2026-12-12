@@ -264,6 +264,27 @@ console.log('total is', total)
 - In an ePub or in print an example is its code listing; the view option changes nothing
   there.
 
+### Toolbar options for embedded editors
+
+For an editor embedded in a host page, set `codeView: 'inline'` to open editable code
+in the page. It applies to **view/edit code** and **View changes**. Set `popOut: false`
+when the host needs to keep edits in its current window.
+
+```js
+import { liveExample } from 'tosijs-ui/live-example'
+
+const example = liveExample()
+example.options = { codeView: 'inline', popOut: false }
+```
+
+Without these options, the code button maximizes the example and the new-window
+controls are available. The `view` option still selects the initial panel.
+
+To check a host's default behavior, open it in a fresh browser profile and use
+**view/edit code**. Check that the host stays visible and the editor has no
+new-window button. A [separate browser desktop](https://cloudbrowser.tv/browser-in-browser#browser-steps)
+is one way to run the same check without the host's saved local edits.
+
 ### A default view for a site or a page
 
 A book whose small examples should all show their code says so once, not on every fence.
@@ -1174,6 +1195,14 @@ export class LiveExample extends withAttributes({
   set options(value: Record<string, unknown>) {
     if (Object.keys(value).length === 0) this.removeAttribute('data-options')
     else this.setAttribute('data-options', JSON.stringify(value))
+    if (this.hydrated) {
+      this.parts.previewPopOut.hidden = this.popOutDisabled
+      if (this.editorsBuilt) this.parts.editorPopOut.hidden = this.popOutDisabled
+    }
+  }
+
+  private get popOutDisabled(): boolean {
+    return this.options.popOut === false
   }
 
   // Stops a `run` dialect's previous run when the example re-runs or leaves the page.
@@ -2692,12 +2721,14 @@ export class LiveExample extends withAttributes({
           icons.minimize({ class: 'show-if-maximized' })
         ),
         button(
-          { title: 'view/edit code', onClick: this.showCode },
+          { title: 'view/edit code', onClick: this.openCodeView },
           icons.edit2()
         ),
         button(
           {
             title: 'view/edit code in a new window',
+            part: 'previewPopOut',
+            hidden: this.popOutDisabled,
             onClick: this.openEditorWindow,
           },
           icons.edit()
@@ -2800,7 +2831,9 @@ export class LiveExample extends withAttributes({
         button(
           {
             title: 'view/edit code in a new window',
+            part: 'editorPopOut',
             class: 'transparent inline-only',
+            hidden: this.popOutDisabled,
             onClick: this.openEditorWindow,
           },
           icons.edit()
@@ -3147,7 +3180,7 @@ export class LiveExample extends withAttributes({
     if (!this.hydrated) return
     this.ensureEditors() // diffing reaches into this.parts[tab] — build them first
     this.viewingChanges = !this.viewingChanges
-    if (this.viewingChanges) this.showCode()
+    if (this.viewingChanges) this.openCodeView()
     const originals = this.originalCode ?? {}
     for (const tab of ['js', 'html', 'css', 'test'] as const) {
       // Set the diff baseline (the source) right before showing the diff, now
@@ -3314,6 +3347,14 @@ export class LiveExample extends withAttributes({
     this.syncSourceTabs()
   }
 
+  private openCodeView = () => {
+    if (this.options.codeView === 'inline' && this.remoteId === '') {
+      this.showInline('code')
+    } else {
+      this.showCode()
+    }
+  }
+
   showCode = () => {
     this.ensureEditors() // first open builds the CodeMirror panel (and pulls the chunk)
     this.classList.add('-maximize')
@@ -3421,6 +3462,7 @@ export class LiveExample extends withAttributes({
   }
 
   openEditorWindow = () => {
+    if (this.popOutDisabled) return
     const { css, html, js, test } = this
     openEditorWindow(
       this.prefix,

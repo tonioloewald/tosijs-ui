@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test'
+import { afterEach, expect, spyOn, test } from 'bun:test'
 import { liveExample } from './component.js'
 import { setExampleView } from './insert-examples.js'
 
@@ -46,4 +46,39 @@ test('preview opts out of a default above it', () => {
 test('a value that is not a view is skipped, so the next level decides', () => {
   setExampleView('console')
   expect(mount({ view: 'inline' }, 'nonsense').initialView).toBe('console')
+})
+
+test('the host can open code and changes inline with pop-out controls hidden', () => {
+  const example = mount({ codeView: 'inline', popOut: false })
+  const openWindow = spyOn(window, 'open')
+  try {
+    expect(example.parts.previewPopOut.hidden).toBe(true)
+    example.querySelector('button[title="view/edit code"]').click()
+    expect(example.classList.contains('-inline-code')).toBe(true)
+    expect(example.classList.contains('-maximize')).toBe(false)
+    expect(example.parts.codeEditors.hidden).toBe(false)
+    expect(example.parts.editorPopOut.hidden).toBe(true)
+    example.parts.previewPopOut.click()
+    example.parts.editorPopOut.click()
+    expect(openWindow).not.toHaveBeenCalled()
+
+    example.closeCode()
+    example.viewChanges()
+    expect(example.classList.contains('-inline-code')).toBe(true)
+    expect(example.classList.contains('-maximize')).toBe(false)
+    expect(example.viewingChanges).toBe(true)
+    example.options = { codeView: 'inline' }
+    expect(example.parts.previewPopOut.hidden).toBe(false)
+    expect(example.parts.editorPopOut.hidden).toBe(false)
+  } finally {
+    openWindow.mockRestore()
+  }
+})
+
+test('without toolbar options, the code button still maximizes the example', () => {
+  const example = mount()
+  expect(example.parts.previewPopOut.hidden).toBe(false)
+  example.querySelector('button[title="view/edit code"]').click()
+  expect(example.classList.contains('-maximize')).toBe(true)
+  expect(example.parts.codeEditors.hidden).toBe(false)
 })
