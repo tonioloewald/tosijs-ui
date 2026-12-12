@@ -1197,7 +1197,8 @@ export class LiveExample extends withAttributes({
     else this.setAttribute('data-options', JSON.stringify(value))
     if (this.hydrated) {
       this.parts.previewPopOut.hidden = this.popOutDisabled
-      if (this.editorsBuilt) this.parts.editorPopOut.hidden = this.popOutDisabled
+      if (this.editorsBuilt)
+        this.parts.editorPopOut.hidden = this.popOutDisabled
     }
   }
 
