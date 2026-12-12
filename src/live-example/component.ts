@@ -270,7 +270,7 @@ For an editor embedded in a host page, set `codeView: 'inline'` to open editable
 in the page. It applies to **view/edit code** and **View changes**. Set `popOut: false`
 when the host needs to keep edits in its current window.
 
-```js
+```js:static
 import { liveExample } from 'tosijs-ui/live-example'
 
 const example = liveExample()
