@@ -6,6 +6,7 @@ English	Français	suomi	Svenska	简体中文	日本語	한국어	Español	Deutsc
 Accept	Accepter	Hyväksy	Godkänn	接受	承認	수락	Aceptar	Übernehmen	Accetta
 Add {item}	Ajouter {item}	Lisää {item}	Lägg till {item}	添加{item}	{item}を追加	{item} 추가	Añadir {item}	{item} hinzufügen	Aggiungi {item}
 Alert	Alerte	Huomautus	Meddelande	提示	お知らせ	알림	Aviso	Hinweis	Avviso
+Barcode	Code-barres	Viivakoodi	Streckkod	条形码	バーコード	바코드	Código de barras	Barcode	Codice a barre
 Body	Corps	Leipäteksti	Brödtext	正文	本文	본문	Cuerpo	Textkörper	Corpo
 Bold	Gras	Lihavoitu	Fet	粗体	太字	굵게	Negrita	Fett	Grassetto
 Cancel	Annuler	Peruuta	Avbryt	取消	キャンセル	취소	Cancelar	Abbrechen	Annulla
@@ -72,6 +73,7 @@ Pin#fasten	Épingler	Kiinnitä	Fäst	固定	ピン留め	고정	Fijar	Anheften	F
 Problems in fields not shown here	Problèmes dans des champs non affichés ici	Ongelmia kentissä, joita ei näytetä tässä	Problem i fält som inte visas här	此处未显示的字段中存在问题	ここに表示されていないフィールドに問題があります	여기에 표시되지 않은 필드에 문제가 있습니다	Problemas en campos que no se muestran aquí	Probleme in Feldern, die hier nicht angezeigt werden	Problemi in campi non mostrati qui
 Prompt	Saisie	Syöte	Inmatning	输入	入力	입력	Entrada	Eingabe	Inserimento
 Proposed	Proposé	Ehdotettu	Föreslaget	建议	提案	제안	Propuesto	Vorgeschlagen	Proposto
+QR code	Code QR	QR-koodi	QR-kod	二维码	QRコード	QR 코드	Código QR	QR-Code	Codice QR
 Quit	Quitter	Lopeta	Avsluta	退出	終了	종료	Salir	Beenden	Esci
 Rating	Notation	Arvosana	Betyg	评分	評価	평가	Valoración	Bewertung	Valutazione
 Redo	Refaire	Tee uudelleen	Gör om	重做	やり直す	다시 실행	Rehacer	Wiederholen	Ripeti

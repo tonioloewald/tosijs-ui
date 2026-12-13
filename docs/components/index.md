@@ -10,6 +10,7 @@ tables, menus, layout, media, and more.
 <!-- toc -->
 - [3d](/babylon-3d/)
 - [affix](/affix/)
+- [barcode](/barcode/)
 - [carousel](/carousel/)
 - [code](/code-editor/)
 - [crud](/crud/)
@@ -30,6 +31,7 @@ tables, menus, layout, media, and more.
 - [palette](/palette/)
 - [pocket bar](/pocket-bar/)
 - [popFloat](/pop-float/)
+- [qr](/qr/)
 - [schema-form](/schema-form/)
 - [sidebar](/side-nav/)
 - [size-break](/size-break/)

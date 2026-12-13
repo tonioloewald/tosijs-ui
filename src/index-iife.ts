@@ -35,6 +35,10 @@ import * as checklist from './checklist.js'
 import * as checklistPanel from './doc-system/checklist-panel.js'
 // Not in the root barrel since 1.19.0 (it carries <tosi-css-value> and the whole editor).
 import * as themeEditor from './theme-editor.js'
+// Their own entry points, outside the root barrel (the owner's call, #5236): an app imports
+// tosijs-ui/qr or tosijs-ui/barcode when it draws one. A CDN page and the doc site get both here.
+import * as qr from './qr.js'
+import * as barcode from './barcode.js'
 
 const xinjsui = {
   ...xinjsuiCore,
@@ -46,6 +50,8 @@ const xinjsui = {
   ...themeEditor,
   ...checklist,
   ...checklistPanel,
+  ...qr,
+  ...barcode,
 }
 import * as xinjs from 'tosijs'
 import {
