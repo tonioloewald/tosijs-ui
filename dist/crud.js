@@ -311,7 +311,7 @@ import { elements, withAttributes } from 'tosijs';
 import { tosiTable } from './data-table.js';
 import { tosiSchemaForm } from './schema-form.js';
 import { hashState } from './hash-state.js';
-import { localize } from './localize.js';
+import { localizeAt } from './locale-scope.js';
 import { getByPath, fieldForProperty } from './schema-form/fields.js';
 const { div, input, button } = elements;
 /*
@@ -723,10 +723,10 @@ export class TosiCrud extends withAttributes({
             part: 'search',
             class: 'crud-search',
             type: 'search',
-            placeholder: localize('search…'),
+            placeholder: localizeAt(this, 'search…'),
             onInput: this.handleSearchInput,
-        }), button({ part: 'newButton', class: 'crud-new' }, localize('New'))),
-        div({ class: 'crud-body' }, tosiTable({ part: 'table', select: true }), div({ part: 'detail', class: 'crud-detail' }, tosiSchemaForm({ part: 'form' }), div({ class: 'crud-actions' }, button({ part: 'saveButton', class: 'crud-save' }, localize('Save')), button({ part: 'deleteButton', class: 'crud-delete' }, localize('Delete')), div({ class: 'elastic' }), button({ part: 'closeButton', class: 'crud-close' }, localize('Close'))))),
+        }), button({ part: 'newButton', class: 'crud-new' }, localizeAt(this, 'New'))),
+        div({ class: 'crud-body' }, tosiTable({ part: 'table', select: true }), div({ part: 'detail', class: 'crud-detail' }, tosiSchemaForm({ part: 'form' }), div({ class: 'crud-actions' }, button({ part: 'saveButton', class: 'crud-save' }, localizeAt(this, 'Save')), button({ part: 'deleteButton', class: 'crud-delete' }, localizeAt(this, 'Delete')), div({ class: 'elastic' }), button({ part: 'closeButton', class: 'crud-close' }, localizeAt(this, 'Close'))))),
         div({ part: 'status', class: 'crud-status' }),
     ];
     connectedCallback() {
@@ -913,8 +913,8 @@ export class TosiCrud extends withAttributes({
         this.parts.status.textContent = this._error
             ? this._error
             : this._pending > 0
-                ? localize('loading…')
-                : localize('{count} records', { count: this._rows.length });
+                ? localizeAt(this, 'loading…')
+                : localizeAt(this, '{count} records', { count: this._rows.length });
     }
 }
 export const tosiCrud = TosiCrud.elementCreator();

@@ -211,7 +211,8 @@ import { elements, vars, varDefault, throttle, withAttributes, } from 'tosijs';
 import { icons } from './icon-core.js';
 import { chevronDown as chevronDownIcon } from './icons/chevronDown.js';
 import { popMenu, removeLastMenu, resolveMenuItems, findShortcutAction, } from './menu.js';
-import { localize, TosiLocalized } from './localize.js';
+import { TosiLocalized } from './localize.js';
+import { localizeAt } from './locale-scope.js';
 import { splitCaptionIcon } from './caption-icon.js';
 import { deprecatedClass, deprecatedCreator } from './deprecated-alias.js';
 const { button, div, span, input } = elements;
@@ -410,7 +411,7 @@ export class TosiSelect extends withAttributes({
                 option);
         }
         if (this.localized) {
-            caption = localize(caption);
+            caption = localizeAt(this, caption);
         }
         const { options } = option;
         if (options) {
@@ -517,7 +518,9 @@ export class TosiSelect extends withAttributes({
             .join(' ');
         if (text)
             return text;
-        return this.localized ? localize(this.placeholder) : this.placeholder;
+        return this.localized
+            ? localizeAt(this, this.placeholder)
+            : this.placeholder;
     }
     filterMenu = throttle(() => {
         this.filter = this.parts.value.value.toLocaleLowerCase();
@@ -653,10 +656,12 @@ export class TosiSelect extends withAttributes({
         const icon = button.firstElementChild;
         const option = this.findOption();
         let newIcon = span();
-        const shown = this.localized ? localize(option.caption) : option.caption;
+        const shown = this.localized
+            ? localizeAt(this, option.caption)
+            : option.caption;
         value.value = shown;
         const placeholder = this.localized
-            ? localize(this.placeholder)
+            ? localizeAt(this, this.placeholder)
             : this.placeholder;
         caption.textContent = shown || placeholder;
         caption.classList.toggle('-placeholder', !shown);

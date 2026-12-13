@@ -1323,7 +1323,8 @@ import { fieldForProperty, collectErrors, coerceToSchema, fieldEditable, } from 
 import { getSchemaValidator, warnNoValidator } from './schema-form/validator.js';
 import { popMenu } from './menu.js';
 import * as dragAndDrop from './drag-and-drop.js';
-import { tosiLocalized, localize, localizePhrase } from './localize.js';
+import { tosiLocalized, localizePhrase } from './localize.js';
+import { localizeAt, scopedLocale } from './locale-scope.js';
 import { deprecatedCreator } from './deprecated-alias.js';
 function defaultWidth(array, prop, charWidth) {
     const example = array.find((item) => item[prop] !== undefined && item[prop] !== null);
@@ -3807,13 +3808,12 @@ export class TosiTable extends withAttributes({
         const hiddenColumns = this.columns.filter((column) => column.visible === false);
         const queueRender = this.queueRender.bind(this);
         const menu = [];
+        // the column menu is in the language of the part of the page the table is in (#5323)
+        const inLanguage = { locale: scopedLocale(this) };
         if (!this.nosort && options.sort !== false) {
             menu.push({
                 caption: this.localized
-                    ? localizePhrase('Sort Ascending', [
-                        'Sort#order',
-                        'Ascending#sort-order',
-                    ])
+                    ? localizePhrase('Sort Ascending', ['Sort#order', 'Ascending#sort-order'], inLanguage)
                     : 'Sort Ascending',
                 icon: 'sortAscending',
                 action() {
@@ -3821,10 +3821,7 @@ export class TosiTable extends withAttributes({
                 },
             }, {
                 caption: this.localized
-                    ? localizePhrase('Sort Descending', [
-                        'Sort#order',
-                        'Descending#sort-order',
-                    ])
+                    ? localizePhrase('Sort Descending', ['Sort#order', 'Descending#sort-order'], inLanguage)
                     : 'Sort Descending',
                 icon: 'sortDescending',
                 action() {
@@ -3838,7 +3835,7 @@ export class TosiTable extends withAttributes({
             }
             menu.push({
                 caption: this.localized
-                    ? localizePhrase('Hide Column', ['Hide#conceal', 'Column#table'])
+                    ? localizePhrase('Hide Column', ['Hide#conceal', 'Column#table'], inLanguage)
                     : 'Hide Column',
                 icon: 'eyeOff',
                 /*
@@ -3854,7 +3851,7 @@ export class TosiTable extends withAttributes({
                 },
             }, {
                 caption: this.localized
-                    ? localizePhrase('Show Column', ['Show#reveal', 'Column#table'])
+                    ? localizePhrase('Show Column', ['Show#reveal', 'Column#table'], inLanguage)
                     : 'Show Column',
                 icon: 'eye',
                 enabled: () => hiddenColumns.length > 0,
@@ -3878,11 +3875,11 @@ export class TosiTable extends withAttributes({
                 ? 'pin0f'
                 : 'pin50o';
         menu.push({
-            caption: this.localized ? localize('Pin#fasten') : 'Pin',
+            caption: this.localized ? localizeAt(this, 'Pin#fasten') : 'Pin',
             icon: pinIcon,
             menuItems: [
                 {
-                    caption: this.localized ? localize('Left#direction') : 'Left',
+                    caption: this.localized ? localizeAt(this, 'Left#direction') : 'Left',
                     icon: 'pin',
                     enabled: () => options.pinned !== 'left',
                     action() {
@@ -3891,7 +3888,9 @@ export class TosiTable extends withAttributes({
                     },
                 },
                 {
-                    caption: this.localized ? localize('Right#direction') : 'Right',
+                    caption: this.localized
+                        ? localizeAt(this, 'Right#direction')
+                        : 'Right',
                     icon: 'pin0f',
                     enabled: () => options.pinned !== 'right',
                     action() {
@@ -3900,7 +3899,9 @@ export class TosiTable extends withAttributes({
                     },
                 },
                 {
-                    caption: this.localized ? localize('Unpin#unfasten') : 'Unpin',
+                    caption: this.localized
+                        ? localizeAt(this, 'Unpin#unfasten')
+                        : 'Unpin',
                     icon: 'unPin',
                     enabled: () => !!options.pinned,
                     action() {
@@ -3951,7 +3952,7 @@ export class TosiTable extends withAttributes({
             return {};
         return this.localized
             ? {
-                [attr]: localize(key),
+                [attr]: localizeAt(this, key),
                 'data-tosi-localized': JSON.stringify({ [attr]: key }),
             }
             : { [attr]: key };

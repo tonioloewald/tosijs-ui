@@ -195,16 +195,22 @@ import { Component, elements, on, vars, varDefault } from 'tosijs';
 import { findHighestZ } from './track-drag.js';
 // localize-core, not localize: the same table, without pulling select and menu into a dialog
 import { localize } from './localize-core.js';
+import { localizeAt } from './locale-scope.js';
 import { chainElevation, chainRadius, chainSurface, chainSurfaceFilter, } from './theme-chain.js';
 const { dialog, button, header, footer, tosiSlot, h3, p, label, input, div } = elements;
 const dialogOptions = (options) => (typeof options === 'string' ? { title: options } : (options ?? {}));
 // The library's own words always go through localize; the caller's only when they ask.
-const wording = ({ localized }) => (text, fallback = '') => text === undefined ? localize(fallback) : localized ? localize(text) : text;
+const wording = ({ localized, lang }) => {
+    const say = (text) => localize(text, null, { locale: lang });
+    return (text, fallback = '') => text === undefined ? say(fallback) : localized ? say(text) : text;
+};
 /*
 Put a helper's dialog on the page with its OK button labelled and showing. The parts exist only
 once the dialog is in the document.
 */
 function present(helper, options) {
+    if (options.lang !== undefined)
+        helper.lang = options.lang;
     document.body.append(helper);
     if (options.ok !== undefined) {
         helper.parts.ok.textContent = wording(options)(options.ok);
@@ -363,7 +369,7 @@ export class TosiDialog extends Component {
         const { ok } = this.parts;
         if (ok.textContent === this.#okCaption) {
             // in the language of the moment, not the one the page had when this dialog was made
-            ok.textContent = this.#okCaption = localize('OK');
+            ok.textContent = this.#okCaption = localizeAt(this, 'OK');
         }
         this.style.zIndex = String(findHighestZ());
         this.#settled = false;
@@ -432,6 +438,6 @@ export class TosiDialog extends Component {
         part: 'dialog',
         onCancel: this.handleCancel,
         onClose: this.handleNativeClose,
-    }, header(tosiSlot({ name: 'header' })), tosiSlot(), footer(tosiSlot({ name: 'footer' }), button({ part: 'ok', onClick: this.ok }, (this.#okCaption = localize('OK')))));
+    }, header(tosiSlot({ name: 'header' })), tosiSlot(), footer(tosiSlot({ name: 'footer' }), button({ part: 'ok', onClick: this.ok }, (this.#okCaption = localizeAt(this, 'OK')))));
 }
 export const tosiDialog = TosiDialog.elementCreator();

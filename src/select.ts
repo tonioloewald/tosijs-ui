@@ -229,7 +229,8 @@ import {
   resolveMenuItems,
   findShortcutAction,
 } from './menu.js'
-import { localize, TosiLocalized } from './localize.js'
+import { TosiLocalized } from './localize.js'
+import { localizeAt } from './locale-scope.js'
 import { splitCaptionIcon } from './caption-icon.js'
 import { deprecatedClass, deprecatedCreator } from './deprecated-alias.js'
 
@@ -471,7 +472,7 @@ export class TosiSelect extends withAttributes({
         option as SelectOption)
     }
     if (this.localized) {
-      caption = localize(caption)
+      caption = localizeAt(this, caption)
     }
     const { options } = option as SelectOptionSubmenu
     if (options) {
@@ -583,7 +584,9 @@ export class TosiSelect extends withAttributes({
       .filter(Boolean)
       .join(' ')
     if (text) return text
-    return this.localized ? localize(this.placeholder) : this.placeholder
+    return this.localized
+      ? localizeAt(this, this.placeholder)
+      : this.placeholder
   }
 
   filterMenu = throttle(() => {
@@ -746,10 +749,12 @@ export class TosiSelect extends withAttributes({
 
     const option = this.findOption()
     let newIcon: Element = span()
-    const shown = this.localized ? localize(option.caption) : option.caption
+    const shown = this.localized
+      ? localizeAt(this, option.caption)
+      : option.caption
     value.value = shown
     const placeholder = this.localized
-      ? localize(this.placeholder)
+      ? localizeAt(this, this.placeholder)
       : this.placeholder
     caption.textContent = shown || placeholder
     caption.classList.toggle('-placeholder', !shown)

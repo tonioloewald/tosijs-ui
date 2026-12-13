@@ -12,9 +12,15 @@ export type ValueRendererType = 'number' | 'currency' | 'fixed' | 'percent' | 's
 export interface ValueRenderer {
     /** Default alignment for the type — 'right' for numerics, 'center' for booleans. */
     align?: Alignment;
-    /** Format a value to text (numeric types) or a Node (icon types). Locale-reactive. */
-    format(value: unknown): string | Node;
-    /** Render a value into an element (sets textContent, or replaces children with a node). */
+    /**
+     * Format a value to text (numeric types) or a Node (icon types), in `locale` (a BCP 47 tag)
+     * when given, else the app's current one.
+     */
+    format(value: unknown, locale?: string): string | Node;
+    /**
+     * Render a value into an element (sets textContent, or replaces children with a node), in the
+     * language of the part of the page the element is in.
+     */
     toDOM(element: HTMLElement, value: unknown): void;
 }
 interface ParsedType {

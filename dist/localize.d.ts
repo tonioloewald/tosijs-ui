@@ -1,6 +1,13 @@
 import { TosiSelect } from './select.js';
 import { type TranslationMap } from './localize-core.js';
-export { bestLocale, initLocalization, localize, localizeOptional, localizePhrase, setLocale, setLocalizationLayers, setMissingLocalizationHandler, warnMissingLocalization, type LocalizationLayer, type MissingLocalization, type MissingLocalizationHandler, } from './localize-core.js';
+export { bestLocale, initLocalization, localize, localizeOptional, localizePhrase, setLocale, setLocalizationLayers, setMissingLocalizationHandler, warnMissingLocalization, type LocalizationLayer, type LocalizeOptions, type MissingLocalization, type MissingLocalizationHandler, } from './localize-core.js';
+/**
+ * The language an element's text is in: the nearest `lang` attribute on it or an ancestor
+ * below `<html>` (through shadow roots), else `i18n.locale`. For your own component's words:
+ * `localize('Total', null, { locale: localeOf(this) })`. `<tosi-localized>`,
+ * `data-tosi-localized` and the library's components do this themselves.
+ */
+export declare function localeOf(node: Node): string;
 interface LocaleOption {
     icon: any;
     caption: string;

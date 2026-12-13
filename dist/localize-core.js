@@ -329,19 +329,18 @@ let optional = 0;
  * content: it translates when the table has the string, and a miss isn't reported. The doc
  * browser's navigation shows page titles this way.
  */
-export function localizeOptional(ref, values) {
+export function localizeOptional(ref, values, options) {
     optional++;
     try {
-        return localize(ref, values);
+        return localize(ref, values, options);
     }
     finally {
         optional--;
     }
 }
-function reportMissing(ref, reason, map) {
+function reportMissing(ref, reason, map, locale) {
     if (!missingHandler || optional)
         return;
-    const locale = store.locale();
     const key = reason === 'no-row' ? `*\t${ref}` : `${locale}\t${ref}`;
     if (reported.has(key))
         return;
@@ -409,16 +408,27 @@ function interpolate(text, values) {
  *   way (`cancel` for a row keyed `Cancel`), the translation is lowercased; an exact match
  *   keeps it as written.
  * - `Key#annotation` asks for one sense of `Key`, and falls back to the `Key` row.
+ * - `{ locale }` translates into that language instead of the current one, best-matched as
+ *   `setLocale` does (`de-AT` → `de`); a language the table doesn't have gets the reference
+ *   language. For a payer's view beside a seller's UI: `localize('Total', {}, { locale })`.
  *
  * See https://ui.tosijs.net/localize/
  */
-export function localize(ref, values) {
-    if (values)
-        return interpolate(localize(ref), values);
+export function localize(ref, values, options) {
+    const locale = localeFor(options);
+    return values
+        ? interpolate(translate(ref, locale), values)
+        : translate(ref, locale);
+}
+// The table's locale to translate into: '' (none) for a language it doesn't have.
+const localeFor = (options) => options?.locale === undefined
+    ? store.locale()
+    : (bestLocale(options.locale) ?? '');
+function translate(ref, locale) {
     if (ref.endsWith('…')) {
-        return localize(ref.substring(0, ref.length - 1)) + '…';
+        return translate(ref.substring(0, ref.length - 1), locale) + '…';
     }
-    const index = store.locales().indexOf(store.locale());
+    const index = store.locales().indexOf(locale);
     if (index > -1) {
         const stringMapValue = store.stringMap();
         const lowerRef = ref.toLocaleLowerCase();
@@ -471,7 +481,7 @@ export function localize(ref, values) {
                     : localized;
         }
         else {
-            reportMissing(ref, hasRow ? 'no-translation' : 'no-row', stringMapValue);
+            reportMissing(ref, hasRow ? 'no-translation' : 'no-row', stringMapValue, locale);
             ref = stripAnnotation(ref);
         }
     }
@@ -497,7 +507,8 @@ export function localize(ref, values) {
  *
  *     localizePhrase('Sort Ascending', ['Sort#order', 'Ascending#sort-order'])
  */
-export function localizePhrase(key, fragments) {
+export function localizePhrase(key, fragments, options) {
+    const locale = localeFor(options);
     /*
     Ask whether a ROW EXISTS, rather than whether the output differs from the input.
   
@@ -508,7 +519,7 @@ export function localizePhrase(key, fragments) {
     module's own `stripAnnotation`, whose lookbehind and `\#` un-escaping exist because of
     tosijs-ui#55 — so the two already disagreed about a key like `tag\#42`.
     */
-    const index = store.locales().indexOf(store.locale());
+    const index = store.locales().indexOf(locale);
     if (index > -1) {
         const map = store.stringMap();
         const lower = key.toLocaleLowerCase();
@@ -517,9 +528,9 @@ export function localizePhrase(key, fragments) {
         // A ditto mark means "same as the base translation", which `localize` resolves — but it
         // is still a row, so the sentence wins over the fragments.
         if (cell)
-            return localize(key);
+            return translate(key, locale);
         // The fragments are a stopgap; the sentence is what a translator should add.
-        reportMissing(key, row ? 'no-translation' : 'no-row', map);
+        reportMissing(key, row ? 'no-translation' : 'no-row', map, locale);
     }
-    return fragments.map((f) => localize(f)).join(' ');
+    return fragments.map((f) => translate(f, locale)).join(' ');
 }

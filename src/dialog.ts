@@ -196,6 +196,7 @@ import { Component, PartsMap, elements, on, vars, varDefault } from 'tosijs'
 import { findHighestZ } from './track-drag.js'
 // localize-core, not localize: the same table, without pulling select and menu into a dialog
 import { localize } from './localize-core.js'
+import { localizeAt } from './locale-scope.js'
 import {
   chainElevation,
   chainRadius,
@@ -223,6 +224,11 @@ export interface DialogOptions {
   danger?: boolean
   /** The message, title and captions are keys in your localization table: translate them. */
   localized?: boolean
+  /**
+   * The language to show it in, when not the app's: sets `lang` on the dialog, so its words and
+   * anything localized inside it follow. A payer's confirmation beside a seller's UI.
+   */
+  lang?: string
 }
 
 /** Options for `TosiDialog.prompt`. */
@@ -237,16 +243,18 @@ const dialogOptions = <T extends DialogOptions>(
   (typeof options === 'string' ? { title: options } : (options ?? {})) as T
 
 // The library's own words always go through localize; the caller's only when they ask.
-const wording =
-  ({ localized }: DialogOptions) =>
-  (text: string | undefined, fallback = ''): string =>
-    text === undefined ? localize(fallback) : localized ? localize(text) : text
+const wording = ({ localized, lang }: DialogOptions) => {
+  const say = (text: string) => localize(text, null, { locale: lang })
+  return (text: string | undefined, fallback = ''): string =>
+    text === undefined ? say(fallback) : localized ? say(text) : text
+}
 
 /*
 Put a helper's dialog on the page with its OK button labelled and showing. The parts exist only
 once the dialog is in the document.
 */
 function present(helper: TosiDialog, options: DialogOptions): void {
+  if (options.lang !== undefined) helper.lang = options.lang
   document.body.append(helper)
   if (options.ok !== undefined) {
     helper.parts.ok.textContent = wording(options)(options.ok)
@@ -458,7 +466,7 @@ export class TosiDialog extends Component<DialogParts> {
     const { ok } = this.parts
     if (ok.textContent === this.#okCaption) {
       // in the language of the moment, not the one the page had when this dialog was made
-      ok.textContent = this.#okCaption = localize('OK')
+      ok.textContent = this.#okCaption = localizeAt(this, 'OK')
     }
     this.style.zIndex = String(findHighestZ())
     this.#settled = false
@@ -542,7 +550,7 @@ export class TosiDialog extends Component<DialogParts> {
         tosiSlot({ name: 'footer' }),
         button(
           { part: 'ok', onClick: this.ok },
-          (this.#okCaption = localize('OK'))
+          (this.#okCaption = localizeAt(this, 'OK'))
         )
       )
     )

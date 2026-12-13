@@ -814,6 +814,7 @@ import { chainElevation, chainSurface, chainSurfaceFilter, } from './theme-chain
 import { icons } from './icon-core.js';
 import { chevronRight as chevronRightIcon } from './icons/chevronRight.js';
 import { localize } from './localize.js';
+import { scopedLocale } from './locale-scope.js';
 import { matchShortcut, displayShortcut } from './match-shortcut.js';
 import { isTypeAllowed, stringToTypes } from './drag-and-drop.js';
 import { deprecatedClass, deprecatedCreator } from './deprecated-alias.js';
@@ -1076,6 +1077,10 @@ function ensureMenu() {
         }
     });
 }
+// A localized menu is in the language of the part of the page it was popped from (#5323).
+const captionOf = (item, options) => options.localized
+    ? localize(item.caption, null, { locale: scopedLocale(options.target) })
+    : item.caption;
 export const createMenuAction = (item, options) => {
     const checked = (item.checked && item.checked() && 'check') || false;
     let icon = item?.icon || checked || span(' ');
@@ -1089,13 +1094,13 @@ export const createMenuAction = (item, options) => {
         menuItem = a(props, {
             role: itemRole,
             href: item.action,
-        }, icon, options.localized ? span(localize(item.caption)) : span(item.caption), span({ class: 'tosi-menu-shortcut' }, item.shortcut ? displayShortcut(item.shortcut) : ' '));
+        }, icon, span(captionOf(item, options)), span({ class: 'tosi-menu-shortcut' }, item.shortcut ? displayShortcut(item.shortcut) : ' '));
     }
     else {
         menuItem = button(props, {
             role: itemRole,
             onClick: item.action,
-        }, icon, options.localized ? span(localize(item.caption)) : span(item.caption), span({ class: 'tosi-menu-shortcut' }, item.shortcut ? displayShortcut(item.shortcut) : ' '));
+        }, icon, span(captionOf(item, options)), span({ class: 'tosi-menu-shortcut' }, item.shortcut ? displayShortcut(item.shortcut) : ' '));
     }
     menuItem.classList.add('xin-menu-item', 'tosi-menu-item');
     menuItem.classList.toggle('xin-menu-item-checked', checked !== false);
@@ -1145,7 +1150,7 @@ export const createDropMenuItem = (item, options) => {
             }
             removeLastMenu(0);
         },
-    }, icon, options.localized ? span(localize(item.caption)) : span(item.caption), span(' '));
+    }, icon, span(captionOf(item, options)), span(' '));
     menuItem.classList.add('xin-menu-item', 'tosi-menu-item');
     if (item.tooltip) {
         menuItem.dataset.tooltip = item.tooltip;
@@ -1262,7 +1267,7 @@ export const createSubMenu = (item, options) => {
             }
             removeLastMenu(0);
         },
-    }, icon, options.localized ? span(localize(item.caption)) : span(item.caption), chevronRightIcon({ style: { justifySelf: 'flex-end' } }));
+    }, icon, span(captionOf(item, options)), chevronRightIcon({ style: { justifySelf: 'flex-end' } }));
     submenuItem.classList.add('xin-menu-item', 'tosi-menu-item');
     if (item.tooltip) {
         submenuItem.dataset.tooltip = item.tooltip;
@@ -1300,7 +1305,7 @@ export const createMenuItem = (item, options) => {
             return button({
                 class: 'xin-menu-item tosi-menu-item',
                 disabled: true,
-            }, icon, options.localized ? span(localize(item.caption)) : span(item.caption), span(' '));
+            }, icon, span(captionOf(item, options)), span(' '));
         }
     }
     else {

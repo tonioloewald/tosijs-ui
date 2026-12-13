@@ -244,6 +244,93 @@ wants.
 
 `bestLocale(language)` returns that match (or `undefined`) without switching to it.
 
+## Two languages at once
+
+An invoicing app shows its own screens in the seller's language and, at the same time, the bill
+in the payer's. Put `lang` on the part of the page that is in another language, as HTML intends,
+and everything localized inside it follows that language while the rest follows the app's:
+
+```js
+import { elements } from 'tosijs'
+import { tosiLocalized, valueRenderer } from 'tosijs-ui'
+
+const { div, button, p, strong } = elements
+const price = valueRenderer('currency(EUR)')
+const amount = strong()
+const payer = div(
+  { class: 'payer' },
+  p(amount),
+  p(button(tosiLocalized('Accept')), ' ', button(tosiLocalized('Reject')))
+)
+const show = (lang) => {
+  payer.lang = lang
+  // a formatted number is written once, so write it again in the new language
+  price.toDOM(amount, 1234.5)
+}
+preview.append(
+  p('The app, in its own language: ', button(tosiLocalized('Cancel'))),
+  p(
+    'The payer reads: ',
+    ...['fi', 'de', 'ja', 'en-US'].map((lang) =>
+      button({ dataLang: lang, onClick: () => show(lang) }, lang)
+    )
+  ),
+  payer
+)
+show('fi')
+```
+```css
+.preview .payer {
+  padding: var(--tosi-spacing, 10px);
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+```
+```test
+import { localize } from 'tosijs-ui'
+
+test('the payer part follows its own lang', async () => {
+  const payer = preview.querySelector('.payer')
+  preview.querySelector('button[data-lang="de"]').click()
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  expect(payer.lang).toBe('de')
+  expect(payer.querySelector('tosi-localized').textContent).toBe(
+    localize('Accept', null, { locale: 'de' })
+  )
+})
+```
+
+What follows a `lang`:
+
+- `<tosi-localized>` and `data-tosi-localized` inside it.
+- The library's own words: `<tosi-select>`, menus, tooltips, `<tosi-table>`'s column menu,
+  `<tosi-crud>`, `<tosi-schema-form>` and dialogs.
+- Numbers that `valueRenderer` (and so a `<tosi-table>` column `type`) writes into an element.
+- Floats popped from inside it, such as menus, tooltips and a select's list. They sit on
+  `<body>`, so they carry the `lang` of where they came from.
+
+Changing `lang` re-localizes that part of the page and nothing else. The language is
+best-matched against the table as `setLocale` does (`de-AT` reads `de`); one the table doesn't
+have gets the reference language, while numbers are still formatted in it.
+
+`<html lang>` doesn't count. Apps often leave it a static `"en"` while the reader picks a
+language, so `i18n.locale` governs the page. `lang=""` (which HTML reads as "unknown") hands a
+part of the page back to the app's language.
+
+In code:
+
+- `localize(ref, values, { locale })` translates into a named language without changing the
+  current one: `localize('Total', null, { locale: payerLanguage })`. `localizeOptional` and
+  `localizePhrase` take the same option.
+- `localeOf(element)` is the language an element is in, for your own component's words and
+  formatting.
+- `TosiDialog.confirm(message, { lang })` shows a dialog in another language.
+
+Not covered: `dir`, which you still set yourself for a right-to-left language; a `lang` set
+inside a shadow root, which isn't watched (set it on the host); and words a component builds
+once, like `<tosi-crud>`'s buttons, which keep the language they were built in when `lang`
+changes, as they do when the app's language changes.
+
 ## `data-tosi-localized` directive
 
 Set the `data-tosi-localized` attribute on any element with a JSON object mapping
@@ -395,9 +482,9 @@ if (i18n.locales.includes('fr')) {
 
 ## Without a DOM
 
-`tosijs-ui/localize-core` has `localize`, `localizeOptional`, `localizePhrase`, `initLocalization`, `setLocale`,
-`bestLocale`, `setLocalizationLayers`, `setMissingLocalizationHandler` and
-`warnMissingLocalization` without the elements, so code that only translates can import it where
+`tosijs-ui/localize-core` has `localize`, `localizeOptional`, `localizePhrase` (each with
+`{ locale }`), `initLocalization`, `setLocale`, `bestLocale`, `setLocalizationLayers`,
+`setMissingLocalizationHandler` and `warnMissingLocalization` without the elements, so code that only translates can import it where
 there is no DOM: a formatting module, a test without happy-dom, `tjs check`.
 
 ```js:static
@@ -610,6 +697,7 @@ import { tosi, tosiValue, elements, bindings, withAttributes } from 'tosijs'
 import { makeSorter } from './make-sorter.js'
 import { tosiSelect, TosiSelect } from './select.js'
 import { deprecatedClass, deprecatedCreator } from './deprecated-alias.js'
+import { isWithin, scopedLocale } from './locale-scope.js'
 import {
   localize,
   localizeOptional,
@@ -631,11 +719,22 @@ export {
   setMissingLocalizationHandler,
   warnMissingLocalization,
   type LocalizationLayer,
+  type LocalizeOptions,
   type MissingLocalization,
   type MissingLocalizationHandler,
 } from './localize-core.js'
 
 const { span } = elements
+
+/**
+ * The language an element's text is in: the nearest `lang` attribute on it or an ancestor
+ * below `<html>` (through shadow roots), else `i18n.locale`. For your own component's words:
+ * `localize('Total', null, { locale: localeOf(this) })`. `<tosi-localized>`,
+ * `data-tosi-localized` and the library's components do this themselves.
+ */
+export function localeOf(node: Node): string {
+  return scopedLocale(node) ?? (i18n.locale.value as string)
+}
 
 const captionSort = makeSorter((locale: { caption: string }) => [
   locale.caption.toLocaleLowerCase(),
@@ -752,21 +851,39 @@ export function applyLocalized(el: Element): void {
     return
   }
   if (!map || typeof map !== 'object') return
+  const locale = scopedLocale(el)
   for (const [attr, key] of Object.entries(map)) {
     if (typeof key !== 'string') continue
-    el.setAttribute(attr, localize(key))
+    el.setAttribute(attr, localize(key, null, { locale }))
   }
 }
 
-function* walkLocalizedRoots(root: Document | ShadowRoot): Generator<Element> {
+const shadowOf = (el: Element): ShadowRoot | null =>
+  (el as Element & { shadowRoot?: ShadowRoot | null }).shadowRoot ?? null
+
+function* walkLocalizedRoots(root: ParentNode): Generator<Element> {
   for (const el of Array.from(root.querySelectorAll(`[${LOCALIZED_ATTR}]`))) {
     yield el
   }
   for (const el of Array.from(root.querySelectorAll('*'))) {
-    const shadow = (el as Element & { shadowRoot?: ShadowRoot | null })
-      .shadowRoot
+    const shadow = shadowOf(el)
     if (shadow) yield* walkLocalizedRoots(shadow)
   }
+}
+
+/*
+A `lang` changed on `root` (#5323): re-localize what is inside it, and nothing else. Everything
+that re-localizes on a language change does, so a payer's view switches language without
+redrawing the seller's UI around it.
+*/
+function relocalizeWithin(root: Element): void {
+  for (const member of Array.from(TosiLocalized.allInstances)) {
+    if (member instanceof Node && isWithin(member, root)) member.localeChanged()
+  }
+  if (root.hasAttribute(LOCALIZED_ATTR)) applyLocalized(root)
+  for (const el of walkLocalizedRoots(root)) applyLocalized(el)
+  const shadow = shadowOf(root)
+  if (shadow) for (const el of walkLocalizedRoots(shadow)) applyLocalized(el)
 }
 
 function applyLocalizedEverywhere(): void {
@@ -793,7 +910,8 @@ if (
     localizedObserver = new MutationObserver((records) => {
       for (const rec of records) {
         if (rec.type === 'attributes' && rec.target instanceof Element) {
-          applyLocalized(rec.target)
+          if (rec.attributeName === 'lang') relocalizeWithin(rec.target)
+          else applyLocalized(rec.target)
           continue
         }
         for (const node of Array.from(rec.addedNodes)) {
@@ -811,7 +929,9 @@ if (
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: [LOCALIZED_ATTR],
+      // `lang` scopes a language to a subtree (#5323). A `lang` set inside a shadow root
+      // isn't seen here; set it on the host, or call `updateLocalized()`.
+      attributeFilter: [LOCALIZED_ATTR, 'lang'],
     })
     // Pick up any elements that were already in the DOM before this module ran.
     applyLocalizedEverywhere()
@@ -930,7 +1050,9 @@ export class TosiLocalized extends withAttributes({
     }
     const translate = this.optional ? localizeOptional : localize
     this.textContent = this.refString
-      ? translate(this.refString, this._values ?? undefined)
+      ? translate(this.refString, this._values, {
+          locale: scopedLocale(this),
+        })
       : ''
   }
 

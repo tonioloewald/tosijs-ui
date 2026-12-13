@@ -24,7 +24,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="doc-system.css?v=2f525eb97f88" data-tosi-doc-system />
+  <link rel="stylesheet" href="doc-system.css?v=ad36ce797a02" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>valueRenderer — tosijs-ui</title>
   <meta name="description" content="valueRenderer() turns a short type string into a formatter for numbers, currency, bytes or booleans, each with a default alignment." />
@@ -42,13 +42,13 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://ui.tosijs.net/og/value-renderer.webp" />
   <meta name="twitter:image:alt" content="valueRenderer — tosijs-ui" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"valueRenderer","description":"valueRenderer() turns a short type string into a formatter for numbers, currency, bytes or booleans, each with a default alignment.","url":"https://ui.tosijs.net/value-renderer/","inLanguage":"en","image":"https://ui.tosijs.net/og/value-renderer.webp","dateModified":"2026-11-10T19:04:30+02:00","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"valueRenderer","description":"valueRenderer() turns a short type string into a formatter for numbers, currency, bytes or booleans, each with a default alignment.","url":"https://ui.tosijs.net/value-renderer/","inLanguage":"en","image":"https://ui.tosijs.net/og/value-renderer.webp","dateModified":"2026-12-13T16:03:37.425Z","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Helper Libraries","item":"https://ui.tosijs.net/helper-libraries/"},{"@type":"ListItem","position":2,"name":"valueRenderer","item":"https://ui.tosijs.net/value-renderer/"}]}</script>
   <link rel="icon" href="favicon.svg" />
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="docs.json?v=03d118a116cc" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
+  <tosi-doc-system docs="docs.json?v=904374e08e51" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
   <article class="doc-content" data-doc="value-renderer.ts">
 <h1 id="valuerenderer">valueRenderer</h1>
 <p><code>valueRenderer(type)</code> turns a compact <strong>type string</strong> into a reusable renderer for
@@ -58,8 +58,10 @@ engineering notation, fixed precision, or a boolean-as-icon — each with a sens
 you can render a typed value consistently anywhere.</p>
 <p>A renderer exposes three things:</p>
 <ul>
-<li><code>format(value)</code> → a <code>string</code> (numeric types) or a <code>Node</code> (icon types), locale-reactive.</li>
-<li><code>toDOM(element, value)</code> → writes the formatted value into an element.</li>
+<li><code>format(value, locale?)</code> → a <code>string</code> (numeric types) or a <code>Node</code> (icon types), in <code>locale</code>
+when given, else the app&#39;s current one.</li>
+<li><code>toDOM(element, value)</code> → writes the formatted value into an element, in the language of the
+part of the page the element is in (a <code>lang</code> on it or an ancestor, else the app&#39;s).</li>
 <li><code>align</code> → the type&#39;s default alignment (<code>&#39;right&#39;</code> numeric, <code>&#39;center&#39;</code> boolean, else undefined).</li>
 </ul>
 <h2 id="type-strings">Type strings</h2>
@@ -113,8 +115,9 @@ you can render a typed value consistently anywhere.</p>
 <td>center</td>
 </tr>
 </tbody></table>
-<p>Formatting follows the app&#39;s current locale (<code>i18n.locale</code>, i.e. <code>setLocale()</code>); it
-falls back to the runtime default.</p>
+<p>Formatting follows the app&#39;s current locale (<code>i18n.locale</code>, i.e. <code>setLocale()</code>), and inside an
+element with a <code>lang</code> attribute, that language: a payer&#39;s bill in a seller&#39;s UI shows the payer&#39;s
+number format. It falls back to the runtime default.</p>
 <p>Numeric cells also get a <strong><code>-negative</code></strong> or <strong><code>-zero</code></strong> state class by value sign, so you
 can style them in CSS without a custom cell — e.g. <code>.-negative { color: #d32f2f }</code> for red
 negatives. The renderer only marks the sign; CSS decides the look.</p>
@@ -235,6 +238,6 @@ preview.append(
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="hydrate-c2tdet4d.js"></script>
+  <script type="module" src="hydrate-mm6c9jh8.js"></script>
 </body>
 </html>

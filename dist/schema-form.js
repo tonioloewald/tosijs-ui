@@ -1380,7 +1380,8 @@ test('editing keeps unknown keys, fires change, and does not rebuild under the u
 /*{ "parent": "Components", "description": "<tosi-schema-form> builds an editable, validated form from a JSON Schema, keeping its value, not the inputs, as the source of truth." }*/
 import { elements, withAttributes } from 'tosijs';
 import { fieldsFor, itemFields, branchFields, matchBranch, selectBranch, insertAt, removeAt, moveItem, blankFor, getByPath, setByPath, collectErrors, coerceToSchema, errorFor, relaxInferred, } from './schema-form/fields.js';
-import { localize, i18n } from './localize.js';
+import { TosiLocalized } from './localize.js';
+import { localizeAt } from './locale-scope.js';
 import { unenforcedNote } from './schema-form/unenforced.js';
 import { getSchemaValidator, onSchemaValidatorChanged, schemaValidationAvailable, warnNoValidator, warnCannotInfer, } from './schema-form/validator.js';
 export { setSchemaValidator, schemaValidationAvailable, } from './schema-form/validator.js';
@@ -1959,24 +1960,24 @@ export class TosiSchemaForm extends withAttributes({
                 type: 'button',
                 class: 'schema-move-up',
                 // The tooltip is localized, so it is NOT a selector — the class is.
-                title: localize('move up'),
-                ariaLabel: localize('move up'),
+                title: localizeAt(this, 'move up'),
+                ariaLabel: localizeAt(this, 'move up'),
                 disabled: index === 0,
                 onClick: () => this.moveArrayItem(node, index, index - 1, 'schema-move-up'),
             }, '↑'), button({
                 type: 'button',
                 class: 'schema-move-down',
                 // The tooltip is localized, so it is NOT a selector — the class is.
-                title: localize('move down'),
-                ariaLabel: localize('move down'),
+                title: localizeAt(this, 'move down'),
+                ariaLabel: localizeAt(this, 'move down'),
                 disabled: index === list.length - 1,
                 onClick: () => this.moveArrayItem(node, index, index + 1, 'schema-move-down'),
             }, '↓'), button({
                 type: 'button',
                 class: 'schema-remove',
                 // The tooltip is localized, so it is NOT a selector — the class is.
-                title: localize('remove'),
-                ariaLabel: localize('remove'),
+                title: localizeAt(this, 'remove'),
+                ariaLabel: localizeAt(this, 'remove'),
                 onClick: () => this.removeArrayItem(node, index),
             }, '✕')));
             container.append(row);
@@ -1985,7 +1986,7 @@ export class TosiSchemaForm extends withAttributes({
             type: 'button',
             class: 'schema-add',
             onClick: () => this.addArrayItem(node),
-        }, localize('Add {item}', { item: node.label })));
+        }, localizeAt(this, 'Add {item}', { item: node.label })));
     }
     /*
     A variant union renders as a picker plus the fields of the branch it currently matches.
@@ -2437,7 +2438,7 @@ export class TosiSchemaForm extends withAttributes({
         const orphans = Object.keys(proposals ?? {}).filter((path) => !this._index.has(path) && !this._hosts.has(path));
         const text = orphans.length === 0
             ? ''
-            : `${localize('Proposed changes to fields not shown here')}: ${orphans.join(', ')}`;
+            : `${localizeAt(this, 'Proposed changes to fields not shown here')}: ${orphans.join(', ')}`;
         if (slot.textContent !== text)
             slot.textContent = text;
         slot.hidden = orphans.length === 0;
@@ -2500,7 +2501,7 @@ export class TosiSchemaForm extends withAttributes({
         const text = (value) => typeof value === 'string' && value !== '' ? value : null;
         const source = text(proposal.source);
         const reason = text(proposal.reason);
-        return div(span({ class: 'schema-proposal-value' }, `${localize('Proposed')}: `, b(shown)), ...(source ? [span({ class: 'schema-proposal-source' }, source)] : []), span({ class: 'schema-proposal-actions' }, button({ type: 'button', class: 'schema-accept', onClick: accept }, localize('Accept')), button({ type: 'button', class: 'schema-reject', onClick: reject }, localize('Reject'))), ...(reason ? [span({ class: 'schema-proposal-reason' }, reason)] : []));
+        return div(span({ class: 'schema-proposal-value' }, `${localizeAt(this, 'Proposed')}: `, b(shown)), ...(source ? [span({ class: 'schema-proposal-source' }, source)] : []), span({ class: 'schema-proposal-actions' }, button({ type: 'button', class: 'schema-accept', onClick: accept }, localizeAt(this, 'Accept')), button({ type: 'button', class: 'schema-reject', onClick: reject }, localizeAt(this, 'Reject'))), ...(reason ? [span({ class: 'schema-proposal-reason' }, reason)] : []));
     }
     /*
     A curated form can be invalid somewhere it does not show. Saying nothing would let a
@@ -2521,32 +2522,31 @@ export class TosiSchemaForm extends withAttributes({
         slot.replaceChildren(...(hidden.length === 0
             ? []
             : [
-                span(localize('Problems in fields not shown here')),
+                span(localizeAt(this, 'Problems in fields not shown here')),
                 ul(...hidden.map((error) => li(error.path ? `${error.path}: ${error.message}` : error.message))),
             ]));
     }
     content = null;
-    /** Stops the locale observer. A proxy's `.observe()` returns this, not a `Listener`. */
-    _stopLocale = null;
     connectedCallback() {
         super.connectedCallback();
         live.add(this);
-        // The chrome ("Add …", the reorder tooltips) is localized when it is built, so a locale
-        // change has to rebuild it — otherwise switching language leaves this form in the old
-        // one until something else happens to touch it.
-        this._stopLocale = i18n.locale.observe(() => this.rebuild());
+        /*
+        The chrome ("Add …", the reorder tooltips) is localized when it is built, so a language
+        change has to rebuild it, or switching language leaves this form in the old one until
+        something else happens to touch it. Joining TosiLocalized.allInstances hears both the app's
+        language changing and a `lang` above this form changing (#5323); observing `i18n.locale`
+        heard only the first.
+        */
+        TosiLocalized.allInstances.add(this);
     }
     disconnectedCallback() {
         live.delete(this);
-        /*
-        A proxy's `.observe()` hands back the function that stops it. This passed that function to
-        `unobserve()`, which wants the `Listener` that the module-level `observe()` returns, so it
-        threw "unobserve failed, listener not found" every time a form left the page, and the
-        observer was never removed.
-        */
-        this._stopLocale?.();
-        this._stopLocale = null;
+        TosiLocalized.allInstances.delete(this);
         super.disconnectedCallback();
+    }
+    /** A language change: rebuild, so the form's own words are in the new language. */
+    localeChanged() {
+        this.rebuild();
     }
     /** Throw away the DOM and build it again — a schema change, or a new plugin. */
     rebuild() {
@@ -2627,10 +2627,10 @@ export class TosiSchemaForm extends withAttributes({
             this.append(formElement({ class: 'schema-form', onSubmit: (e) => e.preventDefault() }, ...(empty
                 ? [
                     div({ class: 'schema-empty' }, this._schema?.properties
-                        ? localize('This schema describes no properties.')
+                        ? localizeAt(this, 'This schema describes no properties.')
                         : schemaValidationAvailable()
-                            ? localize('No schema, and nothing to infer one from.')
-                            : localize('No schema — register a validator with inferSchema, or set one.')),
+                            ? localizeAt(this, 'No schema, and nothing to infer one from.')
+                            : localizeAt(this, 'No schema — register a validator with inferSchema, or set one.')),
                 ]
                 : [
                     ...(this._hiddenErrorSlot ? [this._hiddenErrorSlot] : []),

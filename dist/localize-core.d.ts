@@ -129,7 +129,7 @@ export declare function setMissingLocalizationHandler(handler: MissingLocalizati
  * content: it translates when the table has the string, and a miss isn't reported. The doc
  * browser's navigation shows page titles this way.
  */
-export declare function localizeOptional(ref: string, values?: Record<string, unknown>): string;
+export declare function localizeOptional(ref: string, values?: Record<string, unknown> | null, options?: LocalizeOptions): string;
 /**
  * Translate `ref` into the current language, or return it (without any `#annotation`) when
  * the table has no row for it.
@@ -141,10 +141,18 @@ export declare function localizeOptional(ref: string, values?: Record<string, un
  *   way (`cancel` for a row keyed `Cancel`), the translation is lowercased; an exact match
  *   keeps it as written.
  * - `Key#annotation` asks for one sense of `Key`, and falls back to the `Key` row.
+ * - `{ locale }` translates into that language instead of the current one, best-matched as
+ *   `setLocale` does (`de-AT` → `de`); a language the table doesn't have gets the reference
+ *   language. For a payer's view beside a seller's UI: `localize('Total', {}, { locale })`.
  *
  * See https://ui.tosijs.net/localize/
  */
-export declare function localize(ref: string, values?: Record<string, unknown>): string;
+export declare function localize(ref: string, values?: Record<string, unknown> | null, options?: LocalizeOptions): string;
+/** Options for `localize`, `localizeOptional` and `localizePhrase`. */
+export interface LocalizeOptions {
+    /** Translate into this language rather than the current one (best-matched, like `setLocale`). */
+    locale?: string;
+}
 /**
  * A whole-sentence key, falling back to joined fragments when nobody has translated it yet.
  *
@@ -162,4 +170,4 @@ export declare function localize(ref: string, values?: Record<string, unknown>):
  *
  *     localizePhrase('Sort Ascending', ['Sort#order', 'Ascending#sort-order'])
  */
-export declare function localizePhrase(key: string, fragments: string[]): string;
+export declare function localizePhrase(key: string, fragments: string[], options?: LocalizeOptions): string;

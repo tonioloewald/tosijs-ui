@@ -24,7 +24,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="doc-system.css?v=2f525eb97f88" data-tosi-doc-system />
+  <link rel="stylesheet" href="doc-system.css?v=ad36ce797a02" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>localize — tosijs-ui</title>
   <meta name="description" content="Localize an interface: localize() for strings, &lt;tosi-localized&gt; for markup, and &lt;tosi-locale-picker&gt; so readers can choose the language." />
@@ -42,13 +42,13 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://ui.tosijs.net/og/localize.webp" />
   <meta name="twitter:image:alt" content="localize — tosijs-ui" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"localize","description":"Localize an interface: localize() for strings, \u003ctosi-localized> for markup, and \u003ctosi-locale-picker> so readers can choose the language.","url":"https://ui.tosijs.net/localize/","inLanguage":"en","image":"https://ui.tosijs.net/og/localize.webp","dateModified":"2026-12-06T20:09:15+02:00","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"localize","description":"Localize an interface: localize() for strings, \u003ctosi-localized> for markup, and \u003ctosi-locale-picker> so readers can choose the language.","url":"https://ui.tosijs.net/localize/","inLanguage":"en","image":"https://ui.tosijs.net/og/localize.webp","dateModified":"2026-12-13T16:04:31.210Z","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Helper Libraries","item":"https://ui.tosijs.net/helper-libraries/"},{"@type":"ListItem","position":2,"name":"localize","item":"https://ui.tosijs.net/localize/"}]}</script>
   <link rel="icon" href="favicon.svg" />
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="docs.json?v=03d118a116cc" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
+  <tosi-doc-system docs="docs.json?v=904374e08e51" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
   <article class="doc-content" data-doc="localize.ts">
 <h1 id="localize">localize</h1>
 <p><code>tosijs-ui</code> provides support for localization via the <code>localize</code> method and the <code>&lt;tosi-locale-picker&gt;</code>
@@ -271,6 +271,84 @@ A language the table doesn&#39;t have logs an error and changes nothing. With no
 uses the device&#39;s language (<code>navigator.language</code>), which is what a &quot;Same as device&quot; setting
 wants.</p>
 <p><code>bestLocale(language)</code> returns that match (or <code>undefined</code>) without switching to it.</p>
+<h2 id="two-languages-at-once">Two languages at once</h2>
+<p>An invoicing app shows its own screens in the seller&#39;s language and, at the same time, the bill
+in the payer&#39;s. Put <code>lang</code> on the part of the page that is in another language, as HTML intends,
+and everything localized inside it follows that language while the rest follows the app&#39;s:</p>
+<pre><code class="language-js">import { elements } from &#39;tosijs&#39;
+import { tosiLocalized, valueRenderer } from &#39;tosijs-ui&#39;
+
+const { div, button, p, strong } = elements
+const price = valueRenderer(&#39;currency(EUR)&#39;)
+const amount = strong()
+const payer = div(
+  { class: &#39;payer&#39; },
+  p(amount),
+  p(button(tosiLocalized(&#39;Accept&#39;)), &#39; &#39;, button(tosiLocalized(&#39;Reject&#39;)))
+)
+const show = (lang) =&gt; {
+  payer.lang = lang
+  // a formatted number is written once, so write it again in the new language
+  price.toDOM(amount, 1234.5)
+}
+preview.append(
+  p(&#39;The app, in its own language: &#39;, button(tosiLocalized(&#39;Cancel&#39;))),
+  p(
+    &#39;The payer reads: &#39;,
+    ...[&#39;fi&#39;, &#39;de&#39;, &#39;ja&#39;, &#39;en-US&#39;].map((lang) =&gt;
+      button({ dataLang: lang, onClick: () =&gt; show(lang) }, lang)
+    )
+  ),
+  payer
+)
+show(&#39;fi&#39;)
+</code></pre>
+<pre><code class="language-css">.preview .payer {
+  padding: var(--tosi-spacing, 10px);
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+</code></pre>
+<pre><code class="language-test">import { localize } from &#39;tosijs-ui&#39;
+
+test(&#39;the payer part follows its own lang&#39;, async () =&gt; {
+  const payer = preview.querySelector(&#39;.payer&#39;)
+  preview.querySelector(&#39;button[data-lang=&quot;de&quot;]&#39;).click()
+  await new Promise((resolve) =&gt; setTimeout(resolve, 50))
+  expect(payer.lang).toBe(&#39;de&#39;)
+  expect(payer.querySelector(&#39;tosi-localized&#39;).textContent).toBe(
+    localize(&#39;Accept&#39;, null, { locale: &#39;de&#39; })
+  )
+})
+</code></pre>
+<p>What follows a <code>lang</code>:</p>
+<ul>
+<li><code>&lt;tosi-localized&gt;</code> and <code>data-tosi-localized</code> inside it.</li>
+<li>The library&#39;s own words: <code>&lt;tosi-select&gt;</code>, menus, tooltips, <code>&lt;tosi-table&gt;</code>&#39;s column menu,
+<code>&lt;tosi-crud&gt;</code>, <code>&lt;tosi-schema-form&gt;</code> and dialogs.</li>
+<li>Numbers that <code>valueRenderer</code> (and so a <code>&lt;tosi-table&gt;</code> column <code>type</code>) writes into an element.</li>
+<li>Floats popped from inside it, such as menus, tooltips and a select&#39;s list. They sit on
+<code>&lt;body&gt;</code>, so they carry the <code>lang</code> of where they came from.</li>
+</ul>
+<p>Changing <code>lang</code> re-localizes that part of the page and nothing else. The language is
+best-matched against the table as <code>setLocale</code> does (<code>de-AT</code> reads <code>de</code>); one the table doesn&#39;t
+have gets the reference language, while numbers are still formatted in it.</p>
+<p><code>&lt;html lang&gt;</code> doesn&#39;t count. Apps often leave it a static <code>&quot;en&quot;</code> while the reader picks a
+language, so <code>i18n.locale</code> governs the page. <code>lang=&quot;&quot;</code> (which HTML reads as &quot;unknown&quot;) hands a
+part of the page back to the app&#39;s language.</p>
+<p>In code:</p>
+<ul>
+<li><code>localize(ref, values, { locale })</code> translates into a named language without changing the
+current one: <code>localize(&#39;Total&#39;, null, { locale: payerLanguage })</code>. <code>localizeOptional</code> and
+<code>localizePhrase</code> take the same option.</li>
+<li><code>localeOf(element)</code> is the language an element is in, for your own component&#39;s words and
+formatting.</li>
+<li><code>TosiDialog.confirm(message, { lang })</code> shows a dialog in another language.</li>
+</ul>
+<p>Not covered: <code>dir</code>, which you still set yourself for a right-to-left language; a <code>lang</code> set
+inside a shadow root, which isn&#39;t watched (set it on the host); and words a component builds
+once, like <code>&lt;tosi-crud&gt;</code>&#39;s buttons, which keep the language they were built in when <code>lang</code>
+changes, as they do when the app&#39;s language changes.</p>
 <h2 id="data-tosi-localized-directive"><code>data-tosi-localized</code> directive</h2>
 <p>Set the <code>data-tosi-localized</code> attribute on any element with a JSON object mapping
 attribute names to localization keys. The library applies <code>localize()</code> to each
@@ -393,9 +471,9 @@ locale programmatically (e.g. <code>i18n.locale = &#39;en&#39;</code>).</p>
 }
 </code></pre>
 <h2 id="without-a-dom">Without a DOM</h2>
-<p><code>tosijs-ui/localize-core</code> has <code>localize</code>, <code>localizeOptional</code>, <code>localizePhrase</code>, <code>initLocalization</code>, <code>setLocale</code>,
-<code>bestLocale</code>, <code>setLocalizationLayers</code>, <code>setMissingLocalizationHandler</code> and
-<code>warnMissingLocalization</code> without the elements, so code that only translates can import it where
+<p><code>tosijs-ui/localize-core</code> has <code>localize</code>, <code>localizeOptional</code>, <code>localizePhrase</code> (each with
+<code>{ locale }</code>), <code>initLocalization</code>, <code>setLocale</code>, <code>bestLocale</code>, <code>setLocalizationLayers</code>,
+<code>setMissingLocalizationHandler</code> and <code>warnMissingLocalization</code> without the elements, so code that only translates can import it where
 there is no DOM: a formatting module, a test without happy-dom, <code>tjs check</code>.</p>
 <pre data-example-mode="static"><code class="language-js" data-highlighted><span class="token keyword">import</span> <span class="token punctuation">{</span> initLocalization<span class="token punctuation">,</span> setLocale<span class="token punctuation">,</span> localize <span class="token punctuation">}</span> <span class="token keyword">from</span> <span class="token string">'tosijs-ui/localize-core'</span>
 </code></pre>
@@ -768,6 +846,6 @@ an instance without one throws, and stops every instance after it updating.</p>
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="hydrate-c2tdet4d.js"></script>
+  <script type="module" src="hydrate-mm6c9jh8.js"></script>
 </body>
 </html>

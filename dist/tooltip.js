@@ -41,7 +41,7 @@ initTooltips({
 import { elements, StyleSheet, varDefault } from 'tosijs';
 import { marked } from 'marked';
 import { popFloat } from './pop-float.js';
-import { localize } from './localize.js';
+import { localizeAt } from './locale-scope.js';
 import { chainRadius } from './theme-chain.js';
 import { setSanitizedHtml } from './sanitize-html.js';
 const { span } = elements;
@@ -148,9 +148,9 @@ function positionArrow(tooltipEl, target, position) {
     }
     tooltipEl.style.setProperty('--tosi-tooltip-arrow', offset + 'px');
 }
-function renderText(text, useLocalize) {
+function renderText(text, useLocalize, target) {
     if (useLocalize) {
-        text = localize(text);
+        text = localizeAt(target, text);
     }
     const el = span({ class: TOOLTIP_CLASS });
     /*
@@ -170,7 +170,7 @@ function showTooltip(target, text, useLocalize) {
     const w = window.innerWidth;
     const position = ((top > h * 0.5 ? 'n' : 's') +
         (cx > w * 0.5 ? 'w' : 'e'));
-    const content = renderText(text, useLocalize);
+    const content = renderText(text, useLocalize, target);
     content.classList.add(arrowClass(position));
     tooltipFloat = popFloat({
         content,

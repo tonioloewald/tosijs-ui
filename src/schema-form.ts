@@ -1404,7 +1404,8 @@ import {
   type FieldUnion,
   type FieldError,
 } from './schema-form/fields.js'
-import { localize, i18n } from './localize.js'
+import { TosiLocalized } from './localize.js'
+import { localizeAt } from './locale-scope.js'
 import { unenforcedNote } from './schema-form/unenforced.js'
 import {
   getSchemaValidator,
@@ -2117,8 +2118,8 @@ export class TosiSchemaForm extends withAttributes({
               type: 'button',
               class: 'schema-move-up',
               // The tooltip is localized, so it is NOT a selector — the class is.
-              title: localize('move up'),
-              ariaLabel: localize('move up'),
+              title: localizeAt(this, 'move up'),
+              ariaLabel: localizeAt(this, 'move up'),
               disabled: index === 0,
               onClick: () =>
                 this.moveArrayItem(node, index, index - 1, 'schema-move-up'),
@@ -2130,8 +2131,8 @@ export class TosiSchemaForm extends withAttributes({
               type: 'button',
               class: 'schema-move-down',
               // The tooltip is localized, so it is NOT a selector — the class is.
-              title: localize('move down'),
-              ariaLabel: localize('move down'),
+              title: localizeAt(this, 'move down'),
+              ariaLabel: localizeAt(this, 'move down'),
               disabled: index === list.length - 1,
               onClick: () =>
                 this.moveArrayItem(node, index, index + 1, 'schema-move-down'),
@@ -2143,8 +2144,8 @@ export class TosiSchemaForm extends withAttributes({
               type: 'button',
               class: 'schema-remove',
               // The tooltip is localized, so it is NOT a selector — the class is.
-              title: localize('remove'),
-              ariaLabel: localize('remove'),
+              title: localizeAt(this, 'remove'),
+              ariaLabel: localizeAt(this, 'remove'),
               onClick: () => this.removeArrayItem(node, index),
             },
             '✕'
@@ -2160,7 +2161,7 @@ export class TosiSchemaForm extends withAttributes({
           class: 'schema-add',
           onClick: () => this.addArrayItem(node),
         },
-        localize('Add {item}', { item: node.label })
+        localizeAt(this, 'Add {item}', { item: node.label })
       )
     )
   }
@@ -2713,7 +2714,8 @@ export class TosiSchemaForm extends withAttributes({
     const text =
       orphans.length === 0
         ? ''
-        : `${localize(
+        : `${localizeAt(
+            this,
             'Proposed changes to fields not shown here'
           )}: ${orphans.join(', ')}`
     if (slot.textContent !== text) slot.textContent = text
@@ -2784,7 +2786,7 @@ export class TosiSchemaForm extends withAttributes({
     return div(
       span(
         { class: 'schema-proposal-value' },
-        `${localize('Proposed')}: `,
+        `${localizeAt(this, 'Proposed')}: `,
         b(shown)
       ),
       ...(source ? [span({ class: 'schema-proposal-source' }, source)] : []),
@@ -2792,11 +2794,11 @@ export class TosiSchemaForm extends withAttributes({
         { class: 'schema-proposal-actions' },
         button(
           { type: 'button', class: 'schema-accept', onClick: accept },
-          localize('Accept')
+          localizeAt(this, 'Accept')
         ),
         button(
           { type: 'button', class: 'schema-reject', onClick: reject },
-          localize('Reject')
+          localizeAt(this, 'Reject')
         )
       ),
       ...(reason ? [span({ class: 'schema-proposal-reason' }, reason)] : [])
@@ -2821,7 +2823,7 @@ export class TosiSchemaForm extends withAttributes({
       ...(hidden.length === 0
         ? []
         : [
-            span(localize('Problems in fields not shown here')),
+            span(localizeAt(this, 'Problems in fields not shown here')),
             ul(
               ...hidden.map((error) =>
                 li(
@@ -2835,29 +2837,28 @@ export class TosiSchemaForm extends withAttributes({
 
   content = null
 
-  /** Stops the locale observer. A proxy's `.observe()` returns this, not a `Listener`. */
-  private _stopLocale: (() => void) | null = null
-
   connectedCallback(): void {
     super.connectedCallback()
     live.add(this)
-    // The chrome ("Add …", the reorder tooltips) is localized when it is built, so a locale
-    // change has to rebuild it — otherwise switching language leaves this form in the old
-    // one until something else happens to touch it.
-    this._stopLocale = i18n.locale.observe(() => this.rebuild())
+    /*
+    The chrome ("Add …", the reorder tooltips) is localized when it is built, so a language
+    change has to rebuild it, or switching language leaves this form in the old one until
+    something else happens to touch it. Joining TosiLocalized.allInstances hears both the app's
+    language changing and a `lang` above this form changing (#5323); observing `i18n.locale`
+    heard only the first.
+    */
+    TosiLocalized.allInstances.add(this)
   }
 
   disconnectedCallback(): void {
     live.delete(this)
-    /*
-    A proxy's `.observe()` hands back the function that stops it. This passed that function to
-    `unobserve()`, which wants the `Listener` that the module-level `observe()` returns, so it
-    threw "unobserve failed, listener not found" every time a form left the page, and the
-    observer was never removed.
-    */
-    this._stopLocale?.()
-    this._stopLocale = null
+    TosiLocalized.allInstances.delete(this)
     super.disconnectedCallback()
+  }
+
+  /** A language change: rebuild, so the form's own words are in the new language. */
+  localeChanged(): void {
+    this.rebuild()
   }
 
   /** Throw away the DOM and build it again — a schema change, or a new plugin. */
@@ -2945,10 +2946,14 @@ export class TosiSchemaForm extends withAttributes({
                 div(
                   { class: 'schema-empty' },
                   this._schema?.properties
-                    ? localize('This schema describes no properties.')
+                    ? localizeAt(this, 'This schema describes no properties.')
                     : schemaValidationAvailable()
-                      ? localize('No schema, and nothing to infer one from.')
-                      : localize(
+                      ? localizeAt(
+                          this,
+                          'No schema, and nothing to infer one from.'
+                        )
+                      : localizeAt(
+                          this,
                           'No schema — register a validator with inferSchema, or set one.'
                         )
                 ),

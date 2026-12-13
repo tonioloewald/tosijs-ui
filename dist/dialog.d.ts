@@ -15,6 +15,11 @@ export interface DialogOptions {
     danger?: boolean;
     /** The message, title and captions are keys in your localization table: translate them. */
     localized?: boolean;
+    /**
+     * The language to show it in, when not the app's: sets `lang` on the dialog, so its words and
+     * anything localized inside it follow. A payer's confirmation beside a seller's UI.
+     */
+    lang?: string;
 }
 /** Options for `TosiDialog.prompt`. */
 export interface PromptOptions extends DialogOptions {

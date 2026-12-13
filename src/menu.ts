@@ -828,6 +828,7 @@ import {
 import { icons, SvgIcon } from './icon-core.js'
 import { chevronRight as chevronRightIcon } from './icons/chevronRight.js'
 import { localize } from './localize.js'
+import { scopedLocale } from './locale-scope.js'
 import { matchShortcut, displayShortcut } from './match-shortcut.js'
 import { isTypeAllowed, stringToTypes } from './drag-and-drop.js'
 import { deprecatedClass, deprecatedCreator } from './deprecated-alias.js'
@@ -1176,6 +1177,15 @@ function ensureMenu(): void {
   })
 }
 
+// A localized menu is in the language of the part of the page it was popped from (#5323).
+const captionOf = (
+  item: { caption: string },
+  options: PopMenuOptions
+): string =>
+  options.localized
+    ? localize(item.caption, null, { locale: scopedLocale(options.target) })
+    : item.caption
+
 export const createMenuAction = (
   item: MenuAction,
   options: PopMenuOptions
@@ -1196,7 +1206,7 @@ export const createMenuAction = (
         href: item.action,
       },
       icon,
-      options.localized ? span(localize(item.caption)) : span(item.caption),
+      span(captionOf(item, options)),
       span(
         { class: 'tosi-menu-shortcut' },
         item.shortcut ? displayShortcut(item.shortcut) : ' '
@@ -1210,7 +1220,7 @@ export const createMenuAction = (
         onClick: item.action,
       },
       icon,
-      options.localized ? span(localize(item.caption)) : span(item.caption),
+      span(captionOf(item, options)),
       span(
         { class: 'tosi-menu-shortcut' },
         item.shortcut ? displayShortcut(item.shortcut) : ' '
@@ -1272,7 +1282,7 @@ export const createDropMenuItem = (
       },
     },
     icon,
-    options.localized ? span(localize(item.caption)) : span(item.caption),
+    span(captionOf(item, options)),
     span(' ')
   )
   menuItem.classList.add('xin-menu-item', 'tosi-menu-item')
@@ -1400,7 +1410,7 @@ export const createSubMenu = (
       },
     },
     icon,
-    options.localized ? span(localize(item.caption)) : span(item.caption),
+    span(captionOf(item, options)),
     chevronRightIcon({ style: { justifySelf: 'flex-end' } })
   )
   submenuItem.classList.add('xin-menu-item', 'tosi-menu-item')
@@ -1444,7 +1454,7 @@ export const createMenuItem = (
           disabled: true,
         },
         icon,
-        options.localized ? span(localize(item.caption)) : span(item.caption),
+        span(captionOf(item, options)),
         span(' ')
       )
     }

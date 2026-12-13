@@ -248,6 +248,7 @@ preview.append(button(
 */
 import { tosiFloat, TosiFloat } from './float.js';
 import { bringToFront } from './track-drag.js';
+import { scopedLocale } from './locale-scope.js';
 export const popFloat = (options) => {
     const { content, target, position, remainOnScroll, remainOnResize, draggable, } = options;
     const float = Array.isArray(content)
@@ -257,6 +258,11 @@ export const popFloat = (options) => {
     if (options.class) {
         float.setAttribute('class', options.class);
     }
+    // On <body>, a float has left the part of the page it came from: it keeps that part's
+    // language (#5323), so a menu popped in a payer's view is in the payer's language.
+    const lang = scopedLocale(target);
+    if (lang !== undefined && !float.hasAttribute('lang'))
+        float.lang = lang;
     document.body.append(float);
     return float;
 };

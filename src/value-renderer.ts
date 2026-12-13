@@ -9,8 +9,10 @@ you can render a typed value consistently anywhere.
 
 A renderer exposes three things:
 
-- `format(value)` → a `string` (numeric types) or a `Node` (icon types), locale-reactive.
-- `toDOM(element, value)` → writes the formatted value into an element.
+- `format(value, locale?)` → a `string` (numeric types) or a `Node` (icon types), in `locale`
+  when given, else the app's current one.
+- `toDOM(element, value)` → writes the formatted value into an element, in the language of the
+  part of the page the element is in (a `lang` on it or an ancestor, else the app's).
 - `align` → the type's default alignment (`'right'` numeric, `'center'` boolean, else undefined).
 
 ## Type strings
@@ -28,8 +30,9 @@ Arguments go in parentheses, comma-separated.
 | `bytes` / `bytes(iec)` | SI byte units (`kB`, `MB`, …; ÷1000), or IEC binary (`KiB`, `MiB`, …; ÷1024) | right |
 | `boolean` / `boolean(t)` / `boolean(t,f)` | icons via the `icons` proxy (default `checkSquare`/`square`; `boolean(t)` shows nothing when false) | center |
 
-Formatting follows the app's current locale (`i18n.locale`, i.e. `setLocale()`); it
-falls back to the runtime default.
+Formatting follows the app's current locale (`i18n.locale`, i.e. `setLocale()`), and inside an
+element with a `lang` attribute, that language: a payer's bill in a seller's UI shows the payer's
+number format. It falls back to the runtime default.
 
 Numeric cells also get a **`-negative`** or **`-zero`** state class by value sign, so you
 can style them in CSS without a custom cell — e.g. `.-negative { color: #d32f2f }` for red
@@ -49,6 +52,7 @@ preview.append(
 /*{ "parent": "Helper Libraries", "description": "valueRenderer() turns a short type string into a formatter for numbers, currency, bytes or booleans, each with a default alignment." }*/
 
 import { i18n } from './localize.js'
+import { scopedLocale } from './locale-scope.js'
 import { icons } from './icon-core.js'
 // The boolean format's default icons, drawn by name.
 import './icons/checkSquare.js'
@@ -81,9 +85,15 @@ export type ValueRendererType =
 export interface ValueRenderer {
   /** Default alignment for the type — 'right' for numerics, 'center' for booleans. */
   align?: Alignment
-  /** Format a value to text (numeric types) or a Node (icon types). Locale-reactive. */
-  format(value: unknown): string | Node
-  /** Render a value into an element (sets textContent, or replaces children with a node). */
+  /**
+   * Format a value to text (numeric types) or a Node (icon types), in `locale` (a BCP 47 tag)
+   * when given, else the app's current one.
+   */
+  format(value: unknown, locale?: string): string | Node
+  /**
+   * Render a value into an element (sets textContent, or replaces children with a node), in the
+   * language of the part of the page the element is in.
+   */
   toDOM(element: HTMLElement, value: unknown): void
 }
 
@@ -115,23 +125,23 @@ function currentLocale(): string | undefined {
 }
 
 /**
- * Memoize an `Intl.NumberFormat` by locale, so formatting stays locale-reactive
+ * Memoize an `Intl.NumberFormat` per locale, so formatting stays locale-reactive
  * (`setLocale()`) without reconstructing a formatter on every cell — construction
- * is the expensive part.
+ * is the expensive part. One per locale rather than only the last, because a page can show two
+ * languages at once (#5323), and cells alternating between them would rebuild it every time.
  */
 function byLocale(build: (locale: string | undefined) => Intl.NumberFormat) {
-  let key: string | undefined | typeof MISS = MISS
-  let nf: Intl.NumberFormat
-  return (): Intl.NumberFormat => {
-    const loc = currentLocale()
-    if (loc !== key) {
-      key = loc
+  const built = new Map<string | undefined, Intl.NumberFormat>()
+  return (locale?: string): Intl.NumberFormat => {
+    const loc = locale ?? currentLocale()
+    let nf = built.get(loc)
+    if (!nf) {
       nf = build(loc)
+      built.set(loc, nf)
     }
     return nf
   }
 }
-const MISS = Symbol('unbuilt')
 
 function toNumber(value: unknown): number | null {
   if (value === null || value === undefined || value === '') return null
@@ -173,7 +183,7 @@ function formatBytes(
 
 function textRenderer(
   align: Alignment | undefined,
-  format: (value: unknown) => string
+  format: (value: unknown, locale?: string) => string
 ): ValueRenderer {
   return {
     align,
@@ -193,16 +203,17 @@ export function valueRenderer(type: ValueRendererType): ValueRenderer {
   // dataCell. The renderer stays presentation-agnostic — it marks the value's sign,
   // CSS decides the look.
   const numericRenderer = (
-    formatNumber: (n: number) => string
+    formatNumber: (n: number, locale?: string) => string
   ): ValueRenderer => ({
     align: 'right',
-    format: (v) => {
+    format: (v, locale) => {
       const n = toNumber(v)
-      return n === null ? '' : formatNumber(n)
+      return n === null ? '' : formatNumber(n, locale)
     },
     toDOM(element, v) {
       const n = toNumber(v)
-      element.textContent = n === null ? '' : formatNumber(n)
+      element.textContent =
+        n === null ? '' : formatNumber(n, scopedLocale(element))
       element.classList.toggle('-negative', n !== null && n < 0)
       element.classList.toggle('-zero', n === 0)
     },
@@ -210,7 +221,7 @@ export function valueRenderer(type: ValueRendererType): ValueRenderer {
 
   const numeric = (build: (l: string | undefined) => Intl.NumberFormat) => {
     const nf = byLocale(build)
-    return numericRenderer((n) => nf().format(n))
+    return numericRenderer((n, locale) => nf(locale).format(n))
   }
 
   switch (base) {
@@ -268,8 +279,8 @@ export function valueRenderer(type: ValueRendererType): ValueRenderer {
       const whole = byLocale(
         (l) => new Intl.NumberFormat(l, { maximumFractionDigits: 0 })
       )
-      return numericRenderer((n) =>
-        formatBytes(n, step, units, scaled(), whole())
+      return numericRenderer((n, locale) =>
+        formatBytes(n, step, units, scaled(locale), whole(locale))
       )
     }
     case 'boolean': {
