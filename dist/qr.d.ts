@@ -1,9 +1,10 @@
 import { ElementCreator } from 'tosijs';
 import { type QrErrorCorrection } from './qr-svg.js';
 declare const TosiQr_base: import("tosijs").WithAttributes<{
-    errorCorrection: QrErrorCorrection;
+    errorCorrection: QrErrorCorrection | "";
     quiet: number;
     label: string;
+    logo: number;
 }>;
 export declare class TosiQr extends TosiQr_base {
     #private;
@@ -16,10 +17,21 @@ export declare class TosiQr extends TosiQr_base {
             lineHeight: string;
             verticalAlign: string;
         };
-        ':host > svg': {
+        ':host > *': {
+            gridArea: string;
+        };
+        ":host > .tosi-qr-code > svg": {
             display: string;
             width: string;
             height: string;
+        };
+        ":host > :not(.tosi-qr-code)": {
+            placeSelf: string;
+            width: string;
+            height: string;
+            aspectRatio: string;
+            objectFit: string;
+            boxSizing: string;
         };
         ':host .light': {
             fill: string;
@@ -27,8 +39,13 @@ export declare class TosiQr extends TosiQr_base {
         ':host .dark': {
             fill: string;
         };
+        ':host .finder': {
+            fill: string;
+        };
     };
     content: null;
+    connectedCallback(): void;
+    disconnectedCallback(): void;
     render(): void;
 }
 export declare const tosiQr: ElementCreator<TosiQr>;

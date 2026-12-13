@@ -2,7 +2,9 @@ import { test, expect, describe } from 'bun:test'
 import qrcode from 'qrcode-generator'
 import jsQR from 'jsqr'
 import {
+  isQrFinder,
   qrByteCapacity,
+  qrLogoArea,
   qrMatrix,
   qrRuns,
   qrSvg,
@@ -164,5 +166,150 @@ describe('the QR encoder', () => {
     expect(() => qrMatrix('a', { errorCorrection: 'X' as any })).toThrow(
       /L, M, Q or H/
     )
+  })
+})
+
+describe('branding: a logo, and colours', () => {
+  // The error correction a code was drawn with, from its format bits (H is 2).
+  const levelOf = (matrix: boolean[][]) => {
+    const at = (x: number, y: number) => (matrix[y][x] ? 1 : 0)
+    const bits = [
+      ...[0, 1, 2, 3, 4, 5].map((i) => at(8, i)),
+      at(8, 7),
+      at(8, 8),
+      at(7, 8),
+      ...[9, 10, 11, 12, 13, 14].map((i) => at(14 - i, 8)),
+    ].reduce((sum, bit, i) => sum | (bit << i), 0)
+    return ['M', 'L', 'H', 'Q'][((bits ^ 0x5412) >>> 13) & 3]
+  }
+
+  test('a logo clears a centred square, at H unless asked otherwise', () => {
+    const matrix = qrMatrix('https://ui.tosijs.net/', { logo: 0.25 })
+    const area = qrLogoArea(matrix.length, 0.25)
+    expect(area.size % 2).toBe(1)
+    expect(area.x * 2 + area.size).toBe(matrix.length)
+    for (let y = area.y; y < area.y + area.size; y++) {
+      for (let x = area.x; x < area.x + area.size; x++)
+        expect(matrix[y][x]).toBe(false)
+    }
+    expect(levelOf(matrix)).toBe('H')
+    expect(
+      levelOf(
+        qrMatrix('https://ui.tosijs.net/', { logo: 0.2, errorCorrection: 'Q' })
+      )
+    ).toBe('Q')
+    expect(levelOf(qrMatrix('https://ui.tosijs.net/'))).toBe('M')
+  })
+
+  /*
+  The guarantee: whatever the logo is, the code reads. The square is filled with the worst a logo
+  could be (noise, solid dark, the code inverted) and jsQR must still read it, across payloads,
+  levels and sizes, the largest the budget allows included.
+  */
+  test('the code reads whatever is drawn in the square', () => {
+    const texts = [
+      'https://ui.tosijs.net/',
+      payload(60, 9),
+      payload(150, 11),
+      payload(400, 13),
+    ]
+    const failed: string[] = []
+    const refused: string[] = []
+    let seed = 1
+    const random = () => (seed = (seed * 16807) % 2147483647) % 2 === 0
+    for (const text of texts) {
+      for (const errorCorrection of ['M', 'Q', 'H'] as QrErrorCorrection[]) {
+        for (const logo of [0.2, 0.25, 0.3, 0.35]) {
+          let matrix: boolean[][]
+          try {
+            matrix = qrMatrix(text, { logo, errorCorrection })
+          } catch {
+            refused.push(`${text.length} bytes, ${errorCorrection}, ${logo}`)
+            continue
+          }
+          const area = qrLogoArea(matrix.length, logo)
+          for (const fill of ['noise', 'dark', 'checker'] as const) {
+            const drawn = matrix.map((row) => [...row])
+            for (let y = area.y; y < area.y + area.size; y++) {
+              for (let x = area.x; x < area.x + area.size; x++) {
+                drawn[y][x] =
+                  fill === 'dark'
+                    ? true
+                    : fill === 'noise'
+                      ? random()
+                      : (x + y) % 2 === 0
+              }
+            }
+            if (read(drawn, 2) !== text) {
+              failed.push(
+                `${text.length} bytes, ${errorCorrection}, ${logo}, ${fill}`
+              )
+            }
+          }
+        }
+      }
+    }
+    expect(failed).toEqual([])
+    // H, the default with a logo, takes every size here; lower levels refuse the biggest
+    expect(refused.filter((r) => r.includes(', H,'))).toEqual([])
+  }, 60_000)
+
+  test('a logo too big says so, and the size it names fits', () => {
+    let message = ''
+    try {
+      qrMatrix('Hello', { logo: 0.9 })
+    } catch (error) {
+      message = (error as Error).message
+    }
+    expect(message).toMatch(
+      /a logo 0.9 wide hides more of this code than error correction H can spare; at most ([\d.]+) fits/
+    )
+    const fits = Number(/at most ([\d.]+) fits/.exec(message)![1])
+    expect(() => qrMatrix('Hello', { logo: fits })).not.toThrow()
+    expect(() => qrMatrix('Hello', { logo: 1.5 })).toThrow(
+      /fraction of the code's width/
+    )
+  })
+
+  test('the finders are a path of their own, and the two paths are the whole code', () => {
+    const text = 'https://ui.tosijs.net/'
+    const matrix = qrMatrix(text)
+    const svg = qrSvg(text)
+    const paths = Object.fromEntries(
+      [...svg.matchAll(/<path class="(\w+)" d="([^"]*)"/g)].map((m) => [
+        m[1],
+        m[2],
+      ])
+    )
+    const drawn = (d: string) => {
+      const out = matrix.map((row) => row.map(() => false))
+      for (const m of d.matchAll(/M(\d+) (\d+)h(\d+)v1h-\3z/g)) {
+        const [x, y, width] = m.slice(1).map(Number)
+        for (let i = 0; i < width; i++) out[y - 4][x - 4 + i] = true
+      }
+      return out
+    }
+    const finder = drawn(paths.finder)
+    const dark = drawn(paths.dark)
+    matrix.forEach((row, y) =>
+      row.forEach((isDark, x) => {
+        expect(finder[y][x]).toBe(isDark && isQrFinder(x, y, matrix.length))
+        expect(dark[y][x]).toBe(isDark && !isQrFinder(x, y, matrix.length))
+      })
+    )
+  })
+
+  test('the square is marked, and a logo image drawn in it with its address escaped', () => {
+    const svg = qrSvg('Hello', { logo: 0.25, logoHref: 'logo.svg?a=1&b="2"' })
+    const matrix = qrMatrix('Hello', { logo: 0.25 })
+    const area = qrLogoArea(matrix.length, 0.25)
+    expect(svg).toContain(
+      `<rect class="logo-area" x="${area.x + 4}" y="${area.y + 4}" width="${area.size}" height="${area.size}" fill="none"/>`
+    )
+    expect(svg).toContain('href="logo.svg?a=1&amp;b=&quot;2&quot;"')
+    expect(svg).toContain(
+      `x="${area.x + 5}" y="${area.y + 5}" width="${area.size - 2}"`
+    )
+    expect(qrSvg('Hello')).not.toContain('logo')
   })
 })

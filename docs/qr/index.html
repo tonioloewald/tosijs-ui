@@ -24,16 +24,16 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="../doc-system.css?v=76c9656d8c46" data-tosi-doc-system />
+  <link rel="stylesheet" href="../doc-system.css?v=0779ebbd4992" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>&lt;tosi-qr&gt; QR codes in SVG — tosijs-ui</title>
-  <meta name="description" content="&lt;tosi-qr&gt; draws text as a QR code in SVG, with error correction L to H and its quiet zone, and tosijs-ui/qr-svg draws the same code without a DOM." />
+  <meta name="description" content="&lt;tosi-qr&gt; draws text as a QR code in SVG, with error correction L to H, a logo it makes sure the code can read past, and brand colours; tosijs-ui/qr-svg draws the same code without a DOM." />
   <link rel="canonical" href="https://ui.tosijs.net/qr/" />
   <link rel="alternate" type="text/markdown" href="index.md" title="&lt;tosi-qr&gt; QR codes in SVG — tosijs-ui (markdown)" />
   <meta property="og:type" content="article" />
   <meta property="og:site_name" content="tosijs-ui" />
   <meta property="og:title" content="&lt;tosi-qr&gt; QR codes in SVG — tosijs-ui" />
-  <meta property="og:description" content="&lt;tosi-qr&gt; draws text as a QR code in SVG, with error correction L to H and its quiet zone, and tosijs-ui/qr-svg draws the same code without a DOM." />
+  <meta property="og:description" content="&lt;tosi-qr&gt; draws text as a QR code in SVG, with error correction L to H, a logo it makes sure the code can read past, and brand colours; tosijs-ui/qr-svg draws the same code without a DOM." />
   <meta property="og:url" content="https://ui.tosijs.net/qr/" />
   <meta property="og:image" content="https://ui.tosijs.net/og/index.webp" />
   <meta property="og:image:width" content="1200" />
@@ -42,13 +42,13 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://ui.tosijs.net/og/index.webp" />
   <meta name="twitter:image:alt" content="&lt;tosi-qr&gt; QR codes in SVG — tosijs-ui" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"\u003ctosi-qr> QR codes in SVG","description":"\u003ctosi-qr> draws text as a QR code in SVG, with error correction L to H and its quiet zone, and tosijs-ui/qr-svg draws the same code without a DOM.","url":"https://ui.tosijs.net/qr/","inLanguage":"en","image":"https://ui.tosijs.net/og/index.webp","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"\u003ctosi-qr> QR codes in SVG","description":"\u003ctosi-qr> draws text as a QR code in SVG, with error correction L to H, a logo it makes sure the code can read past, and brand colours; tosijs-ui/qr-svg draws the same code without a DOM.","url":"https://ui.tosijs.net/qr/","inLanguage":"en","image":"https://ui.tosijs.net/og/index.webp","dateModified":"2026-12-13T16:33:44.870Z","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Components","item":"https://ui.tosijs.net/components/"},{"@type":"ListItem","position":2,"name":"qr","item":"https://ui.tosijs.net/qr/"}]}</script>
   <link rel="icon" href="../favicon.svg" />
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="../docs.json?v=1592672b615a" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
+  <tosi-doc-system docs="../docs.json?v=b9629e9a0eb6" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
   <article class="doc-content" data-doc="qr.ts">
 <h1 id="qr">qr</h1>
 <p><code>&lt;tosi-qr&gt;</code> draws its <code>value</code> as a QR code, in SVG: a URL, a payment, any text.</p>
@@ -106,30 +106,80 @@ preview.append(
 </tr>
 <tr>
 <td><code>error-correction</code></td>
-<td><code>L</code>, <code>M</code> (the default), <code>Q</code> or <code>H</code>: about 7%, 15%, 25% or 30% of the code can be lost and it still reads. A European payment QR (EPC069-12) asks for <code>M</code></td>
+<td><code>L</code>, <code>M</code>, <code>Q</code> or <code>H</code>: about 7%, 15%, 25% or 30% of the code can be lost and it still reads. The default is <code>M</code> (a European payment QR, EPC069-12, asks for it), or <code>H</code> with a logo</td>
 </tr>
 <tr>
 <td><code>quiet</code></td>
 <td>modules of light margin around the code (default 4, which scanners need)</td>
 </tr>
 <tr>
+<td><code>logo</code></td>
+<td>the square cleared for a logo, as a fraction of the code&#39;s width (default 0.25); used when it has a child to show</td>
+</tr>
+<tr>
 <td><code>label</code></td>
 <td>what a screen reader says (default &quot;QR code&quot;, localized)</td>
 </tr>
 </tbody></table>
-<p>It is an image (<code>role=&quot;img&quot;</code>), as wide as you make it (<code>10em</code> by default), dark on light:
-<code>--tosi-qr-dark</code> (<code>#000</code>) and <code>--tosi-qr-light</code> (<code>#fff</code>). Keep the contrast high and the quiet
-zone light; a scanner needs both. Text too long for a QR code at its error correction logs an
-error and draws nothing.</p>
+<p>It is an image (<code>role=&quot;img&quot;</code>), as wide as you make it (<code>10em</code> by default), dark on light.
+Keep the contrast high and the quiet zone light; a scanner needs both. Text too long for a QR
+code at its error correction logs an error and draws nothing.</p>
+<h2 id="branding">Branding</h2>
+<p>A child of <code>&lt;tosi-qr&gt;</code> is its logo: an <code>&lt;img&gt;</code>, an icon, an inline SVG. The code clears a square
+in the middle for it and centres it there, a module in from the square&#39;s edges. Colour the code
+with <code>--tosi-qr-dark</code> (<code>#000</code>), <code>--tosi-qr-light</code> (<code>#fff</code>) and <code>--tosi-qr-finder</code>, the three
+corner eyes (the dark colour unless you give them one).</p>
+<pre><code class="language-html">&lt;tosi-qr value=&quot;https://ui.tosijs.net/&quot; class=&quot;brand&quot;&gt;
+  &lt;img src=&quot;/favicon.svg&quot; alt=&quot;&quot;&gt;
+&lt;/tosi-qr&gt;
+</code></pre>
+<pre><code class="language-css">.preview tosi-qr.brand {
+  width: 14em;
+  --tosi-qr-dark: #2b2257;
+  --tosi-qr-finder: #d4146f;
+}
+</code></pre>
+<pre><code class="language-test">test(&#39;a branded code clears a square for its logo&#39;, () =&gt; {
+  const qr = preview.querySelector(&#39;tosi-qr.brand&#39;)
+  expect(qr.querySelector(&#39;.logo-area&#39;)).toBeTruthy()
+  expect(qr.style.getPropertyValue(&#39;--tosi-qr-logo-size&#39;)).toMatch(/%$/)
+  expect(qr.querySelector(&#39;img&#39;)).toBeTruthy()
+})
+</code></pre>
+<p>A logo works because error correction rebuilds what it hides, so the code makes sure there is
+enough to go round. It works out which codewords the square hides, and refuses a square that
+hides more than half of what any block of the code can repair: the other half is left for a
+crease, a glare, a camera at an angle. So:</p>
+<ul>
+<li>With a logo, error correction is <code>H</code> unless you choose another.</li>
+<li>A logo too big for the smallest code that holds the text moves the code up a version or two
+(more, smaller modules) until it fits. At <code>H</code>, a logo of 0.35 fits, in a bigger code for short
+text; at <code>M</code>, about 0.24 is the most.</li>
+<li>A logo that fits in no code logs an error naming the largest that does.</li>
+</ul>
+<p>Keep the dark colour darker than the light one: most scanners don&#39;t read a light code on dark.</p>
 <h2 id="without-a-dom">Without a DOM</h2>
 <p><code>tosijs-ui/qr-svg</code> draws the same code where there is no DOM, for a PDF or a server:</p>
-<pre data-example-mode="static"><code class="language-js" data-highlighted><span class="token keyword">import</span> <span class="token punctuation">{</span> qrSvg<span class="token punctuation">,</span> qrMatrix<span class="token punctuation">,</span> qrRuns<span class="token punctuation">,</span> qrByteCapacity <span class="token punctuation">}</span> <span class="token keyword">from</span> <span class="token string">'tosijs-ui/qr-svg'</span>
+<pre data-example-mode="static"><code class="language-js" data-highlighted><span class="token keyword">import</span> <span class="token punctuation">{</span>
+  qrSvg<span class="token punctuation">,</span>
+  qrMatrix<span class="token punctuation">,</span>
+  qrRuns<span class="token punctuation">,</span>
+  qrByteCapacity<span class="token punctuation">,</span>
+  qrLogoArea<span class="token punctuation">,</span>
+<span class="token punctuation">}</span> <span class="token keyword">from</span> <span class="token string">'tosijs-ui/qr-svg'</span>
 
 <span class="token function">qrSvg</span><span class="token punctuation">(</span><span class="token string">'https://ui.tosijs.net/'</span><span class="token punctuation">,</span> <span class="token punctuation">{</span> <span class="token literal-property property">errorCorrection</span><span class="token operator">:</span> <span class="token string">'M'</span><span class="token punctuation">,</span> <span class="token literal-property property">quiet</span><span class="token operator">:</span> <span class="token number">4</span> <span class="token punctuation">}</span><span class="token punctuation">)</span> <span class="token comment">// an &lt;svg> string</span>
 <span class="token function">qrMatrix</span><span class="token punctuation">(</span><span class="token string">'https://ui.tosijs.net/'</span><span class="token punctuation">)</span> <span class="token comment">// rows of modules, true for dark</span>
 <span class="token function">qrRuns</span><span class="token punctuation">(</span><span class="token function">qrMatrix</span><span class="token punctuation">(</span><span class="token string">'https://ui.tosijs.net/'</span><span class="token punctuation">)</span><span class="token punctuation">)</span> <span class="token comment">// each row's dark runs as [x, y, width]</span>
 <span class="token function">qrByteCapacity</span><span class="token punctuation">(</span><span class="token number">10</span><span class="token punctuation">,</span> <span class="token string">'M'</span><span class="token punctuation">)</span> <span class="token comment">// the most bytes version 10 holds at M: 213</span>
+
+<span class="token comment">// branded: the logo's square cleared, and an image drawn in it</span>
+<span class="token function">qrSvg</span><span class="token punctuation">(</span><span class="token string">'https://ui.tosijs.net/'</span><span class="token punctuation">,</span> <span class="token punctuation">{</span> <span class="token literal-property property">logo</span><span class="token operator">:</span> <span class="token number">0.25</span><span class="token punctuation">,</span> <span class="token literal-property property">logoHref</span><span class="token operator">:</span> <span class="token string">'https://example.com/logo.svg'</span> <span class="token punctuation">}</span><span class="token punctuation">)</span>
+<span class="token function">qrLogoArea</span><span class="token punctuation">(</span><span class="token number">37</span><span class="token punctuation">,</span> <span class="token number">0.25</span><span class="token punctuation">)</span> <span class="token comment">// where that square is in a code 37 modules wide: { x: 14, y: 14, size: 9 }</span>
 </code></pre>
+<p>In the SVG the finders are <code>path.finder</code>, the rest of the code <code>path.dark</code>, the background
+<code>rect.light</code>, and the logo&#39;s square <code>rect.logo-area</code> (drawn even without <code>logoHref</code>, so whatever
+draws the logo can find it).</p>
 <p>The encoder is byte mode, versions 1 to 40, with the mask chosen by the penalty rules of
 ISO/IEC 18004. Its tests compare it module for module with qrcode-generator at every version and
 level, and read its codes back with jsQR.</p>
@@ -244,6 +294,6 @@ level, and read its codes back with jsQR.</p>
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="../hydrate-t3j45awt.js"></script>
+  <script type="module" src="../hydrate-5cgmvtq7.js"></script>
 </body>
 </html>

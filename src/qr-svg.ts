@@ -169,7 +169,15 @@ function dataBits(bytes: number[], version: number, level: number): number[] {
 }
 
 // The codewords in the order they are drawn: data interleaved across blocks, then the EC.
-function codewords(bits: number[], version: number, level: number): number[] {
+/*
+The codewords in the order they are drawn, and which block each belongs to: a logo can hide
+only as many codewords of each block as that block's error correction can spare.
+*/
+function codewords(
+  bits: number[],
+  version: number,
+  level: number
+): { words: number[]; blockOf: number[] } {
   const data: number[] = []
   for (let i = 0; i < bits.length; i += 8) {
     data.push(bits.slice(i, i + 8).reduce((byte, bit) => (byte << 1) | bit, 0))
@@ -187,15 +195,23 @@ function codewords(bits: number[], version: number, level: number): number[] {
     at += length
     split.push({ data: block, ec: rsRemainder(block, divisor) })
   }
-  const result: number[] = []
+  const words: number[] = []
+  const blockOf: number[] = []
   for (let i = 0; i <= shortData; i++) {
-    for (const block of split)
-      if (i < block.data.length) result.push(block.data[i])
+    split.forEach((block, b) => {
+      if (i < block.data.length) {
+        words.push(block.data[i])
+        blockOf.push(b)
+      }
+    })
   }
   for (let i = 0; i < ecLength; i++) {
-    for (const block of split) result.push(block.ec[i])
+    split.forEach((block, b) => {
+      words.push(block.ec[i])
+      blockOf.push(b)
+    })
   }
-  return result
+  return { words, blockOf }
 }
 
 // --- the symbol ------------------------------------------------------------
@@ -321,8 +337,13 @@ class QrSymbol {
     }
   }
 
+  // Which codeword each module carries a bit of (-1: none), for the logo's budget.
+  readonly owner: number[][] = []
+
   drawData(words: number[]): void {
     const { size } = this
+    this.owner.length = 0
+    for (let y = 0; y < size; y++) this.owner.push(new Array(size).fill(-1))
     let i = 0
     for (let right = size - 1; right >= 1; right -= 2) {
       if (right === 6) right = 5 // the vertical timing pattern
@@ -334,6 +355,7 @@ class QrSymbol {
           if (this.fixed[y][x]) continue
           if (i < words.length * 8) {
             this.dark[y][x] = ((words[i >>> 3] >>> (7 - (i & 7))) & 1) === 1
+            this.owner[y][x] = i >>> 3
             i++
           }
         }
@@ -407,37 +429,136 @@ class QrSymbol {
 }
 
 export interface QrOptions {
-  /** How much can be lost and still read (default `'M'`, as a European payment QR asks). */
+  /**
+   * How much can be lost and still read: default `'M'`, as a European payment QR asks, or
+   * `'H'` with a logo.
+   */
   errorCorrection?: QrErrorCorrection
   /** One of the eight masks, rather than the one that reads best. For tests. */
   mask?: number
+  /**
+   * Clear a square in the middle for a logo, as a fraction of the code's width (not counting
+   * the quiet zone): `0.25` for a quarter. Throws if the square would hide more than the code
+   * can spare, naming the largest that fits.
+   */
+  logo?: number
+}
+
+/** The square a logo clears: modules from the code's top-left corner (no quiet zone). */
+export interface QrLogoArea {
+  x: number
+  y: number
+  size: number
+}
+
+/**
+ * Where a logo `logo` wide (a fraction of the width) sits in a code `modules` wide: whole
+ * modules, an odd number of them, so it is centred.
+ */
+export function qrLogoArea(modules: number, logo: number): QrLogoArea {
+  const size = Math.max(1, 2 * Math.floor((logo * modules) / 2) + 1)
+  const at = (modules - size) / 2
+  return { x: at, y: at, size }
+}
+
+/*
+How much a logo may hide (the branding #5236 grew): every codeword with a module under it counts
+as lost, and a block may lose at most a QUARTER of its error-correction codewords, which is half
+of what it can repair. The other half is left for what a real code meets: a crease, a glare, a
+camera at an angle. That also keeps the square far from the three corners' finders: a square
+reaching them would hide most of the code.
+*/
+function logoFits(
+  symbol: QrSymbol,
+  area: QrLogoArea,
+  blockOf: number[],
+  ecPerBlock: number
+): boolean {
+  const lost = new Map<number, Set<number>>()
+  for (let y = area.y; y < area.y + area.size; y++) {
+    for (let x = area.x; x < area.x + area.size; x++) {
+      const word = symbol.owner[y][x]
+      if (word < 0) continue
+      const block = blockOf[word]
+      if (!lost.has(block)) lost.set(block, new Set())
+      lost.get(block)!.add(word)
+    }
+  }
+  const spare = Math.floor(ecPerBlock / 4)
+  return [...lost.values()].every((words) => words.size <= spare)
 }
 
 /** The QR code for `text` as rows of modules, `true` for dark, without the quiet zone. */
 export function qrMatrix(text: string, options: QrOptions = {}): boolean[][] {
-  const { errorCorrection = 'M', mask } = options
+  const { logo, mask } = options
+  const errorCorrection = options.errorCorrection ?? (logo ? 'H' : 'M')
   const level = LEVELS[errorCorrection]
   if (!level)
     throw new Error(`error correction is L, M, Q or H, not ${errorCorrection}`)
+  if (mask !== undefined && !(mask >= 0 && mask <= 7))
+    throw new Error(`a mask is 0 to 7, not ${mask}`)
   const bytes = utf8(text)
-  const version = chooseVersion(bytes.length, level.index)
-  const words = codewords(
-    dataBits(bytes, version, level.index),
-    version,
-    level.index
-  )
+  const encode = (version: number) =>
+    codewords(dataBits(bytes, version, level.index), version, level.index)
+  let version = chooseVersion(bytes.length, level.index)
+  let encoded = encode(version)
+  let area: QrLogoArea | null = null
+  if (logo) {
+    if (!(logo > 0 && logo < 1))
+      throw new Error(`a logo is a fraction of the code's width, not ${logo}`)
+    /*
+    A codeword is a strip of eight modules, so the square's edge cuts through codewords it
+    barely covers, and each counts as lost; in a small code the edge is most of the square.
+    So a logo that doesn't fit gets a bigger version rather than a refusal: a denser code, with
+    the same guarantee.
+    */
+    const fits = (
+      v: number,
+      codes: ReturnType<typeof encode>,
+      fraction: number
+    ) => {
+      const layout = new QrSymbol(v)
+      layout.drawData(codes.words)
+      return logoFits(
+        layout,
+        qrLogoArea(v * 4 + 17, fraction),
+        codes.blockOf,
+        EC_PER_BLOCK[level.index][v]
+      )
+    }
+    let v = version
+    while (!fits(v, encoded, logo) && v < 40) encoded = encode(++v)
+    if (!fits(v, encoded, logo)) {
+      // the largest that fits in the biggest code there is
+      const modules = 40 * 4 + 17
+      let largest = qrLogoArea(modules, logo).size - 2
+      while (largest >= 3 && !fits(40, encoded, largest / modules)) largest -= 2
+      throw new Error(
+        `a logo ${logo} wide hides more of this code than error correction ` +
+          `${errorCorrection} can spare; ` +
+          (largest >= 3
+            ? `at most ${Math.floor((largest / modules) * 1000) / 1000} fits`
+            : `none fits, so use more error correction or less text`)
+      )
+    }
+    version = v
+    area = qrLogoArea(version * 4 + 17, logo)
+  }
+  const { words } = encoded
   const draw = (m: number): QrSymbol => {
     const symbol = new QrSymbol(version)
     symbol.drawData(words)
     symbol.applyMask(m)
     symbol.drawFormat(level.bits, m)
+    if (area) {
+      for (let y = area.y; y < area.y + area.size; y++) {
+        for (let x = area.x; x < area.x + area.size; x++)
+          symbol.dark[y][x] = false
+      }
+    }
     return symbol
   }
-  if (mask !== undefined) {
-    if (!(mask >= 0 && mask <= 7))
-      throw new Error(`a mask is 0 to 7, not ${mask}`)
-    return draw(mask).dark
-  }
+  if (mask !== undefined) return draw(mask).dark
   let best: QrSymbol | null = null
   let bestScore = Infinity
   for (let m = 0; m < 8; m++) {
@@ -468,22 +589,69 @@ export function qrRuns(matrix: boolean[][]): Array<[number, number, number]> {
   return runs
 }
 
+/** Whether a module is part of one of the three finders (the corner "eyes"), 7 by 7. */
+export function isQrFinder(x: number, y: number, modules: number): boolean {
+  const near = (at: number) => at < 7
+  const far = (at: number) => at >= modules - 7
+  return (near(x) && near(y)) || (far(x) && near(y)) || (near(x) && far(y))
+}
+
 export interface QrSvgOptions extends QrOptions {
   /** Modules of light margin around the code (default 4, which scanners need). */
   quiet?: number
+  /** An image to draw in the logo's square (needs `logo`), a module in from its edges. */
+  logoHref?: string
 }
 
-/** `text` as a QR code in SVG: black on white, edges crisp, with its quiet zone. */
-export function qrSvg(text: string, options: QrSvgOptions = {}): string {
-  const { quiet = 4 } = options
-  const matrix = qrMatrix(text, options)
-  const size = matrix.length + quiet * 2
-  const path = qrRuns(matrix)
+const attribute = (text: string): string =>
+  text.replace(
+    /[&<>"']/g,
+    (ch) =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[
+        ch
+      ]!
+  )
+
+const pathOf = (runs: Array<[number, number, number]>, quiet: number): string =>
+  runs
     .map(([x, y, width]) => `M${x + quiet} ${y + quiet}h${width}v1h-${width}z`)
     .join('')
+
+/**
+ * `text` as a QR code in SVG: dark on light, edges crisp, with its quiet zone. The finders (the
+ * corner "eyes") are a path of their own, `class="finder"`, so a brand can colour them; the rest
+ * is `class="dark"`, and the background `class="light"`.
+ */
+export function qrSvg(text: string, options: QrSvgOptions = {}): string {
+  const { quiet = 4, logo, logoHref } = options
+  const matrix = qrMatrix(text, options)
+  const modules = matrix.length
+  const size = modules + quiet * 2
+  const finder = matrix.map((row, y) =>
+    row.map((dark, x) => dark && isQrFinder(x, y, modules))
+  )
+  const rest = matrix.map((row, y) =>
+    row.map((dark, x) => dark && !isQrFinder(x, y, modules))
+  )
+  // Where the logo goes, marked even without an image, so whatever draws one can find it.
+  let logoArea = ''
+  if (logo) {
+    const area = qrLogoArea(modules, logo)
+    logoArea =
+      `<rect class="logo-area" x="${area.x + quiet}" y="${area.y + quiet}" ` +
+      `width="${area.size}" height="${area.size}" fill="none"/>`
+    if (logoHref) {
+      const inset = area.size > 2 ? 1 : 0
+      logoArea +=
+        `<image class="logo" href="${attribute(logoHref)}" x="${area.x + quiet + inset}" ` +
+        `y="${area.y + quiet + inset}" width="${area.size - inset * 2}" ` +
+        `height="${area.size - inset * 2}" preserveAspectRatio="xMidYMid meet"/>`
+    }
+  }
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" ` +
     `shape-rendering="crispEdges"><rect class="light" width="${size}" height="${size}" fill="#fff"/>` +
-    `<path class="dark" d="${path}" fill="#000"/></svg>`
+    `<path class="finder" d="${pathOf(qrRuns(finder), quiet)}" fill="#000"/>` +
+    `<path class="dark" d="${pathOf(qrRuns(rest), quiet)}" fill="#000"/>${logoArea}</svg>`
   )
 }
