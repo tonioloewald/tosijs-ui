@@ -1424,3 +1424,31 @@ gap, recorded rather than hidden.
 - **The publish went through in one run.** Staged at 19:43 UTC, the owner told at the step start,
   approved inside the window; the verify job passed at 19:59 and the published `dist/` is
   identical to the repo's.
+
+## 1.20.8 (2026-12-13) — two languages on one screen, dialogs that name their buttons, QR codes and barcodes
+
+- **Four downstream cards from an invoicing app (Viivat) in one patch**, the owner's ruling since
+  it is additive (the one behaviour change, an existing `lang` below `<html>` now scoping what is
+  localized inside it, leads the notes). Owner's calls: `lang` as the scoping attribute (standard
+  HTML for exactly this); an encoder of our own for QR, once reading Viivat's source showed its
+  QR came from qrcode-generator although the card said it drew its own; branding added mid-way.
+- **A test passed while testing almost nothing.** The QR differential test's capacity helper
+  returned 0 for every version above 1, so most versions were never drawn; it was caught only
+  because 160 combinations finished in 320ms. It now asserts all 160 are drawn. A test that runs
+  suspiciously fast deserves the same look as one that fails.
+- **A second reader found what the first forgave.** jsQR read everything; ZXing misread a branded
+  code that the unbounded version step-up had pushed from version 21 to 40, and one version-2 code
+  with the mask our scoring chose. The step-up is now capped at four versions. Measured on 84
+  codes at 4 scales, ZXing misread 24 with our masks, 26 with the ISO reference's and 43 with
+  qrcode-generator's: the library's fifteen years don't extend to mask choice.
+- **Real phones settled the rest:** the owner scanned 8 of 9 checklist items over the tunnel; the
+  ninth (the bank barcode) was accepted on Viivat's testing once our bars proved identical to its
+  encoder's on all 18 guide invoices.
+- **Two process slips.** A mutation was "restored" with `git checkout` on an untracked file, which
+  restores nothing, and `|| true` hid it; a grep caught it, and the file came back from a saved
+  copy. A doc edit inside the release commit made release-doctor's artifact-freshness warn,
+  because the build stamps (`version.json`, the page's `lastmod`) name the commit: land doc edits
+  before the release commit.
+- **The publish went through in one run.** Staged at 18:48 UTC, the owner told at the step start
+  and approving in the window; the verify job passed at 19:04 and the published `dist/` is
+  identical to the repo's.
