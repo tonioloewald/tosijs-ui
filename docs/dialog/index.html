@@ -24,7 +24,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="../doc-system.css?v=c01cdf8db4ac" data-tosi-doc-system />
+  <link rel="stylesheet" href="../doc-system.css?v=2f525eb97f88" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>&lt;tosi-dialog&gt; modal dialogs and prompts — tosijs-ui</title>
   <meta name="description" content="&lt;tosi-dialog&gt; wraps the native &lt;dialog&gt; element with an OK button, a footer slot, and promise-based alert, confirm and prompt helpers." />
@@ -42,13 +42,13 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://ui.tosijs.net/og/dialog.webp" />
   <meta name="twitter:image:alt" content="&lt;tosi-dialog&gt; modal dialogs and prompts — tosijs-ui" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"\u003ctosi-dialog> modal dialogs and prompts","description":"\u003ctosi-dialog> wraps the native \u003cdialog> element with an OK button, a footer slot, and promise-based alert, confirm and prompt helpers.","url":"https://ui.tosijs.net/dialog/","inLanguage":"en","image":"https://ui.tosijs.net/og/dialog.webp","dateModified":"2026-11-25T23:30:17+02:00","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"\u003ctosi-dialog> modal dialogs and prompts","description":"\u003ctosi-dialog> wraps the native \u003cdialog> element with an OK button, a footer slot, and promise-based alert, confirm and prompt helpers.","url":"https://ui.tosijs.net/dialog/","inLanguage":"en","image":"https://ui.tosijs.net/og/dialog.webp","dateModified":"2026-12-13T15:52:05.610Z","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Components","item":"https://ui.tosijs.net/components/"},{"@type":"ListItem","position":2,"name":"dialog","item":"https://ui.tosijs.net/dialog/"}]}</script>
   <link rel="icon" href="../favicon.svg" />
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="../docs.json?v=41b832a1782e" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
+  <tosi-doc-system docs="../docs.json?v=03d118a116cc" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
   <article class="doc-content" data-doc="dialog.ts">
 <h1 id="dialog">dialog</h1>
 <p><code>&lt;tosi-dialog&gt;</code> is a simple wrapper around the standard HTML <code>&lt;dialog&gt;</code> element designed
@@ -111,10 +111,59 @@ still calls <code>dialogWillClose</code> and resolves, so nothing waits forever.
 <p><code>TosiDialog</code> provides static async functions to replace the built-in dialogs provided by
 the browser.</p>
 <ul>
-<li><code>alert(message: string, title = &#39;Alert&#39;): Promise&lt;undefined&gt;</code></li>
-<li><code>confirm(message: string, title = &#39;Confirm&#39;): Promise&lt;boolean&gt;</code></li>
-<li><code>prompt(message: string, title = &#39;Prompt&#39;, currentValue = &#39;&#39;): Promise&lt;string | null&gt; </code></li>
+<li><code>alert(message, options?): Promise&lt;undefined&gt;</code></li>
+<li><code>confirm(message, options?): Promise&lt;boolean&gt;</code></li>
+<li><code>prompt(message, options?): Promise&lt;string | null&gt;</code></li>
 </ul>
+<p><code>options</code> is the title as a string, or an object:</p>
+<table>
+<thead>
+<tr>
+<th>option</th>
+<th></th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>title</code></td>
+<td>the heading (default Alert, Confirm or Prompt)</td>
+</tr>
+<tr>
+<td><code>ok</code></td>
+<td>the OK button&#39;s caption: name what it does, e.g. <code>&#39;Delete request&#39;</code> (default OK)</td>
+</tr>
+<tr>
+<td><code>cancel</code></td>
+<td>the Cancel button&#39;s caption, for <code>confirm</code> and <code>prompt</code> (default Cancel)</td>
+</tr>
+<tr>
+<td><code>danger</code></td>
+<td>a destructive action: the OK button looks it, and Cancel takes the first focus, so Enter doesn&#39;t delete anything by reflex</td>
+</tr>
+<tr>
+<td><code>localized</code></td>
+<td>the message, title and captions are keys in your localization table, so translate them</td>
+</tr>
+<tr>
+<td><code>value</code></td>
+<td>what <code>prompt</code>&#39;s field starts with</td>
+</tr>
+</tbody></table>
+<pre><code class="language-typescript" data-highlighted><span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token keyword">await</span> TosiDialog<span class="token punctuation">.</span><span class="token function">confirm</span><span class="token punctuation">(</span><span class="token string">'The request and its history will be gone.'</span><span class="token punctuation">,</span> <span class="token punctuation">{</span>
+  title<span class="token operator">:</span> <span class="token string">'Delete this request?'</span><span class="token punctuation">,</span>
+  ok<span class="token operator">:</span> <span class="token string">'Delete request'</span><span class="token punctuation">,</span>
+  danger<span class="token operator">:</span> <span class="token boolean">true</span><span class="token punctuation">,</span>
+<span class="token punctuation">}</span><span class="token punctuation">)</span><span class="token punctuation">)</span> <span class="token punctuation">{</span>
+  <span class="token function">deleteRequest</span><span class="token punctuation">(</span><span class="token punctuation">)</span>
+<span class="token punctuation">}</span>
+</code></pre>
+<p>The default title and captions go through <a href="/localize/">localize</a>, so a table with rows for
+<code>OK</code>, <code>Cancel</code>, <code>Alert</code>, <code>Confirm</code> and <code>Prompt</code> translates them. What you pass in is shown as
+given, unless you add <code>localized: true</code>. A <code>&lt;tosi-dialog&gt;</code> of your own translates its OK button
+the same way, each time it opens, unless you relabelled it (<code>dialog.parts.ok</code>).</p>
+<p>A danger button uses <code>--dialog-danger-bg</code> (falling back to <code>--tosi-error</code>, then <code>#c00</code>) and
+<code>--dialog-danger-color</code> (<code>#fff</code>); add the class <code>danger</code> to <code>parts.ok</code> to use it in a dialog of
+your own.</p>
+<p>The older form, <code>prompt(message, title, currentValue)</code>, still works.</p>
 <p>You can look at the code that implements them to see how to leverage <code>TosiDialog</code> to build
 more complex, bespoke dialogs that can be used just as conveniently.</p>
 <pre><code class="language-js">import { elements } from &#39;tosijs&#39;
@@ -155,6 +204,21 @@ preview.append(
         }
       },
       &#39;TosiDialog.confirm&#39;,
+    ),
+    button(
+      {
+        async onClick() {
+          const confirmed = await TosiDialog.confirm(
+            &#39;The request and its history will be gone.&#39;,
+            { title: &#39;Delete this request?&#39;, ok: &#39;Delete request&#39;, danger: true }
+          )
+          postNotification({
+            message: confirmed ? &#39;deleted (not really)&#39; : &#39;kept&#39;,
+            duration: 2
+          })
+        }
+      },
+      &#39;TosiDialog.confirm, danger&#39;,
     ),
     button(
       {
@@ -284,6 +348,6 @@ preview.append(
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="../hydrate-0bty690a.js"></script>
+  <script type="module" src="../hydrate-c2tdet4d.js"></script>
 </body>
 </html>

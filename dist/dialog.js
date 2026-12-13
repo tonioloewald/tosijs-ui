@@ -74,9 +74,41 @@ still calls `dialogWillClose` and resolves, so nothing waits forever.
 `TosiDialog` provides static async functions to replace the built-in dialogs provided by
 the browser.
 
-- `alert(message: string, title = 'Alert'): Promise<undefined>`
-- `confirm(message: string, title = 'Confirm'): Promise<boolean>`
-- `prompt(message: string, title = 'Prompt', currentValue = ''): Promise<string | null> `
+- `alert(message, options?): Promise<undefined>`
+- `confirm(message, options?): Promise<boolean>`
+- `prompt(message, options?): Promise<string | null>`
+
+`options` is the title as a string, or an object:
+
+| option | |
+|---|---|
+| `title` | the heading (default Alert, Confirm or Prompt) |
+| `ok` | the OK button's caption: name what it does, e.g. `'Delete request'` (default OK) |
+| `cancel` | the Cancel button's caption, for `confirm` and `prompt` (default Cancel) |
+| `danger` | a destructive action: the OK button looks it, and Cancel takes the first focus, so Enter doesn't delete anything by reflex |
+| `localized` | the message, title and captions are keys in your localization table, so translate them |
+| `value` | what `prompt`'s field starts with |
+
+```typescript
+if (await TosiDialog.confirm('The request and its history will be gone.', {
+  title: 'Delete this request?',
+  ok: 'Delete request',
+  danger: true,
+})) {
+  deleteRequest()
+}
+```
+
+The default title and captions go through [localize](/localize/), so a table with rows for
+`OK`, `Cancel`, `Alert`, `Confirm` and `Prompt` translates them. What you pass in is shown as
+given, unless you add `localized: true`. A `<tosi-dialog>` of your own translates its OK button
+the same way, each time it opens, unless you relabelled it (`dialog.parts.ok`).
+
+A danger button uses `--dialog-danger-bg` (falling back to `--tosi-error`, then `#c00`) and
+`--dialog-danger-color` (`#fff`); add the class `danger` to `parts.ok` to use it in a dialog of
+your own.
+
+The older form, `prompt(message, title, currentValue)`, still works.
 
 You can look at the code that implements them to see how to leverage `TosiDialog` to build
 more complex, bespoke dialogs that can be used just as conveniently.
@@ -124,6 +156,21 @@ preview.append(
     button(
       {
         async onClick() {
+          const confirmed = await TosiDialog.confirm(
+            'The request and its history will be gone.',
+            { title: 'Delete this request?', ok: 'Delete request', danger: true }
+          )
+          postNotification({
+            message: confirmed ? 'deleted (not really)' : 'kept',
+            duration: 2
+          })
+        }
+      },
+      'TosiDialog.confirm, danger',
+    ),
+    button(
+      {
+        async onClick() {
           const text = await TosiDialog.prompt('Enter some text please')
           postNotification({
             message: text !== null ? `user entered "${text}"`: 'user cancelled',
@@ -146,8 +193,25 @@ preview.append(
 /*{ "headTitle": "<tosi-dialog> modal dialogs and prompts — tosijs-ui", "parent": "Components", "description": "<tosi-dialog> wraps the native <dialog> element with an OK button, a footer slot, and promise-based alert, confirm and prompt helpers." }*/
 import { Component, elements, on, vars, varDefault } from 'tosijs';
 import { findHighestZ } from './track-drag.js';
+// localize-core, not localize: the same table, without pulling select and menu into a dialog
+import { localize } from './localize-core.js';
 import { chainElevation, chainRadius, chainSurface, chainSurfaceFilter, } from './theme-chain.js';
 const { dialog, button, header, footer, tosiSlot, h3, p, label, input, div } = elements;
+const dialogOptions = (options) => (typeof options === 'string' ? { title: options } : (options ?? {}));
+// The library's own words always go through localize; the caller's only when they ask.
+const wording = ({ localized }) => (text, fallback = '') => text === undefined ? localize(fallback) : localized ? localize(text) : text;
+/*
+Put a helper's dialog on the page with its OK button labelled and showing. The parts exist only
+once the dialog is in the document.
+*/
+function present(helper, options) {
+    document.body.append(helper);
+    if (options.ok !== undefined) {
+        helper.parts.ok.textContent = wording(options)(options.ok);
+    }
+    helper.parts.ok.classList.toggle('danger', !!options.danger);
+    helper.showModal();
+}
 export class TosiDialog extends Component {
     static preferredTagName = 'tosi-dialog';
     static lightStyleSpec = {
@@ -189,8 +253,15 @@ export class TosiDialog extends Component {
             gap: 10,
             paddingBottom: 20,
         },
+        ':host > dialog > footer > button.danger': {
+            background: varDefault.dialogDangerBg(varDefault.tosiError('#c00')),
+            color: varDefault.dialogDangerColor('#fff'),
+        },
     };
-    static async alert(message, title = 'Alert') {
+    static async alert(message, options) {
+        const o = dialogOptions(options);
+        const say = wording(o);
+        const text = say(message);
         return new Promise((resolve) => {
             const alertDialog = tosiDialog({
                 removeOnClose: true,
@@ -198,33 +269,38 @@ export class TosiDialog extends Component {
                 dialogWillClose() {
                     resolve();
                 },
-            }, h3({ slot: 'header' }, title), message.includes('\n')
-                ? elements.pre({ style: { whiteSpace: 'pre-wrap', margin: 0 } }, message)
-                : p(message));
-            document.body.append(alertDialog);
-            alertDialog.showModal();
+            }, h3({ slot: 'header' }, say(o.title, 'Alert')), text.includes('\n')
+                ? elements.pre({ style: { whiteSpace: 'pre-wrap', margin: 0 } }, text)
+                : p(text));
+            present(alertDialog, o);
         });
     }
-    static async confirm(message, title = 'Confirm') {
+    static async confirm(message, options) {
+        const o = dialogOptions(options);
+        const say = wording(o);
         return new Promise((resolve) => {
+            const cancel = button({
+                slot: 'footer',
+                onClick() {
+                    confirmDialog.close();
+                },
+            }, say(o.cancel, 'Cancel'));
             const confirmDialog = tosiDialog({
                 removeOnClose: true,
                 dialogWillClose(reason) {
                     resolve(reason === 'confirm');
                 },
-            }, h3({ slot: 'header' }, title), p(message), button({
-                slot: 'footer',
-                onClick() {
-                    confirmDialog.close();
-                },
-            }, 'Cancel'));
-            document.body.append(confirmDialog);
-            confirmDialog.showModal();
+                // Enter on a destructive OK should never be the reflex that deletes something.
+                ...(o.danger ? { initialFocus: () => cancel.focus() } : {}),
+            }, h3({ slot: 'header' }, say(o.title, 'Confirm')), p(say(message)), cancel);
+            present(confirmDialog, o);
         });
     }
-    static async prompt(message, title = 'Prompt', currentValue = '') {
+    static async prompt(message, options, currentValue) {
+        const o = dialogOptions(options);
+        const say = wording(o);
         return new Promise((resolve) => {
-            const inputField = input({ value: currentValue });
+            const inputField = input({ value: currentValue ?? o.value ?? '' });
             const promptDialog = tosiDialog({
                 removeOnClose: true,
                 dialogWillClose(reason) {
@@ -233,21 +309,20 @@ export class TosiDialog extends Component {
                 initialFocus() {
                     inputField.focus();
                 },
-            }, h3({ slot: 'header' }, title), p(label({
+            }, h3({ slot: 'header' }, say(o.title, 'Prompt')), p(label({
                 style: {
                     display: 'flex',
                     flexDirection: 'column',
                     alignItems: 'stretch',
                     gap: 5,
                 },
-            }, div(message), inputField)), button({
+            }, div(say(message)), inputField)), button({
                 slot: 'footer',
                 onClick() {
                     promptDialog.close();
                 },
-            }, 'Cancel'));
-            document.body.append(promptDialog);
-            promptDialog.showModal();
+            }, say(o.cancel, 'Cancel')));
+            present(promptDialog, o);
         });
     }
     removeOnClose = false;
@@ -282,7 +357,14 @@ export class TosiDialog extends Component {
     the element on its own (the native `close` event, below).
     */
     #settled = false;
+    // The caption this dialog last gave its own OK button. One the app relabelled is left alone.
+    #okCaption = '';
     showModal = () => {
+        const { ok } = this.parts;
+        if (ok.textContent === this.#okCaption) {
+            // in the language of the moment, not the one the page had when this dialog was made
+            ok.textContent = this.#okCaption = localize('OK');
+        }
         this.style.zIndex = String(findHighestZ());
         this.#settled = false;
         return new Promise((resolve) => {
@@ -350,6 +432,6 @@ export class TosiDialog extends Component {
         part: 'dialog',
         onCancel: this.handleCancel,
         onClose: this.handleNativeClose,
-    }, header(tosiSlot({ name: 'header' })), tosiSlot(), footer(tosiSlot({ name: 'footer' }), button({ part: 'ok', onClick: this.ok }, 'OK')));
+    }, header(tosiSlot({ name: 'header' })), tosiSlot(), footer(tosiSlot({ name: 'footer' }), button({ part: 'ok', onClick: this.ok }, (this.#okCaption = localize('OK')))));
 }
 export const tosiDialog = TosiDialog.elementCreator();

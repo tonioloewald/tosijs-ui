@@ -73,9 +73,41 @@ still calls `dialogWillClose` and resolves, so nothing waits forever.
 `TosiDialog` provides static async functions to replace the built-in dialogs provided by
 the browser.
 
-- `alert(message: string, title = 'Alert'): Promise<undefined>`
-- `confirm(message: string, title = 'Confirm'): Promise<boolean>`
-- `prompt(message: string, title = 'Prompt', currentValue = ''): Promise<string | null> `
+- `alert(message, options?): Promise<undefined>`
+- `confirm(message, options?): Promise<boolean>`
+- `prompt(message, options?): Promise<string | null>`
+
+`options` is the title as a string, or an object:
+
+| option | |
+|---|---|
+| `title` | the heading (default Alert, Confirm or Prompt) |
+| `ok` | the OK button's caption: name what it does, e.g. `'Delete request'` (default OK) |
+| `cancel` | the Cancel button's caption, for `confirm` and `prompt` (default Cancel) |
+| `danger` | a destructive action: the OK button looks it, and Cancel takes the first focus, so Enter doesn't delete anything by reflex |
+| `localized` | the message, title and captions are keys in your localization table, so translate them |
+| `value` | what `prompt`'s field starts with |
+
+```typescript
+if (await TosiDialog.confirm('The request and its history will be gone.', {
+  title: 'Delete this request?',
+  ok: 'Delete request',
+  danger: true,
+})) {
+  deleteRequest()
+}
+```
+
+The default title and captions go through [localize](/localize/), so a table with rows for
+`OK`, `Cancel`, `Alert`, `Confirm` and `Prompt` translates them. What you pass in is shown as
+given, unless you add `localized: true`. A `<tosi-dialog>` of your own translates its OK button
+the same way, each time it opens, unless you relabelled it (`dialog.parts.ok`).
+
+A danger button uses `--dialog-danger-bg` (falling back to `--tosi-error`, then `#c00`) and
+`--dialog-danger-color` (`#fff`); add the class `danger` to `parts.ok` to use it in a dialog of
+your own.
+
+The older form, `prompt(message, title, currentValue)`, still works.
 
 You can look at the code that implements them to see how to leverage `TosiDialog` to build
 more complex, bespoke dialogs that can be used just as conveniently.
@@ -119,6 +151,21 @@ preview.append(
         }
       },
       'TosiDialog.confirm',
+    ),
+    button(
+      {
+        async onClick() {
+          const confirmed = await TosiDialog.confirm(
+            'The request and its history will be gone.',
+            { title: 'Delete this request?', ok: 'Delete request', danger: true }
+          )
+          postNotification({
+            message: confirmed ? 'deleted (not really)' : 'kept',
+            duration: 2
+          })
+        }
+      },
+      'TosiDialog.confirm, danger',
     ),
     button(
       {

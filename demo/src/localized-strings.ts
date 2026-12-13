@@ -5,6 +5,7 @@ English	Français	suomi	Svenska	简体中文	日本語	한국어	Español	Deutsc
 {count} records	{count} enregistrements	{count} tietuetta	{count} poster	{count} 条记录	{count} 件のレコード	레코드 {count}개	{count} registros	{count} Datensätze	{count} record
 Accept	Accepter	Hyväksy	Godkänn	接受	承認	수락	Aceptar	Übernehmen	Accetta
 Add {item}	Ajouter {item}	Lisää {item}	Lägg till {item}	添加{item}	{item}を追加	{item} 추가	Añadir {item}	{item} hinzufügen	Aggiungi {item}
+Alert	Alerte	Huomautus	Meddelande	提示	お知らせ	알림	Aviso	Hinweis	Avviso
 Body	Corps	Leipäteksti	Brödtext	正文	本文	본문	Cuerpo	Textkörper	Corpo
 Bold	Gras	Lihavoitu	Fet	粗体	太字	굵게	Negrita	Fett	Grassetto
 Cancel	Annuler	Peruuta	Avbryt	取消	キャンセル	취소	Cancelar	Abbrechen	Annulla
@@ -22,6 +23,7 @@ Original	Original	Alkuperäinen	Original	原始	オリジナル	기본	Original	
 Glass	Verre	Lasi	Glas	玻璃	ガラス	글래스	Cristal	Glas	Vetro
 Material	Material	Material	Material	Material	Material	Material	Material	Material	Material
 Column Options	Options de colonne	Sarakkeen asetukset	Kolumnalternativ	列选项	列のオプション	열 옵션	Opciones de columna	Spaltenoptionen	Opzioni colonna
+Confirm	Confirmer	Vahvista	Bekräfta	确认	確認	확인	Confirmar	Bestätigen	Conferma
 Copy	Copier	Kopioi	Kopiera	复制	コピー	복사	Copiar	Kopieren	Copia
 Cut	Couper	Leikkaa	Klipp ut	剪切	カット	잘라내기	Cortar	Ausschneiden	Taglia
 Dark	Sombre	Tumma	Mörk	深色	ダーク	다크	Oscuro	Dunkel	Scuro
@@ -61,12 +63,14 @@ New	Nouveau	Uusi	Ny	新建	新規	새로 만들기	Nuevo	Neu	Nuovo
 No	Non	Ei	Nej	否	いいえ	아니요	No	Nein	No
 No schema, and nothing to infer one from.	Aucun schéma, et rien à partir de quoi en déduire un.	Ei skeemaa, eikä mitään, mistä sellaisen voisi päätellä.	Inget schema, och inget att härleda ett från.	没有模式，也没有可从中推断模式的数据。	スキーマがなく、推論の元になるデータもありません。	스키마가 없고, 스키마를 추론할 데이터도 없습니다.	No hay esquema, ni nada de lo que inferir uno.	Kein Schema, und nichts, woraus sich eines ableiten ließe.	Nessuno schema, e niente da cui dedurne uno.
 Notifications	Notifications	Ilmoitukset	Aviseringar	通知	通知	알림	Notificaciones	Benachrichtigungen	Notifiche
+OK	OK	OK	OK	确定	OK	확인	Aceptar	OK	OK
 Okay	D'accord	OK	Okej	好的	OK	확인	Aceptar	Okay	Va bene
 Open	Ouvrir	Avaa	Öppna	打开	開く	열기	Abrir	Öffnen	Apri
 Page {n}	Page {n}	Sivu {n}	Sida {n}	第 {n} 页	{n} ページ	{n}페이지	Página {n}	Seite {n}	Pagina {n}
 Paste	Coller	Liitä	Klistra in	粘贴	ペースト	붙여넣기	Pegar	Einfügen	Incolla
 Pin#fasten	Épingler	Kiinnitä	Fäst	固定	ピン留め	고정	Fijar	Anheften	Fissa
 Problems in fields not shown here	Problèmes dans des champs non affichés ici	Ongelmia kentissä, joita ei näytetä tässä	Problem i fält som inte visas här	此处未显示的字段中存在问题	ここに表示されていないフィールドに問題があります	여기에 표시되지 않은 필드에 문제가 있습니다	Problemas en campos que no se muestran aquí	Probleme in Feldern, die hier nicht angezeigt werden	Problemi in campi non mostrati qui
+Prompt	Saisie	Syöte	Inmatning	输入	入力	입력	Entrada	Eingabe	Inserimento
 Proposed	Proposé	Ehdotettu	Föreslaget	建议	提案	제안	Propuesto	Vorgeschlagen	Proposto
 Quit	Quitter	Lopeta	Avsluta	退出	終了	종료	Salir	Beenden	Esci
 Rating	Notation	Arvosana	Betyg	评分	評価	평가	Valoración	Bewertung	Valutazione

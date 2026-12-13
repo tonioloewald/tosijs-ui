@@ -3,6 +3,24 @@ interface DialogParts extends PartsMap {
     dialog: HTMLDialogElement;
     ok: HTMLButtonElement;
 }
+/** Options for `TosiDialog.alert`, `confirm` and `prompt`. */
+export interface DialogOptions {
+    /** The heading. Default: Alert, Confirm or Prompt, localized. */
+    title?: string;
+    /** The OK button's caption. Name what it does ("Delete request"). Default: OK, localized. */
+    ok?: string;
+    /** The Cancel button's caption (`confirm` and `prompt`). Default: Cancel, localized. */
+    cancel?: string;
+    /** A destructive action: the OK button looks it, and Cancel takes the first focus. */
+    danger?: boolean;
+    /** The message, title and captions are keys in your localization table: translate them. */
+    localized?: boolean;
+}
+/** Options for `TosiDialog.prompt`. */
+export interface PromptOptions extends DialogOptions {
+    /** What the field starts with. */
+    value?: string;
+}
 export declare class TosiDialog extends Component<DialogParts> {
     #private;
     static preferredTagName: string;
@@ -45,10 +63,14 @@ export declare class TosiDialog extends Component<DialogParts> {
             gap: number;
             paddingBottom: number;
         };
+        ':host > dialog > footer > button.danger': {
+            background: string;
+            color: string;
+        };
     };
-    static alert(message: string, title?: string): Promise<void>;
-    static confirm(message: string, title?: string): Promise<boolean>;
-    static prompt(message: string, title?: string, currentValue?: string): Promise<string | null>;
+    static alert(message: string, options?: string | DialogOptions): Promise<void>;
+    static confirm(message: string, options?: string | DialogOptions): Promise<boolean>;
+    static prompt(message: string, options?: string | PromptOptions, currentValue?: string): Promise<string | null>;
     removeOnClose: boolean;
     closeOnBackgroundClick: boolean;
     constructor();

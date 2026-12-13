@@ -1,5 +1,18 @@
-import { test, expect, describe, beforeEach, afterEach } from 'bun:test'
+import {
+  test,
+  expect,
+  describe,
+  beforeEach,
+  afterEach,
+  afterAll,
+} from 'bun:test'
 import { TosiDialog, tosiDialog } from './dialog.js'
+import {
+  initLocalization,
+  setLocale,
+  setMissingLocalizationHandler,
+  warnMissingLocalization,
+} from './localize-core.js'
 
 describe('TosiDialog', () => {
   let container: HTMLElement
@@ -231,6 +244,135 @@ describe('TosiDialog', () => {
 
     test('prompt method exists', () => {
       expect(typeof TosiDialog.prompt).toBe('function')
+    })
+  })
+
+  // #5328: name the buttons, and say the defaults in the app's language.
+  describe('helper options', () => {
+    const open = () => document.querySelector('tosi-dialog') as TosiDialog
+    const cancelOf = (dialog: TosiDialog) =>
+      dialog.querySelector('button[slot="footer"]') as HTMLButtonElement
+    const words = (dialog: TosiDialog) => ({
+      title: dialog.querySelector('h3')!.textContent,
+      ok: dialog.parts.ok.textContent,
+      cancel: cancelOf(dialog)?.textContent,
+    })
+
+    beforeEach(() => {
+      setMissingLocalizationHandler(null)
+      initLocalization(
+        'en-US\tfr\nEnglish\tFrench\nEnglish\tFrançais\n🇺🇸\t🇫🇷\n' +
+          'OK\tValider\nCancel\tAnnuler\nConfirm\tConfirmer\nAlert\tAlerte\n' +
+          'Prompt\tSaisie\nDelete request\tSupprimer la demande\nGone?\tParti ?'
+      )
+      setLocale('en-US')
+    })
+
+    afterAll(() => {
+      initLocalization('en-US\nEnglish\nEnglish\n🇺🇸')
+      setLocale('en-US')
+      setMissingLocalizationHandler(warnMissingLocalization)
+    })
+
+    test('confirm names its buttons, and danger makes Cancel the first focus', async () => {
+      const pending = TosiDialog.confirm('Gone?', {
+        title: 'Delete this request?',
+        ok: 'Delete request',
+        cancel: 'Keep it',
+        danger: true,
+      })
+      const dialog = open()
+      expect(words(dialog)).toEqual({
+        title: 'Delete this request?',
+        ok: 'Delete request',
+        cancel: 'Keep it',
+      })
+      expect(dialog.parts.ok.classList.contains('danger')).toBe(true)
+      dialog.initialFocus()
+      expect(document.activeElement).toBe(cancelOf(dialog))
+      dialog.ok()
+      expect(await pending).toBe(true)
+    })
+
+    test('without danger the OK button looks ordinary and takes the focus', async () => {
+      const pending = TosiDialog.confirm('Sure?')
+      const dialog = open()
+      expect(dialog.parts.ok.classList.contains('danger')).toBe(false)
+      dialog.initialFocus()
+      expect(document.activeElement).toBe(dialog.parts.ok)
+      dialog.close()
+      expect(await pending).toBe(false)
+    })
+
+    test('a string is still the title', async () => {
+      const pending = TosiDialog.confirm('Sure?', 'Old style')
+      expect(words(open()).title).toBe('Old style')
+      open().close()
+      await pending
+    })
+
+    test('the defaults are in the app language; what you pass is shown as given', async () => {
+      setLocale('fr')
+      const pending = TosiDialog.confirm('Gone?', { ok: 'Delete request' })
+      const dialog = open()
+      expect(words(dialog)).toEqual({
+        title: 'Confirmer',
+        ok: 'Delete request',
+        cancel: 'Annuler',
+      })
+      expect(dialog.querySelector('p')!.textContent).toBe('Gone?')
+      dialog.close()
+      await pending
+
+      const alerted = TosiDialog.alert('Hi')
+      expect(words(open())).toMatchObject({ title: 'Alerte', ok: 'Valider' })
+      open().close()
+      await alerted
+    })
+
+    test('localized: true translates the message, title and captions', async () => {
+      setLocale('fr')
+      const pending = TosiDialog.confirm('Gone?', {
+        ok: 'Delete request',
+        localized: true,
+      })
+      const dialog = open()
+      expect(words(dialog).ok).toBe('Supprimer la demande')
+      expect(dialog.querySelector('p')!.textContent).toBe('Parti ?')
+      dialog.close()
+      await pending
+    })
+
+    test('prompt takes its value from options, or the older third argument', async () => {
+      const fromOptions = TosiDialog.prompt('Name?', { value: 'Ada' })
+      expect(open().querySelector('input')!.value).toBe('Ada')
+      expect(words(open()).title).toBe('Prompt')
+      open().ok()
+      expect(await fromOptions).toBe('Ada')
+
+      const older = TosiDialog.prompt('Name?', 'Who', 'Grace')
+      expect(words(open()).title).toBe('Who')
+      expect(open().querySelector('input')!.value).toBe('Grace')
+      open().ok()
+      expect(await older).toBe('Grace')
+    })
+
+    test("a dialog's own OK follows the language each time it opens, unless relabelled", () => {
+      const plain = tosiDialog()
+      const relabelled = tosiDialog()
+      container.append(plain, relabelled)
+      relabelled.parts.ok.textContent = 'Save'
+      setLocale('fr')
+      plain.showModal()
+      relabelled.showModal()
+      expect(plain.parts.ok.textContent).toBe('Valider')
+      expect(relabelled.parts.ok.textContent).toBe('Save')
+      plain.close()
+      setLocale('en-US')
+      plain.showModal()
+      expect(plain.parts.ok.textContent).toBe('OK')
+      plain.close()
+      relabelled.close()
     })
   })
 })
