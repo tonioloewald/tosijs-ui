@@ -2,6 +2,12 @@ import { test, expect, describe } from 'bun:test'
 import qrcode from 'qrcode-generator'
 import jsQR from 'jsqr'
 import {
+  BinaryBitmap,
+  HybridBinarizer,
+  QRCodeReader,
+  RGBLuminanceSource,
+} from '@zxing/library'
+import {
   isQrFinder,
   qrByteCapacity,
   qrLogoArea,
@@ -72,6 +78,38 @@ function read(matrix: boolean[][], scale = 3): string | undefined {
   return jsQR(pixels, size, size)?.data
 }
 
+/*
+What ZXing reads, `scale` pixels per module with the 4-module quiet zone: a second reader beside
+jsQR, written independently of it. Drawn 2 pixels a module, it reads every code here. Larger, its
+JavaScript port misreads some clean codes: from version 11 up at 5 pixels a module whichever
+mask is chosen (measured on 84 codes at 4 scales: 24 failures with our masks, 26 with the ISO
+reference's, 43 with qrcode-generator's), and one version-2 code here ('Båt och Bit' at Q) at
+every scale from 3 up with the mask our scoring chose, where the other seven masks read. No
+penalty rule in the standard measures what tripped it; phones are the test that settles it.
+*/
+function readZxing(matrix: boolean[][], scale = 2): string | undefined {
+  const size = (matrix.length + 8) * scale
+  const luminance = new Uint8ClampedArray(size * size).fill(255)
+  matrix.forEach((row, y) =>
+    row.forEach((dark, x) => {
+      if (!dark) return
+      for (let dy = 0; dy < scale; dy++) {
+        for (let dx = 0; dx < scale; dx++) {
+          luminance[((y + 4) * scale + dy) * size + (x + 4) * scale + dx] = 0
+        }
+      }
+    })
+  )
+  try {
+    const bitmap = new BinaryBitmap(
+      new HybridBinarizer(new RGBLuminanceSource(luminance, size, size))
+    )
+    return new QRCodeReader().decode(bitmap).getText()
+  } catch {
+    return undefined
+  }
+}
+
 describe('the QR encoder', () => {
   test('matches qrcode-generator module for module, every version and level', () => {
     const wrong: string[] = []
@@ -139,6 +177,30 @@ describe('the QR encoder', () => {
     }
   })
 
+  test('ZXing reads back what we draw too, at every level and size', () => {
+    const failed: string[] = []
+    const texts = [
+      'https://ui.tosijs.net/',
+      'Båt och Bit',
+      'ありがとう',
+      ...[10, 40, 100, 250, 500, 800, 1100].map((n) => payload(n, n)),
+    ]
+    for (const level of LEVELS) {
+      for (const text of texts) {
+        let matrix: boolean[][]
+        try {
+          matrix = qrMatrix(text, { errorCorrection: level })
+        } catch {
+          continue // more than this level holds
+        }
+        if (readZxing(matrix) !== text) {
+          failed.push(`${text.length} chars at ${level}`)
+        }
+      }
+    }
+    expect(failed).toEqual([])
+  }, 60_000)
+
   test('each of the eight masks reads', () => {
     for (let mask = 0; mask < 8; mask++) {
       expect(read(qrMatrix('mask test', { mask }))).toBe('mask test')
@@ -202,9 +264,9 @@ describe('branding: a logo, and colours', () => {
   })
 
   /*
-  The guarantee: whatever the logo is, the code reads. The square is filled with the worst a logo
-  could be (noise, solid dark, the code inverted) and jsQR must still read it, across payloads,
-  levels and sizes, the largest the budget allows included.
+  The guarantee: whatever the logo is, the code reads. The logo's place is filled with worse than
+  any honest logo (random noise, solid dark, a checkerboard) and jsQR and ZXing must both still
+  read it, across payloads, levels and sizes.
   */
   test('the code reads whatever is drawn in the square', () => {
     const texts = [
@@ -230,8 +292,9 @@ describe('branding: a logo, and colours', () => {
           const area = qrLogoArea(matrix.length, logo)
           for (const fill of ['noise', 'dark', 'checker'] as const) {
             const drawn = matrix.map((row) => [...row])
-            for (let y = area.y; y < area.y + area.size; y++) {
-              for (let x = area.x; x < area.x + area.size; x++) {
+            // the logo sits a module in from the square's edges, so that ring stays light
+            for (let y = area.y + 1; y < area.y + area.size - 1; y++) {
+              for (let x = area.x + 1; x < area.x + area.size - 1; x++) {
                 drawn[y][x] =
                   fill === 'dark'
                     ? true
@@ -242,7 +305,12 @@ describe('branding: a logo, and colours', () => {
             }
             if (read(drawn, 2) !== text) {
               failed.push(
-                `${text.length} bytes, ${errorCorrection}, ${logo}, ${fill}`
+                `jsQR: ${text.length} bytes, ${errorCorrection}, ${logo}, ${fill}`
+              )
+            }
+            if (readZxing(drawn, 2) !== text) {
+              failed.push(
+                `ZXing: ${text.length} bytes, ${errorCorrection}, ${logo}, ${fill}`
               )
             }
           }
@@ -250,9 +318,22 @@ describe('branding: a logo, and colours', () => {
       }
     }
     expect(failed).toEqual([])
-    // H, the default with a logo, takes every size here; lower levels refuse the biggest
-    expect(refused.filter((r) => r.includes(', H,'))).toEqual([])
+    // H, the default with a logo, takes every size up to 0.3; 0.35 needs a code already big
+    expect(
+      refused.filter((r) => r.includes(', H,') && !r.endsWith(', 0.35'))
+    ).toEqual([])
   }, 60_000)
+
+  test('a logo makes the code at most four versions bigger than its text needs', () => {
+    const version = (m: boolean[][]) => (m.length - 17) / 4
+    const text = payload(400, 13)
+    const plain = version(qrMatrix(text, { errorCorrection: 'H' }))
+    expect(version(qrMatrix(text, { logo: 0.3 }))).toBeLessThanOrEqual(
+      plain + 4
+    )
+    // unbounded, 0.35 took this code from version 21 to 40
+    expect(() => qrMatrix(text, { logo: 0.35 })).toThrow(/at most 0.3\d* fits/)
+  })
 
   test('a logo too big says so, and the size it names fits', () => {
     let message = ''

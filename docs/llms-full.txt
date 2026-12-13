@@ -5593,12 +5593,16 @@ hides more than half of what any block of the code can repair: the other half is
 crease, a glare, a camera at an angle. So:
 
 - With a logo, error correction is `H` unless you choose another.
-- A logo too big for the smallest code that holds the text moves the code up a version or two
-  (more, smaller modules) until it fits. At `H`, a logo of 0.35 fits, in a bigger code for short
-  text; at `M`, about 0.24 is the most.
-- A logo that fits in no code logs an error naming the largest that does.
+- A logo too big for the smallest code that holds the text moves the code up as many as four
+  versions (more, smaller modules) until it fits, and no further: a denser code is harder to scan.
+  At `H` a logo of about 0.3 fits, a little more when the text already makes a big code; at `M`,
+  about 0.2.
+- A logo that doesn't fit logs an error naming the largest that does.
 
-Keep the dark colour darker than the light one: most scanners don't read a light code on dark.
+Keep the logo simple, flat shapes in a colour or two: whatever it draws, the scanner sees, and a
+busy logo (a photograph, a texture) can look like the code's own patterns. Keep the dark colour
+darker than the light one, since most scanners don't read a light code on dark. And keep the text
+short: a smaller code has bigger modules at the same printed size, and scans more easily.
 
 ## Without a DOM
 

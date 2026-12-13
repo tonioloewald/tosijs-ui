@@ -415,6 +415,8 @@ function logoFits(symbol, area, blockOf, ecPerBlock) {
     const spare = Math.floor(ecPerBlock / 4);
     return [...lost.values()].every((words) => words.size <= spare);
 }
+// How many versions bigger than its text needs a logo may make a code (16 modules a side).
+const MAX_LOGO_STEP = 4;
 /** The QR code for `text` as rows of modules, `true` for dark, without the quiet zone. */
 export function qrMatrix(text, options = {}) {
     const { logo, mask } = options;
@@ -436,26 +438,36 @@ export function qrMatrix(text, options = {}) {
         A codeword is a strip of eight modules, so the square's edge cuts through codewords it
         barely covers, and each counts as lost; in a small code the edge is most of the square.
         So a logo that doesn't fit gets a bigger version rather than a refusal: a denser code, with
-        the same guarantee.
+        the same guarantee. Up to MAX_LOGO_STEP versions and no further: a denser code has smaller
+        modules at the same printed size, and is harder to scan. Unbounded, a 0.35 logo took a
+        400-byte code from version 21 to 40, which ZXing then misread.
         */
         const fits = (v, codes, fraction) => {
             const layout = new QrSymbol(v);
             layout.drawData(codes.words);
             return logoFits(layout, qrLogoArea(v * 4 + 17, fraction), codes.blockOf, EC_PER_BLOCK[level.index][v]);
         };
+        const limit = Math.min(40, version + MAX_LOGO_STEP);
         let v = version;
-        while (!fits(v, encoded, logo) && v < 40)
+        while (!fits(v, encoded, logo) && v < limit)
             encoded = encode(++v);
         if (!fits(v, encoded, logo)) {
-            // the largest that fits in the biggest code there is
-            const modules = 40 * 4 + 17;
-            let largest = qrLogoArea(modules, logo).size - 2;
-            while (largest >= 3 && !fits(40, encoded, largest / modules))
-                largest -= 2;
+            // the largest logo that fits in any code it may use
+            let best = 0;
+            for (let at = version; at <= limit; at++) {
+                const codes = encode(at);
+                const modules = at * 4 + 17;
+                for (let size = qrLogoArea(modules, logo).size - 2; size >= 3; size -= 2) {
+                    if (fits(at, codes, size / modules)) {
+                        best = Math.max(best, Math.floor((size / modules) * 1000) / 1000);
+                        break;
+                    }
+                }
+            }
             throw new Error(`a logo ${logo} wide hides more of this code than error correction ` +
                 `${errorCorrection} can spare; ` +
-                (largest >= 3
-                    ? `at most ${Math.floor((largest / modules) * 1000) / 1000} fits`
+                (best
+                    ? `at most ${best} fits`
                     : `none fits, so use more error correction or less text`));
         }
         version = v;

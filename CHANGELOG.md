@@ -1,5 +1,72 @@
 # Changelog
 
+## 1.20.8
+
+> **Two languages on one screen, dialogs that name their buttons, and QR codes and barcodes,
+> branded QR codes included.** All asked for by an invoicing app that shows the payer a bill in
+> the payer's language inside the seller's UI. **When you upgrade:** a `lang` attribute on an
+> element below `<html>` now decides the language of what is localized inside it. Markup that
+> already says "this part is in French" now gets French; if you have a `lang` around localized
+> text that should stay in the app's language, take it off or set `lang=""`.
+
+### Added
+
+- **Two languages at once** (#5323, #5299). Put `lang` on the part of the page that is in
+  another language, as HTML intends, and what is localized inside it follows that language while
+  the rest follows the app's: `<tosi-localized>`, `data-tosi-localized`, the library's own words
+  (select, menus, tooltips, the table's column menu, crud, schema form, dialogs), numbers that
+  `valueRenderer` writes, and floats popped from inside it (they sit on `<body>`, so they carry
+  the `lang` of where they came from). Changing `lang` re-localizes that part of the page only.
+  `<html lang>` doesn't count (apps often leave it a static "en"), and `lang=""` hands a part
+  back to the app's language. `dir` is still yours to set.
+- **Translating into a named language** (#5299). `localize(ref, values, { locale })` translates
+  from the same table without changing the current language, best-matched as `setLocale` does;
+  a language the table doesn't have gets the reference language. `localizeOptional` and
+  `localizePhrase` take the same option, and a miss is reported in the language asked for.
+  `localeOf(element)` is the language an element is in, and `valueRenderer(type).format(value,
+  locale)` formats in a named language.
+- **Dialogs that name their buttons, in the app's language** (#5328).
+  `TosiDialog.confirm/alert/prompt(message, options)` take `title`, `ok` (name what it does:
+  "Delete request"), `cancel`, `danger` (the OK button looks destructive, and Cancel takes the
+  first focus, so Enter doesn't delete anything by reflex), `localized` (the message, title and
+  captions are table keys), `value` for `prompt`, and `lang` to show the dialog in another
+  language. A string is still the title, and `prompt(message, title, value)` still works. The
+  default words (OK, Cancel, Alert, Confirm, Prompt) go through localize, and a `<tosi-dialog>`
+  of your own translates its OK each time it opens unless you relabelled `parts.ok`.
+  `--dialog-danger-bg` (falling back to `--tosi-error`, then `#c00`) and `--dialog-danger-color`
+  style a danger OK; the class `danger` on `parts.ok` uses them in a dialog of your own.
+- **`<tosi-qr>`** (#5236, `tosijs-ui/qr`) draws its value as a QR code in SVG: UTF-8 text,
+  versions 1 to 40, error correction L/M/Q/H (M by default, as a European payment QR asks), its
+  quiet zone, `role="img"` with a localized label. `tosijs-ui/qr-svg` (`qrSvg`, `qrMatrix`,
+  `qrRuns`, `qrByteCapacity`) draws the same code without a DOM, for a PDF or a server. The
+  encoder is ours; it matches qrcode-generator module for module at every version and level,
+  and jsQR and ZXing read its codes back.
+- **Branded QR codes** (#5236). A child of `<tosi-qr>` is its logo: the code clears a centred
+  square for it (`logo`, a fraction of the width, 0.25 by default) and switches to error
+  correction H. It refuses a logo that would hide more than half of what any block of the code
+  can repair, leaving the rest for a crease, a glare or an angle. A logo too big for the smallest
+  code moves the code up as many as four versions and no further (a denser code is harder to
+  scan); one that still doesn't fit logs an error naming the largest that does. `--tosi-qr-finder` colours the three corner eyes, beside `--tosi-qr-dark`
+  and `--tosi-qr-light`. Without a DOM, `qrSvg(text, { logo, logoHref })` clears the square and
+  draws an image in it, the SVG marks the square as `rect.logo-area` and the finders as
+  `path.finder`, and `qrLogoArea` and `isQrFinder` give the geometry.
+- **`<tosi-barcode>`** (#5236, `tosijs-ui/barcode`) draws its value as a Code 128 barcode in
+  SVG: printable ASCII, runs of digits packed two to a symbol (a Finnish bank barcode's 54 digits
+  are all set C), `vertical` to fill a phone held upright, its quiet zone.
+  `tosijs-ui/barcode-svg` (`barcodeSvg`, `code128Symbols`, `code128Modules`, `barRuns`) draws it
+  without a DOM.
+
+Both codes are their own entry points, outside the root barrel; the CDN bundle (`iife.js`)
+carries them, about 6kb gzip with this release's localize and dialog work.
+
+### Changed
+
+- An existing `lang` attribute below `<html>` now decides the language of what is localized
+  inside it, where before only the app's language did (#5323). See the note above.
+- `<tosi-schema-form>` rebuilds when a table loads as well as when the language changes: it
+  joins `TosiLocalized.allInstances` rather than observing `i18n.locale`, which is how it hears
+  a `lang` change (#5323).
+
 ## 1.20.7
 
 > **The test checklist fits an iPhone.** One fix, to the dev-only panel an agent's checklist
