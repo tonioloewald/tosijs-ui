@@ -824,6 +824,7 @@ import {
   chainElevation,
   chainSurface,
   chainSurfaceFilter,
+  chainText,
 } from './theme-chain.js'
 import { icons, SvgIcon } from './icon-core.js'
 import { chevronRight as chevronRightIcon } from './icons/chevronRight.js'
@@ -998,9 +999,7 @@ export const filterForClick = (
   return cleanSeparators(filtered)
 }
 
-const MENU_TEXT = varDefault.menuItemColor(
-  varDefault.tosiText(varDefault.textColor('#222'))
-)
+const MENU_TEXT = varDefault.menuItemColor(chainText('#222'))
 // Washes of the item's own colour, so they read on a light surface and a dark one alike.
 const textWash = (percent: number) =>
   `color-mix(in srgb, currentColor ${percent}%, transparent)`

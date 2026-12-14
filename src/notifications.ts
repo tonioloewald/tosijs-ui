@@ -240,6 +240,7 @@ import {
   chainSurface,
   chainSurfaceFilter,
   enablePressFeedback,
+  chainText,
 } from './theme-chain.js'
 import { deprecatedClass, deprecatedCreator } from './deprecated-alias.js'
 const { div, button } = elements
@@ -335,7 +336,7 @@ export class TosiNotification extends Component {
       ),
       // The theme's text first: an app's theme sets --tosi-text, not the doc site's
       // --text-color, so in a dark app the message was #444 on a dark card.
-      _notificationTextColor: varDefault.tosiText(varDefault.textColor('#444')),
+      _notificationTextColor: chainText('#444'),
       _notificationAccentColor: `color-mix(in srgb, ${TEXT} 60%, transparent)`,
       _notificationIconSize: vars.notificationSpacing300,
       _notificationButtonSize: 48,

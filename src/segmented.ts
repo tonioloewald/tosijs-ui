@@ -147,6 +147,7 @@ import {
   chainPressed,
   chainRadius,
   enablePressFeedback,
+  chainText,
 } from './theme-chain.js'
 import type { IconElement } from './icon-types.js'
 import { tosiLocalized } from './localize.js'
@@ -304,9 +305,7 @@ export class TosiSegmented extends withAttributes({
       background: varDefault.segmentedOptionsBackground(
         varDefault.tosiInputBg(varDefault.inputBg('#fff'))
       ),
-      color: varDefault.segmentedOptionColor(
-        varDefault.tosiText(varDefault.textColor('#222'))
-      ),
+      color: varDefault.segmentedOptionColor(chainText('#222')),
       overflow: 'hidden',
       alignItems: varDefault.segmentedOptionAlignItems('stretch'),
     },

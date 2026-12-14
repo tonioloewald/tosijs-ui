@@ -202,6 +202,7 @@ import {
   chainRadius,
   chainSurface,
   chainSurfaceFilter,
+  chainText,
 } from './theme-chain.js'
 
 const { dialog, button, header, footer, tosiSlot, h3, p, label, input, div } =
@@ -288,7 +289,7 @@ export class TosiDialog extends Component<DialogParts> {
       ),
       _dialogBackground: chainSurface(varDefault.background('#fafafa')),
       backdropFilter: chainSurfaceFilter,
-      _dialogColor: varDefault.textColor('#222'),
+      _dialogColor: chainText('#222'),
       boxShadow: vars.dialogShadow,
       background: vars.dialogBackground,
       color: vars.dialogColor,

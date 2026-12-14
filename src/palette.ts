@@ -159,6 +159,7 @@ import {
   chainRadius,
   chainSurface,
   chainSurfaceFilter,
+  chainText,
 } from './theme-chain.js'
 
 const { button, span, kbd, div, dialog, input, textarea, mark } = elements
@@ -428,7 +429,7 @@ export class TosiPalette extends withAttributes({
       _paletteBg: chainSurface(
         varDefault.tosiBg(varDefault.background('#fff'))
       ),
-      _paletteColor: varDefault.tosiText(varDefault.textColor('#222')),
+      _paletteColor: chainText('#222'),
       _paletteAccent: varDefault.tosiAccent(varDefault.brandColor('#0064d2')),
       // A tint of the accent, so the active row follows the theme (pink on the doc site).
       _paletteActiveBg: `color-mix(in srgb, ${vars.paletteAccent} 12%, transparent)`,
