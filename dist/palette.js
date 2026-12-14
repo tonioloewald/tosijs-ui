@@ -145,7 +145,7 @@ import { icons } from './icon-core.js';
 import { search as searchIcon } from './icons/search.js';
 import { loader as loaderIcon } from './icons/loader.js';
 import { x as xIcon } from './icons/x.js';
-import { chainElevation, chainRadius, chainSurface, chainSurfaceFilter, } from './theme-chain.js';
+import { chainElevation, chainRadius, chainSurface, chainSurfaceFilter, chainText, } from './theme-chain.js';
 const { button, span, kbd, div, dialog, input, textarea, mark } = elements;
 const isMac = () => typeof navigator !== 'undefined' &&
     /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
@@ -358,7 +358,7 @@ export class TosiPalette extends withAttributes({
             `--tosi-text` is set once at the root and resolved there, so it survives.
             */
             _paletteBg: chainSurface(varDefault.tosiBg(varDefault.background('#fff'))),
-            _paletteColor: varDefault.tosiText(varDefault.textColor('#222')),
+            _paletteColor: chainText('#222'),
             _paletteAccent: varDefault.tosiAccent(varDefault.brandColor('#0064d2')),
             // A tint of the accent, so the active row follows the theme (pink on the doc site).
             _paletteActiveBg: `color-mix(in srgb, ${vars.paletteAccent} 12%, transparent)`,

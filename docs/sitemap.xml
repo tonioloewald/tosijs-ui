@@ -13,7 +13,7 @@
   <url><loc>https://ui.tosijs.net/highlight-block/</loc><lastmod>2026-10-29T15:40:17+02:00</lastmod></url>
   <url><loc>https://ui.tosijs.net/highlight-styles/</loc><lastmod>2026-10-29T15:40:17+02:00</lastmod></url>
   <url><loc>https://ui.tosijs.net/data-client/</loc><lastmod>2026-11-10T22:52:38+02:00</lastmod></url>
-  <url><loc>https://ui.tosijs.net/babylon-3d/</loc><lastmod>2026-11-06T21:16:00+02:00</lastmod></url>
+  <url><loc>https://ui.tosijs.net/babylon-3d/</loc><lastmod>2026-12-14T09:51:02+02:00</lastmod></url>
   <url><loc>https://ui.tosijs.net/ab-test/</loc><lastmod>2026-11-01T22:10:18+02:00</lastmod></url>
   <url><loc>https://ui.tosijs.net/affix/</loc><lastmod>2026-11-10T22:52:38+02:00</lastmod></url>
   <url><loc>https://ui.tosijs.net/barcode/</loc><lastmod>2026-12-13T18:21:56+02:00</lastmod></url>
@@ -23,7 +23,7 @@
   <url><loc>https://ui.tosijs.net/color-input/</loc><lastmod>2026-10-29T15:40:17+02:00</lastmod></url>
   <url><loc>https://ui.tosijs.net/crud/</loc><lastmod>2026-12-13T18:06:53+02:00</lastmod></url>
   <url><loc>https://ui.tosijs.net/css-value/</loc><lastmod>2026-11-17T21:26:01+02:00</lastmod></url>
-  <url><loc>https://ui.tosijs.net/dialog/</loc><lastmod>2026-12-13T18:06:53+02:00</lastmod></url>
+  <url><loc>https://ui.tosijs.net/dialog/</loc><lastmod>2026-12-14T09:51:01+02:00</lastmod></url>
   <url><loc>https://ui.tosijs.net/diff/</loc><lastmod>2026-11-10T22:52:38+02:00</lastmod></url>
   <url><loc>https://ui.tosijs.net/drag-and-drop/</loc><lastmod>2026-11-28T10:41:44+02:00</lastmod></url>
   <url><loc>https://ui.tosijs.net/editable-rect/</loc><lastmod>2026-11-06T21:16:00+02:00</lastmod></url>
@@ -37,21 +37,21 @@
   <url><loc>https://ui.tosijs.net/icons/</loc><lastmod>2026-12-04T18:22:37+02:00</lastmod></url>
   <url><loc>https://ui.tosijs.net/layout/</loc><lastmod>2026-10-31T11:54:23+02:00</lastmod></url>
   <url><loc>https://ui.tosijs.net/live-theme/</loc><lastmod>2026-11-28T11:44:47+02:00</lastmod></url>
-  <url><loc>https://ui.tosijs.net/localize/</loc><lastmod>2026-12-13T18:06:53+02:00</lastmod></url>
+  <url><loc>https://ui.tosijs.net/localize/</loc><lastmod>2026-12-14T09:51:02+02:00</lastmod></url>
   <url><loc>https://ui.tosijs.net/bodymovin-player/</loc><lastmod>2026-10-29T15:40:17+02:00</lastmod></url>
   <url><loc>https://ui.tosijs.net/make-sorter/</loc><lastmod>2026-11-10T22:52:38+02:00</lastmod></url>
   <url><loc>https://ui.tosijs.net/mapbox/</loc><lastmod>2026-11-01T22:10:18+02:00</lastmod></url>
   <url><loc>https://ui.tosijs.net/markdown-viewer/</loc><lastmod>2026-11-28T10:53:25+02:00</lastmod></url>
-  <url><loc>https://ui.tosijs.net/menu/</loc><lastmod>2026-12-13T18:06:53+02:00</lastmod></url>
+  <url><loc>https://ui.tosijs.net/menu/</loc><lastmod>2026-12-14T09:51:01+02:00</lastmod></url>
   <url><loc>https://ui.tosijs.net/month/</loc><lastmod>2026-12-02T23:09:09+02:00</lastmod></url>
   <url><loc>https://ui.tosijs.net/natural-compare/</loc><lastmod>2026-10-16T13:56:18+03:00</lastmod></url>
-  <url><loc>https://ui.tosijs.net/notifications/</loc><lastmod>2026-12-04T22:07:13+02:00</lastmod></url>
+  <url><loc>https://ui.tosijs.net/notifications/</loc><lastmod>2026-12-14T09:51:01+02:00</lastmod></url>
   <url><loc>https://ui.tosijs.net/otp/</loc><lastmod>2026-12-06T11:32:04+02:00</lastmod></url>
-  <url><loc>https://ui.tosijs.net/palette/</loc><lastmod>2026-11-12T22:02:17+02:00</lastmod></url>
+  <url><loc>https://ui.tosijs.net/palette/</loc><lastmod>2026-12-14T09:51:01+02:00</lastmod></url>
   <url><loc>https://ui.tosijs.net/password-strength/</loc><lastmod>2026-11-28T10:53:25+02:00</lastmod></url>
   <url><loc>https://ui.tosijs.net/pocket-bar/</loc><lastmod>2026-11-12T22:02:17+02:00</lastmod></url>
   <url><loc>https://ui.tosijs.net/pop-float/</loc><lastmod>2026-12-13T18:06:53+02:00</lastmod></url>
-  <url><loc>https://ui.tosijs.net/qr/</loc><lastmod>2026-12-13T17:35:08.847Z</lastmod></url>
+  <url><loc>https://ui.tosijs.net/qr/</loc><lastmod>2026-12-13T20:44:25+02:00</lastmod></url>
   <url><loc>https://ui.tosijs.net/rating/</loc><lastmod>2026-11-28T10:53:25+02:00</lastmod></url>
   <url><loc>https://ui.tosijs.net/release-notes/</loc><lastmod>2026-11-28T10:41:44+02:00</lastmod></url>
   <url><loc>https://ui.tosijs.net/rich-text/</loc><lastmod>2026-11-28T10:53:25+02:00</lastmod></url>
@@ -59,7 +59,7 @@
   <url><loc>https://ui.tosijs.net/schema-form/</loc><lastmod>2026-12-13T18:06:53+02:00</lastmod></url>
   <url><loc>https://ui.tosijs.net/via-tag/</loc><lastmod>2026-10-29T15:40:17+02:00</lastmod></url>
   <url><loc>https://ui.tosijs.net/search-field/</loc><lastmod>2026-11-12T22:02:17+02:00</lastmod></url>
-  <url><loc>https://ui.tosijs.net/segmented/</loc><lastmod>2026-12-04T18:36:18+02:00</lastmod></url>
+  <url><loc>https://ui.tosijs.net/segmented/</loc><lastmod>2026-12-14T09:51:01+02:00</lastmod></url>
   <url><loc>https://ui.tosijs.net/select/</loc><lastmod>2026-12-13T18:06:53+02:00</lastmod></url>
   <url><loc>https://ui.tosijs.net/side-nav/</loc><lastmod>2026-11-28T10:53:25+02:00</lastmod></url>
   <url><loc>https://ui.tosijs.net/size-break/</loc><lastmod>2026-10-29T15:40:17+02:00</lastmod></url>

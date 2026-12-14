@@ -810,7 +810,7 @@ preview.append(btn)
 /*{ "headTitle": "Pop-up, nested and drop menus — tosijs-ui", "parent": "Components", "description": "Pop up a menu anywhere with popMenu() or <tosi-menu>: nested submenus, icons, keyboard shortcuts, and drop menus that accept drags." }*/
 import { elements, varDefault, vars, StyleSheet, withAttributes, } from 'tosijs';
 import { popFloat } from './pop-float.js';
-import { chainElevation, chainSurface, chainSurfaceFilter, } from './theme-chain.js';
+import { chainElevation, chainSurface, chainSurfaceFilter, chainText, } from './theme-chain.js';
 import { icons } from './icon-core.js';
 import { chevronRight as chevronRightIcon } from './icons/chevronRight.js';
 import { localize } from './localize.js';
@@ -919,7 +919,7 @@ export const filterForClick = (items, hideDisabled = false) => {
     }
     return cleanSeparators(filtered);
 };
-const MENU_TEXT = varDefault.menuItemColor(varDefault.tosiText(varDefault.textColor('#222')));
+const MENU_TEXT = varDefault.menuItemColor(chainText('#222'));
 // Washes of the item's own colour, so they read on a light surface and a dark one alike.
 const textWash = (percent) => `color-mix(in srgb, currentColor ${percent}%, transparent)`;
 // @deprecated xin-menu-* classes — use tosi-menu-* instead; remove in next major

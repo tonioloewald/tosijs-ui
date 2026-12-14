@@ -13,6 +13,12 @@ export declare const chainElevation: {
 };
 /** A floating surface's fill, falling back to `fallback`. */
 export declare const chainSurface: (fallback: string) => string;
+/**
+ * Text on a theme's surface: the theme's `--tosi-text`, then the legacy `--text-color`, then the
+ * fallback. Use it wherever the background goes through `chainSurface`: a dialog drew `#222` on a
+ * preset's dark surface because only its background was chained (#5334).
+ */
+export declare const chainText: (fallback?: string) => string;
 /** The blur behind a surface (`none` unless a glass theme sets one). */
 export declare const chainSurfaceFilter: string;
 /** The transition a pressable control needs; add its own after a comma if it has any. */

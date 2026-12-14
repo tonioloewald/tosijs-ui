@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.20.9
+
+> **Two fixes: a dialog's text under a theme preset in dark mode, and the CDN bundle loading
+> from `<head>`.**
+
+### Fixed
+
+- **A dialog's text follows a theme preset** (#5334). Under `applyThemePreset` in dark mode,
+  `TosiDialog.confirm` drew `#222` on a near-black dialog: its surface went through the theme
+  chain and its text read only the legacy `--text-color`, which presets don't set. Its text is
+  now the theme's `--tosi-text`, as menus, notifications and the segmented control already were.
+- **`iife.js` loads from `<head>`**, where a CDN `<script>` often sits. Two problems, one behind
+  the other: `<tosi-babylon-3d>` drew an icon at import, which needs the DOM, so before `<body>`
+  existed the bundle threw and nothing in it registered; and behind that error, the localization
+  observer waited for `<body>` in a way that never let the browser parse it, so the page hung.
+
 ## 1.20.8
 
 > **Two languages on one screen, dialogs that name their buttons, and QR codes and barcodes,

@@ -854,7 +854,14 @@ if (typeof document !== 'undefined' &&
     typeof MutationObserver !== 'undefined') {
     const startObserver = () => {
         if (!document.body) {
-            queueMicrotask(startObserver);
+            /*
+            Loaded from <head>, where <body> doesn't exist yet. This re-queued itself as a microtask,
+            which never yields to the parser, so <body> never came and the page hung (hidden behind
+            an earlier error at import until that was fixed).
+            */
+            document.addEventListener('DOMContentLoaded', startObserver, {
+                once: true,
+            });
             return;
         }
         localizedObserver = new MutationObserver((records) => {

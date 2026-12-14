@@ -140,7 +140,7 @@ rest:
 /*{ "parent": "Form Components", "description": "<tosi-segmented> is a form-associated segmented control for choosing one value or several, with icons and labels." }*/
 import { elements, varDefault, withAttributes } from 'tosijs';
 import { icons } from './icon-core.js';
-import { chainPressable, chainPressed, chainRadius, enablePressFeedback, } from './theme-chain.js';
+import { chainPressable, chainPressed, chainRadius, enablePressFeedback, chainText, } from './theme-chain.js';
 import { tosiLocalized } from './localize.js';
 import { splitCaptionIcon } from './caption-icon.js';
 import { deprecatedClass, deprecatedCreator } from './deprecated-alias.js';
@@ -260,7 +260,7 @@ export class TosiSegmented extends withAttributes({
             display: 'flex',
             borderRadius: varDefault.segmentedOptionsBorderRadius(chainRadius(1.6)),
             background: varDefault.segmentedOptionsBackground(varDefault.tosiInputBg(varDefault.inputBg('#fff'))),
-            color: varDefault.segmentedOptionColor(varDefault.tosiText(varDefault.textColor('#222'))),
+            color: varDefault.segmentedOptionColor(chainText('#222')),
             overflow: 'hidden',
             alignItems: varDefault.segmentedOptionAlignItems('stretch'),
         },

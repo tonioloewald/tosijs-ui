@@ -31,6 +31,12 @@ export const chainElevation = {
 };
 /** A floating surface's fill, falling back to `fallback`. */
 export const chainSurface = (fallback) => varDefault.tosiSurface(fallback);
+/**
+ * Text on a theme's surface: the theme's `--tosi-text`, then the legacy `--text-color`, then the
+ * fallback. Use it wherever the background goes through `chainSurface`: a dialog drew `#222` on a
+ * preset's dark surface because only its background was chained (#5334).
+ */
+export const chainText = (fallback = '#222') => varDefault.tosiText(varDefault.textColor(fallback));
 /** The blur behind a surface (`none` unless a glass theme sets one). */
 export const chainSurfaceFilter = varDefault.tosiSurfaceFilter('none');
 /*

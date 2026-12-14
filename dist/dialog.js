@@ -196,7 +196,7 @@ import { findHighestZ } from './track-drag.js';
 // localize-core, not localize: the same table, without pulling select and menu into a dialog
 import { localize } from './localize-core.js';
 import { localizeAt } from './locale-scope.js';
-import { chainElevation, chainRadius, chainSurface, chainSurfaceFilter, } from './theme-chain.js';
+import { chainElevation, chainRadius, chainSurface, chainSurfaceFilter, chainText, } from './theme-chain.js';
 const { dialog, button, header, footer, tosiSlot, h3, p, label, input, div } = elements;
 const dialogOptions = (options) => (typeof options === 'string' ? { title: options } : (options ?? {}));
 // The library's own words always go through localize; the caller's only when they ask.
@@ -240,7 +240,7 @@ export class TosiDialog extends Component {
             _dialogShadow: chainElevation.high(varDefault.menuShadow('0 5px 10px #0004')),
             _dialogBackground: chainSurface(varDefault.background('#fafafa')),
             backdropFilter: chainSurfaceFilter,
-            _dialogColor: varDefault.textColor('#222'),
+            _dialogColor: chainText('#222'),
             boxShadow: vars.dialogShadow,
             background: vars.dialogBackground,
             color: vars.dialogColor,
