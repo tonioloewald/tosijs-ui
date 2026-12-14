@@ -1452,3 +1452,23 @@ gap, recorded rather than hidden.
 - **The publish went through in one run.** Staged at 18:48 UTC, the owner told at the step start
   and approving in the window; the verify job passed at 19:04 and the published `dist/` is
   identical to the repo's.
+
+## 1.20.9 (2026-12-14) — dialog text under theme presets, and the iife from <head>
+
+- **One downstream bug, two found behind it.** Viivat's #5334 (a dialog's text `#222` on a
+  preset's dark surface, its background chained and its text not) needed a page without the doc
+  site's own `--text-color`, which hid it. On that bare page the iife, loaded from `<head>`,
+  threw: `<tosi-babylon-3d>` drew an icon at import, and colouring it needs `<body>`. With that
+  fixed the page hung: the localization observer waited for `<body>` by re-queuing a microtask,
+  which never yields to the parser. Both had shipped for months; nothing loaded the bundle from
+  `<head>`. tests/iife-head.pw.ts does now.
+- **The second bug was hidden by the first.** The hang only appeared once the throw was gone,
+  because the throw stopped the bundle before the observer ran. A fix that lets more code run can
+  expose the next bug: re-run the whole scenario after each fix, not just the assertion.
+- **The test reads contrast, not colours.** tests/dialog-theme.pw.ts paints the computed colours
+  on a canvas (they can be `color(srgb …)` or `oklab(…)`), composites Glass's translucent surface
+  over the page, and asks for 4.5:1; before the fix it read 1.25:1 and 1.14:1.
+- **The approval landed after the 60-minute window**, so the run ended green with verify skipped;
+  `verify_only=true` passed afterwards, and the published `dist/` is identical to the repo's.
+  Release-doctor's artifact-freshness warning from 1.20.8 didn't recur: no doc edits rode in the
+  release commit.
