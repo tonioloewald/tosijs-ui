@@ -1,0 +1,52 @@
+/** The platform conventions in force for an element (`--tosi-nav-style`), 'plain' if unset. */
+export function navStyle(element) {
+    const value = getComputedStyle(element)
+        .getPropertyValue('--tosi-nav-style')
+        .trim();
+    return value === 'ios' || value === 'material' ? value : 'plain';
+}
+/*
+Controls connected now, so a change of style reaches them at once rather than at their next
+render. Each joins when connected and leaves when disconnected; nothing runs at import.
+*/
+const controls = new Set();
+/** For an app control: re-read the style when `setNavStyle` changes it. */
+export const followNavStyle = (control) => ({
+    start: () => {
+        controls.add(control);
+    },
+    stop: () => {
+        controls.delete(control);
+    },
+});
+/**
+ * Say which platform's conventions the app controls follow, on the root or on part of the page;
+ * `null` takes it off. Controls already showing re-read it.
+ */
+export function setNavStyle(style, root = document.documentElement) {
+    if (style) {
+        root.style.setProperty('--tosi-nav-style', style);
+        root.setAttribute('data-tosi-nav-style', style);
+    }
+    else {
+        root.style.removeProperty('--tosi-nav-style');
+        root.removeAttribute('data-tosi-nav-style');
+    }
+    for (const control of controls)
+        control.queueRender();
+}
+/*
+A control drawn in its look from its first frame (from tosijs-native, found at its podcast app's
+launch): its render, which reads the look and sets the attributes its styles follow, runs now, as
+it is connected, rather than at the next animation frame, which painted it once in the bare styles.
+And `drawn` once it has been painted so, two frames on: a control holds its transitions until
+then, or a change of look in that first render animates from the bare style. tosijs #5124 asks
+for this in Component.
+*/
+export function drawNow(control) {
+    control.render();
+    if (control.hasAttribute('drawn'))
+        return;
+    requestAnimationFrame(() => requestAnimationFrame(() => control.setAttribute('drawn', '')));
+}
+export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;

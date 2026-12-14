@@ -39,6 +39,9 @@ import * as themeEditor from './theme-editor.js'
 // tosijs-ui/qr or tosijs-ui/barcode when it draws one. A CDN page and the doc site get both here.
 import * as qr from './qr.js'
 import * as barcode from './barcode.js'
+// App controls (#4684): their own entry points, tosijs-ui/app/*, outside the root barrel.
+import * as appList from './app/list.js'
+import * as appNavStyle from './app/nav-style.js'
 
 const xinjsui = {
   ...xinjsuiCore,
@@ -52,6 +55,8 @@ const xinjsui = {
   ...checklistPanel,
   ...qr,
   ...barcode,
+  ...appList,
+  ...appNavStyle,
 }
 import * as xinjs from 'tosijs'
 import {
