@@ -255,10 +255,23 @@ function watchElsewhere() {
         if (opened != null && drag == null)
             close(opened.row);
     }, true);
+    const release = (event) => {
+        if (tapped != null && event.pointerId === tapped.id)
+            tapped = null;
+        if (drag != null && event.pointerId === drag.id && drag.swipe == null) {
+            drag = null;
+        }
+    };
+    document.addEventListener('pointerup', release);
+    document.addEventListener('pointercancel', release);
 }
 function swipeMove(event) {
     if (drag == null || event.pointerId !== drag.id)
         return;
+    if (event.pointerType === 'mouse' && (event.buttons & 1) === 0) {
+        drag = null;
+        return;
+    }
     const dx = event.clientX - drag.x;
     const dy = event.clientY - drag.y;
     if (drag.swipe == null) {
@@ -303,7 +316,11 @@ function swipeEnd(event) {
         const row = action.closest('.tosi-list-row');
         const swipe = row != null && opened?.row === row ? opened.swipe : null;
         const chosen = swipe?.[action.dataset.side]?.[Number(action.dataset.index)];
-        if (row != null && chosen != null && event.type === 'pointerup') {
+        const stillOnAction = event.target instanceof Node && action.contains(event.target);
+        if (row != null &&
+            chosen != null &&
+            event.type === 'pointerup' &&
+            stillOnAction) {
             hush(row);
             close(row);
             run(row, chosen);
@@ -340,6 +357,8 @@ const swipeHandlers = (source) => ({
     onPointerdown(event) {
         if (event.pointerType === 'mouse' && event.button !== 0)
             return;
+        tapped = null;
+        drag = null;
         const target = event.target;
         if (target.closest?.('.tosi-list-row-more'))
             return;
@@ -426,27 +445,33 @@ export function listRow({ icon, tile, title, subtitle, value, opens = false, onC
         return (acts ? button : div)({
             class: classes.join(' '),
             ...(acts ? { type: 'button' } : {}),
-            ...(onClick ? { onClick } : {}),
+            ...(onClick
+                ? {
+                    onClick(event) {
+                        if (!hushed(event))
+                            onClick(event);
+                    },
+                }
+                : {}),
             ...style,
         }, ...parts);
     watchElsewhere();
     // It ignores the click that ends a swipe, or closes it when it is open, and one on its
     // Actions button. The click is the row's, not its button's, so its edges take a tap too.
-    const click = onClick
-        ? (event) => {
-            if (event.target.closest?.('.tosi-list-row-more'))
-                return;
-            if (!hushed(event))
-                onClick(event);
-        }
-        : null;
+    // Attached even when onClick is absent so tapping an open row's body closes it (#5402).
+    const click = (event) => {
+        if (event.target.closest?.('.tosi-list-row-more'))
+            return;
+        if (!hushed(event))
+            onClick?.(event);
+    };
     return div({
         class: [
             ...classes,
             'tosi-list-row-swipe',
             ...(acts ? ['tosi-list-row-tap'] : []),
         ].join(' '),
-        ...(click ? { onClick: click } : {}),
+        onClick: click,
         ...style,
         ...swipeHandlers(swipe),
     }, ...(acts

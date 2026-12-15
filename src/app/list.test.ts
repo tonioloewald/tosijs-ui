@@ -103,3 +103,93 @@ describe('setNavStyle and the look', () => {
     expect(listRowHeight(false, 0.5)).toBe(56)
   })
 })
+
+describe('swipe pointer state machine (#5402)', () => {
+  const ptr = (
+    type: string,
+    opts: { clientX?: number; clientY?: number; buttons?: number } = {}
+  ) =>
+    new PointerEvent(type, {
+      bubbles: true,
+      pointerId: 1,
+      pointerType: 'mouse',
+      button: 0,
+      buttons: opts.buttons ?? (type === 'pointerup' ? 0 : 1),
+      clientX: opts.clientX ?? 0,
+      clientY: opts.clientY ?? 0,
+    })
+
+  const openSwipeRow = (row: HTMLElement) => {
+    Object.defineProperty(row, 'clientWidth', {
+      value: 360,
+      configurable: true,
+    })
+    row.dispatchEvent(ptr('pointerdown', { clientX: 200 }))
+    row.dispatchEvent(ptr('pointermove', { clientX: 110 }))
+    row.dispatchEvent(ptr('pointerup', { clientX: 110 }))
+    // settle past the drag-end click hush
+    delete row.dataset.swiped
+  }
+
+  test('abandoned press on destructive action does not fire when closing row body', async () => {
+    const ran: string[] = []
+    const row = listRow({
+      title: 'Swipe me',
+      swipe: {
+        trailing: [{ label: 'Delete', run: () => ran.push('Delete') }],
+      },
+    })
+    document.body.append(tosiList(row))
+    openSwipeRow(row)
+    expect(row.style.getPropertyValue('--tosi-list-row-swipe')).not.toBe('0px')
+    const del = row.querySelector('.tosi-list-row-action') as HTMLElement
+    expect(del).toBeTruthy()
+    // press down on Delete, then release outside the row
+    del.dispatchEvent(ptr('pointerdown', { clientX: 330 }))
+    document.body.dispatchEvent(ptr('pointerup', { clientX: 10, buttons: 0 }))
+    // now click row body to close it — Delete must NOT run, and row closes even without onClick
+    row.dispatchEvent(ptr('pointerdown', { clientX: 50 }))
+    row.dispatchEvent(ptr('pointerup', { clientX: 50, buttons: 0 }))
+    row.click()
+    await settle()
+    expect(ran).toEqual([])
+    expect(row.style.getPropertyValue('--tosi-list-row-swipe')).toBe('0px')
+  })
+
+  test('stale drag released outside row does not hover-swipe later', () => {
+    const row = listRow({
+      title: 'Swipe me',
+      swipe: { trailing: [{ label: 'Delete', run() {} }] },
+    })
+    document.body.append(tosiList(row))
+    Object.defineProperty(row, 'clientWidth', {
+      value: 360,
+      configurable: true,
+    })
+    row.dispatchEvent(ptr('pointerdown', { clientX: 200 }))
+    document.body.dispatchEvent(ptr('pointerup', { clientX: 200, buttons: 0 }))
+    // plain hover with buttons: 0 must not open the swipe panel
+    row.dispatchEvent(ptr('pointermove', { clientX: 100, buttons: 0 }))
+    expect(row.style.getPropertyValue('--tosi-list-row-swipe')).toBe('')
+  })
+
+  test('non-swipe row ignores click when dismissing an open swipe row', () => {
+    let clicked = 0
+    const plain = listRow({
+      title: 'Profile',
+      onClick() {
+        clicked++
+      },
+    })
+    const swiping = listRow({
+      title: 'Swipe me',
+      swipe: { trailing: [{ label: 'Delete', run() {} }] },
+    })
+    document.body.append(tosiList(plain, swiping))
+    openSwipeRow(swiping)
+    // tapping plain row closes swiping row and sets quietUntil
+    plain.dispatchEvent(ptr('pointerdown', { clientX: 20 }))
+    plain.click()
+    expect(clicked).toBe(0)
+  })
+})
