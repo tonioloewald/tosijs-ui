@@ -141,7 +141,7 @@ export class CodeEditor extends withAttributes({
     _loadGeneration = 0;
     _appliedMode = '';
     _appliedDisabled;
-    _tjsAutocomplete;
+    _tjsAutocomplete = null;
     /**
      * Runtime-introspection hooks for tjs autocomplete (`getLiveBindings` /
      * `getMembers`) — lets completion suggest the REAL members of live values (e.g.
@@ -152,7 +152,7 @@ export class CodeEditor extends withAttributes({
         return this._tjsAutocomplete;
     }
     set tjsAutocomplete(config) {
-        this._tjsAutocomplete = config;
+        this._tjsAutocomplete = config ?? null;
         if (this._handle && this.isTjsMode())
             this.applyTjsExtension();
     }
@@ -255,7 +255,6 @@ export class CodeEditor extends withAttributes({
         }
         diffHost.hidden = !on;
     }
-    role = 'code editor';
     /**
      * The underlying CodeMirror `EditorView` (undefined until loaded).
      *

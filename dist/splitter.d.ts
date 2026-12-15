@@ -39,7 +39,7 @@ export declare class TosiSplitter extends TosiSplitter_base {
     private refit;
     /** The first neighbour's share of the space the two share, from 0 to 1. */
     get value(): number;
-    set value(share: number);
+    set value(share: number | string);
     /** Put both neighbours back to the sizes their own styles give them. */
     reset: () => void;
     private updateAria;

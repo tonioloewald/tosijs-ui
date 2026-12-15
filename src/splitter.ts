@@ -325,10 +325,11 @@ export class TosiSplitter extends withAttributes({
     return measured ? measured.a / measured.limits.total : 0.5
   }
 
-  set value(share: number) {
+  set value(share: number | string) {
     const measured = this.measure()
-    if (!measured || !Number.isFinite(share)) return
-    this.moveTo(Math.min(1, Math.max(0, share)) * measured.limits.total)
+    const n = Number(share)
+    if (!measured || !Number.isFinite(n)) return
+    this.moveTo(Math.min(1, Math.max(0, n)) * measured.limits.total)
   }
 
   /** Put both neighbours back to the sizes their own styles give them. */

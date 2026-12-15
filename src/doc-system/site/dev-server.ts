@@ -537,12 +537,13 @@ export type Upgrader = {
  */
 export function upgraderSettingCookie(
   srv: Upgrader,
-  setCookie: string
+  setCookie: string,
+  origRequest?: Request
 ): Upgrader {
   return {
-    requestIP: (r) => srv.requestIP?.(r) ?? null,
+    requestIP: (r) => srv.requestIP?.(origRequest ?? r) ?? null,
     upgrade: (r, opts) =>
-      srv.upgrade?.(r, {
+      srv.upgrade?.(origRequest ?? r, {
         ...opts,
         headers: { ...opts?.headers, 'Set-Cookie': setCookie },
       }) ?? false,
@@ -2432,7 +2433,7 @@ export async function devServer(
     }
     const response = await handle(
       new Request(request, { headers }),
-      srv && upgraderSettingCookie(srv, setCookie)
+      srv && upgraderSettingCookie(srv, setCookie, request)
     )
     // An accepted upgrade answers with nothing; its cookie went out on the 101.
     if (!response) return response

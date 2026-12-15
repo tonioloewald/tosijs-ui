@@ -110,8 +110,9 @@ const printable = (text) => text.replace(CONTROL, (c) => `\\u{${c.charCodeAt(0).
 const isText = (value, max) => typeof value === 'string' && value.trim() !== '' && value.length <= max;
 /** A site path or an http(s) URL; anything else (a `javascript:` URL) is refused. */
 export function safeItemUrl(url) {
-    if (url.startsWith('/') && !url.startsWith('//'))
+    if (url.startsWith('/') && !url.startsWith('//') && !url.includes('\\')) {
         return true;
+    }
     return /^https?:\/\//i.test(url);
 }
 /**
@@ -458,7 +459,7 @@ export function formatChecklistResults(results, dir) {
     ];
     for (const section of list.sections) {
         if (section.title)
-            lines.push('', section.title);
+            lines.push('', printable(section.title));
         for (const item of section.items) {
             const answer = answers[item.id];
             const mark = answer?.verdict === 'pass'

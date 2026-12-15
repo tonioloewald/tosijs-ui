@@ -46,9 +46,15 @@ version of that which is safe. Edit them directly.
 */
 const EXECUTED_BY_BUILD: RegExp[] = [
   /^bin\//,
+  /^src\/doc-system\/site\//,
   /(^|\/)[a-z0-9-]+-cli\.[tj]s$/,
   /(^|\/)generate-css\.[tj]s$/,
   /(^|\/)make-icon-data\.[tj]s$/,
+  /(^|\/)doc-system-styles\.[tj]s$/,
+  /(^|\/)highlight-styles\.[tj]s$/,
+  /(^|\/)nav-styles\.[tj]s$/,
+  /(^|\/)theme(-data|-presets|-chain)?\.[tj]s$/,
+  /(^|\/)icon(s|-core|-data|-rules|-suffixes)?\.[tj]s$/,
 ]
 
 /** Is this repo-relative path something the build runs? */

@@ -423,7 +423,11 @@ export function coerceToSchema(field, raw, checked, domType) {
     if (field?.kind === 'enum') {
         // The DOM only holds strings; recover the schema's own value by identity.
         const hit = field.options?.find((o) => String(o.value) === raw);
-        return hit ? hit.value : raw;
+        if (hit)
+            return hit.value;
+        if (raw === '' && !field.required)
+            return undefined;
+        return raw;
     }
     // No field to go on — trust the control the browser gave us rather than guessing text.
     if (!field && domType === 'number')

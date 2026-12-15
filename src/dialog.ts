@@ -425,8 +425,20 @@ export class TosiDialog extends Component<DialogParts> {
 
   constructor() {
     super()
-    on(this, 'click', () => {
-      if (this.closeOnBackgroundClick) {
+    on(this, 'click', (event: MouseEvent) => {
+      if (!this.closeOnBackgroundClick) return
+      const dlg = this.parts.dialog
+      if (event.target === dlg) {
+        const rect = dlg.getBoundingClientRect()
+        const inside =
+          rect.width > 0 &&
+          rect.height > 0 &&
+          event.clientX >= rect.left &&
+          event.clientX <= rect.right &&
+          event.clientY >= rect.top &&
+          event.clientY <= rect.bottom
+        if (!inside) this.close()
+      } else if (event.target === this) {
         this.close()
       }
     })

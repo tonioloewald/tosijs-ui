@@ -172,7 +172,7 @@ export type Upgrader = {
  * How a renewed session reaches a browser whose request was a handshake (the haltija bridge),
  * which has no Response of ours to carry it.
  */
-export declare function upgraderSettingCookie(srv: Upgrader, setCookie: string): Upgrader;
+export declare function upgraderSettingCookie(srv: Upgrader, setCookie: string, origRequest?: Request): Upgrader;
 export declare const HALTIJA_BRIDGE_COMPONENT = "/__haltija/component.js";
 /**
  * Reclaim the port we are about to bind, from the process LISTENING on it.

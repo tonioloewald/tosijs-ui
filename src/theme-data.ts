@@ -613,24 +613,27 @@ const SAFE_NAME = /^[A-Za-z0-9_-]+$/
 export function isSafeCssValue(value: string): boolean {
   if (/[{}\n\r]|\/\*|\*\/|<\//.test(value)) return false
   let quote = ''
-  let depth = 0
+  const stack: string[] = []
   for (let i = 0; i < value.length; i++) {
     const c = value[i]
     if (c === '\\') {
+      if (i + 1 >= value.length) return false
       i++
     } else if (quote) {
       if (c === quote) quote = ''
     } else if (c === '"' || c === "'") {
       quote = c
-    } else if (c === '(' || c === '[') {
-      depth++
+    } else if (c === '(') {
+      stack.push(')')
+    } else if (c === '[') {
+      stack.push(']')
     } else if (c === ')' || c === ']') {
-      if (--depth < 0) return false
-    } else if (c === ';' && depth === 0) {
+      if (stack.pop() !== c) return false
+    } else if (c === ';' && stack.length === 0) {
       return false
     }
   }
-  return !quote && depth === 0
+  return !quote && stack.length === 0
 }
 
 /** The declarations among `resolved` that could escape their rule, as `mode: name`. */

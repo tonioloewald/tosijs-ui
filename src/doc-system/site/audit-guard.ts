@@ -27,7 +27,6 @@ native-heavy API in a long-lived process" rule. Build-time only (Bun/Node APIs);
 never import this from browser code.
 */
 
-import { $ } from 'bun'
 import { readFileSync } from 'node:fs'
 import { runtimeReachable, classifyReach, type Reach } from './audit-reach.js'
 
@@ -136,9 +135,11 @@ export function classifyRisk(raw: {
   // other shape is unknown rather than assumed benign.
   const v = vec.__version
   const isV4 = v.startsWith('4')
-  const conf = isV4 ? (vec.VC ?? vec.SC) : vec.C
-  const integ = isV4 ? (vec.VI ?? vec.SI) : vec.I
-  const avail = isV4 ? (vec.VA ?? vec.SA) : vec.A
+  const hit = (x: string | undefined) =>
+    x === 'L' || x === 'H' || x === 'P' || x === 'C'
+  const conf = isV4 ? (hit(vec.VC) ? vec.VC : (vec.SC ?? vec.VC)) : vec.C
+  const integ = isV4 ? (hit(vec.VI) ? vec.VI : (vec.SI ?? vec.VI)) : vec.I
+  const avail = isV4 ? (hit(vec.VA) ? vec.VA : (vec.SA ?? vec.VA)) : vec.A
 
   if (conf === undefined || integ === undefined || avail === undefined) {
     return {
@@ -148,7 +149,6 @@ export function classifyRisk(raw: {
     }
   }
 
-  const hit = (x: string) => x === 'L' || x === 'H'
   if (hit(conf) || hit(integ)) {
     return {
       nature: 'compromise',
@@ -283,28 +283,40 @@ reports a pass it did not earn is worse than no gate: it converts an unknown int
 false assurance. Exit code first, then content.
 */
 const defaultRunner: AuditRunner = async () => {
-  const proc = $`bun audit --json`.nothrow().quiet()
-  const timeout = new Promise<null>((resolve) =>
-    setTimeout(() => resolve(null), AUDIT_TIMEOUT_MS).unref?.()
-  )
-  const r = await Promise.race([proc, timeout])
-  if (r === null) throw new Error('bun audit timed out')
-  const stdout = r.stdout.toString()
+  const proc = Bun.spawn(['bun', 'audit', '--json'], {
+    stdout: 'pipe',
+    stderr: 'pipe',
+  })
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const timeout = new Promise<'timeout'>((resolve) => {
+    timer = setTimeout(() => resolve('timeout'), AUDIT_TIMEOUT_MS)
+    timer.unref?.()
+  })
+  const exitOrTimeout = await Promise.race([proc.exited, timeout])
+  if (timer) clearTimeout(timer)
+  if (exitOrTimeout === 'timeout') {
+    try {
+      proc.kill()
+    } catch {
+      // already exited
+    }
+    throw new Error('bun audit timed out')
+  }
+  const stdout = await new Response(proc.stdout).text()
+  const stderr = await new Response(proc.stderr).text()
+  const exitCode = exitOrTimeout
   // 0 = clean, 1 = advisories found. Both print JSON. Anything else — or a
   // "success" with no output at all — is a failed run, not a clean one: throw so
   // the caller takes the honest fail-OPEN path (ran:false) and warns.
-  if (r.exitCode !== 0 && r.exitCode !== 1) {
+  if (exitCode !== 0 && exitCode !== 1) {
     throw new Error(
-      `bun audit exited ${r.exitCode}: ${r.stderr
-        .toString()
-        .trim()
-        .slice(0, 300)}`
+      `bun audit exited ${exitCode}: ${stderr.trim().slice(0, 300)}`
     )
   }
   if (stdout.trim() === '') {
     throw new Error(
-      `bun audit produced no output (exit ${r.exitCode}): ` +
-        `${r.stderr.toString().trim().slice(0, 300) || 'no stderr'}`
+      `bun audit produced no output (exit ${exitCode}): ` +
+        `${stderr.trim().slice(0, 300) || 'no stderr'}`
     )
   }
   return stdout

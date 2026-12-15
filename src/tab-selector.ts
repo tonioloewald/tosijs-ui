@@ -380,7 +380,9 @@ export class TosiTabs extends withAttributes({
   }
 
   get bodies(): Element[] {
-    return [...this.children].filter((elt) => elt.hasAttribute('name'))
+    return [...this.children].filter(
+      (elt) => !elt.hasAttribute('slot') && elt.hasAttribute('name')
+    )
   }
 
   pickTab = (event: Event): void => {

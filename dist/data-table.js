@@ -2019,7 +2019,10 @@ export class TosiTable extends withAttributes({
             derivedMaxVisibleRows(probeMaxElementHeight(), this.rowHeight));
     }
     set maxVisibleRows(rows) {
-        this._maxVisibleRows = rows;
+        if (this._maxVisibleRows !== rows) {
+            this._maxVisibleRows = rows;
+            this.queueRender();
+        }
     }
     _maxVisibleRows;
     /** So the truncation notice is printed once per table, not once per render. */
@@ -2127,13 +2130,28 @@ export class TosiTable extends withAttributes({
     */
     _visibleMemo = null;
     computeVisibleRows(baseData, groupId, sort) {
+        const sortCol = this._columns?.find((c) => c.sort === 'ascending' || c.sort === 'descending');
+        const sortKey = this._sort ??
+            (sortCol
+                ? `${sortCol.prop}:${sortCol.sort}:${Boolean(sortCol.sortValue)}`
+                : null);
+        const groupKey = this._rowGroupId ??
+            (this._nonRepeatingGroupedRowCells
+                ? this._nonRepeatingGroupedRowCells.join('\0')
+                : null);
+        const limit = this.maxVisibleRows;
         const memo = this._visibleMemo;
         if (memo &&
             memo.array === this._array &&
             memo.filter === this._filter &&
-            memo.sort === sort &&
-            memo.groupId === groupId &&
-            memo.forcedIds === this._visibleGroupedRowIds) {
+            memo.sortKey === sortKey &&
+            memo.groupKey === groupKey &&
+            memo.forcedIds === this._visibleGroupedRowIds &&
+            memo.pinnedTop === this.pinnedTop &&
+            memo.pinnedBottom === this.pinnedBottom &&
+            memo.pinnedTopRows === this._pinnedTopRows &&
+            memo.pinnedBottomRows === this._pinnedBottomRows &&
+            memo.maxVisibleRows === limit) {
             return memo.result;
         }
         let rows = this.filter(baseData);
@@ -2156,7 +2174,6 @@ export class TosiTable extends withAttributes({
         if (groupId)
             rows = clusterByGroup(rows, groupId);
         // The window, last: it is a layout ceiling on what gets DRAWN.
-        const limit = this.maxVisibleRows;
         if (rows.length > limit) {
             if (!this._warnedTruncation) {
                 this._warnedTruncation = true;
@@ -2173,9 +2190,14 @@ export class TosiTable extends withAttributes({
         this._visibleMemo = {
             array: this._array,
             filter: this._filter,
-            sort,
-            groupId,
+            sortKey,
+            groupKey,
             forcedIds: this._visibleGroupedRowIds,
+            pinnedTop: this.pinnedTop,
+            pinnedBottom: this.pinnedBottom,
+            pinnedTopRows: this._pinnedTopRows,
+            pinnedBottomRows: this._pinnedBottomRows,
+            maxVisibleRows: limit,
             result: rows,
         };
         return rows;
@@ -2956,10 +2978,10 @@ export class TosiTable extends withAttributes({
         switch (col.sort) {
             case 'ascending':
                 sortIcon = sortAscendingIcon();
-                ariaSort = 'descending';
+                ariaSort = 'ascending';
                 break;
             case 'descending':
-                ariaSort = 'ascending';
+                ariaSort = 'descending';
                 sortIcon = sortDescendingIcon();
                 break;
         }
@@ -3817,7 +3839,7 @@ export class TosiTable extends withAttributes({
                     : 'Sort Ascending',
                 icon: 'sortAscending',
                 action() {
-                    sortByColumn(options);
+                    sortByColumn(options, 'ascending');
                 },
             }, {
                 caption: this.localized

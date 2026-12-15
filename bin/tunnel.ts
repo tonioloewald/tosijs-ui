@@ -360,6 +360,13 @@ if (has('link')) {
   A share link spent by a chat app's link preview, or one that opens every workspace, would
   break the promise `--share` makes to the person you send it to.
   */
+  // A neighbour on the resolved dev port would mint ITS link (#4604, GitHub #254, #5399) —
+  // check ownership for BOTH --link --global and --link before talking to localPort.
+  const problem = devServerProblem(listenerFacts)
+  if (problem) {
+    console.error(`\n🛑 No link. ${problem}\n`)
+    process.exit(1)
+  }
   let url: string
   let short: string | undefined
   if (has('global')) {
@@ -372,12 +379,6 @@ if (has('link')) {
       process.exit(1)
     }
   } else {
-    // A neighbour on the resolved dev port would mint ITS link (#4604, GitHub #254).
-    const problem = devServerProblem(listenerFacts)
-    if (problem) {
-      console.error(`\n🛑 No link. ${problem}\n`)
-      process.exit(1)
-    }
     url = (await askForLink(share ? `?share=1${ttl}` : '')).url ?? ''
   }
   if (!url) {

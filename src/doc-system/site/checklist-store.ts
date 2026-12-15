@@ -187,7 +187,9 @@ const isText = (value: unknown, max: number): value is string =>
 
 /** A site path or an http(s) URL; anything else (a `javascript:` URL) is refused. */
 export function safeItemUrl(url: string): boolean {
-  if (url.startsWith('/') && !url.startsWith('//')) return true
+  if (url.startsWith('/') && !url.startsWith('//') && !url.includes('\\')) {
+    return true
+  }
   return /^https?:\/\//i.test(url)
 }
 
@@ -588,7 +590,7 @@ export function formatChecklistResults(
     `${printable(list.title)} (${list.id}): ${results.pass} passed, ${results.fail} failed, ${results.open} to check`,
   ]
   for (const section of list.sections) {
-    if (section.title) lines.push('', section.title)
+    if (section.title) lines.push('', printable(section.title))
     for (const item of section.items) {
       const answer = answers[item.id]
       const mark =

@@ -24,8 +24,8 @@ export declare class CodeEditor extends CodeEditor_base<CodeEditorParts> {
      * a tosijs proxy or a DOM element) that static analysis can't see. Only used in
      * tjs mode; setting it re-applies the tjs extension so it takes effect live.
      */
-    get tjsAutocomplete(): TjsAutocompleteConfig | undefined;
-    set tjsAutocomplete(config: TjsAutocompleteConfig | undefined);
+    get tjsAutocomplete(): TjsAutocompleteConfig | null;
+    set tjsAutocomplete(config: TjsAutocompleteConfig | null | undefined);
     get value(): string;
     set value(text: string);
     private _original;
@@ -38,7 +38,6 @@ export declare class CodeEditor extends CodeEditor_base<CodeEditorParts> {
     diffOriginalLabel: string;
     diffModifiedLabel: string;
     showDiff(on: boolean): void;
-    role: string;
     /**
      * The underlying CodeMirror `EditorView` (undefined until loaded).
      *

@@ -1726,9 +1726,7 @@ export function haltijaBridgeAdmission(
       // Asked after validity, the call order cookieMayWrite documents.
       sessionMayWrite: cookieMayWrite(opts.auth, held),
     }) &&
-    (!opts.viaTunnel ||
-      !opts.sameOriginRequired ||
-      isSameOriginRequest(request))
+    (!opts.sameOriginRequired || isSameOriginRequest(request))
   )
 }
 

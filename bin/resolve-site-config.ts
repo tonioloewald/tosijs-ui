@@ -516,12 +516,17 @@ export function parseArgv(argv: string[], spec: ArgvSpec): Argv {
   const values = new Set(spec.values ?? [])
 
   const unknown = argv.filter((a) => {
-    if (!a.startsWith('--')) return false
-    const name = a.slice(2).split('=')[0]
-    return a.includes('=') ? !values.has(name) : !flags.has(name)
+    if (a === '-h' || a === '--help') return false
+    if (a.startsWith('--')) {
+      const name = a.slice(2).split('=')[0]
+      return a.includes('=') ? !values.has(name) : !flags.has(name)
+    }
+    // Single-dash flags (-f, -v, etc.) are unknown options, not ignored positionals (#5400).
+    if (a.startsWith('-') && a.length > 1) return true
+    return false
   })
 
-  if (unknown.length || argv.includes('--help')) {
+  if (unknown.length || argv.includes('--help') || argv.includes('-h')) {
     const bad = unknown.length > 0
     const banner =
       (bad ? `\nUnknown option(s): ${unknown.join(' ')}\n` : '') +
@@ -539,7 +544,7 @@ export function parseArgv(argv: string[], spec: ArgvSpec): Argv {
       const hit = argv.find((a) => a.startsWith(`--${name}=`))
       return hit ? hit.slice(name.length + 3) : undefined
     },
-    rest: argv.filter((a) => !a.startsWith('--')),
+    rest: argv.filter((a) => !a.startsWith('-')),
   }
 }
 

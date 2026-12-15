@@ -44,7 +44,10 @@ meta) {
         params.set('sf', meta.sourceFile);
         params.set('ord', meta.ordinal);
     }
-    const href = location.href.split('?')[0] + '?' + params.toString();
+    const url = new URL(window.location.href);
+    url.hash = '';
+    url.search = params.toString();
+    const href = url.toString();
     sendPayload(storageKey, {
         remoteKey,
         sentAt: Date.now(),

@@ -141,9 +141,6 @@ if (template.split('\n').some((line) => line.trim() === EOF_MARKER)) {
 
 const remoteScript = `set -euo pipefail
 umask 077
-cat > /etc/caddy/Caddyfile.tpl <<'${EOF_MARKER}'
-${template}
-${EOF_MARKER}
 
 if [ ! -f /etc/caddy/preview.env ]; then
   echo "No /etc/caddy/preview.env on this box." >&2
@@ -208,11 +205,21 @@ redact() {
     | sed -E "s/$KEY_POSITION$KEY_VALUE/\\1***REDACTED***/g"
 }
 
+tpl_file=$(mktemp)
+cat > "$tpl_file" <<'${EOF_MARKER}'
+${template}
+${EOF_MARKER}
+
 sed -e "s|__PREVIEW_TOKEN__|$PREVIEW_TOKEN|g" \\
     -e "s|__PREVIEW_EDIT_TOKEN__|$PREVIEW_EDIT_TOKEN|g" \\
     -e "s|{{ACME_EMAIL}}|$ACME_EMAIL|g" \\
     -e "s|{{PREVIEW_DOMAIN}}|$PREVIEW_DOMAIN|g" \\
-    /etc/caddy/Caddyfile.tpl > /etc/caddy/Caddyfile.new
+    "$tpl_file" > /etc/caddy/Caddyfile.new
+
+if [ "${go ? '1' : '0'}" = "1" ]; then
+  cp "$tpl_file" /etc/caddy/Caddyfile.tpl
+fi
+rm -f "$tpl_file"
 
 if grep -qE '\\{\\{|__PREVIEW_(EDIT_)?TOKEN__' /etc/caddy/Caddyfile.new; then
   echo "Unsubstituted placeholders remain — refusing to install:" >&2

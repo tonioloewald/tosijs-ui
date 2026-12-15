@@ -162,7 +162,7 @@ export class CodeEditor extends withAttributes({
   private _loadGeneration = 0
   private _appliedMode = ''
   private _appliedDisabled: boolean | undefined
-  private _tjsAutocomplete: TjsAutocompleteConfig | undefined
+  private _tjsAutocomplete: TjsAutocompleteConfig | null = null
 
   /**
    * Runtime-introspection hooks for tjs autocomplete (`getLiveBindings` /
@@ -170,11 +170,11 @@ export class CodeEditor extends withAttributes({
    * a tosijs proxy or a DOM element) that static analysis can't see. Only used in
    * tjs mode; setting it re-applies the tjs extension so it takes effect live.
    */
-  get tjsAutocomplete(): TjsAutocompleteConfig | undefined {
+  get tjsAutocomplete(): TjsAutocompleteConfig | null {
     return this._tjsAutocomplete
   }
-  set tjsAutocomplete(config: TjsAutocompleteConfig | undefined) {
-    this._tjsAutocomplete = config
+  set tjsAutocomplete(config: TjsAutocompleteConfig | null | undefined) {
+    this._tjsAutocomplete = config ?? null
     if (this._handle && this.isTjsMode()) this.applyTjsExtension()
   }
 
@@ -284,8 +284,6 @@ export class CodeEditor extends withAttributes({
     }
     diffHost.hidden = !on
   }
-
-  role = 'code editor'
 
   /**
    * The underlying CodeMirror `EditorView` (undefined until loaded).

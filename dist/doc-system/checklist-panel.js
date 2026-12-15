@@ -253,23 +253,30 @@ export async function openChecklist() {
                 ? { schematic: pageSchematic({ skip: SKIP }) }
                 : {}),
         });
-        const sent = unsaved.get(change.itemId);
-        if (!pending.has(change.itemId) &&
-            sent?.verdict === change.verdict &&
-            sent?.comment === change.comment) {
-            unsaved.delete(change.itemId);
-        }
         // Problems only. A "Saving…" line showed and hid itself on every pause in typing, and
         // the panel jumped a line each time under the reader's thumb.
         status.textContent = problem ?? '';
-        if (problem)
+        if (problem) {
+            // Keep unsaved entry intact so refresh() does not wipe user input on transient errors (#5408).
             await refresh();
-        else if (state) {
-            state.answers = {
-                ...state.answers,
-                [change.itemId]: { verdict: change.verdict, comment: change.comment },
-            };
-            state.open = editorOpenCount(editor);
+        }
+        else {
+            const sent = unsaved.get(change.itemId);
+            if (!pending.has(change.itemId) &&
+                sent?.verdict === change.verdict &&
+                sent?.comment === change.comment) {
+                unsaved.delete(change.itemId);
+            }
+            if (state) {
+                state.answers = {
+                    ...state.answers,
+                    [change.itemId]: {
+                        verdict: change.verdict,
+                        comment: change.comment,
+                    },
+                };
+                state.open = editorOpenCount(editor);
+            }
         }
     }));
     // Comments save as they are typed, once typing pauses; a verdict saves at once.

@@ -394,10 +394,10 @@ export const HALTIJA_BRIDGE_WS = '/__haltija/ws';
  * How a renewed session reaches a browser whose request was a handshake (the haltija bridge),
  * which has no Response of ours to carry it.
  */
-export function upgraderSettingCookie(srv, setCookie) {
+export function upgraderSettingCookie(srv, setCookie, origRequest) {
     return {
-        requestIP: (r) => srv.requestIP?.(r) ?? null,
-        upgrade: (r, opts) => srv.upgrade?.(r, {
+        requestIP: (r) => srv.requestIP?.(origRequest ?? r) ?? null,
+        upgrade: (r, opts) => srv.upgrade?.(origRequest ?? r, {
             ...opts,
             headers: { ...opts?.headers, 'Set-Cookie': setCookie },
         }) ?? false,
@@ -2044,7 +2044,7 @@ export async function devServer(config, opts = {}) {
             renewalLogged = true;
             console.log(`🔓 ${grant} session renewed after a restart`);
         }
-        const response = await handle(new Request(request, { headers }), srv && upgraderSettingCookie(srv, setCookie));
+        const response = await handle(new Request(request, { headers }), srv && upgraderSettingCookie(srv, setCookie, request));
         // An accepted upgrade answers with nothing; its cookie went out on the 101.
         if (!response)
             return response;
