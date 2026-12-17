@@ -329,3 +329,61 @@ test('the device listing marks revoked passes, newest first', () => {
   ])
   expect(parseDeviceListing(`${DEVICE_LISTING_SEPARATOR}\n`)).toEqual([])
 })
+
+// #5409: a project name or preview path reaches the remote shell and a Caddyfile.
+describe('names and paths that reach the box (#5409)', () => {
+  test('previewSlug makes a name plain, and leaves a plain one alone', async () => {
+    const { previewSlug } = await import('./resolve-site-config.ts')
+    expect(previewSlug('tosijs-ui')).toBe('tosijs-ui')
+    expect(previewSlug('Learn 3D')).toBe('Learn-3D')
+    expect(previewSlug('@org/pkg')).toBe('org-pkg')
+    expect(previewSlug('a\nimport evil')).toBe('a-import-evil')
+    expect(previewSlug('../..')).toBe('site')
+  })
+
+  test('a remote path with a space, a quote or a newline is refused', async () => {
+    const { isSafeRemotePath } = await import('./resolve-site-config.ts')
+    expect(isSafeRemotePath('/srv/preview/Learn-3D')).toBe(true)
+    for (const p of [
+      '/srv/preview/Learn 3D',
+      '/srv/preview/a"b',
+      "/srv/preview/a'b",
+      '/srv/preview/a\nimport evil',
+      '/srv/preview/a;rm',
+    ]) {
+      expect(isSafeRemotePath(p)).toBe(false)
+    }
+  })
+
+  test('registerCaddyFragment refuses a name or root that is not plain, before running anything', async () => {
+    const { registerCaddyFragment } = await import('./resolve-site-config.ts')
+    const warn = console.warn
+    console.warn = () => {}
+    try {
+      const base = {
+        host: 'nowhere.invalid',
+        previewRoot: '/srv/preview',
+        name: 'ok',
+        body: '',
+        describe: '',
+      }
+      const { existsSync, rmSync } = await import('fs')
+      const { tmpdir } = await import('os')
+      const staged = `${tmpdir()}/Learn 3D.caddy`
+      rmSync(staged, { force: true })
+      expect(await registerCaddyFragment({ ...base, name: 'Learn 3D' })).toBe(
+        false
+      )
+      // refused before staging anything, rather than failing later at ssh
+      expect(existsSync(staged)).toBe(false)
+      expect(await registerCaddyFragment({ ...base, name: '@org/pkg' })).toBe(
+        false
+      )
+      expect(
+        await registerCaddyFragment({ ...base, previewRoot: '/srv/pre view' })
+      ).toBe(false)
+    } finally {
+      console.warn = warn
+    }
+  })
+})

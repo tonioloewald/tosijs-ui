@@ -121,6 +121,12 @@ const SAFE_ROOTS = [
 
 export function isSafeRemotePath(p: string): boolean {
   if (!p.startsWith('/')) return false
+  /*
+  Plain characters only (#5409). The path goes to the remote shell (ssh, rsync, scp), which
+  splits it on a space, and into a Caddyfile, which does too: "/srv/preview/Learn 3D" made a
+  directory "Learn" and a route to it.
+  */
+  if (!/^[A-Za-z0-9._/-]+$/.test(p)) return false
   // No traversal, no trailing weirdness that could re-root the path.
   if (p.includes('..')) return false
   const norm = p.replace(/\/+$/, '')
@@ -138,6 +144,18 @@ export function isSafeRemotePath(p: string): boolean {
 }
 
 export const safeRemoteRoots = (): string[] => [...SAFE_ROOTS]
+
+/**
+ * A project name as it may appear in a preview path, a Caddy fragment's filename or a Caddyfile:
+ * letters, digits, `.`, `_` and `-`, with any other run made one `-` (#5409). A name already of
+ * that form is unchanged, so an existing preview keeps its path. `"Learn 3D"` → `Learn-3D`,
+ * `"@org/pkg"` → `org-pkg`.
+ */
+export function previewSlug(name: string): string {
+  return (
+    name.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^[-.]+|-+$/g, '') || 'site'
+  )
+}
 
 /*
 Re-exported so the bins and the dev server cannot drift apart on port defaults (#39).
@@ -335,6 +353,19 @@ export async function registerCaddyFragment(opts: {
   /** what this fragment routes, for the success line */
   describe: string
 }): Promise<boolean> {
+  // The name is a filename here and on the box, and goes through the remote shell (#5409).
+  if (opts.name !== previewSlug(opts.name)) {
+    console.warn(
+      `⚠️  "${opts.name}" is not a plain fragment name (letters, digits, . _ -) — routing unchanged.`
+    )
+    return false
+  }
+  if (!/^[A-Za-z0-9._/-]+$/.test(opts.previewRoot)) {
+    console.warn(
+      `⚠️  "${opts.previewRoot}" is not a plain path (letters, digits, . _ - /) — routing unchanged.`
+    )
+    return false
+  }
   const { tmpdir } = await import('os')
   const sitesDir = `${opts.previewRoot}/_sites`
   const remote = `${sitesDir}/${opts.name}.caddy`

@@ -83,3 +83,28 @@ test('#99: malformed input is still recorded', () => {
   expect(res.ok).toBe(true)
   expect(written[0]).toContain('not json at all')
 })
+
+// #5409: the default sink is a predictable name in a shared temp dir; it must not follow a link.
+test('the sink refuses to write through a link, and writes a plain file', async () => {
+  const { mkdtempSync, writeFileSync, symlinkSync, readFileSync, rmSync } =
+    await import('fs')
+  const { tmpdir } = await import('os')
+  const { join } = await import('path')
+  const dir = mkdtempSync(join(tmpdir(), 'sink-link-'))
+  try {
+    const victim = join(dir, 'yours.txt')
+    writeFileSync(victim, 'untouched\n')
+    const link = join(dir, 'tosijs-debug-planted.jsonl')
+    symlinkSync(victim, link)
+    const refused = appendToSink(link, '{"event":1}')
+    expect(refused.ok).toBe(false)
+    expect(!refused.ok && refused.status).toBe(403)
+    expect(readFileSync(victim, 'utf8')).toBe('untouched\n')
+
+    const plain = join(dir, 'tosijs-debug-own.jsonl')
+    expect(appendToSink(plain, '{"event":2}')).toEqual({ ok: true })
+    expect(readFileSync(plain, 'utf8')).toBe('{"event":2}\n')
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})

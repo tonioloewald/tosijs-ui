@@ -30,6 +30,7 @@ import { $ } from 'bun'
 import { existsSync } from 'fs'
 import {
   previewRootFor,
+  previewSlug,
   registerCaddyFragment,
   refreshHostIndex,
   resolvePreviewHost,
@@ -59,7 +60,8 @@ const { has, flag } = parseArgv(process.argv.slice(2), {
 const siteConfig = await resolveSiteConfig()
 
 const OUT = siteConfig.outputDir ?? 'docs'
-const PROJECT = siteConfig.name ?? 'site'
+// As it appears in the preview path and the Caddy fragment: see previewSlug (#5409).
+const PROJECT = previewSlug(siteConfig.name ?? 'site')
 const preview = siteConfig.preview
 
 // Precedence: explicit flag > env > site config. The config is the "just works"

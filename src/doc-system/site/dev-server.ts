@@ -28,6 +28,7 @@ import {
   appendToSink,
   MAX_BODY_BYTES as MAX_SINK_BODY_BYTES,
 } from './debug-sink.js'
+import { haltijaRelayHandlers, type RelayUpstream } from './haltija-relay.js'
 import { invitePageHtml } from './invite-page.js'
 import { checklistDirFor } from './checklist-store.js'
 import { checklistHandler } from './checklist-handler.js'
@@ -3295,75 +3296,17 @@ export async function devServer(
   minted, and the alternative is making the bridge fail on any machine whose mkcert CA is not
   installed for Bun specifically. It grants nothing a local process could not already do.
   */
-  const haltijaSockets = new WeakMap<
-    object,
-    {
-      upstream: WebSocket
-      queue: (string | Uint8Array<ArrayBuffer>)[]
-      ready: boolean
-    }
-  >()
-
-  const haltijaWebSocketHandlers = {
-    open(ws: any) {
-      const upstream = new WebSocket(
-        `wss://localhost:${HALTIJA_HTTPS_PORT}/ws/browser`,
-        { tls: { rejectUnauthorized: false } } as any
+  const haltijaWebSocketHandlers = haltijaRelayHandlers(
+    () =>
+      new WebSocket(`wss://localhost:${HALTIJA_HTTPS_PORT}/ws/browser`, {
+        tls: { rejectUnauthorized: false },
+      } as any) as unknown as RelayUpstream,
+    () =>
+      console.warn(
+        `⚠️  haltija bridge: could not reach the channel on ${HALTIJA_HTTPS_PORT}. ` +
+          `Is haltija running?`
       )
-      const state = {
-        upstream,
-        queue: [] as (string | Uint8Array<ArrayBuffer>)[],
-        ready: false,
-      }
-      haltijaSockets.set(ws, state)
-      upstream.onopen = () => {
-        state.ready = true
-        for (const frame of state.queue) upstream.send(frame)
-        state.queue.length = 0
-      }
-      upstream.onmessage = (event: any) => {
-        try {
-          ws.send(event.data)
-        } catch {
-          // The device went away mid-frame; close() will tidy up.
-        }
-      }
-      upstream.onclose = () => {
-        try {
-          ws.close()
-        } catch {
-          /* already gone */
-        }
-      }
-      upstream.onerror = () => {
-        console.warn(
-          `⚠️  haltija bridge: could not reach the channel on ${HALTIJA_HTTPS_PORT}. ` +
-            `Is haltija running?`
-        )
-        try {
-          ws.close()
-        } catch {
-          /* already gone */
-        }
-      }
-    },
-    message(ws: any, message: string | Uint8Array<ArrayBuffer>) {
-      const state = haltijaSockets.get(ws)
-      if (!state) return
-      if (state.ready) state.upstream.send(message)
-      else state.queue.push(message)
-    },
-    close(ws: any) {
-      const state = haltijaSockets.get(ws)
-      if (!state) return
-      haltijaSockets.delete(ws)
-      try {
-        state.upstream.close()
-      } catch {
-        /* already gone */
-      }
-    },
-  }
+  )
 
   Bun.serve({
     port: PORT,
