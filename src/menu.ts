@@ -1238,6 +1238,8 @@ export const createMenuAction = (
   if (item?.enabled && !item.enabled()) {
     menuItem.setAttribute('disabled', '')
     menuItem.setAttribute('aria-disabled', 'true')
+    // `disabled` means nothing on <a>: a disabled link still navigated. Without href it can't (#5412).
+    if (menuItem instanceof HTMLAnchorElement) menuItem.removeAttribute('href')
   }
   return menuItem
 }

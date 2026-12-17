@@ -343,3 +343,19 @@ test('the footer, the Search and Clear names and the empty caption are localized
     palette.remove()
   }
 })
+
+// #5412: closing gives focus back to the trigger only when it was in the palette.
+test('an action that focuses something else keeps that focus when the palette closes', () => {
+  const elsewhere = document.createElement('input')
+  document.body.append(elsewhere)
+  const palette = tosiPalette({
+    sources: [() => [{ title: 'Go', action: () => elsewhere.focus() }]],
+  })
+  document.body.append(palette)
+  palette.open()
+  palette.search('go')
+  palette.choose(palette.results[0])
+  expect(document.activeElement).toBe(elsewhere)
+  palette.remove()
+  elsewhere.remove()
+})

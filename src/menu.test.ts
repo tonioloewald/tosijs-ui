@@ -245,6 +245,21 @@ describe('menu', () => {
       expect(element.classList.contains('xin-menu-item')).toBe(true)
     })
 
+    test('a disabled link item has no href, so it cannot navigate (#5412)', () => {
+      const off = createMenuItem(
+        { caption: 'Docs', action: '/docs/', enabled: () => false },
+        baseOptions
+      )
+      expect(off.tagName).toBe('A')
+      expect(off.hasAttribute('href')).toBe(false)
+      expect(off.getAttribute('aria-disabled')).toBe('true')
+      const on = createMenuItem(
+        { caption: 'Docs', action: '/docs/' },
+        baseOptions
+      )
+      expect(on.getAttribute('href')).toBe('/docs/')
+    })
+
     test('creates submenu for item with menuItems', () => {
       const item: SubMenu = {
         caption: 'Submenu',

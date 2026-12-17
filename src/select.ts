@@ -664,7 +664,8 @@ export class TosiSelect extends withAttributes({
       for (const option of some) {
         if (typeof option === 'string') {
           all.push({ caption: option, value: option })
-        } else if ((option as SelectOption)?.value) {
+          // Defined, not truthy: `{ value: '', caption: 'All' }` is an option (#5412).
+        } else if ((option as SelectOption)?.value !== undefined) {
           all.push(option as SelectOption)
         } else if ((option as SelectOptionSubmenu)?.options) {
           flatten((option as SelectOptionSubmenu).options)
@@ -727,9 +728,8 @@ export class TosiSelect extends withAttributes({
     // told it is one.
     document.removeEventListener('keydown', this.handleShortcut, true)
 
-    if (this.localized) {
-      TosiLocalized.allInstances.delete(this)
-    }
+    // Whatever `localized` is now: it may have been turned off since this was added (#5412).
+    TosiLocalized.allInstances.delete(this)
   }
 
   render(): void {

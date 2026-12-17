@@ -304,3 +304,22 @@ describe('option shortcuts (#188)', () => {
     expect(select.value).toBe('one')
   })
 })
+
+// #5412: an empty value is an option, and a select that stops being localized is still forgotten.
+describe('<tosi-select> edge cases (#5412)', () => {
+  test("an option whose value is '' is listed, not dropped", () => {
+    const select = tosiSelect() as TosiSelect
+    select.options = [{ value: '', caption: 'All' }, 'one'] as any
+    expect(select.allOptions.map((o: any) => o.caption)).toEqual(['All', 'one'])
+  })
+
+  test('a select localized when connected and not when disconnected is forgotten', async () => {
+    const { TosiLocalized } = await import('./localize.js')
+    const select = tosiSelect({ localized: true } as any) as TosiSelect
+    document.body.append(select)
+    expect(TosiLocalized.allInstances.has(select as any)).toBe(true)
+    ;(select as any).localized = false
+    select.remove()
+    expect(TosiLocalized.allInstances.has(select as any)).toBe(false)
+  })
+})

@@ -17,3 +17,100 @@ test('navigate() to the current path replaces; to another path pushes (#174)', (
   expect(window.history.length).toBe(start + 1)
   expect(window.location.pathname).toBe('/b')
 })
+
+// #5457 and #5412: one render per navigation, nested views, and malformed escapes.
+import { tosiRouteView } from './router'
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 30))
+
+test('navigate() in hash mode builds the route once, not again when the hash events arrive (#5457)', async () => {
+  ;(window as any).happyDOM.setURL('https://example.test/')
+  let built = 0
+  const view = tosiRouteView()
+  document.body.append(view)
+  defineRoutes(
+    [
+      {
+        pattern: 'a',
+        targets: [
+          {
+            component: () => {
+              built += 1
+              return document.createElement('div')
+            },
+          },
+        ],
+      },
+      { pattern: 'b', targets: [] },
+    ],
+    { hashRouting: true }
+  )
+  navigate('/a')
+  await settle()
+  expect(built).toBe(1)
+  // a link (or Back) to another route still renders it
+  window.location.hash = '#/b'
+  await settle()
+  window.location.hash = '#/a'
+  await settle()
+  expect(built).toBe(2)
+  view.remove()
+})
+
+test('a route view inside a route fills itself once, without re-rendering every view (#5412)', () => {
+  ;(window as any).happyDOM.setURL('https://example.test/')
+  const calls = { outer: 0, inner: 0 }
+  const view = tosiRouteView()
+  document.body.append(view)
+  defineRoutes([
+    {
+      pattern: 'nested',
+      targets: [
+        {
+          component: () => {
+            calls.outer += 1
+            const box = document.createElement('div')
+            box.append(tosiRouteView({ name: 'inner' }))
+            return box
+          },
+        },
+        {
+          view: 'inner',
+          component: () => {
+            calls.inner += 1
+            const p = document.createElement('p')
+            p.textContent = 'inner'
+            return p
+          },
+        },
+      ],
+    },
+  ])
+  navigate('/nested')
+  expect(calls).toEqual({ outer: 1, inner: 1 })
+  expect(view.querySelector('p')?.textContent).toBe('inner')
+  view.remove()
+})
+
+test('a malformed escape in a parameter is passed through, not thrown (#5412)', () => {
+  ;(window as any).happyDOM.setURL('https://example.test/')
+  let seen = ''
+  const view = tosiRouteView()
+  document.body.append(view)
+  defineRoutes([
+    {
+      pattern: 'greet/:name',
+      targets: [
+        {
+          component: (params) => {
+            seen = params.name
+            return document.createElement('div')
+          },
+        },
+      ],
+    },
+  ])
+  expect(() => navigate('/greet/100%')).not.toThrow()
+  expect(seen).toBe('100%')
+  view.remove()
+})
