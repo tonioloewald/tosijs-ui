@@ -387,3 +387,21 @@ describe('names and paths that reach the box (#5409)', () => {
     }
   })
 })
+
+// #5460: the tunnel's "(from …)" label comes from the same reading as the host.
+test('a whitespace PREVIEW_HOST is skipped by the host and the label alike', async () => {
+  const { previewHostWithSource } = await import('./resolve-site-config.ts')
+  process.env.PREVIEW_HOST = '   '
+  try {
+    expect(previewHostWithSource(undefined, 'c@config')).toEqual({
+      host: 'c@config',
+      source: 'site config',
+    })
+    expect(previewHostWithSource(' f@flag ', 'c@config')).toEqual({
+      host: 'f@flag',
+      source: '--host',
+    })
+  } finally {
+    delete process.env.PREVIEW_HOST
+  }
+})

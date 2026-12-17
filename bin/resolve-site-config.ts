@@ -320,15 +320,30 @@ export function resolvePreviewHost(
   abolish. `bin/tunnel.ts` already used truthiness for its `hostSource` label, so one file
   disagreed with itself about what "set" means.
   */
-  return [
-    flagHost,
-    process.env.PREVIEW_HOST,
-    process.env.PREVIEW_SSH,
-    configHost,
-    readLocalSecret('PREVIEW_HOST'),
+  return previewHostWithSource(flagHost, configHost)?.host
+}
+
+/**
+ * The preview host and which rung it came from, for a log line. One reading for both, so the
+ * label can't name a rung the host didn't come from: tosijs-tunnel labelled a whitespace-only
+ * `PREVIEW_HOST` as the source while the host came from further down (#5460).
+ */
+export function previewHostWithSource(
+  flagHost?: string,
+  configHost?: string
+): { host: string; source: string } | undefined {
+  const rungs: Array<[string, string | undefined]> = [
+    ['--host', flagHost],
+    ['PREVIEW_HOST', process.env.PREVIEW_HOST],
+    ['PREVIEW_SSH (legacy)', process.env.PREVIEW_SSH],
+    ['site config', configHost],
+    ['~/local-secrets/tosijs-preview.env', readLocalSecret('PREVIEW_HOST')],
   ]
-    .map((value) => value?.trim())
-    .find(Boolean)
+  for (const [source, value] of rungs) {
+    const host = value?.trim()
+    if (host) return { host, source }
+  }
+  return undefined
 }
 
 /*

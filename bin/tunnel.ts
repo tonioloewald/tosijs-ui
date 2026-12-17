@@ -63,6 +63,7 @@ import {
   DEVICE_ID_PATTERN,
   tunnelFlagProblems,
   previewSlug,
+  previewHostWithSource,
 } from './resolve-site-config.ts'
 
 const { has, flag } = parseArgv(process.argv.slice(2), {
@@ -237,15 +238,8 @@ Say where this is going, and where the address came from, BEFORE acting on it.
 answerable without reading three files. The config outranks that file precisely so a project
 that names its own host cannot be redirected, but silence would still be wrong.
 */
-const hostSource = flag('host')
-  ? '--host'
-  : process.env.PREVIEW_HOST
-    ? 'PREVIEW_HOST'
-    : process.env.PREVIEW_SSH
-      ? 'PREVIEW_SSH (legacy)'
-      : preview?.host
-        ? 'site config'
-        : '~/local-secrets/tosijs-preview.env'
+const hostSource =
+  previewHostWithSource(flag('host'), preview?.host)?.source ?? 'nowhere'
 
 if (!host) {
   console.error(
@@ -597,6 +591,10 @@ still validates — so a bad fragment leaves the previous good routing serving r
 breaking every project on the box. Before this, tunnelled hosts were the one thing still
 hand-edited into the shared Caddyfile (tosijs-ui#29).
 */
+// The offline page's text from config: a name or URL with a quote or a tag stays text (#5460).
+const escapeHtml = (text: string): string =>
+  text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
+
 if (publicUrl) {
   let hostname = ''
   try {
@@ -622,11 +620,11 @@ if (publicUrl) {
       `<style>body{font:16px/1.6 system-ui;margin:15vh auto;max-width:32rem;padding:0 1.5rem;color:#222}` +
       `@media(prefers-color-scheme:dark){body{background:#16171a;color:#e8e8ea}}` +
       `code{background:#8881;padding:.1em .4em;border-radius:4px}</style>` +
-      `<h1>${projectName.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)} workspace is offline</h1>` +
+      `<h1>${escapeHtml(projectName)} workspace is offline</h1>` +
       `<p>This is a <em>live</em> workspace — it only answers while its dev server and ` +
       `tunnel are running. Nothing is being served from here right now.</p>` +
       (staticUrl
-        ? `<p>The last deployed snapshot is at <a href="${staticUrl}">${staticUrl}</a>.</p>`
+        ? `<p>The last deployed snapshot is at <a href="${escapeHtml(staticUrl)}">${escapeHtml(staticUrl)}</a>.</p>`
         : '') +
       `<p>To bring it back, on the machine that hosts it: <code>bun start</code> then ` +
       `<code>tosijs-tunnel</code>.</p>`
