@@ -1,6 +1,12 @@
 import { test, expect, afterEach, afterAll, describe } from 'bun:test'
 import { tosiTable, derivedMaxVisibleRows, columnLayout } from './data-table.js'
-import { initLocalization, i18n } from './localize.js'
+import {
+  initLocalization,
+  i18n,
+  setMissingLocalizationHandler,
+  warnMissingLocalization,
+  type MissingLocalization,
+} from './localize.js'
 
 /*
 Accessible names for `<tosi-table>`'s two nameless controls.
@@ -74,6 +80,41 @@ test('a localized table emits the directive so the name follows the locale', () 
     'aria-label': 'Prix',
     'data-tosi-localized': '{"aria-label":"Price"}',
   })
+})
+
+test('the column menu is translated once, hidden columns included (#5453)', async () => {
+  initLocalization(
+    TSV +
+      '\nPin#fasten\tÉpingler\nSort Ascending\tTri croissant\nSort Descending\tTri décroissant' +
+      '\nHide Column\tMasquer la colonne\nShow Column\tAfficher la colonne\nQty\tQté' +
+      '\nLeft#direction\tGauche\nRight#direction\tDroite\nUnpin#unfasten\tDésépingler'
+  )
+  i18n.locale.value = 'fr'
+  const heard: MissingLocalization[] = []
+  setMissingLocalizationHandler((missing) => heard.push(missing))
+  try {
+    const table = makeTable({ localized: true })
+    table.columns = [
+      { prop: 'price', name: 'Price' },
+      { prop: 'qty', name: 'Qty', visible: false },
+    ]
+    const target = document.createElement('button')
+    document.body.append(target)
+    table.popColumnMenu(target, table.columns[0])
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    const text = document.body.textContent ?? ''
+    expect(text).toContain('Tri croissant')
+    expect(text).toContain('Afficher la colonne')
+    // the submenu's items, as the headers name them
+    const show = table
+      .columnMenuItems(table.columns[0])
+      .find((item: any) => item?.icon === 'eye')
+    expect(show.menuItems.map((item: any) => item.caption)).toEqual(['Qté'])
+    // nothing was looked up twice, so nothing was reported missing
+    expect(heard).toEqual([])
+  } finally {
+    setMissingLocalizationHandler(warnMissingLocalization)
+  }
 })
 
 test('an empty key contributes no attributes at all', () => {
