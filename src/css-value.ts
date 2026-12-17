@@ -155,6 +155,14 @@ const control = {
   font: 'inherit',
 }
 
+/** A number field's step for a length in `unit`: an eighth of a rem or em, a whole px, pt or %. */
+export const lengthStep = (unit: string): number =>
+  unit === 'rem' || unit === 'em'
+    ? 0.125
+    : unit === 'px' || unit === 'pt' || unit === '%'
+      ? 1
+      : 0.5
+
 export class TosiCssValue extends withAttributes({
   /** what the value is: `color`, `length`, `number` or `text` */
   kind: 'color' as CssValueKind,
@@ -676,6 +684,11 @@ export class TosiCssValue extends withAttributes({
       if (length) {
         set('amount', length.amount)
         set('unit', length.unit)
+        // A step that fits the unit: the default 1 jumped a whole rem and called 1.5rem invalid (#5462).
+        const amount = root.querySelector<HTMLInputElement>(
+          '[data-key="amount"]'
+        )
+        if (amount) amount.step = String(lengthStep(length.unit))
       } else set('value', form.value)
       const well = root.querySelector<HTMLInputElement>('[data-role="well"]')
       if (well && well !== focused)

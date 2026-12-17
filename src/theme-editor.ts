@@ -196,7 +196,7 @@ import {
   resolveColor,
   resolveLength,
 } from './theme-discovery.js'
-import { tosiCssValue, type TosiCssValue } from './css-value.js'
+import { lengthStep, tosiCssValue, type TosiCssValue } from './css-value.js'
 import type { CssValueKind } from './css-value-forms.js'
 
 // The kinds a value element edits; the rest (fonts, shadows, menus) keep plain controls.
@@ -234,12 +234,6 @@ export function splitLength(
 }
 
 /** How far one click of the arrows moves a length in `unit`. */
-const lengthStep = (unit: string): number =>
-  unit === 'rem' || unit === 'em'
-    ? 0.125
-    : unit === 'px' || unit === 'pt' || unit === '%'
-      ? 1
-      : 0.5
 
 export class TosiThemeEditor extends withAttributes({
   /** the mode being edited */
