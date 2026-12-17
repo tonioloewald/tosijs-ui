@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { readBodyCapped, readJsonCapped } from './read-body'
+import { readBodyCapped, readJsonCapped, readStreamCapped } from './read-body'
 
 /*
 #4379: every body-reading endpoint read the whole body before checking its size. These prove the
@@ -84,4 +84,28 @@ test('no site module reads a request body except through read-body.ts', async ()
     }
   }
   expect(offenders).toEqual([])
+})
+
+// #5455: one capped reader for request bodies and the checklist's gzip, cancel guarded.
+describe('readStreamCapped', () => {
+  test('over the cap is null, even when the stream refuses to cancel', async () => {
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        controller.enqueue(new Uint8Array(1024))
+      },
+      cancel() {
+        // a decompressor can reject its cancel; an over-size body must still read as over-size
+        throw new Error('cannot cancel')
+      },
+    })
+    expect(await readStreamCapped(stream, 4096)).toBeNull()
+  })
+
+  test('under the cap, the bytes in order', async () => {
+    const stream = new Blob([
+      new Uint8Array([1, 2]),
+      new Uint8Array([3]),
+    ]).stream()
+    expect([...((await readStreamCapped(stream, 10)) ?? [])]).toEqual([1, 2, 3])
+  })
 })

@@ -432,3 +432,15 @@ test('answers are unread until status or wait prints them', () => {
   expect(unreadChecklistAnswers(dir)).toEqual({})
   expect(existsSync(path.join(dir, 'read.json'))).toBe(false)
 })
+
+test('clearing removes the temp files the atomic writer leaves, old names and new (#5455)', () => {
+  postChecklist(
+    dir,
+    normalizeChecklist({ title: 'T', items: ['one'] }) as Checklist
+  )
+  // a write interrupted between the temp file and the rename, under each naming
+  writeFileSync(path.join(dir, '.answers.json.123.1765000000000.tmp'), '{}')
+  writeFileSync(path.join(dir, 'list.json.123.tmp'), '{}')
+  clearChecklist(dir)
+  expect(existsSync(dir)).toBe(false)
+})

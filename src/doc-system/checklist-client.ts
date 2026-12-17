@@ -38,6 +38,10 @@ export interface ChecklistItem {
   steps?: string[]
 }
 
+/** An item's id when its list gives none: its section and place, 1-based (`s1-2`). */
+export const defaultItemId = (section: number, item: number): string =>
+  `s${section + 1}-${item + 1}`
+
 /** The list's sections, with every item given an id the way the dev server's store does. */
 export function checklistSections(
   spec: ChecklistSpec | null
@@ -48,7 +52,7 @@ export function checklistSections(
     title: section.title,
     items: (section.items ?? []).map((raw, i) => {
       const item = typeof raw === 'string' ? { text: raw } : raw
-      return { ...item, id: item.id ?? `s${s + 1}-${i + 1}` }
+      return { ...item, id: item.id ?? defaultItemId(s, i) }
     }),
   }))
 }

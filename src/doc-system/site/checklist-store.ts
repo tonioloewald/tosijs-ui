@@ -1,4 +1,11 @@
 import path from 'path'
+import { readStreamCapped } from './read-body.js'
+import { writeDataFile } from './data-store.js'
+import {
+  defaultItemId,
+  type ChecklistItem,
+  type ChecklistVerdict,
+} from '../checklist-client.js'
 import { tmpdir } from 'os'
 import {
   chmodSync,
@@ -39,13 +46,8 @@ const MAX_TEXT = 2000
 const MAX_STEPS = 20
 const MAX_COMMENT = 10_000
 
-export interface ChecklistItem {
-  id: string
-  text: string
-  /** a page to open: a site path (`/button/`) or an http(s) URL */
-  url?: string
-  steps?: string[]
-}
+// One definition, the DOM-free client's (#5455): the item, the verdict and the default id.
+export type { ChecklistItem, ChecklistVerdict } from '../checklist-client.js'
 
 export interface ChecklistSection {
   title?: string
@@ -58,8 +60,6 @@ export interface Checklist {
   postedAt: string
   sections: ChecklistSection[]
 }
-
-export type ChecklistVerdict = 'pass' | 'fail' | null
 
 export interface ChecklistAnswer {
   verdict: ChecklistVerdict
@@ -137,13 +137,12 @@ function assertOwnedStore(dir: string): void {
   if ((stat.mode & 0o077) !== 0) chmodSync(dir, 0o700)
 }
 
+// Through data-store's temp-file-and-rename, which removes the temp file if the rename fails.
 function writeAtomic(dir: string, name: string, text: string): void {
   ensureStore(dir)
   const file = path.join(dir, name)
   mkdirSync(path.dirname(file), { recursive: true })
-  const temp = `${file}.${process.pid}.tmp`
-  writeFileSync(temp, text, 'utf8')
-  renameSync(temp, file)
+  writeDataFile(file, text)
 }
 
 function readJson<T>(file: string): T | null {
@@ -232,7 +231,7 @@ export function normalizeChecklist(
       if (!isText(item.text, MAX_TEXT)) {
         return { problem: `${where}: text is required (≤${MAX_TEXT} chars)` }
       }
-      const id = item.id === undefined ? `s${s + 1}-${i + 1}` : item.id
+      const id = item.id === undefined ? defaultItemId(s, i) : item.id
       if (typeof id !== 'string' || !CHECKLIST_ID.test(id)) {
         return { problem: `${where}: id must match ${CHECKLIST_ID}` }
       }
@@ -387,7 +386,8 @@ export function clearChecklist(dir: string): void {
       name === LIST_FILE ||
       name === ANSWERS_FILE ||
       name === READ_FILE ||
-      /^(list|answers|read)\.json\.\d+\.tmp$/.test(name)
+      // writeDataFile's temp files, and the older ones this store wrote itself
+      /^\.?(list|answers|read)\.json\.\d+(\.\d+)?\.tmp$/.test(name)
     ) {
       rmSync(path.join(dir, name), { force: true })
     }
@@ -505,34 +505,16 @@ export function saveChecklistAnswer(
 }
 
 /** Inflate gzip, stopping at `limit`: returns null past it, so a small bomb stays small. */
-async function inflateCapped(
+const inflateCapped = (
   bytes: Uint8Array,
   limit: number
-): Promise<Uint8Array | null> {
-  const reader = new Blob([bytes as BlobPart])
-    .stream()
-    .pipeThrough(new DecompressionStream('gzip'))
-    .getReader()
-  const chunks: Uint8Array[] = []
-  let size = 0
-  for (;;) {
-    const { done, value } = await reader.read()
-    if (done) break
-    size += value.byteLength
-    if (size > limit) {
-      await reader.cancel()
-      return null
-    }
-    chunks.push(value)
-  }
-  const out = new Uint8Array(size)
-  let offset = 0
-  for (const chunk of chunks) {
-    out.set(chunk, offset)
-    offset += chunk.byteLength
-  }
-  return out
-}
+): Promise<Uint8Array | null> =>
+  readStreamCapped(
+    new Blob([bytes as BlobPart])
+      .stream()
+      .pipeThrough(new DecompressionStream('gzip')),
+    limit
+  )
 
 /**
  * Read an answer request's body: gzipped JSON when `Content-Encoding: gzip`, plain otherwise.

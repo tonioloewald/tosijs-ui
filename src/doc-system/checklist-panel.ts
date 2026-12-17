@@ -24,6 +24,7 @@ import {
 } from '../checklist.js'
 import { pageSchematic } from '../page-schematic.js'
 import {
+  checklistSections,
   fetchChecklist,
   sendChecklistAnswer,
   setChecklistEndpoint,
@@ -376,11 +377,11 @@ export async function openChecklist(): Promise<void> {
   updateBadge()
 }
 
+// From the list and answers in hand, not the editor's shadow DOM (#5455).
 function editorOpenCount(editor: TosiChecklist): number {
-  const ids = [...(editor.shadowRoot?.querySelectorAll('.item') ?? [])].map(
-    (item) => item.getAttribute('data-id')!
-  )
-  return ids.filter((id) => !editor.answers[id]?.verdict).length
+  return checklistSections(editor.value)
+    .flatMap((section) => section.items)
+    .filter((item) => !editor.answers[item.id]?.verdict).length
 }
 
 export interface WatchChecklistOptions {
