@@ -405,17 +405,17 @@ export class TosiTabs extends withAttributes({
 
   setupTabs = (): void => {
     const { tabs } = this.parts
-    const tabBodies = [...this.children].filter(
-      (child) => !child.hasAttribute('slot') && child.hasAttribute('name')
-    )
+    // `bodies`, the one rule for which children are tab bodies; this kept its own copy (#4370).
+    const tabBodies = this.bodies
     tabs.textContent = ''
     if (this.value >= tabBodies.length) {
       this.value = tabBodies.length - 1
     }
     for (const index in tabBodies) {
       const tabBody = tabBodies[index] as HTMLElement
-      const bodyId = `${this.instanceId}-${index}`
-      tabBody.id = bodyId
+      // An id the author gave stays: links and labels may point at it (#4370).
+      if (!tabBody.id) tabBody.id = `${this.instanceId}-${index}`
+      const bodyId = tabBody.id
       if (!tabBody.hasAttribute('role'))
         tabBody.setAttribute('role', 'tabpanel')
       const tab = this.makeTab(this, tabBody, bodyId)

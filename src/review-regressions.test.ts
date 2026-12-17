@@ -261,6 +261,19 @@ describe('review regressions (tosijs-ui)', () => {
     expect(() => (tabs as any).render()).not.toThrow()
   })
 
+  test("#4370: <tosi-tabs> keeps a body's own id, and gives one to a body without", () => {
+    const tabs = tosiTabs(
+      elements.div({ name: 'One', id: 'settings-panel' }, 'Body 1'),
+      elements.div({ name: 'Two' }, 'Body 2')
+    ) as any
+    document.body.append(tabs)
+    tabs.setupTabs()
+    const [one, two] = tabs.bodies as HTMLElement[]
+    expect(one.id).toBe('settings-panel')
+    expect(two.id).not.toBe('')
+    tabs.remove()
+  })
+
   test('#5403 & #4353: <tosi-table> memo invalidates on pinnedTop change, hits cache on sorted re-render, and emits correct aria-sort', () => {
     const rows = [
       { id: 1, name: 'Charlie' },
