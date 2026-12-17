@@ -33,6 +33,7 @@ import {
   wikilinkTargets,
 } from '../routing.js'
 import { buildNavTree, navOpenPath, NavNode } from '../nav-tree.js'
+import { DOC_PRESET_NAMES, presetClass } from '../preset-names.js'
 import { continueLinkHtml, continueTarget } from '../continue-link.js'
 import {
   renderDocMarkdown,
@@ -412,6 +413,22 @@ async function pageHtml(
     headExtra = '',
     bakes,
   } = config
+  /*
+  The reader's style preset, on <html> before the first paint, as doc-system.ts applies it after:
+  only when the site offers presets, and only a preset it knows. A style stored by another site
+  on this origin (localhost is shared) stayed stuck on <html>, since the client only toggles the
+  presets it knows, and a site without presets flashed one before hydrating (#5456).
+  */
+  const prePaintStyle = config.themePresets
+    ? `      var styles = ${JSON.stringify(
+        Object.fromEntries(
+          DOC_PRESET_NAMES.map((name) => [name, presetClass(name)])
+        )
+      )}
+      if (Object.prototype.hasOwnProperty.call(styles, p.style))
+        document.documentElement.classList.add(styles[p.style])
+`
+    : ''
   // Functional URLs are emitted relative to THIS page's depth so the build is
   // mount-agnostic (issue #25); metadata URLs below stay absolute via withBase.
   const own = slugMap[doc.filename] ?? ''
@@ -693,9 +710,7 @@ async function pageHtml(
       if (t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches))
         document.documentElement.classList.add('darkmode')
       if (p.highContrast) document.documentElement.classList.add('high-contrast')
-      if (p.style && /^[a-z-]+$/.test(p.style))
-        document.documentElement.classList.add('tosi-style-' + p.style)
-    } catch (e) {}
+${prePaintStyle}    } catch (e) {}
   </script>
 ${head}
 </head>
@@ -1133,16 +1148,24 @@ export function notFoundHtml(
     })()
   </script>`
   // Required anchors: if the page template changes under this, fail the build, not the page.
-  const required: Array<[RegExp, string]> = [
-    [/<meta charset="utf-8" \/>/, `$&\n  <base href="${escapeAttr(base)}" />`],
+  /*
+  Function replacers, so a `$` in the project name, a slug or the base path is text: as strings,
+  `$&`, `$'` and `$$` in them were replacement tokens and corrupted 404.html (#5456).
+  */
+  const required: Array<[RegExp, (match: string) => string]> = [
+    [
+      /<meta charset="utf-8" \/>/,
+      (match) => `${match}\n  <base href="${escapeAttr(base)}" />`,
+    ],
     [
       /<title>[^<]*<\/title>/,
-      `<title>${escapeText(
-        title
-      )}</title>\n  <meta name="robots" content="noindex" />`,
+      () =>
+        `<title>${escapeText(
+          title
+        )}</title>\n  <meta name="robots" content="noindex" />`,
     ],
-    [/<article class="doc-content"[^>]*>/, `$&\n${note}`],
-    [/<\/body>/, `${script}\n</body>`],
+    [/<article class="doc-content"[^>]*>/, (match) => `${match}\n${note}`],
+    [/<\/body>/, () => `${script}\n</body>`],
   ]
   // The home page's own robots and canonical lines, when it has them.
   let html = homeHtml

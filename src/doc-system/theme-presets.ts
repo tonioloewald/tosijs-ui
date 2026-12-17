@@ -14,6 +14,7 @@ import {
   type ThemeValues,
 } from '../theme-data.js'
 import { glassTheme, materialTheme } from '../theme-presets.js'
+import { DOC_PRESET_NAMES, presetClass } from './preset-names.js'
 import {
   docSystemThemeGenerator,
   type DocSystemTheme,
@@ -112,15 +113,21 @@ const MATERIAL = onDocSite(materialTheme, {
   ],
 })
 
-/** The presets the doc site offers. */
-export const DOC_THEME_PRESETS: ThemePreset[] = [
-  { name: 'original', label: 'Original', theme: null },
-  { name: 'glass', label: 'Glass', theme: GLASS },
-  { name: 'material', label: 'Material', theme: MATERIAL },
-]
+const PRESETS: Record<
+  (typeof DOC_PRESET_NAMES)[number],
+  Omit<ThemePreset, 'name'>
+> = {
+  original: { label: 'Original', theme: null },
+  glass: { label: 'Glass', theme: GLASS },
+  material: { label: 'Material', theme: MATERIAL },
+}
 
-/** The class that selects a preset, on `<html>` and `<body>`. */
-export const presetClass = (name: string): string => `tosi-style-${name}`
+/** The presets the doc site offers, named in preset-names.ts (which the build reads). */
+export const DOC_THEME_PRESETS: ThemePreset[] = DOC_PRESET_NAMES.map(
+  (name) => ({ name, ...PRESETS[name] })
+)
+
+export { presetClass }
 
 /** A mode's selector, narrowed to a preset: `.darkmode` → `.darkmode.tosi-style-glass`. */
 const presetSelector = (selector: string, name: string): string =>

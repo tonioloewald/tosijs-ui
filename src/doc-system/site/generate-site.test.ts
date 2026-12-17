@@ -5,6 +5,7 @@ import {
   generateSite,
   rebaseRelativeRefs,
   siteLogo,
+  notFoundHtml,
 } from './generate-site.js'
 import { tmpdir } from 'os'
 
@@ -1063,5 +1064,79 @@ describe('site URLs carry basePath and never double a slash (#4375)', () => {
     expect(guide).toContain(
       '<link rel="canonical" href="https://example.com/guide/" />'
     )
+  })
+})
+
+// #5456: the pre-paint preset applies only a preset this site offers; a `$` in the 404 is text.
+describe('the pre-paint style preset (#5456)', () => {
+  const headScript = async (over: Record<string, unknown> = {}) => {
+    const dir = `${tmpdir()}/tosi-gs-preset-${Math.floor(performance.now() * 1000)}`
+    await generateSite({
+      docs: [
+        {
+          filename: 'README.md',
+          title: 'Home',
+          path: 'README.md',
+          text: '# Home',
+        },
+      ] as any,
+      outputDir: dir,
+      projectName: 'T',
+      ...over,
+    } as any)
+    const html = await Bun.file(`${dir}/index.html`).text()
+    await Bun.$`rm -rf ${dir}`.nothrow().quiet()
+    return /<head>[\s\S]*?<script>([\s\S]*?)<\/script>/.exec(html)![1]
+  }
+  // Run the page's head script against a stored preference; the classes it put on <html>.
+  const classesFor = (script: string, style: string): string[] => {
+    const added: string[] = []
+    const document = {
+      documentElement: { classList: { add: (c: string) => added.push(c) } },
+      addEventListener: () => {},
+    }
+    const localStorage = {
+      getItem: () => JSON.stringify({ theme: 'light', style }),
+    }
+    new Function('document', 'localStorage', 'matchMedia', script)(
+      document,
+      localStorage,
+      () => ({ matches: false })
+    )
+    return added.filter((c) => c !== 'tosi-js')
+  }
+
+  test('a site with presets applies a preset it knows, and nothing else', async () => {
+    const script = await headScript({ themePresets: true })
+    expect(classesFor(script, 'glass')).toEqual(['tosi-style-glass'])
+    for (const style of ['bogus', 'constructor', '__proto__', '']) {
+      expect(classesFor(script, style)).toEqual([])
+    }
+  })
+
+  test('a site without presets applies none, even one it would know', async () => {
+    const script = await headScript()
+    expect(classesFor(script, 'glass')).toEqual([])
+  })
+})
+
+describe('notFoundHtml (#5456)', () => {
+  const home = [
+    '<html><head>',
+    '  <meta charset="utf-8" />',
+    '  <title>Home</title>',
+    '</head><body><article class="doc-content">x</article></body></html>',
+  ].join('\n')
+
+  test('a $ in the project name, a slug or the base path is written as text', () => {
+    const html = notFoundHtml(
+      home,
+      { 'a.md': "a$'b", 'README.md': '' },
+      { projectName: 'A $& B $$ C', basePath: '/p$&/' }
+    )
+    expect(html).toContain('<title>Page not found — A $&amp; B $$ C</title>')
+    expect(html).toContain('<base href="/p$&amp;/" />')
+    expect(html.split('<meta charset="utf-8" />').length).toBe(2)
+    expect(html).toContain("a$'b")
   })
 })
