@@ -535,3 +535,71 @@ test('Hide Column is enabled on inferred and explicitly visible columns (#4353)'
   const last = table.columns[1]
   expect(hide(last).enabled()).toBe(false)
 })
+
+// #5410: cleanup on disconnect, single-select across pinned rows, and guarded column drops.
+describe('<tosi-table> lifecycle, pinned selection and drops (#5410)', () => {
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 50))
+  const table = (opts: Record<string, unknown> = {}) => {
+    const t = tosiTable() as any
+    document.body.append(t)
+    t.columns = [{ name: 'id', prop: 'id' }]
+    Object.assign(t, opts)
+    t.array = [{ id: 1 }, { id: 2 }]
+    t.render()
+    return t
+  }
+
+  test('a table that leaves lets go of its rows; one that moves keeps them; one that returns draws them', async () => {
+    const t = table()
+    expect(t.visibleRows.length).toBe(2)
+    // moved: out and back in within one task. Checked once the microtasks have run and before
+    // the render a reconnect queues, which would refill the rows anyway.
+    t.remove()
+    document.body.append(t)
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(t.visibleRows.length).toBe(2)
+    // gone: the rows held in the global registry are dropped
+    t.remove()
+    await settle()
+    expect(t.visibleRows.length).toBe(0)
+    // back: it draws them again
+    document.body.append(t)
+    await settle()
+    expect(t.visibleRows.length).toBe(2)
+    t.remove()
+  })
+
+  test('single-select clears a selected pinned row', () => {
+    const t = table({ select: true, multiple: false })
+    const total = { id: 'total' }
+    t.pinnedTopRows = [total]
+    t.render()
+    t.selectRow(total, true)
+    t.selectRow(t.array[0], true)
+    expect((total as any)[t.selectedKey]).toBeUndefined()
+    expect(t.array[0][t.selectedKey]).toBe(true)
+    t.remove()
+  })
+
+  test('a drop with no header under it, or of another table’s column, changes nothing', () => {
+    const t = table()
+    const event = (target: EventTarget) => ({
+      target,
+      preventDefault() {},
+      stopPropagation() {},
+    })
+    const before = t.columns.map((c: any) => c.prop)
+    t.draggedColumn = t.columns[0]
+    expect(() => t.dropColumn(event(document.body))).not.toThrow()
+    const header = document.createElement('span')
+    header.className = 'drag-over'
+    header.setAttribute('aria-colindex', '1')
+    t.draggedColumn = { prop: 'elsewhere', name: 'Elsewhere', width: 80 }
+    expect(() => t.dropColumn(event(header))).not.toThrow()
+    t.draggedColumn = undefined
+    expect(() => t.dropColumn(event(header))).not.toThrow()
+    expect(t.columns.map((c: any) => c.prop)).toEqual(before)
+    t.remove()
+  })
+})

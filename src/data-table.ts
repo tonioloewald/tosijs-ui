@@ -3536,6 +3536,19 @@ export class TosiTable extends withAttributes({
   end. The public API below enforces the mode and notifies exactly once. Keeping the raw stamp
   private is what lets both be true.
   */
+  /*
+  Every row the table can select: its array, and the pinned rows given beside it
+  (`pinnedTopRows` / `pinnedBottomRows`), which are not in the array. A single-select table
+  cleared only the array, so selecting a row after a pinned one left both selected (#5410).
+  */
+  private everyRow(): any[] {
+    return [
+      ...(this._pinnedTopRows ?? []),
+      ...this._array,
+      ...(this._pinnedBottomRows ?? []),
+    ]
+  }
+
   private stampSelection(rows: any[], select: boolean): void {
     for (const row of rows) {
       if (select) row[this.selectedKey] = true
@@ -3592,7 +3605,7 @@ export class TosiTable extends withAttributes({
       rows = rows.slice(-1)
     }
     // Single-select REPLACES, exactly as a plain click does.
-    if (select && !this.multiple) this.stampSelection(this.array, false)
+    if (select && !this.multiple) this.stampSelection(this.everyRow(), false)
 
     this.stampSelection(rows, select)
     this.updateSelectionVisuals()
@@ -3689,7 +3702,7 @@ export class TosiTable extends withAttributes({
       }
     } else {
       this.rangeStart = pickedItem
-      this.stampSelection(this.array, false)
+      this.stampSelection(this.everyRow(), false)
       this.stampSelection([pickedItem], true)
     }
     this.selectionChanged(this.visibleSelectedRows)
@@ -4054,6 +4067,7 @@ export class TosiTable extends withAttributes({
   }
 
   connectedCallback(): void {
+    this._gone = false
     super.connectedCallback()
 
     this.addEventListener('mousemove', this.setCursor)
@@ -4063,6 +4077,39 @@ export class TosiTable extends withAttributes({
     this.addEventListener('touchend', this.updateSelection)
     this.addEventListener('keydown', this.handleKeyNav)
   }
+
+  /*
+  A table that leaves the page lets go of what outlives it (#5410). Its observers and a
+  scroll restore in progress stop now. Its rows are in the global registry under its instance
+  id, where nothing would ever drop them, so it empties those once it is clear the table is
+  gone rather than moving: a move reconnects in the same task, before the microtask runs. The
+  registry key itself stays, small and empty, because the row bindings read it by path, and a
+  table that comes back draws its rows again (tosijs queues a render on every connect).
+  */
+  disconnectedCallback(): void {
+    super.disconnectedCallback()
+    this._pinnedRowEdgeObserver?.disconnect()
+    this._pinnedRowEdgeObserver = null
+    this._rowRoleObserver?.disconnect()
+    this._rowRoleObserver = null
+    this._scrollRestore?.abort()
+    this._scrollRestore = null
+    queueMicrotask(() => {
+      if (this.isConnected) return
+      this._gone = true
+      this.rowData.visible = []
+      this.rowData.pinnedTopData = []
+      this.rowData.pinnedBottomData = []
+    })
+  }
+
+  /*
+  Set once a table that was on the page has left it, until it returns. A render queued before it
+  left (by a move, a data change) still runs, and would put the rows straight back; render skips
+  while this is set. A table that was never attached renders as before: headless use and tests
+  build tables that are never connected.
+  */
+  private _gone = false
 
   /*
   Before a drag resizes `col`, fix it and every elastic column to its left at the width they are
@@ -4436,18 +4483,26 @@ export class TosiTable extends withAttributes({
   private draggedColumn?: ColumnOptions
 
   private dropColumn = (event: Event) => {
-    const target = (event.target as HTMLElement).closest(
+    /*
+    Only a header of THIS table, dropped on one of its headers, moves a column (#5410). A drop
+    with no header under it, a payload from outside, or a header dragged from another table
+    threw on the assertions this used to make.
+    */
+    const target = (event.target as HTMLElement | null)?.closest?.(
       '.drag-over'
-    ) as HTMLElement
+    ) as HTMLElement | null
+    const dragged = this.draggedColumn
+    this.draggedColumn = undefined
+    if (target == null || dragged == null) return
     const colIndex =
       parseInt(target.getAttribute('aria-colindex') || '', 10) - 1
     const dropped = this.visibleColumns[colIndex]
-    const draggedIndex = this.columns.indexOf(this.draggedColumn!)
-    const droppedIndex = this.columns.indexOf(dropped)
+    const draggedIndex = this.columns.indexOf(dragged)
+    if (dropped == null || draggedIndex === -1) return
     // Inherit pinning from the drop target's zone
-    this.draggedColumn!.pinned = dropped.pinned
+    dragged.pinned = dropped.pinned
     this.columns.splice(draggedIndex, 1)
-    this.columns.splice(droppedIndex, 0, this.draggedColumn!)
+    this.columns.splice(this.columns.indexOf(dropped), 0, dragged)
     this.queueRender()
 
     event.preventDefault()
@@ -4455,6 +4510,7 @@ export class TosiTable extends withAttributes({
   }
 
   render() {
+    if (this._gone) return
     super.render()
     // Before the DOM the reader was scrolling ceases to exist.
     this.captureScrollAnchor()
