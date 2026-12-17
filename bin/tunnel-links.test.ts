@@ -5,12 +5,14 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  realpathSync,
   rmSync,
   writeFileSync,
 } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { resolveGlobalKeys } from './resolve-site-config.ts'
+import { acquireBuildLock } from '../src/doc-system/site/build-lock.ts'
 import {
   askDevServer,
   globalLinks,
@@ -428,7 +430,7 @@ describe('the bin: tosijs-tunnel --link --global', () => {
   // A cold `bun` per test; see SPAWN_TIMEOUT in caddy-install.test.ts.
   const SPAWN_TIMEOUT = 20_000
 
-  async function runTunnel(args: string[]) {
+  async function runTunnel(args: string[], { devServerRunning = true } = {}) {
     const sb = mkdtempSync(join(tmpdir(), 'tunnel-bin-'))
     const bin = join(sb, 'bin')
     for (const dir of ['bin', 'etc-caddy', 'srv-preview'])
@@ -448,6 +450,16 @@ describe('the bin: tosijs-tunnel --link --global', () => {
       join(sb, 'tosijs-site.config.ts'),
       `export default { name: 'ui', preview: { path: '/srv/preview/ui' } }\n`
     )
+    /*
+    This project's dev server, as `bun start` records it: --link (with --global too, since #5399)
+    asks only a dev server that holds this project's build lock, on the port it asks. The bin
+    resolves its root through realpath (/private/var/... on macOS), so the lock is taken there.
+    */
+    const lock = devServerRunning
+      ? acquireBuildLock(realpathSync(sb), 'dev-server', {
+          port: devServer.port,
+        })
+      : { release: () => {} }
     const proc = Bun.spawn(
       [
         'bun',
@@ -477,8 +489,26 @@ describe('the bin: tosijs-tunnel --link --global', () => {
       new Response(proc.stdout).text(),
       new Response(proc.stderr).text(),
     ])
-    return { code: await proc.exited, out: stdout + stderr, sb }
+    const code = await proc.exited
+    lock.release()
+    return { code, out: stdout + stderr, sb }
   }
+
+  test(
+    "refuses, and prints no link, when this project's dev server isn't running (#5399)",
+    async () => {
+      const before = devLinkQueries.length
+      const { code, out } = await runTunnel(['--link', '--global'], {
+        devServerRunning: false,
+      })
+      expect(code).toBe(1)
+      expect(out).toContain("This project's dev server is not running")
+      expect(out).not.toContain('?t=')
+      // a neighbour's server on that port is never asked to mint a pass
+      expect(devLinkQueries.length).toBe(before)
+    },
+    SPAWN_TIMEOUT
+  )
 
   test(
     'prints the single-use link and its code, records the device and the code, and never the key',
