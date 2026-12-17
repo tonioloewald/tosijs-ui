@@ -67,6 +67,9 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    permissions:
+      contents: read
+      actions: read # reads the CI runs on the commit being published; nothing else
     outputs:
       name: ${{ steps.meta.outputs.name }}
       version: ${{ steps.meta.outputs.version }}
@@ -137,6 +140,15 @@ jobs:
           # minutes after a publish).
           LATEST_BEFORE=$(curl -fsS -H 'Cache-Control: no-cache' "https://registry.npmjs.org/$NAME" \
             | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const d=JSON.parse(s);const has=!!(d.versions&&d.versions[process.argv[1]]);const verify=process.argv[2]==='true';const dry=process.argv[3]==='true';if(has&&dry){console.error('::warning::'+process.argv[1]+' is already published — fine for a dry run, not for a real one')}else if(has&&!verify){console.error('::error::'+process.argv[1]+' is already published — to verify it, run with verify_only');process.exit(1)}if(!has&&verify){console.error('::error::'+process.argv[1]+' is not published — nothing to verify');process.exit(1)}console.log(d['dist-tags'].latest)})" "$VERSION" "${{ inputs.verify_only }}" "${{ inputs.dry_run }}")
+          # >>> maintenance dist-tag (identical in the build and stage jobs; tools/publish-template.test.ts)
+          # A stable version below the current latest is a release on an older line (1.1.1 after
+          # 2.0.0, 2.0.1 after 2.1.0): it goes out as latest-<line>, never latest, or every new
+          # install would move backwards (practices #4833). Below latest in the same minor line
+          # is a downgrade, and is refused.
+          if [ "$DIST_TAG" = latest ] && [ -n "$LATEST_BEFORE" ] && [ "$LATEST_BEFORE" != undefined ]; then
+            DIST_TAG=$(node -e 'const [v,l]=process.argv.slice(1).map(s=>s.split("-")[0].split(".").map(Number));const c=v[0]-l[0]||v[1]-l[1]||v[2]-l[2];if(c>=0)console.log("latest");else if(v[0]!==l[0])console.log("latest-"+v[0]);else if(v[1]!==l[1])console.log("latest-"+v[0]+"."+v[1]);else{console.error("::error::"+process.argv[1]+" is below latest "+process.argv[2]+" in the same minor line: refusing to stage a downgrade");process.exit(1)}' "$VERSION" "$LATEST_BEFORE")
+          fi
+          # <<< maintenance dist-tag
           {
             echo "version=$VERSION"
             echo "name=$NAME"
@@ -237,6 +249,42 @@ jobs:
           DRY_RUN: ${{ inputs.dry_run }}
         run: bun .practices/tools/attest.ts --verify-shipped "${{ steps.pack.outputs.tarball }}"
 
+      # An attestation stands in for the lanes CI can't run; it doesn't overrule a CI run that
+      # failed on this very commit. tjs-lang 91877dc2 was red in CI (green locally only through
+      # a bunfig preload) while a local attestation could have covered it (practices #4636).
+      # Refuses on a failed push run; warns when CI is still running or never ran here.
+      - name: CI on this commit is not red
+        if: ${{ !inputs.verify_only }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          SHA=$(git rev-parse HEAD)
+          RUNS=$(gh api "repos/$REPO/actions/runs?head_sha=$SHA&event=push&per_page=100" --jq '
+            [.workflow_runs[] | select(.path != ".github/workflows/publish.yml")]
+            | group_by(.workflow_id) | map(sort_by(.created_at) | last) | .[]
+            | [.name, .status, (.conclusion // ""), .html_url] | @tsv')
+          if [ -z "$RUNS" ]; then
+            echo "::warning::no push-triggered CI run on $SHA: nothing here vouches for it but the attestation"
+            exit 0
+          fi
+          RED=0
+          while IFS=$'\t' read -r NAME STATUS CONCLUSION URL; do
+            if [ "$STATUS" != "completed" ]; then
+              echo "::warning::$NAME is still $STATUS on $SHA: $URL"
+            elif [ "$CONCLUSION" = "failure" ] || [ "$CONCLUSION" = "timed_out" ]; then
+              echo "::error::$NAME failed on $SHA: $URL"
+              RED=1
+            else
+              echo "$NAME: $CONCLUSION"
+            fi
+          done <<< "$RUNS"
+          if [ "$RED" = 1 ]; then
+            echo "::error::CI is red on the commit being published. Fix it and tag a new version; an attestation doesn't overrule it"
+            exit 1
+          fi
+
       # What an adopter's install exercises, against the exact bytes about to ship. Uses the
       # repo's own `test-consumer` if it has one (it must print the tarball path), else a
       # generic install + entry-point + typecheck.
@@ -281,8 +329,9 @@ jobs:
     runs-on: ubuntu-latest
     # Includes up to an hour waiting for the human approval.
     timeout-minutes: 75
+    # id-token and nothing else: no checkout, and download-artifact reads this run's artifact
+    # through the Actions runtime, not the contents API. Every other permission is none.
     permissions:
-      contents: read
       id-token: write # mints the OIDC token npm trusted publishing exchanges for publish rights
     outputs:
       approved: ${{ steps.wait.outputs.approved }}
@@ -296,6 +345,7 @@ jobs:
       # The hash the build job's Pack step recorded. A later build step can't rewrite a step's
       # outputs, so this is the packed bytes' identity even if something after Pack tampered.
       PACKED_INTEGRITY: ${{ needs.build.outputs.integrity }}
+      BUILD_DIST_TAG: ${{ needs.build.outputs.dist_tag }}
     steps:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -364,6 +414,22 @@ jobs:
               ;;
             *) DIST_TAG=latest ;;
           esac
+          # latest as the registry has it now. No -f: a package never published has no latest.
+          LATEST_BEFORE=$(curl -sS -H 'Cache-Control: no-cache' "https://registry.npmjs.org/$NAME" \
+            | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{console.log((JSON.parse(s)['dist-tags']||{}).latest||'')}catch{console.log('')}})")
+          # >>> maintenance dist-tag (identical in the build and stage jobs; tools/publish-template.test.ts)
+          # A stable version below the current latest is a release on an older line (1.1.1 after
+          # 2.0.0, 2.0.1 after 2.1.0): it goes out as latest-<line>, never latest, or every new
+          # install would move backwards (practices #4833). Below latest in the same minor line
+          # is a downgrade, and is refused.
+          if [ "$DIST_TAG" = latest ] && [ -n "$LATEST_BEFORE" ] && [ "$LATEST_BEFORE" != undefined ]; then
+            DIST_TAG=$(node -e 'const [v,l]=process.argv.slice(1).map(s=>s.split("-")[0].split(".").map(Number));const c=v[0]-l[0]||v[1]-l[1]||v[2]-l[2];if(c>=0)console.log("latest");else if(v[0]!==l[0])console.log("latest-"+v[0]);else if(v[1]!==l[1])console.log("latest-"+v[0]+"."+v[1]);else{console.error("::error::"+process.argv[1]+" is below latest "+process.argv[2]+" in the same minor line: refusing to stage a downgrade");process.exit(1)}' "$VERSION" "$LATEST_BEFORE")
+          fi
+          # <<< maintenance dist-tag
+          if [ "$DIST_TAG" != "$BUILD_DIST_TAG" ]; then
+            echo "::error::the dist-tag is now '$DIST_TAG', but the build derived '$BUILD_DIST_TAG' (latest moved since the build?) — refusing to stage"
+            exit 1
+          fi
           {
             echo "tarball=$TARBALL"
             echo "name=$NAME"
@@ -529,7 +595,7 @@ jobs:
               if (tags.latest === version) fail(`a ${distTag} publish is \`latest\``)
               else if (process.env.VERIFY_ONLY !== "true" && tags.latest !== latestBefore)
                 fail(`a ${distTag} publish MOVED latest: ${latestBefore} → ${tags.latest}`)
-              else console.log(`✅ latest is not the prerelease (${tags.latest})`)
+              else console.log(`✅ latest is unchanged (${tags.latest})`)
             }
           ' "$RUNNER_TEMP/packument.json"
 
