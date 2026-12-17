@@ -3,6 +3,7 @@ import {
   findFencedBlocks,
   groupExamples,
   rewriteExampleBlocks,
+  rewriteExampleBlocksDetailed,
 } from './save-to-source.js'
 
 const SRC = `# demo
@@ -499,4 +500,77 @@ test('every doc in demo/docs.json numbers its examples the way its page does, re
     checked += 1
   }
   expect(checked).toBeGreaterThan(50)
+})
+
+/*
+#5452: the save said why from its own reading, and wrote the block insert-examples runs.
+*/
+describe('why a save writes nothing, and which block it writes (#5452)', () => {
+  const md = (eol: string) =>
+    [
+      '# Doc',
+      '',
+      '```js',
+      'const a = 1',
+      '```',
+      '```css',
+      '.a { color: red }',
+      '```',
+      '',
+    ].join(eol)
+
+  test('a CRLF file with nothing changed is unchanged, not unwritable', () => {
+    const src = md('\r\n')
+    expect(
+      rewriteExampleBlocksDetailed(src, 0, {
+        js: 'const a = 1',
+        css: '.a { color: red }',
+      })
+    ).toEqual({ status: 'unchanged' })
+    expect(rewriteExampleBlocks(src, 0, { js: 'const a = 1' })).toBeNull()
+  })
+
+  test('a CRLF file with a change is written back with CRLF', () => {
+    const out = rewriteExampleBlocksDetailed(md('\r\n'), 0, {
+      js: 'const a = 2',
+    })
+    expect(out.status).toBe('ok')
+    const content = (out as { content: string }).content
+    expect(content).toContain('const a = 2\r\n')
+    expect(content.replace(/\r\n/g, '')).not.toMatch(/[\r\n]/)
+  })
+
+  test('a file mixing line endings is unwritable', () => {
+    const mixed = md('\n').replace('# Doc\n', '# Doc\r\n')
+    expect(
+      rewriteExampleBlocksDetailed(mixed, 0, { js: 'const a = 2' })
+    ).toEqual({
+      status: 'unwritable',
+    })
+  })
+
+  test('an ordinal past the file says how many examples there are', () => {
+    expect(rewriteExampleBlocksDetailed(md('\n'), 3, { js: 'x' })).toEqual({
+      status: 'not-found',
+      groups: 1,
+    })
+  })
+
+  test('two executable blocks in one example: the save writes the last, the one that runs', () => {
+    const src = [
+      '# Doc',
+      '',
+      '```js',
+      'const first = 1',
+      '```',
+      '```ts',
+      'const last = 2',
+      '```',
+      '',
+    ].join('\n')
+    const out = rewriteExampleBlocks(src, 0, { js: 'const last = 3' })!
+    expect(out).toContain('const first = 1')
+    expect(out).toContain('const last = 3')
+    expect(out).not.toContain('const last = 2')
+  })
 })
