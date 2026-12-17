@@ -186,12 +186,21 @@ test.describe('the panel on a phone-sized screen', () => {
     page: import('@playwright/test').Page,
     panel: import('@playwright/test').Locator
   ) {
-    await panel
-      .locator('tosi-checklist')
-      .evaluate((list) => (list.scrollTop = list.scrollHeight))
-    const last = await box(panel.locator('tosi-checklist [data-id="i30"]'))
     const { height } = page.viewportSize()!
-    expect(last.y + last.height).toBeLessThanOrEqual(height)
+    /*
+    Scroll and measure together, until it holds: under load the list can still be laying out
+    when it's first scrolled, which scrolled to a stale end (seen once in a full lane, with the
+    last item at 3091px; 30/30 alone).
+    */
+    await expect
+      .poll(async () => {
+        await panel
+          .locator('tosi-checklist')
+          .evaluate((list) => (list.scrollTop = list.scrollHeight))
+        const last = await box(panel.locator('tosi-checklist [data-id="i30"]'))
+        return last.y + last.height
+      })
+      .toBeLessThanOrEqual(height)
   }
 
   test('it fits, and its last item can be reached', async ({ page }) => {
