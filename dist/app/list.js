@@ -316,7 +316,13 @@ function swipeEnd(event) {
         const row = action.closest('.tosi-list-row');
         const swipe = row != null && opened?.row === row ? opened.swipe : null;
         const chosen = swipe?.[action.dataset.side]?.[Number(action.dataset.index)];
-        const stillOnAction = event.target instanceof Node && action.contains(event.target);
+        /*
+        Where the pointer is, not the event's target: Firefox lets a pressed button capture the
+        mouse, so a press dragged off the row and released there still targets the action, and an
+        abandoned Delete ran (#5402).
+        */
+        const under = document.elementFromPoint(event.clientX, event.clientY);
+        const stillOnAction = under != null && action.contains(under);
         if (row != null &&
             chosen != null &&
             event.type === 'pointerup' &&

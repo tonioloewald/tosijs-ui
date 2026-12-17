@@ -93,6 +93,151 @@ test('a short swipe leaves the row open, and a tap runs the action', async ({
   await expect.poll(() => ran(page)).toEqual(['Pin'])
 })
 
+/*
+#5402, with real pointers: the four ways the swipe state machine stuck. A swipe row with no
+onClick, and a plain row whose click is recorded, in one list.
+*/
+async function mixedList(page: Page) {
+  await bare(page)
+  await page.evaluate(() => {
+    const ui = (window as any).xinjsui
+    ;(window as any).ran = []
+    const record = (label: string) => ({
+      label,
+      run: () => (window as any).ran.push(label),
+    })
+    document.body.append(
+      ui.tosiList(
+        { style: 'width: 360px' },
+        ui.listRow({
+          title: 'Swipe me',
+          swipe: { leading: [record('Pin')], trailing: [record('Delete')] },
+        }),
+        ui.listRow({
+          title: 'Plain',
+          onClick: () => (window as any).ran.push('plain'),
+        })
+      )
+    )
+  })
+  const row = page.locator('.tosi-list-row-swipe').first()
+  await expect(row).toBeVisible()
+  const box = (await row.boundingBox())!
+  const offset = () =>
+    row.evaluate((el) =>
+      (el as HTMLElement).style.getPropertyValue('--tosi-list-row-swipe')
+    )
+  return { row, box, y: box.y + box.height / 2, offset }
+}
+
+const isClosed = (value: string) => value === '' || parseFloat(value) === 0
+
+test.describe('the swipe state machine (#5402)', () => {
+  test('a press on an action released elsewhere never runs it later', async ({
+    page,
+  }) => {
+    const { box, y, offset } = await mixedList(page)
+    // open the trailing side a little
+    await page.mouse.move(box.x + box.width - 20, y)
+    await page.mouse.down()
+    await page.mouse.move(box.x + box.width - 110, y, { steps: 8 })
+    await page.mouse.up()
+    const remove = page.locator('.tosi-list-row-action', { hasText: 'Delete' })
+    await expect(remove).toBeVisible()
+    // press Delete, drag off the row, let go there
+    const at = (await remove.boundingBox())!
+    await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(at.x + at.width / 2, box.y + box.height * 4, {
+      steps: 4,
+    })
+    await page.mouse.up()
+    // then tap the row's body to close it: the abandoned Delete must not run
+    await page.mouse.click(box.x + 20, y)
+    await expect.poll(async () => isClosed(await offset())).toBe(true)
+    await page.waitForTimeout(300)
+    expect(await ran(page)).toEqual([])
+  })
+
+  test('a press released just off the row leaves no drag to hover-swipe', async ({
+    page,
+  }) => {
+    const { box, offset } = await mixedList(page)
+    // less than the 10px that starts a swipe, but off the row's bottom edge
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height - 2)
+    await page.mouse.down()
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height + 6)
+    await page.mouse.up()
+    // a plain hover across the row, no button down
+    await page.mouse.move(box.x + box.width - 10, box.y + box.height / 2)
+    await page.mouse.move(box.x + 10, box.y + box.height / 2, { steps: 12 })
+    await page.waitForTimeout(200)
+    expect(isClosed(await offset())).toBe(true)
+    expect(await ran(page)).toEqual([])
+  })
+
+  test('a press released just off an open row still lets a scroll close it', async ({
+    page,
+  }) => {
+    const { box, y, offset } = await mixedList(page)
+    // room to scroll
+    await page.evaluate(() =>
+      document.body.append(
+        Object.assign(document.createElement('div'), {
+          style: 'height: 3000px',
+        })
+      )
+    )
+    await page.mouse.move(box.x + 20, y)
+    await page.mouse.down()
+    await page.mouse.move(box.x + 110, y, { steps: 8 })
+    await page.mouse.up()
+    expect(isClosed(await offset())).toBe(false)
+    // press the open row, slip off its bottom edge by less than a swipe, let go there
+    await page.mouse.move(box.x + box.width - 20, box.y + box.height - 2)
+    await page.mouse.down()
+    await page.mouse.move(box.x + box.width - 20, box.y + box.height + 6)
+    await page.mouse.up()
+    await page.evaluate(() => window.scrollBy(0, 200))
+    await expect.poll(async () => isClosed(await offset())).toBe(true)
+  })
+
+  test('a tap on an open row with no onClick closes it', async ({ page }) => {
+    const { box, y, offset } = await mixedList(page)
+    await page.mouse.move(box.x + 20, y)
+    await page.mouse.down()
+    await page.mouse.move(box.x + 110, y, { steps: 8 })
+    await page.mouse.up()
+    await expect(
+      page.locator('.tosi-list-row-action', { hasText: 'Pin' })
+    ).toBeVisible()
+    expect(isClosed(await offset())).toBe(false)
+    // the body, clear of the revealed action on the leading side
+    await page.mouse.click(box.x + box.width - 20, y)
+    await expect.poll(async () => isClosed(await offset())).toBe(true)
+    expect(await ran(page)).toEqual([])
+  })
+
+  test('a plain row ignores the tap that closes an open swipe row', async ({
+    page,
+  }) => {
+    const { box, y, offset } = await mixedList(page)
+    await page.mouse.move(box.x + 20, y)
+    await page.mouse.down()
+    await page.mouse.move(box.x + 110, y, { steps: 8 })
+    await page.mouse.up()
+    expect(isClosed(await offset())).toBe(false)
+    const plain = page.locator('.tosi-list-row', { hasText: 'Plain' })
+    await plain.click()
+    await expect.poll(async () => isClosed(await offset())).toBe(true)
+    expect(await ran(page)).toEqual([])
+    // once the moment has passed, the plain row takes a tap again
+    await page.waitForTimeout(800)
+    await plain.click()
+    await expect.poll(() => ran(page)).toEqual(['plain'])
+  })
+})
+
 test('the Actions button offers the swipe actions by keyboard', async ({
   page,
 }) => {
