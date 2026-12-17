@@ -128,7 +128,13 @@ import {
   varDefault,
   withAttributes,
 } from 'tosijs'
-import { chainSurface, chainSurfaceFilter, chainText } from '../theme-chain.js'
+import {
+  chainSafeArea,
+  chainSurface,
+  chainSurfaceFilter,
+  chainText,
+  enablePressFeedback,
+} from '../theme-chain.js'
 import { chevronRight as chevronRightIcon } from '../icons/chevronRight.js'
 import { moreHorizontal as moreHorizontalIcon } from '../icons/moreHorizontal.js'
 import { popMenu } from '../menu.js'
@@ -147,6 +153,21 @@ const HEIGHTS: Record<NavStyle, [number, number]> = {
   material: [56, 72],
   plain: [48, 64],
 }
+
+/*
+A side's padding: at least `minimum`, more where the system covers that side (a notch in
+landscape). `--tosi-inset-<side>` overrides the safe area for a host that lays out its own.
+*/
+const inset = (side: 'left' | 'right', minimum: string): string =>
+  `max(${minimum}, var(--tosi-inset-${side}, ${chainSafeArea(side)}))`
+
+// A row's height in the look, growing with the reader's text size: the CSS form of HEIGHTS.
+const rowHeight = (px: number): string =>
+  `max(${px}px, calc(${px / 16}rem * max(1, var(--tosi-text-scale, 1))))`
+const heightVars = (look: NavStyle) => ({
+  _tosiListRowHeight: rowHeight(HEIGHTS[look][0]),
+  _tosiListRowHeightTwo: rowHeight(HEIGHTS[look][1]),
+})
 
 // The text size in force (tosijs-native's --tosi-text-scale, on the root): 1 without one.
 export const textScale = (): number => {
@@ -522,17 +543,8 @@ const actionsButton = (source: SwipeSource) =>
             ...(action.icon ? { icon: action.icon() } : {}),
             action: () => run(line, action),
           })),
-          onClose: () => {
-            if (more.isConnected && document.activeElement === document.body)
-              more.focus()
-          },
+          // popMenu focuses the first action, and gives focus back to this button on close.
         })
-        const menus = document.querySelectorAll('.tosi-menu')
-        ;(
-          menus[menus.length - 1]?.querySelector(
-            '[role="menuitem"]'
-          ) as HTMLElement | null
-        )?.focus()
       },
     },
     moreHorizontalIcon()
@@ -648,6 +660,8 @@ export class TosiList extends withAttributes({
     this.#navStyle.start()
     // Its rows' height is the look's (44 points on iOS): from the first frame (./nav-style.ts).
     drawNow(this)
+    // A row's :active press shows on iOS Safari only once the page has a touch listener.
+    enablePressFeedback()
   }
 
   disconnectedCallback(): void {
@@ -666,26 +680,12 @@ export class TosiList extends withAttributes({
       display: 'block',
       margin: '0',
       padding: '0',
-      _tosiListRowHeight:
-        'max(48px, calc(3rem * max(1, var(--tosi-text-scale, 1))))',
-      _tosiListRowHeightTwo:
-        'max(64px, calc(4rem * max(1, var(--tosi-text-scale, 1))))',
+      ...heightVars('plain'),
     },
-    ':host([nav-style="ios"])': {
-      _tosiListRowHeight:
-        'max(44px, calc(2.75rem * max(1, var(--tosi-text-scale, 1))))',
-      _tosiListRowHeightTwo:
-        'max(60px, calc(3.75rem * max(1, var(--tosi-text-scale, 1))))',
-    },
-    ':host([nav-style="material"])': {
-      _tosiListRowHeight:
-        'max(56px, calc(3.5rem * max(1, var(--tosi-text-scale, 1))))',
-      _tosiListRowHeightTwo:
-        'max(72px, calc(4.5rem * max(1, var(--tosi-text-scale, 1))))',
-    },
+    ':host([nav-style="ios"])': heightVars('ios'),
+    ':host([nav-style="material"])': heightVars('material'),
     ':host([inset])': {
-      margin:
-        '0 max(16px, var(--tosi-inset-right, max(env(safe-area-inset-right), var(--tosi-safe-right, 0px)))) 24px max(16px, var(--tosi-inset-left, max(env(safe-area-inset-left), var(--tosi-safe-left, 0px))))',
+      margin: `0 ${inset('right', '16px')} 24px ${inset('left', '16px')}`,
       borderRadius: '12px',
       overflow: 'hidden',
       background: chainSurface(varDefault.tosiBg('#fff')),
@@ -704,8 +704,7 @@ export class TosiList extends withAttributes({
       boxSizing: 'border-box',
       height: vars.tosiListRowHeight,
       margin: '0',
-      padding:
-        '0 max(16px, var(--tosi-inset-right, max(env(safe-area-inset-right), var(--tosi-safe-right, 0px)))) 0 max(16px, var(--tosi-inset-left, max(env(safe-area-inset-left), var(--tosi-safe-left, 0px))))',
+      padding: `0 ${inset('right', '16px')} 0 ${inset('left', '16px')}`,
       border: '0',
       borderRadius: '0',
       boxShadow: 'none',
@@ -1048,8 +1047,7 @@ export class TosiList extends withAttributes({
 
     // What a group's description says, under its list.
     '.tosi-list-footer': {
-      margin:
-        '-16px max(32px, var(--tosi-inset-left, max(env(safe-area-inset-left), var(--tosi-safe-left, 0px)))) 24px',
+      margin: `-16px ${inset('right', '32px')} 24px ${inset('left', '32px')}`,
       fontSize: 'calc(0.8125rem * var(--tosi-text-scale, 1))',
       color: varDefault.tosiTextMuted(
         'color-mix(in srgb, currentColor 60%, transparent)'
@@ -1058,15 +1056,13 @@ export class TosiList extends withAttributes({
     // A list's heading, above it.
     '.tosi-list-heading': {
       margin: '0',
-      padding:
-        '16px max(16px, var(--tosi-inset-left, max(env(safe-area-inset-left), var(--tosi-safe-left, 0px)))) 8px',
+      padding: `16px ${inset('right', '16px')} 8px ${inset('left', '16px')}`,
       fontSize: 'calc(0.875rem * var(--tosi-text-scale, 1))',
       fontWeight: '500',
       color: varDefault.tosiAccent('inherit'),
     },
     '[data-tosi-nav-style="ios"] .tosi-list-heading': {
-      padding:
-        '8px max(32px, var(--tosi-inset-left, max(env(safe-area-inset-left), var(--tosi-safe-left, 0px)))) 6px',
+      padding: `8px ${inset('right', '32px')} 6px ${inset('left', '32px')}`,
       fontSize: 'calc(0.8125rem * var(--tosi-text-scale, 1))',
       fontWeight: '400',
       textTransform: 'uppercase',

@@ -193,3 +193,18 @@ describe('swipe pointer state machine (#5402)', () => {
     expect(clicked).toBe(0)
   })
 })
+
+// #5454: the library's one reduced-motion query, which is safe where matchMedia is missing.
+test('reducedMotion() is false, not a throw, without matchMedia', async () => {
+  const { reducedMotion } = await import('./nav-style.js')
+  const { resetReducedMotionForTests } = await import('../reduced-motion.js')
+  const saved = (globalThis as any).matchMedia
+  try {
+    delete (globalThis as any).matchMedia
+    resetReducedMotionForTests()
+    expect(reducedMotion()).toBe(false)
+  } finally {
+    ;(globalThis as any).matchMedia = saved
+    resetReducedMotionForTests()
+  }
+})

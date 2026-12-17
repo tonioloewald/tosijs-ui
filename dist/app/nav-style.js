@@ -1,3 +1,20 @@
+/*
+Which platform's conventions an app control follows: 'ios', 'material' or 'plain' (#4684).
+
+The contract (tosijs-ui's, from tosijs-native's controls): the app says which platform it runs on
+with `setNavStyle(style)`, which sets the CSS property `--tosi-nav-style` and the attribute
+`data-tosi-nav-style` on the root (or on any element, for part of a page: a phone mock-up in a
+doc). A control reads the property and reflects it as its own `nav-style` attribute for its
+styles; styles for elements outside a control (a list's heading) read the attribute.
+
+It is behaviour as well as style: iOS has large titles, back buttons that name the page they go
+back to, a swipe from the left edge to go back, and pages that slide over each other; Material
+has a small bar with the title at the start, a back arrow, and pages that pass each other with a
+short slide and a fade. So the app sets it from the device, not from its theme: a theme preset
+is a look, and a Glass site opened on an Android phone should still go back the Android way.
+Unset, it is 'plain'.
+*/
+import { prefersReducedMotion } from '../reduced-motion.js';
 /** The platform conventions in force for an element (`--tosi-nav-style`), 'plain' if unset. */
 export function navStyle(element) {
     const value = getComputedStyle(element)
@@ -49,4 +66,5 @@ export function drawNow(control) {
         return;
     requestAnimationFrame(() => requestAnimationFrame(() => control.setAttribute('drawn', '')));
 }
-export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// The library's one query, which is safe without matchMedia (SSR, a test DOM).
+export const reducedMotion = () => prefersReducedMotion();

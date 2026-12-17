@@ -14,6 +14,8 @@ short slide and a fade. So the app sets it from the device, not from its theme: 
 is a look, and a Glass site opened on an Android phone should still go back the Android way.
 Unset, it is 'plain'.
 */
+
+import { prefersReducedMotion } from '../reduced-motion.js'
 export type NavStyle = 'ios' | 'material' | 'plain'
 
 /** The platform conventions in force for an element (`--tosi-nav-style`), 'plain' if unset. */
@@ -74,5 +76,5 @@ export function drawNow(control: HTMLElement & { render(): void }) {
   )
 }
 
-export const reducedMotion = () =>
-  matchMedia('(prefers-reduced-motion: reduce)').matches
+// The library's one query, which is safe without matchMedia (SSR, a test DOM).
+export const reducedMotion = (): boolean => prefersReducedMotion()

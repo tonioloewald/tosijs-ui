@@ -238,6 +238,61 @@ test.describe('the swipe state machine (#5402)', () => {
   })
 })
 
+/*
+#5454: the list uses the library's own helpers, and each side gets its own safe area.
+*/
+test('each side of a list takes its own safe area', async ({ page }) => {
+  await bare(page)
+  const pads = await page.evaluate(() => {
+    const ui = (window as any).xinjsui
+    const host = document.createElement('div')
+    // a notch on the left in landscape: the left inset is bigger than the right
+    host.style.cssText = '--tosi-inset-left: 50px; --tosi-inset-right: 20px'
+    const heading = document.createElement('h3')
+    heading.className = 'tosi-list-heading'
+    heading.textContent = 'Heading'
+    const footer = document.createElement('p')
+    footer.className = 'tosi-list-footer'
+    footer.textContent = 'Footer'
+    // a plain list puts the safe area in its rows; an inset one, in its own margin
+    const plain = ui.tosiList(ui.listRow({ title: 'Row' }))
+    const inset = ui.tosiList({ inset: true }, ui.listRow({ title: 'Row' }))
+    host.append(heading, plain, inset, footer)
+    document.body.append(host)
+    const css = (el: Element) => getComputedStyle(el)
+    const row = plain.querySelector('.tosi-list-row')!
+    return {
+      heading: [css(heading).paddingLeft, css(heading).paddingRight],
+      footer: [css(footer).marginLeft, css(footer).marginRight],
+      row: [css(row).paddingLeft, css(row).paddingRight],
+      inset: [css(inset).marginLeft, css(inset).marginRight],
+    }
+  })
+  expect(pads.heading).toEqual(['50px', '20px'])
+  expect(pads.footer).toEqual(['50px', '32px'])
+  expect(pads.row).toEqual(['50px', '20px'])
+  expect(pads.inset).toEqual(['50px', '20px'])
+})
+
+test('a list turns on press feedback, so :active shows on iOS', async ({
+  page,
+}) => {
+  await bare(page)
+  const amount = () =>
+    page.evaluate(() =>
+      getComputedStyle(document.documentElement).getPropertyValue(
+        '--tosi-press-amount'
+      )
+    )
+  // registered (with its 0% initial value) only once something asks for press feedback
+  expect(await amount()).toBe('')
+  await page.evaluate(() => {
+    const ui = (window as any).xinjsui
+    document.body.append(ui.tosiList(ui.listRow({ title: 'Row' })))
+  })
+  await expect.poll(amount).toBe('0%')
+})
+
 test('the Actions button offers the swipe actions by keyboard', async ({
   page,
 }) => {

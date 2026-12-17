@@ -50,11 +50,11 @@ export declare class TosiList extends TosiList_base {
     render(): void;
     static lightStyleSpec: {
         ':host': {
+            _tosiListRowHeight: string;
+            _tosiListRowHeightTwo: string;
             display: string;
             margin: string;
             padding: string;
-            _tosiListRowHeight: string;
-            _tosiListRowHeightTwo: string;
         };
         ':host([nav-style="ios"])': {
             _tosiListRowHeight: string;
