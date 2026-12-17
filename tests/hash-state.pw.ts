@@ -121,7 +121,12 @@ test('set replaces history, push adds an entry, and back works', async ({
   expect(await page.evaluate(() => window.history.length)).toBe(before + 1)
 
   await page.goBack()
-  // Back is a real navigation, so the state follows the URL and listeners hear about it.
+  /*
+  Back is a real navigation, so the state follows the URL and listeners hear about it. Wait for
+  the URL: Firefox can resolve goBack() for a same-document entry before it moves the hash, and
+  get() reads the hash as it stands (seen once in the 1.20.10 lanes).
+  */
+  await page.waitForFunction(() => !window.location.hash.includes('editing'))
   expect(
     await page.evaluate(() => (window as any).__filters.get('editing'))
   ).toBeUndefined()
