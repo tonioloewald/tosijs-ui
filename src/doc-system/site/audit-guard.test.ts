@@ -598,3 +598,84 @@ describe('the audit runner and the dependency walk (#5406)', () => {
     }
   })
 })
+
+// #5459: the report never says "clean" after a waiver, and names build-only excusals as such.
+describe('what the audit report says (#5459)', () => {
+  const captureAll = (result: any) => {
+    const lines: string[] = []
+    const { warn, log } = console
+    console.warn = (m?: unknown) => void lines.push(String(m))
+    console.log = (m?: unknown) => void lines.push(String(m))
+    try {
+      reportAudit(result, 'Build')
+    } finally {
+      console.warn = warn
+      console.log = log
+    }
+    return lines.join('\n')
+  }
+  const base = {
+    ran: true,
+    ok: true,
+    mode: 'fail' as const,
+    level: 'high' as const,
+    blocking: [],
+    gated: [],
+    expired: [],
+    invalid: [],
+    stale: [],
+    belowThreshold: [],
+    excused: [],
+    reach: {},
+  }
+  const advisory = (pkg: string, id: string, severity = 'high') => ({
+    package: pkg,
+    id,
+    severity,
+    title: 't',
+  })
+
+  test('a build carried by a waiver is not also called clean', () => {
+    const out = captureAll({
+      ...base,
+      gated: [{ advisory: advisory('p', '1'), reason: 'r', daysLeft: 5 }],
+    })
+    expect(out).toContain('PASSING ON A WAIVER')
+    expect(out).not.toContain('dependency audit clean')
+    expect(captureAll(base)).toContain('dependency audit clean')
+  })
+
+  test("blockOn: 'runtime' reports a high build-only finding as excused, not below the threshold", async () => {
+    const eslintHigh = JSON.stringify({
+      eslint: [
+        {
+          id: 99,
+          url: 'https://github.com/advisories/GHSA-aaaa-bbbb-cccc',
+          title: 'a build-only advisory',
+          severity: 'high',
+          vulnerable_versions: '<99',
+        },
+      ],
+    })
+    const r = await auditDependencies(
+      { blockOn: 'runtime' },
+      { now: NOW, runAudit: runner(eslintHigh) }
+    )
+    expect(r.ok).toBe(true)
+    expect(r.excused?.map((a) => a.package)).toEqual(['eslint'])
+    expect(r.belowThreshold).toEqual([])
+    const out = captureAll(r)
+    expect(out).toContain("build-only (`blockOn: 'runtime'`)")
+    expect(out).not.toContain('below the high threshold')
+    expect(out).not.toContain('dependency audit clean')
+  })
+
+  test('the per-package tally counts waived advisories too', () => {
+    const out = captureAll({
+      ...base,
+      belowThreshold: [advisory('p', '1', 'low')],
+      gated: [{ advisory: advisory('p', '2'), reason: 'r', daysLeft: 5 }],
+    })
+    expect(out).toMatch(/2 {2}p/)
+  })
+})

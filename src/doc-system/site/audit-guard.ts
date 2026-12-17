@@ -251,6 +251,11 @@ export interface AuditResult {
   reach: Record<string, Reach>
   /** findings below the blocking threshold (reported, never blocking) */
   belowThreshold: AuditAdvisory[]
+  /**
+   * findings at or above the threshold excused by `blockOn: 'runtime'` as build-only
+   * (reported as such, not as below the threshold). Optional so an older result still reports.
+   */
+  excused?: AuditAdvisory[]
 }
 
 /** Injectable subprocess seam for tests. */
@@ -515,6 +520,7 @@ export async function auditDependencies(
     invalid: [],
     stale: [],
     belowThreshold: [],
+    excused: [],
   }
 
   // Not memoized: nothing ran, so there is no result to reuse.
@@ -602,7 +608,7 @@ export async function auditDependencies(
       reachUsable &&
       reach[adv.package] === 'build-only'
     ) {
-      result.belowThreshold.push(adv)
+      result.excused!.push(adv)
       continue
     }
     const gate = validGates.find((g) => gateMatches(g, adv))
@@ -748,6 +754,11 @@ function compactLine(group: GroupedAdvisory): string {
  * due-diligence footer. Returns nothing; the caller decides what to do with `ok`.
  */
 export function reportAudit(result: AuditResult, label = 'Build'): void {
+  // Findings at or above the threshold that pass only because a waiver covers them.
+  const loadBearing = result.gated.filter(
+    (g) => SEVERITY_RANK[g.advisory.severity] >= SEVERITY_RANK[result.level]
+  )
+  const excused = result.excused ?? []
   if (!result.ran) {
     console.warn(
       `⚠️  ${label}: could not run \`bun audit\` (offline, registry down, or ` +
@@ -765,9 +776,6 @@ export function reportAudit(result: AuditResult, label = 'Build'): void {
     something BELOW the blocking threshold would have passed anyway, and shouting about it
     would train people to ignore the marker.
     */
-    const loadBearing = result.gated.filter(
-      (g) => SEVERITY_RANK[g.advisory.severity] >= SEVERITY_RANK[result.level]
-    )
     if (loadBearing.length) {
       console.warn(
         `\n🟡 ${label}: PASSING ON A WAIVER — ${loadBearing.length} finding(s) at or above ` +
@@ -819,6 +827,17 @@ export function reportAudit(result: AuditResult, label = 'Build'): void {
     )
   }
 
+  if (excused.length) {
+    const groups = groupAdvisories(excused).sort((a, b) =>
+      bySeverityThenNature(a.advisory, b.advisory)
+    )
+    console.warn(
+      `\nℹ️  ${label}: ${groups.length} advisory(ies) at or above ${result.level} not blocking ` +
+        `because they are build-only (\`blockOn: 'runtime'\`):\n` +
+        groups.map(compactLine).join('\n')
+    )
+  }
+
   if (result.belowThreshold.length) {
     const groups = groupAdvisories(result.belowThreshold).sort((a, b) =>
       bySeverityThenNature(a.advisory, b.advisory)
@@ -839,14 +858,15 @@ export function reportAudit(result: AuditResult, label = 'Build'): void {
   it needs the aggregate, which is exactly what a threshold-filtered report hides.
   Only printed when something actually repeats, so a healthy tree stays silent.
   */
-  const perPackage = new Map<string, number>()
-  for (const adv of [...result.blocking, ...result.belowThreshold]) {
-    const key = `${adv.package}::${adv.ghsa ?? adv.id}`
-    if (!perPackage.has(key)) perPackage.set(key, 0)
-  }
+  // One per distinct advisory (groupAdvisories' key), every bucket counted, waived ones too.
   const tally = new Map<string, number>()
-  for (const key of perPackage.keys()) {
-    const pkg = key.split('::')[0]
+  for (const group of groupAdvisories([
+    ...result.blocking,
+    ...result.belowThreshold,
+    ...excused,
+    ...result.gated.map((g) => g.advisory),
+  ])) {
+    const pkg = group.advisory.package
     tally.set(pkg, (tally.get(pkg) ?? 0) + 1)
   }
   const repeat = Array.from(tally.entries())
@@ -863,8 +883,16 @@ export function reportAudit(result: AuditResult, label = 'Build'): void {
   }
 
   if (result.ok) {
-    if (result.blocking.length === 0 && result.ran) {
-      // Quiet success line so the build log shows the gate ran.
+    /*
+    Quiet success line so the build log shows the gate ran. Not after "PASSING ON A WAIVER" or
+    with findings excused as build-only: the log said "not a clean audit" and then "clean" (#5459).
+    */
+    if (
+      result.blocking.length === 0 &&
+      result.ran &&
+      loadBearing.length === 0 &&
+      excused.length === 0
+    ) {
       console.log(
         `✅ ${label}: dependency audit clean (level: ${result.level}).`
       )
