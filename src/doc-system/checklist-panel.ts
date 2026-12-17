@@ -30,6 +30,7 @@ import {
   setChecklistEndpoint,
   type ChecklistState,
 } from './checklist-client.js'
+import { storageGet, storageRemove, storageSet } from '../safe-storage.js'
 
 const { div, span, button } = elements
 
@@ -48,22 +49,13 @@ const unsaved = new Map<string, ChecklistItemAnswer>()
 // Saves any comment still waiting out its pause (closing, or leaving the page).
 let flushComments = (): void => {}
 
+// With storage blocked, the panel just won't reopen by itself.
 const remember = (open: boolean) => {
-  try {
-    if (open) sessionStorage.setItem(OPEN_KEY, '1')
-    else sessionStorage.removeItem(OPEN_KEY)
-  } catch {
-    // storage blocked: the panel just will not reopen by itself
-  }
+  if (open) storageSet(OPEN_KEY, '1', 'session')
+  else storageRemove(OPEN_KEY, 'session')
 }
 
-const remembered = (): boolean => {
-  try {
-    return sessionStorage.getItem(OPEN_KEY) === '1'
-  } catch {
-    return false
-  }
-}
+const remembered = (): boolean => storageGet(OPEN_KEY, 'session') === '1'
 
 // Where the panel opens, and the gap it keeps from the edges of the screen.
 const TOP = 64

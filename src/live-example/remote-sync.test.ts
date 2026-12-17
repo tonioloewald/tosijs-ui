@@ -142,3 +142,21 @@ describe('randomId (#3764)', () => {
     }
   })
 })
+
+// #5458: a sandboxed iframe refuses BroadcastChannel; listening must still start, by polling.
+test('a refused BroadcastChannel leaves polling in place, and does not throw', () => {
+  const Real = globalThis.BroadcastChannel
+  ;(globalThis as any).BroadcastChannel = class {
+    constructor() {
+      throw new DOMException('The operation is insecure.', 'SecurityError')
+    }
+  }
+  const mgr = new RemoteSyncManager('sandboxed', 'rk', () => {})
+  try {
+    expect(() => mgr.startListening()).not.toThrow()
+    expect(() => mgr.send({ css: '', html: '', js: '' })).not.toThrow()
+  } finally {
+    mgr.stopListening()
+    ;(globalThis as any).BroadcastChannel = Real
+  }
+})

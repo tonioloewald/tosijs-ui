@@ -1,3 +1,4 @@
+import { storageGet, storageSet } from '../safe-storage.js'
 import { RemotePayload } from './types.js'
 
 export const STORAGE_KEY = 'live-example-payload'
@@ -29,10 +30,8 @@ export function createRemoteKey(
 }
 
 export function sendPayload(storageKey: string, payload: RemotePayload): void {
-  try {
-    localStorage.setItem(storageKey, JSON.stringify(payload))
-  } catch (e) {
-    console.warn('live-example: failed to write to localStorage', e)
+  if (!storageSet(storageKey, JSON.stringify(payload))) {
+    console.warn('live-example: could not write to localStorage')
   }
 }
 
@@ -135,14 +134,7 @@ export class RemoteSyncManager {
 
   /** Polling fallback — reads from localStorage */
   private handlePoll = () => {
-    let data: string | null
-    try {
-      data = localStorage.getItem(this.storageKey)
-    } catch {
-      return
-    }
-
-    const payload = parsePayload(data)
+    const payload = parsePayload(storageGet(this.storageKey))
     if (payload) this.handlePayload(payload)
   }
 
@@ -150,9 +142,17 @@ export class RemoteSyncManager {
     if (this.listening) return
     this.listening = true
 
+    /*
+    A sandboxed iframe or blocked site data refuses the channel with a SecurityError, which
+    threw out of a live example's connectedCallback (#5458). Polling below still works there.
+    */
     if (hasBroadcastChannel) {
-      this.channel = new BroadcastChannel(this.storageKey)
-      this.channel.onmessage = this.handleMessage
+      try {
+        this.channel = new BroadcastChannel(this.storageKey)
+        this.channel.onmessage = this.handleMessage
+      } catch {
+        this.channel = undefined
+      }
     }
 
     // Polling fallback — covers environments without BroadcastChannel

@@ -8,19 +8,50 @@ for that reader (#4351). What is stored this way is a preference or a draft, so 
 browser refuses storage gets the default, and the page works.
 */
 
+/** Which storage: `localStorage` (the default) or this tab's `sessionStorage`. */
+export type StorageArea = 'local' | 'session'
+
+// Read inside each call's try: the accessor itself is what throws.
+const area = (which: StorageArea): Storage | undefined =>
+  which === 'session' ? globalThis.sessionStorage : globalThis.localStorage
+
 /** The stored value, or `null` when there is none or storage is unavailable. */
-export function storageGet(key: string): string | null {
+export function storageGet(
+  key: string,
+  which: StorageArea = 'local'
+): string | null {
   try {
-    return globalThis.localStorage?.getItem(key) ?? null
+    return area(which)?.getItem(key) ?? null
   } catch {
     return null
   }
 }
 
 /** Store a value; false when storage is unavailable or full. */
-export function storageSet(key: string, value: string): boolean {
+export function storageSet(
+  key: string,
+  value: string,
+  which: StorageArea = 'local'
+): boolean {
   try {
-    globalThis.localStorage?.setItem(key, value)
+    const storage = area(which)
+    if (!storage) return false
+    storage.setItem(key, value)
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** Remove a value; false when storage is unavailable. */
+export function storageRemove(
+  key: string,
+  which: StorageArea = 'local'
+): boolean {
+  try {
+    const storage = area(which)
+    if (!storage) return false
+    storage.removeItem(key)
     return true
   } catch {
     return false
