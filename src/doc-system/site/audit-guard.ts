@@ -27,8 +27,14 @@ native-heavy API in a long-lived process" rule. Build-time only (Bun/Node APIs);
 never import this from browser code.
 */
 
-import { readFileSync } from 'node:fs'
-import { runtimeReachable, classifyReach, type Reach } from './audit-reach.js'
+import { existsSync, readFileSync } from 'node:fs'
+import * as path from 'node:path'
+import {
+  runtimeReachable,
+  classifyReach,
+  type PackageManifest,
+  type Reach,
+} from './audit-reach.js'
 
 export type AuditSeverity = 'info' | 'low' | 'moderate' | 'high' | 'critical'
 export type AuditMode = 'fail' | 'warn' | 'off'
@@ -282,45 +288,84 @@ forever, for anyone behind a proxy or on a non-bun lockfile. A security gate tha
 reports a pass it did not earn is worse than no gate: it converts an unknown into a
 false assurance. Exit code first, then content.
 */
-const defaultRunner: AuditRunner = async () => {
-  const proc = Bun.spawn(['bun', 'audit', '--json'], {
-    stdout: 'pipe',
-    stderr: 'pipe',
-  })
-  let timer: ReturnType<typeof setTimeout> | undefined
-  const timeout = new Promise<'timeout'>((resolve) => {
-    timer = setTimeout(() => resolve('timeout'), AUDIT_TIMEOUT_MS)
-    timer.unref?.()
-  })
-  const exitOrTimeout = await Promise.race([proc.exited, timeout])
-  if (timer) clearTimeout(timer)
-  if (exitOrTimeout === 'timeout') {
-    try {
-      proc.kill()
-    } catch {
-      // already exited
+/**
+ * @internal A package's manifest found as Node finds it (#5406): from where its parent was
+ * found, then each enclosing node_modules up to the filesystem root, so a nested copy
+ * (node_modules/a/node_modules/b) and a monorepo's hoisted parent are both found; `undefined`
+ * when it isn't installed. Exported for tests.
+ */
+export function nodeManifestOf(
+  root: string
+): (pkg: string, parent: string | null) => PackageManifest | undefined {
+  const foundAt = new Map<string, string>()
+  return (pkg, parent) => {
+    let dir = parent === null ? root : (foundAt.get(parent) ?? root)
+    for (;;) {
+      const file = path.join(dir, 'node_modules', pkg, 'package.json')
+      if (existsSync(file)) {
+        try {
+          const manifest = JSON.parse(readFileSync(file, 'utf8'))
+          foundAt.set(pkg, path.dirname(file))
+          return manifest
+        } catch {
+          return undefined
+        }
+      }
+      const up = path.dirname(dir)
+      if (up === dir) return undefined
+      dir = up
     }
-    throw new Error('bun audit timed out')
   }
-  const stdout = await new Response(proc.stdout).text()
-  const stderr = await new Response(proc.stderr).text()
-  const exitCode = exitOrTimeout
-  // 0 = clean, 1 = advisories found. Both print JSON. Anything else — or a
-  // "success" with no output at all — is a failed run, not a clean one: throw so
-  // the caller takes the honest fail-OPEN path (ran:false) and warns.
-  if (exitCode !== 0 && exitCode !== 1) {
-    throw new Error(
-      `bun audit exited ${exitCode}: ${stderr.trim().slice(0, 300)}`
-    )
-  }
-  if (stdout.trim() === '') {
-    throw new Error(
-      `bun audit produced no output (exit ${exitCode}): ` +
-        `${stderr.trim().slice(0, 300) || 'no stderr'}`
-    )
-  }
-  return stdout
 }
+
+/** @internal The runner for a command (`bun audit --json` by default); exported for tests. */
+export const auditRunner =
+  (
+    command: string[] = ['bun', 'audit', '--json'],
+    timeoutMs: number = AUDIT_TIMEOUT_MS
+  ): AuditRunner =>
+  async () => {
+    const proc = Bun.spawn(command, {
+      stdout: 'pipe',
+      stderr: 'pipe',
+    })
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const timeout = new Promise<'timeout'>((resolve) => {
+      timer = setTimeout(() => resolve('timeout'), timeoutMs)
+      timer.unref?.()
+    })
+    const exitOrTimeout = await Promise.race([proc.exited, timeout])
+    if (timer) clearTimeout(timer)
+    if (exitOrTimeout === 'timeout') {
+      try {
+        proc.kill()
+      } catch {
+        // already exited
+      }
+      throw new Error('bun audit timed out')
+    }
+    // Bun drains a child's pipes as it writes, so reading after exit loses nothing (measured: 40MB)
+    const stdout = await new Response(proc.stdout).text()
+    const stderr = await new Response(proc.stderr).text()
+    const exitCode = exitOrTimeout
+    // 0 = clean, 1 = advisories found. Both print JSON. Anything else — or a
+    // "success" with no output at all — is a failed run, not a clean one: throw so
+    // the caller takes the honest fail-OPEN path (ran:false) and warns.
+    if (exitCode !== 0 && exitCode !== 1) {
+      throw new Error(
+        `bun audit exited ${exitCode}: ${stderr.trim().slice(0, 300)}`
+      )
+    }
+    if (stdout.trim() === '') {
+      throw new Error(
+        `bun audit produced no output (exit ${exitCode}): ` +
+          `${stderr.trim().slice(0, 300) || 'no stderr'}`
+      )
+    }
+    return stdout
+  }
+
+const defaultRunner: AuditRunner = auditRunner()
 
 /** Extract a GHSA id from an advisory URL, if the URL carries one. */
 function parseGhsa(url: string): string | undefined {
@@ -525,19 +570,13 @@ export async function auditDependencies(
     const rootManifest = JSON.parse(
       await Bun.file(`${process.cwd()}/package.json`).text()
     )
-    const reachable = runtimeReachable(rootManifest, (pkg) => {
-      try {
-        return JSON.parse(
-          readFileSync(
-            `${process.cwd()}/node_modules/${pkg}/package.json`,
-            'utf8'
-          )
-        ).dependencies
-      } catch {
-        return undefined
-      }
-    })
-    reachUsable = reachable.size > 0
+    // each package as Node finds it (#5406): it read only `${cwd}/node_modules/${pkg}`
+    const reachable = runtimeReachable(
+      rootManifest,
+      nodeManifestOf(process.cwd())
+    )
+    // an incomplete walk can't tell build-only from unknown, so it excuses nothing
+    reachUsable = reachable.size > 0 && reachable.complete
     for (const adv of advisories)
       reach[adv.package] = classifyReach(adv.package, reachable)
   } catch {

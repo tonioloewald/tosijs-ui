@@ -25,6 +25,7 @@ import { parseArgv } from './resolve-site-config.ts'
 
 const argv = process.argv.slice(2)
 const { flag, has } = parseArgv(argv, {
+  positionals: true,
   bin: 'tosijs-checklist',
   summary:
     'ask a person to check things on the dev site, and wait for the answers',

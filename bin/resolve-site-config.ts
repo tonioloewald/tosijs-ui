@@ -469,6 +469,13 @@ export interface ArgvSpec {
   values?: string[]
   /** the usage body, printed verbatim under the banner */
   usage: string
+  /**
+   * Whether it takes positional arguments (`post <file>`). Off by default: a bin that takes
+   * none refuses them, since a stray word was being ignored and the bin went on to do its
+   * whole job (`tosijs-format src/foo.ts` formatted the repo, `tosijs-tunnel status` opened a
+   * tunnel; #5400).
+   */
+  positionals?: boolean
 }
 
 export interface Argv {
@@ -523,7 +530,8 @@ export function parseArgv(argv: string[], spec: ArgvSpec): Argv {
     }
     // Single-dash flags (-f, -v, etc.) are unknown options, not ignored positionals (#5400).
     if (a.startsWith('-') && a.length > 1) return true
-    return false
+    // A positional (a lone `-` is one: stdin), refused by a bin that takes none.
+    return !spec.positionals
   })
 
   if (unknown.length || argv.includes('--help') || argv.includes('-h')) {
@@ -544,7 +552,7 @@ export function parseArgv(argv: string[], spec: ArgvSpec): Argv {
       const hit = argv.find((a) => a.startsWith(`--${name}=`))
       return hit ? hit.slice(name.length + 3) : undefined
     },
-    rest: argv.filter((a) => !a.startsWith('-')),
+    rest: argv.filter((a) => a === '-' || !a.startsWith('-')),
   }
 }
 

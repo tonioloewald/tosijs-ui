@@ -1,14 +1,17 @@
 import { test, expect, describe } from 'bun:test'
 import {
   auditDependencies,
+  auditRunner,
   classifyRisk,
   groupAdvisories,
   parseAuditJson,
   reportAudit,
   resetAuditMemo,
+  nodeManifestOf,
   resolveAuditMode,
   type AuditRunner,
 } from './audit-guard.js'
+import { runtimeReachable } from './audit-reach.js'
 
 // A real-shaped `bun audit --json` payload: keyed by package, each an advisory[].
 const flattedJson = JSON.stringify({
@@ -533,5 +536,57 @@ describe('waiver marker (#56)', () => {
     expect(out).not.toContain('PASSING ON A WAIVER')
     // …but the gate itself is still reported, as before.
     expect(out).toContain('allowed by an')
+  })
+})
+
+/*
+#5406, on the real runner and resolver rather than the injected ones the tests above use.
+*/
+describe('the audit runner and the dependency walk (#5406)', () => {
+  test('a large report comes back whole', async () => {
+    // a tree with many advisories prints a large report; none of it may be lost
+    const big = JSON.stringify({ advisories: 'x'.repeat(300_000) })
+    const run = auditRunner(
+      ['bun', '-e', `process.stdout.write(${JSON.stringify(big)})`],
+      10_000
+    )
+    expect((await run()).length).toBe(big.length)
+  })
+
+  test('a command that hangs is timed out and killed', async () => {
+    const run = auditRunner(['bun', '-e', 'setInterval(() => {}, 1000)'], 300)
+    await expect(run()).rejects.toThrow('bun audit timed out')
+  })
+
+  test('packages are found as Node finds them: nested, and hoisted above the project', async () => {
+    const { mkdtempSync, mkdirSync, writeFileSync, rmSync } = await import('fs')
+    const { tmpdir } = await import('os')
+    const { join } = await import('path')
+    const outer = mkdtempSync(join(tmpdir(), 'audit-walk-'))
+    const write = (dir: string, manifest: object) => {
+      mkdirSync(dir, { recursive: true })
+      writeFileSync(join(dir, 'package.json'), JSON.stringify(manifest))
+    }
+    try {
+      const project = join(outer, 'packages', 'app')
+      write(project, { dependencies: { a: '1' } })
+      write(join(project, 'node_modules/a'), { dependencies: { b: '1' } })
+      // b is nested under a, as a second version would be
+      write(join(project, 'node_modules/a/node_modules/b'), {
+        dependencies: { c: '1' },
+        optionalDependencies: { d: '1' },
+      })
+      // c is hoisted to the monorepo's root, above the project
+      write(join(outer, 'node_modules/c'), {})
+      // d is optional and not installed
+      const reachable = runtimeReachable(
+        { dependencies: { a: '1' }, devDependencies: { webpack: '1' } },
+        nodeManifestOf(project)
+      )
+      expect([...reachable].sort()).toEqual(['a', 'b', 'c', 'd'])
+      expect(reachable.complete).toBe(true)
+    } finally {
+      rmSync(outer, { recursive: true, force: true })
+    }
   })
 })

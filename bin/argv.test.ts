@@ -62,7 +62,8 @@ describe('parseArgv', () => {
   })
 
   test('known flags and values parse, and do not exit', () => {
-    const r = run(['--go', '--host=user@box', 'extra'])
+    // positionals declared: a bin that takes none refuses `extra` (#5400, below)
+    const r = run(['--go', '--host=user@box', 'extra'], { positionals: true })
     expect(r.exited).toBe(false)
     expect(r.argv!.has('go')).toBe(true)
     expect(r.argv!.has('nope')).toBe(false)
@@ -89,6 +90,30 @@ describe('parseArgv', () => {
   flags at all", and the bin went on to ssh into the configured host. Refusing has to happen
   before anything reaches the network.
   */
+  test('#5400: -h is help; an unknown single-dash flag is refused', () => {
+    const help = run(['-h'])
+    expect(help).toMatchObject({ exited: true, code: 0 })
+    expect(help.out).toContain('tosijs-thing — do the thing')
+    const odd = run(['-x'])
+    expect(odd).toMatchObject({ exited: true, code: 1 })
+    expect(odd.out).toContain('Unknown option(s): -x')
+  })
+
+  test('#5400: a bin that takes no positionals refuses a stray one, rather than ignoring it', () => {
+    // `tosijs-format src/foo.ts` formatted the whole repo; `tosijs-tunnel status` opened one
+    const stray = run(['src/foo.ts'])
+    expect(stray).toMatchObject({ exited: true, code: 1 })
+    expect(stray.out).toContain('Unknown option(s): src/foo.ts')
+    expect(run(['--host', 'fake@box'])).toMatchObject({ exited: true, code: 1 })
+  })
+
+  test('#5400: a bin that declares positionals gets them, a lone - (stdin) included', () => {
+    const parsed = run(['post', '-', '--go'], { positionals: true })
+    expect(parsed.exited).toBe(false)
+    expect(parsed.argv!.rest).toEqual(['post', '-'])
+    expect(parsed.argv!.has('go')).toBe(true)
+  })
+
   test('#85: an unknown flag is refused rather than ignored', () => {
     const r = run(['--status', '--go'])
     expect(r.exited).toBe(true)

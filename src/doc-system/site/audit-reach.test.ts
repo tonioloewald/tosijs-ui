@@ -10,6 +10,7 @@ Every test below also pins the CONSERVATIVE direction: when the walk cannot tell
 `runtime`. A security finding silently downgraded is the one outcome worth engineering against.
 */
 describe('runtimeReachable (#56)', () => {
+  // each installed package's own dependencies, as its manifest has them
   const tree: Record<string, Record<string, string>> = {
     'http-client': { 'parse-url': '1' },
     'parse-url': {},
@@ -17,7 +18,9 @@ describe('runtimeReachable (#56)', () => {
     'enhanced-resolve': {},
     tosijs: {},
   }
-  const depsOf = (p: string) => tree[p]
+  const manifest = (deps: Record<string, string> | undefined) =>
+    deps ? { dependencies: deps } : undefined
+  const depsOf = (p: string) => manifest(tree[p])
 
   test('a runtime dep and its transitive deps are runtime', () => {
     const r = runtimeReachable({ dependencies: { 'http-client': '1' } }, depsOf)
@@ -51,7 +54,7 @@ describe('runtimeReachable (#56)', () => {
         dependencies: { 'http-client': '1' },
         devDependencies: { webpack: '1' },
       },
-      (p) => (p === 'webpack' ? { 'parse-url': '1' } : tree[p])
+      (p) => manifest(p === 'webpack' ? { 'parse-url': '1' } : tree[p])
     )
     expect(classifyReach('parse-url', r)).toBe('runtime')
   })
@@ -66,11 +69,49 @@ describe('runtimeReachable (#56)', () => {
   })
 
   test('a dependency cycle terminates', () => {
-    const cyclic = (p: string): Record<string, string> =>
-      p === 'a' ? { b: '1' } : { a: '1' }
+    const cyclic = (p: string) => manifest(p === 'a' ? { b: '1' } : { a: '1' })
     const r = runtimeReachable({ dependencies: { a: '1' } }, cyclic)
     expect(classifyReach('a', r)).toBe('runtime')
     expect(classifyReach('b', r)).toBe('runtime')
+  })
+
+  test("a runtime package's optional and peer dependencies are followed too (#5406)", () => {
+    const r = runtimeReachable({ dependencies: { app: '1' } }, (p) =>
+      p === 'app'
+        ? {
+            optionalDependencies: { native: '1' },
+            peerDependencies: { react: '1' },
+          }
+        : {}
+    )
+    expect(r.complete).toBe(true)
+    expect(classifyReach('native', r)).toBe('runtime')
+    expect(classifyReach('react', r)).toBe('runtime')
+  })
+
+  test('a regular dependency the walk cannot find makes everything runtime (#5406)', () => {
+    // what is under it is unknown, and an unknown subtree must not excuse anything
+    const r = runtimeReachable(
+      { dependencies: { app: '1' }, devDependencies: { webpack: '1' } },
+      (p) => (p === 'app' ? { dependencies: { hidden: '1' } } : undefined)
+    )
+    expect(r.complete).toBe(false)
+    expect(classifyReach('webpack', r)).toBe('runtime')
+    expect(classifyReach('whatever-hidden-pulls-in', r)).toBe('runtime')
+  })
+
+  test('a missing optional or peer dependency is not installed, so it hides nothing', () => {
+    const r = runtimeReachable(
+      {
+        dependencies: { app: '1' },
+        optionalDependencies: { gone: '1' },
+        peerDependencies: { provided: '1' },
+        devDependencies: { webpack: '1' },
+      },
+      (p) => (p === 'app' || p === 'webpack' ? {} : undefined)
+    )
+    expect(r.complete).toBe(true)
+    expect(classifyReach('webpack', r)).toBe('build-only')
   })
 
   test('nothing declared means nothing is runtime', () => {

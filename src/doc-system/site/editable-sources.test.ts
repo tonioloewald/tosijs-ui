@@ -157,3 +157,63 @@ describe('isExecutedByBuild', () => {
       expect(isExecutedByBuild(p), p).toBe(false)
   })
 })
+
+/*
+#5396: the refusal list is hand-written, so it drifted from what the build actually runs: once
+the review's additions were in, src/icon-svg.ts was still in the corpus (it has a /*# block, so
+the browser could overwrite it) and imported by the build, so an edit session could still put
+code the next rebuild runs. This asks the build itself: bun's metafile for each entry point the
+dev server and the build run, and every module in it that carries a doc block must be refused.
+*/
+describe('against what the build really imports (#5396)', () => {
+  const REPO = pathMod.resolve(import.meta.dir, '../../..')
+  const ENTRIES = [
+    'bin/dev.ts',
+    'src/doc-system/site/generate-css.ts',
+    'bin/make-icon-data.js',
+  ]
+
+  test('no module the build runs can be written from the browser', async () => {
+    const { mkdtempSync, readFileSync, rmSync } = await import('fs')
+    const { tmpdir } = await import('os')
+    const out = mkdtempSync(pathMod.join(tmpdir(), 'build-graph-'))
+    const inputs = new Set<string>()
+    try {
+      for (const entry of ENTRIES) {
+        const meta = pathMod.join(out, `${pathMod.basename(entry)}.json`)
+        // the bun build CLI in a child, never Bun.build in this process (the native arena leak)
+        const run = Bun.spawnSync(
+          [
+            'bun',
+            'build',
+            pathMod.join(REPO, entry),
+            '--target=bun',
+            '--packages=external',
+            `--outdir=${pathMod.join(out, pathMod.basename(entry))}`,
+            `--metafile=${meta}`,
+          ],
+          { cwd: REPO, stdout: 'pipe', stderr: 'pipe' }
+        )
+        expect(run.exitCode, `bun build ${entry}: ${run.stderr}`).toBe(0)
+        for (const file of Object.keys(
+          JSON.parse(readFileSync(meta, 'utf8')).inputs ?? {}
+        )) {
+          inputs.add(file.replace(/^\.\//, ''))
+        }
+      }
+    } finally {
+      rmSync(out, { recursive: true, force: true })
+    }
+    const repoModules = [...inputs].filter(
+      (p) => !p.includes('node_modules') && /^(src|bin)\//.test(p)
+    )
+    // the graph is real, not an empty pass
+    expect(repoModules.length).toBeGreaterThan(50)
+    const writable = repoModules.filter(
+      (p) =>
+        /^[ \t]*\/\*#/m.test(readFileSync(pathMod.join(REPO, p), 'utf8')) &&
+        !isExecutedByBuild(p)
+    )
+    expect(writable).toEqual([])
+  }, 60_000)
+})
