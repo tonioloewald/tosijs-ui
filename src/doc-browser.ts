@@ -1494,6 +1494,44 @@ export function createDocBrowser(options: DocBrowserOptions): HTMLElement {
   }
 
   let adoptInitialContent = contentElement !== undefined && !memoryRouting
+  /*
+  What a rendered doc needs once its markdown is in docContent: links rewritten, live examples
+  stamped and inserted, code blocks focusable and highlighted. One sequence for a page shown
+  and for the source editor's Preview, whose copy left out the highlighting (#5461).
+  */
+  const mountContent = (doc: Doc): void => {
+    rewriteContentLinks()
+    // Stamp each example with its source file (for the source↔doc map). doc.path
+    // is the extracted file (.md, or a source file with doc comments).
+    stampExampleView(doc)
+    LiveExample.insertExamples(docContent, context, doc.path || undefined)
+    focusableCodeBlocks(docContent)
+    /*
+    Highlight whatever is left — the static blocks that are not live examples.
+
+    A no-op on the page you LANDED on: the build already emitted token markup and the pass
+    skips anything carrying it, which is what keeps the pre-rendered page and its hydrated
+    self byte-identical. It does real work only on client-side navigation, where the markdown
+    was rendered here and has never been highlighted. Fire-and-forget because a page that is
+    readable but unhighlighted for a frame is strictly better than one that blocks on Prism.
+    */
+    void highlightBlocks(docContent, {
+      liveExampleTag: (LiveExample.tagName as string) || undefined,
+      /*
+      The policy the CLIENT actually has — read from the global the build stamps, the same
+      source `insertExamples` consults.
+
+      This defaulted to `'auto'`, and the new `isLiveFence` filter in `highlightBlocks` then
+      skipped all six executable languages on an `opt-in` site. Such a page hard-loads
+      highlighted (the build passes `config.liveExamples` correctly) and lost every token the
+      moment a reader navigated in-page: B1's exact symptom — 531 tokens down to 23 — brought
+      back for the prose/book audience the opt-in setting exists for. Uncaught because this
+      repo's own site is `'auto'`.
+      */
+      policy: examplePolicy(),
+    }).catch(() => {})
+  }
+
   const showDoc = (doc: Doc) => {
     /*
     Adopt the pre-render only if it IS this doc. The dev server's SPA fallback serves the root
@@ -1585,36 +1623,7 @@ export function createDocBrowser(options: DocBrowserOptions): HTMLElement {
       refreshNavToggle()
     }
     placeTestWidget(doc)
-    rewriteContentLinks()
-    // Stamp each example with its source file (for the source↔doc map). doc.path
-    // is the extracted file (.md, or a source file with doc comments).
-    stampExampleView(doc)
-    LiveExample.insertExamples(docContent, context, doc.path || undefined)
-    focusableCodeBlocks(docContent)
-    /*
-    Highlight whatever is left — the static blocks that are not live examples.
-
-    A no-op on the page you LANDED on: the build already emitted token markup and the pass
-    skips anything carrying it, which is what keeps the pre-rendered page and its hydrated
-    self byte-identical. It does real work only on client-side navigation, where the markdown
-    was rendered here and has never been highlighted. Fire-and-forget because a page that is
-    readable but unhighlighted for a frame is strictly better than one that blocks on Prism.
-    */
-    void highlightBlocks(docContent, {
-      liveExampleTag: (LiveExample.tagName as string) || undefined,
-      /*
-      The policy the CLIENT actually has — read from the global the build stamps, the same
-      source `insertExamples` consults.
-
-      This defaulted to `'auto'`, and the new `isLiveFence` filter in `highlightBlocks` then
-      skipped all six executable languages on an `opt-in` site. Such a page hard-loads
-      highlighted (the build passes `config.liveExamples` correctly) and lost every token the
-      moment a reader navigated in-page: B1's exact symptom — 531 tokens down to 23 — brought
-      back for the prose/book audience the opt-in setting exists for. Uncaught because this
-      repo's own site is `'auto'`.
-      */
-      policy: examplePolicy(),
-    }).catch(() => {})
+    mountContent(doc)
     scrollToHashExample()
     if (routing === 'path') {
       // The SAME rule the static generator used for this page's <head> (doc-title.ts).
@@ -1875,14 +1884,7 @@ export function createDocBrowser(options: DocBrowserOptions): HTMLElement {
         docMarkdownFromSource(editUI.editor.value, editUI.doc.path),
         { wikilinks, accessible: !!accessibility, title: editUI.doc.title }
       )
-      rewriteContentLinks()
-      stampExampleView(editUI.doc)
-      LiveExample.insertExamples(
-        docContent,
-        context,
-        editUI.doc.path || undefined
-      )
-      focusableCodeBlocks(docContent)
+      mountContent(editUI.doc)
     } else if (view === 'diff') {
       docContent.replaceChildren(
         tosiDiff({

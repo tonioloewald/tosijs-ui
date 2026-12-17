@@ -1676,6 +1676,13 @@ export async function buildSite(
         }
       }
 
+      /*
+      Fill the download marker and write the volume manifest before anything reads the corpus
+      to publish it: the pages (so the static HTML and the SPA agree) and llms-full.txt, which
+      used to be written first and carried the raw marker (#5461). PUBLIC exists by now.
+      */
+      await publishVolumeLinks()
+
       if (config.llmsTxt !== false) {
         // Drive llms.txt from the extracted corpus (every doc, by rendered URL) — not
         // a re-scan of src/*.ts — so it works regardless of doc source (.md, etc.)
@@ -1834,10 +1841,6 @@ export async function buildSite(
           )
         }
       }
-
-      // Fill the download marker and write the volume manifest before pages are rendered,
-      // so the static HTML and the SPA agree. PUBLIC exists by now (static assets copied).
-      await publishVolumeLinks()
 
       // Generate the static, pre-rendered doc site (one /slug/index.html per doc).
       // Runs after the static-asset copy so the generated index.html (README) wins,

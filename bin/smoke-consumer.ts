@@ -876,6 +876,11 @@ try {
   const lighting =
     '## Three lights\n\n![](key.png)\n\n*The key light.*\n\n![](fill.png)\n'
   await Bun.write(`${a11y}/pages/lighting.md`, lighting)
+  // A page that lists the books, for the llms-full.txt check below (#5461).
+  await Bun.write(
+    `${a11y}/pages/downloads.md`,
+    '# Downloads\n\n<!-- epub-downloads -->\n'
+  )
   await Bun.write(
     `${a11y}/package.json`,
     JSON.stringify({ name: 'a11y-smoke', version: '1.0.0', private: true })
@@ -940,6 +945,14 @@ try {
     a11yOut.includes('the axe audit did not run') &&
       !a11yOut.includes('no WCAG 2.2 AA failures'),
     a11yOut.slice(-400)
+  )
+  const llmsFull = existsSync(`${a11y}/out/llms-full.txt`)
+    ? await Bun.file(`${a11y}/out/llms-full.txt`).text()
+    : ''
+  check(
+    'llms-full.txt carries the book links, not the raw download marker (#5461)',
+    llmsFull.includes('.epub') && !llmsFull.includes('<!-- epub-downloads -->'),
+    llmsFull ? '' : 'no llms-full.txt was written'
   )
   check(
     'altText never writes a source file',

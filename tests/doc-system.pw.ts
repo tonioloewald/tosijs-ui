@@ -132,6 +132,50 @@ test('a nested <tosi-doc-system> demo does not hijack the host browser state', a
 })
 
 /*
+#5461: the source editor's Preview renders the page as a reader sees it. Its own copy of the
+mount sequence left out highlighting, so static code blocks lost their colours in Preview.
+*/
+test("the source editor's Preview highlights static code blocks", async ({
+  page,
+}) => {
+  await page.goto(`${BASE}/adopting-the-doc-system/`)
+  // hydrated: the header's buttons are drawn
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll('button')].some((b) => {
+      const r = b.getBoundingClientRect()
+      return r.top < 60 && r.width > 0
+    })
+  )
+  const openSourceMenu = async () => {
+    await page.evaluate(() => {
+      const header = [...document.querySelectorAll('button')].filter((b) => {
+        const r = b.getBoundingClientRect()
+        return r.top < 60 && r.width > 0
+      })
+      header[header.length - 1].click()
+    })
+    await page.getByText('Source', { exact: true }).first().click()
+  }
+  await openSourceMenu()
+  await page.getByText('Edit page source', { exact: true }).last().click()
+  await expect(page.locator('tosi-code').first()).toBeAttached()
+  await openSourceMenu()
+  await page.getByText('Preview', { exact: true }).last().click()
+  // static (not live) blocks in the preview carry Prism's tokens
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          [...document.querySelectorAll('.doc-content pre code')].filter(
+            (code) =>
+              !code.closest('tosi-example') && code.querySelector('.token')
+          ).length
+      )
+    )
+    .toBeGreaterThan(0)
+})
+
+/*
 #174: one click must cost the reader exactly one Back.
 
 A link to the page you are already on used to PUSH a duplicate entry, so the next Back left

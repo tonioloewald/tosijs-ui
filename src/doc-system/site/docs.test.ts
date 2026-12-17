@@ -572,3 +572,27 @@ describe('#225: the site chooses its home page', () => {
     }
   })
 })
+
+// #5461: a file named in docPaths is read as the directory walk would read it.
+test('a .ts or .css file named in docPaths contributes its doc blocks', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'docs-single-'))
+  try {
+    const ts = path.join(dir, 'widget.ts')
+    fs.writeFileSync(
+      ts,
+      '/*#\n# widget\n\nA widget.\n*/\nexport const widget = 1\n'
+    )
+    const css = path.join(dir, 'theme.css')
+    fs.writeFileSync(css, '/*#\n# theme\n\nThe theme.\n*/\n:root {}\n')
+    const md = path.join(dir, 'guide.md')
+    fs.writeFileSync(md, '# guide\n\nA guide.\n')
+    const docs = extractDocs({ paths: [ts, css, md], ignore: [] })
+    expect(docs.map((d) => d.title).sort()).toEqual([
+      'guide',
+      'theme',
+      'widget',
+    ])
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})

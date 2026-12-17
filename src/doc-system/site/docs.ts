@@ -479,6 +479,102 @@ function findMarkdownFiles(
     return n
   }
 
+  /*
+  One file into the corpus: markdown, a source file's doc blocks, or a warning for a file we
+  don't scrape that looks like it has one. Shared by the directory walk and a file named in
+  docPaths, whose own copy read only markdown and skipped a .ts or .css given directly (#5461).
+  */
+  function scrapeFile(filePath: string, file: string): void {
+    if (path.extname(file) === '.md') {
+      const { data: fm, body: content } = parseFrontmatter(
+        fs.readFileSync(filePath, 'utf8')
+      )
+      markdownFiles.push({
+        text: content,
+        title: titleFromMarkdown(content),
+        filename: file,
+        path: filePath,
+        ...metadata(content, filePath),
+        ...fm, // frontmatter wins over JSON-comment metadata + the H1
+      })
+    } else if (hasDocBlock(filePath)) {
+      /*
+      A file we do NOT scrape, carrying what looks like a doc block.
+
+      This is the guard for the whole class, not just for `.tjs`. The extension list is the
+      entire feature, so an omission from it is invisible by construction: the page is simply
+      never generated, nothing links to it, and the link check passes. tosijs lost a page per
+      ported module this way and found out from a reader (tosijs-ui#108).
+
+      Warn rather than fail. A file may legitimately contain the sequence without wanting to be
+      documentation, and a doc site that refuses to build over a comment would be worse than
+      the bug. But it can no longer happen in silence.
+      */
+      unscrapedDocBlocks.push(path.relative(process.cwd(), filePath))
+    } else if (SCRAPED_SOURCE_EXTENSIONS.includes(path.extname(file))) {
+      const content = fs.readFileSync(filePath, 'utf8')
+      // A /*# … */ block is only a doc when it STARTS a line (whitespace-only
+      // before the slash). This keeps a `/*#` that appears inside a // comment,
+      // a string, or otherwise mid-line from being scraped as a spurious doc.
+      // m[1] is the block without its leading indentation.
+      const blocks = [...content.matchAll(/^[ \t]*(\/\*#[\s\S]+?\*\/)/gm)].map(
+        (m) => ({
+          at: m.index! + m[0].length - m[1].length,
+          block: m[1],
+        })
+      )
+      const docs = blocks.map(({ block }) =>
+        block.substring(3, block.length - 2).trim()
+      )
+      // TJS doc comments, in source order with any `/*#` blocks.
+      if (
+        TJS_DOC_EXTENSIONS.includes(path.extname(file)) &&
+        TJS_DOC_OPENER.test(content)
+      ) {
+        const scan = tjsDocCommentSpans()
+        if (!scan) {
+          unreadTjsDocComments.push(path.relative(process.cwd(), filePath))
+        } else {
+          const spans = scan(content)
+          // Outermost only: a nested doc comment is being quoted, not published.
+          const outer = spans.filter(
+            ([a, b]) => !spans.some(([c, d]) => c < a && b <= d)
+          )
+          const all = [
+            ...blocks.map(({ at }, i) => ({ at, text: docs[i] })),
+            ...outer.map(([a, b]) => ({
+              at: a,
+              // The span may or may not include its delimiters; the text never does.
+              text: content
+                .slice(a, b)
+                .replace(/^\/#/, '')
+                .replace(/#\/$/, '')
+                .trim(),
+            })),
+          ].sort((x, y) => x.at - y.at)
+          docs.splice(0, docs.length, ...all.map((d) => d.text))
+        }
+      }
+      if (docs.length) {
+        const markdown = docs
+        // A doc block that ended early drops the rest of the documentation silently, and
+        // turns the code after it back into source — which surfaces as parse errors
+        // pointing at prose rather than at the delimiter responsible (#70).
+        for (const block of markdown) {
+          truncationFound.push(...truncationWarnings(file, block))
+        }
+        const text = markdown.join('\n\n')
+        markdownFiles.push({
+          text,
+          title: text.split('\n')[0].replace(TRIM_REGEX, ''),
+          filename: file,
+          path: filePath,
+          ...metadata(content, filePath),
+        })
+      }
+    }
+  }
+
   function traverseDirectory(dir: string, ignored: string[], isRoot = false) {
     const files = fs.readdirSync(dir)
     const baseName = path.basename(dir)
@@ -541,93 +637,8 @@ function findMarkdownFiles(
 
       if (stats.isDirectory()) {
         traverseDirectory(filePath, ignored)
-      } else if (path.extname(file) === '.md') {
-        const { data: fm, body: content } = parseFrontmatter(
-          fs.readFileSync(filePath, 'utf8')
-        )
-        markdownFiles.push({
-          text: content,
-          title: titleFromMarkdown(content),
-          filename: file,
-          path: filePath,
-          ...metadata(content, filePath),
-          ...fm, // frontmatter wins over JSON-comment metadata + the H1
-        })
-      } else if (hasDocBlock(filePath)) {
-        /*
-        A file we do NOT scrape, carrying what looks like a doc block.
-
-        This is the guard for the whole class, not just for `.tjs`. The extension list is the
-        entire feature, so an omission from it is invisible by construction: the page is simply
-        never generated, nothing links to it, and the link check passes. tosijs lost a page per
-        ported module this way and found out from a reader (tosijs-ui#108).
-
-        Warn rather than fail. A file may legitimately contain the sequence without wanting to be
-        documentation, and a doc site that refuses to build over a comment would be worse than
-        the bug. But it can no longer happen in silence.
-        */
-        unscrapedDocBlocks.push(path.relative(process.cwd(), filePath))
-      } else if (SCRAPED_SOURCE_EXTENSIONS.includes(path.extname(file))) {
-        const content = fs.readFileSync(filePath, 'utf8')
-        // A /*# … */ block is only a doc when it STARTS a line (whitespace-only
-        // before the slash). This keeps a `/*#` that appears inside a // comment,
-        // a string, or otherwise mid-line from being scraped as a spurious doc.
-        // m[1] is the block without its leading indentation.
-        const blocks = [
-          ...content.matchAll(/^[ \t]*(\/\*#[\s\S]+?\*\/)/gm),
-        ].map((m) => ({
-          at: m.index! + m[0].length - m[1].length,
-          block: m[1],
-        }))
-        const docs = blocks.map(({ block }) =>
-          block.substring(3, block.length - 2).trim()
-        )
-        // TJS doc comments, in source order with any `/*#` blocks.
-        if (
-          TJS_DOC_EXTENSIONS.includes(path.extname(file)) &&
-          TJS_DOC_OPENER.test(content)
-        ) {
-          const scan = tjsDocCommentSpans()
-          if (!scan) {
-            unreadTjsDocComments.push(path.relative(process.cwd(), filePath))
-          } else {
-            const spans = scan(content)
-            // Outermost only: a nested doc comment is being quoted, not published.
-            const outer = spans.filter(
-              ([a, b]) => !spans.some(([c, d]) => c < a && b <= d)
-            )
-            const all = [
-              ...blocks.map(({ at }, i) => ({ at, text: docs[i] })),
-              ...outer.map(([a, b]) => ({
-                at: a,
-                // The span may or may not include its delimiters; the text never does.
-                text: content
-                  .slice(a, b)
-                  .replace(/^\/#/, '')
-                  .replace(/#\/$/, '')
-                  .trim(),
-              })),
-            ].sort((x, y) => x.at - y.at)
-            docs.splice(0, docs.length, ...all.map((d) => d.text))
-          }
-        }
-        if (docs.length) {
-          const markdown = docs
-          // A doc block that ended early drops the rest of the documentation silently, and
-          // turns the code after it back into source — which surfaces as parse errors
-          // pointing at prose rather than at the delimiter responsible (#70).
-          for (const block of markdown) {
-            truncationFound.push(...truncationWarnings(file, block))
-          }
-          const text = markdown.join('\n\n')
-          markdownFiles.push({
-            text,
-            title: text.split('\n')[0].replace(TRIM_REGEX, ''),
-            filename: file,
-            path: filePath,
-            ...metadata(content, filePath),
-          })
-        }
+      } else {
+        scrapeFile(filePath, file)
       }
     })
   }
@@ -638,20 +649,7 @@ function findMarkdownFiles(
       if (stats.isDirectory()) {
         traverseDirectory(dir, ignore, true)
       } else if (stats.isFile()) {
-        const file = path.basename(dir)
-        if (path.extname(file) === '.md') {
-          const { data: fm, body: content } = parseFrontmatter(
-            fs.readFileSync(dir, 'utf8')
-          )
-          markdownFiles.push({
-            text: content,
-            title: titleFromMarkdown(content),
-            filename: file,
-            path: dir,
-            ...metadata(content, dir),
-            ...fm,
-          })
-        }
+        scrapeFile(dir, path.basename(dir))
       }
     } catch (err) {
       console.error(`Could not read ${dir}:`, err)
