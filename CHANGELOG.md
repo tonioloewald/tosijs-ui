@@ -1,5 +1,103 @@
 # Changelog
 
+## 1.20.10
+
+> **Fixes from an outside review: the dev server's edit and bridge boundaries, how the bins read
+> their arguments, and a dozen component and doc-site defects.** If you run `bun start` with
+> browser source editing, the tunnel or `haltijaDev`, upgrade: two of these closed ways a web
+> page could run code on, or drive, the machine serving the site. **Breaking, in a patch:** a
+> bin given an argument it doesn't take now refuses it and exits 1, where it used to ignore it
+> and do its whole job. It's a patch because it lands on people developing a site, never on an
+> app or its readers, and every refused argument was already being ignored (the 1.16.31 ruling
+> for dev tooling). Nothing else asks anything of you.
+
+### Security
+
+Affected: 1.20.9 and earlier, back to the release that introduced each piece, named in each entry.
+No advisory is filed and no version is deprecated. The first four are development-time tools
+(the dev server, the tunnel, the Caddy installer), which never reach a built site or an app;
+the last reaches apps only through theme data they apply. Upgrading is the remedy.
+
+- **`editableSources` refuses build-executed modules** (#5396). Save to source writes whole
+  files, and the allow-list still admitted modules the next rebuild imports
+  (`src/doc-system/site/docs.ts`, `src/theme-data.ts`, `src/icon-svg.ts` and others), so an edit
+  session could write code the dev server would then run. A test now asks the build itself (Bun's
+  metafile for each entry point) and fails if any module it imports is writable, so the list
+  can't drift again. Source editing arrived in 1.14.0.
+- **The haltija bridge enforces same-origin on the loopback listener too** (#5397). It was
+  checked only through the tunnel, so while `haltijaDev` was on, any site open in the same
+  browser could connect to `/__haltija/ws` on localhost and drive the page. The check arrived in
+  1.16.26.
+- **`tosijs-tunnel --link --global` checks the dev server on its port is this project's** before
+  minting a link (#5399). A global link is a 30-day edit pass, and it could be minted against a
+  neighbouring project's server that happened to hold the port. `--global` arrived in 1.16.28.
+- **`tosijs-caddy-install` without `--go`, the documented dry run, no longer overwrites
+  `/etc/caddy/Caddyfile.tpl`** on the box (#5401). The installer arrived in 1.10.0.
+- **Theme data:** `isSafeCssValue` rejects trailing backslashes and mismatched brackets (#5405),
+  two ways an untrusted theme value could escape its declaration. This one reaches apps:
+  `themeStyleSheet()` checks every value with it, so an app that applies theme data it didn't
+  write (a reader's saved theme, one from a URL) should upgrade. The check arrived in 1.18.0.
+
+### Fixed
+
+**Components**
+
+- **A localized `<tosi-table>`'s column menu is translated once** (#5453). It looked each caption
+  up twice, so in another language it warned that the table had no row for "Épingler" and every
+  other caption. The hidden columns under Show Column are now named as their headers name them.
+- **`<tosi-table>` shows the right rows after its pinned rows or `maxVisibleRows` change**
+  (#5403): the visible-row cache ignored them and could show stale or duplicate rows; it keys
+  on pinning and the row limit now. The same
+  cache now hits for sorted and grouped tables, where it never did.
+- **`<tosi-table>`'s `aria-sort` matches the sort** (#4353); screen readers announced the
+  reverse. Sort Ascending no longer flips to descending on a second
+  click.
+- **Choosing "—" clears an optional enum** in `<tosi-schema-form>` and an editable
+  `<tosi-table>` (#5404). It wrote `''`, which then failed the enum's validation.
+- **`<tosi-dialog>`'s `closeOnBackgroundClick` closes only on the backdrop** (#4362). Any click
+  inside the dialog closed it, its text and inputs included, and `TosiDialog.alert` turns it on.
+- **`<tosi-tabs>` excludes a control slotted into `after-tabs` from its tab bodies** (#4370);
+  a named one was taken for a tab, and rendering threw.
+- **`<tosi-splitter value="0.5">` reads the attribute as a number** (#5413), and `<tosi-code>`
+  drops its invalid ARIA role (`role="code editor"`). `tosiCode({ tjsAutocomplete })` sets the property
+  rather than an attribute holding the function's source (#2857).
+
+**The doc site and live examples**
+
+- **The style preset a reader chose is applied before the first paint only on a site that offers
+  presets, and only if the site has that one** (#5456). On localhost, where sites share the stored
+  preferences, another site's preset stayed stuck on `<html>`, and a site without presets flashed
+  one before hydrating.
+- **A `$` in the project name, a page slug or `basePath` no longer corrupts `404.html`** (#5456):
+  `$&`, `$'` and `$$` were read as replacement patterns.
+- **Code highlighting:** when Prism fails to load in a browser, the page is left as it was found;
+  the highlighter put its own `{ manual: true }` marker back, which would stop a page's own Prism
+  from highlighting. A page's first highlights share one load of Prism instead of racing one per
+  language (#5451).
+- **Save to source says "No changes to save" on a CRLF file** with nothing changed, rather than
+  that the example can't be saved, and **writes the executable block that runs** (the last, as the
+  page uses) for an example with two executable blocks (#5452). `rewriteExampleBlocksDetailed()` says why a save
+  wrote nothing.
+- **The pop-out example editor opens on a page whose URL has a `#hash`** (#5407): it keeps the
+  `?lx` query before the hash.
+- **Checklists:** answers not yet saved survive a failed save; the store escapes section titles; an
+  item URL like `/\evil.com` is refused (#5408). An over-size gzipped answer gets 413 rather
+  than 400, and a failed write no longer leaves its temp file behind (#5455).
+
+**The bins and the audit gate**
+
+- **The bins refuse what they don't understand** (#5400). `-h` is help, an unknown single-dash
+  flag is refused, and so is a positional argument a bin doesn't take: `tosijs-format src/foo.ts`
+  formatted the whole repo and `tosijs-tunnel status` opened a tunnel. `tosijs-checklist`, which
+  takes positionals, accepts a lone `-` for stdin.
+- **The haltija bridge reconnects after a dev-server restart** (#5398). A reconnect that renewed
+  its session always failed in Bun: the upgrade was handed a rebuilt request, and now gets the
+  original `Bun.serve` request.
+- **The dependency-audit gate** (#5406) reads CVSS 4.0 `SC`/`SI` and CVSS 2.0 vectors, which it
+  labelled DoS-only; kills a timed-out audit child; and under `blockOn: 'runtime'` follows
+  optional and peer dependencies, finds nested and hoisted packages as Node does, and excuses
+  nothing when a regular dependency can't be found.
+
 ## 1.20.9
 
 > **Two fixes: a dialog's text under a theme preset in dark mode, and the CDN bundle loading

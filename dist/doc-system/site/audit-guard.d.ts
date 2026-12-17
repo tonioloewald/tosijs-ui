@@ -1,4 +1,4 @@
-import { type Reach } from './audit-reach.js';
+import { type PackageManifest, type Reach } from './audit-reach.js';
 export type AuditSeverity = 'info' | 'low' | 'moderate' | 'high' | 'critical';
 export type AuditMode = 'fail' | 'warn' | 'off';
 /** One advisory as `bun audit --json` reports it, flattened with its package. */
@@ -112,6 +112,15 @@ export interface AuditResult {
 /** Injectable subprocess seam for tests. */
 export type AuditRunner = () => Promise<string>;
 export declare const AUDIT_TIMEOUT_MS = 20000;
+/**
+ * @internal A package's manifest found as Node finds it (#5406): from where its parent was
+ * found, then each enclosing node_modules up to the filesystem root, so a nested copy
+ * (node_modules/a/node_modules/b) and a monorepo's hoisted parent are both found; `undefined`
+ * when it isn't installed. Exported for tests.
+ */
+export declare function nodeManifestOf(root: string): (pkg: string, parent: string | null) => PackageManifest | undefined;
+/** @internal The runner for a command (`bun audit --json` by default); exported for tests. */
+export declare const auditRunner: (command?: string[], timeoutMs?: number) => AuditRunner;
 /**
  * Parse `bun audit --json` output — `{ "<pkg>": [advisory, …] }` — into a flat
  * advisory list. Returns null when the text is not a JSON object (offline, an

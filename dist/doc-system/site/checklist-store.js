@@ -1,4 +1,7 @@
 import path from 'path';
+import { readStreamCapped } from './read-body.js';
+import { writeDataFile } from './data-store.js';
+import { defaultItemId, } from '../checklist-client.js';
 import { tmpdir } from 'os';
 import { chmodSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, rmdirSync, rmSync, writeFileSync, } from 'fs';
 /*
@@ -67,13 +70,12 @@ function assertOwnedStore(dir) {
     if ((stat.mode & 0o077) !== 0)
         chmodSync(dir, 0o700);
 }
+// Through data-store's temp-file-and-rename, which removes the temp file if the rename fails.
 function writeAtomic(dir, name, text) {
     ensureStore(dir);
     const file = path.join(dir, name);
     mkdirSync(path.dirname(file), { recursive: true });
-    const temp = `${file}.${process.pid}.tmp`;
-    writeFileSync(temp, text, 'utf8');
-    renameSync(temp, file);
+    writeDataFile(file, text);
 }
 function readJson(file) {
     try {
@@ -151,7 +153,7 @@ export function normalizeChecklist(input, now = new Date()) {
             if (!isText(item.text, MAX_TEXT)) {
                 return { problem: `${where}: text is required (≤${MAX_TEXT} chars)` };
             }
-            const id = item.id === undefined ? `s${s + 1}-${i + 1}` : item.id;
+            const id = item.id === undefined ? defaultItemId(s, i) : item.id;
             if (typeof id !== 'string' || !CHECKLIST_ID.test(id)) {
                 return { problem: `${where}: id must match ${CHECKLIST_ID}` };
             }
@@ -279,7 +281,8 @@ export function clearChecklist(dir) {
         if (name === LIST_FILE ||
             name === ANSWERS_FILE ||
             name === READ_FILE ||
-            /^(list|answers|read)\.json\.\d+\.tmp$/.test(name)) {
+            // writeDataFile's temp files, and the older ones this store wrote itself
+            /^\.?(list|answers|read)\.json\.\d+(\.\d+)?\.tmp$/.test(name)) {
             rmSync(path.join(dir, name), { force: true });
         }
     }
@@ -382,32 +385,9 @@ export function saveChecklistAnswer(dir, body, now = new Date()) {
     return { ok: true, answer };
 }
 /** Inflate gzip, stopping at `limit`: returns null past it, so a small bomb stays small. */
-async function inflateCapped(bytes, limit) {
-    const reader = new Blob([bytes])
-        .stream()
-        .pipeThrough(new DecompressionStream('gzip'))
-        .getReader();
-    const chunks = [];
-    let size = 0;
-    for (;;) {
-        const { done, value } = await reader.read();
-        if (done)
-            break;
-        size += value.byteLength;
-        if (size > limit) {
-            await reader.cancel();
-            return null;
-        }
-        chunks.push(value);
-    }
-    const out = new Uint8Array(size);
-    let offset = 0;
-    for (const chunk of chunks) {
-        out.set(chunk, offset);
-        offset += chunk.byteLength;
-    }
-    return out;
-}
+const inflateCapped = (bytes, limit) => readStreamCapped(new Blob([bytes])
+    .stream()
+    .pipeThrough(new DecompressionStream('gzip')), limit);
 /**
  * Read an answer request's body: gzipped JSON when `Content-Encoding: gzip`, plain otherwise.
  * Both caps are checked before parsing, and inflation stops at its cap rather than after it.

@@ -52,7 +52,7 @@ const EXECUTED_BY_BUILD = [
     /(^|\/)highlight-styles\.[tj]s$/,
     /(^|\/)nav-styles\.[tj]s$/,
     /(^|\/)theme(-data|-presets|-chain)?\.[tj]s$/,
-    /(^|\/)icon(s|-core|-data|-rules|-suffixes)?\.[tj]s$/,
+    /(^|\/)icon(s|-core|-data|-rules|-suffixes|-svg)?\.[tj]s$/,
 ];
 /** Is this repo-relative path something the build runs? */
 export function isExecutedByBuild(relPath) {

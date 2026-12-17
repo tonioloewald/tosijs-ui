@@ -18,13 +18,14 @@
       if (t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches))
         document.documentElement.classList.add('darkmode')
       if (p.highContrast) document.documentElement.classList.add('high-contrast')
-      if (p.style && /^[a-z-]+$/.test(p.style))
-        document.documentElement.classList.add('tosi-style-' + p.style)
+      var styles = {"original":"tosi-style-original","glass":"tosi-style-glass","material":"tosi-style-material"}
+      if (Object.prototype.hasOwnProperty.call(styles, p.style))
+        document.documentElement.classList.add(styles[p.style])
     } catch (e) {}
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="../doc-system.css?v=1765504659b9" data-tosi-doc-system />
+  <link rel="stylesheet" href="../doc-system.css?v=72364a9fb6a0" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>&lt;tosi-select&gt; styleable select menu — tosijs-ui</title>
   <meta name="description" content="&lt;tosi-select&gt; replaces &lt;select&gt; with a styleable menu that supports icons, separators, submenus, editable values and missing options." />
@@ -349,6 +350,6 @@ preview.append(
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="../hydrate-m3earjzc.js"></script>
+  <script type="module" src="../hydrate-fyedc3a4.js"></script>
 </body>
 </html>

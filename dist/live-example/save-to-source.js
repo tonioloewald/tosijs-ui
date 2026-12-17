@@ -171,12 +171,22 @@ export function groupExamples(_src, blocks, policy = 'auto') {
  * Return `src` with the `ordinal`-th example's edited blocks replaced, or `null` if that
  * example doesn't exist, none of its blocks changed, or a changed block can't be mapped back to
  * one place in the source (see `FencedBlock.writable`). `file` is the source's path, which says
- * whether it is markdown or a source file documented in `/*#` blocks.
+ * whether it is markdown or a source file documented in `/*#` blocks. `rewriteExampleBlocksDetailed`
+ * says which of those it was.
  */
 export function rewriteExampleBlocks(src, ordinal, edits, 
 /* Which fences are live examples — MUST match what `insert-examples` used, or the
    ordinal means something different here than it did there. */
 policy = 'auto', file) {
+    const result = rewriteExampleBlocksDetailed(src, ordinal, edits, policy, file);
+    return result.status === 'ok' ? result.content : null;
+}
+/**
+ * `rewriteExampleBlocks`, saying why when there is nothing to write, from the one reading of
+ * the file it made. The caller re-lexed the raw file to guess, and a CRLF file (which the
+ * rewrite reads as LF) then read as unwritable on every save with no changes (#5452).
+ */
+export function rewriteExampleBlocksDetailed(src, ordinal, edits, policy = 'auto', file) {
     /*
     The lexer reads `\n` text, so a CRLF file is rewritten as LF and converted back. A file that
     mixes line endings has no single answer for what the edit's newlines should be: refuse.
@@ -184,24 +194,32 @@ policy = 'auto', file) {
     if (src.includes('\r')) {
         const rest = src.replace(/\r\n/g, '');
         if (rest.includes('\r') || rest.includes('\n'))
-            return null;
-        const out = rewriteExampleBlocks(src.replace(/\r\n/g, '\n'), ordinal, edits, policy, file);
-        return out === null ? null : out.replace(/\n/g, '\r\n');
+            return { status: 'unwritable' };
+        const out = rewriteExampleBlocksDetailed(src.replace(/\r\n/g, '\n'), ordinal, edits, policy, file);
+        return out.status === 'ok'
+            ? { status: 'ok', content: out.content.replace(/\n/g, '\r\n') }
+            : out;
     }
-    const group = groupExamples(src, findFencedBlocks(src, file), policy)[ordinal];
+    const groups = groupExamples(src, findFencedBlocks(src, file), policy);
+    const group = groups[ordinal];
     if (!group)
-        return null;
+        return { status: 'not-found', groups: groups.length };
     // Code editors normalize trailing whitespace (e.g. add a trailing newline), so
     // an *untouched* block's editor value rarely byte-matches the source. Compare
     // with trailing whitespace trimmed so we only rewrite blocks the user actually
     // changed — otherwise saving one block churns its unedited siblings.
     const trimEnd = (s) => s.replace(/\s+$/, '');
     const replacements = [];
-    // `edits.js` is the example's source code regardless of its dialect, so it maps
-    // to whichever js/tjs/ts block the group actually has.
+    /*
+    `edits.js` is the example's source code regardless of its dialect, so it maps to whichever
+    js/tjs/ts block the group has. The LAST of each kind, as insert-examples runs the last
+    executable block and assigns html, css and test in order: saving wrote the first, which is
+    not the one the reader edited (#5452).
+    */
+    const last = (test) => [...group].reverse().find(test);
     const blockFor = (lang) => lang === 'js'
-        ? group.find((b) => isDialectLanguage(b.lang))
-        : group.find((b) => b.lang === lang);
+        ? last((b) => isDialectLanguage(b.lang))
+        : last((b) => b.lang === lang);
     for (const lang of ['js', 'html', 'css', 'test']) {
         const next = edits[lang];
         if (next === undefined)
@@ -211,7 +229,7 @@ policy = 'auto', file) {
             continue;
         // Never guess where an unmappable block lives: a wrong guess is a silent bad write.
         if (!block.writable)
-            return null;
+            return { status: 'unwritable' };
         // The source fence may be indented (inside an indented doc comment) while the
         // editor value is dedented — compare dedented, and re-indent when writing back
         // so the block keeps its place in the comment.
@@ -227,12 +245,12 @@ policy = 'auto', file) {
         });
     }
     if (replacements.length === 0)
-        return null;
+        return { status: 'unchanged' };
     // Apply right-to-left so earlier positions stay valid.
     replacements.sort((a, b) => b.start - a.start);
     let out = src;
     for (const r of replacements) {
         out = out.slice(0, r.start) + r.text + out.slice(r.end);
     }
-    return out;
+    return { status: 'ok', content: out };
 }

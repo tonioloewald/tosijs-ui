@@ -26,8 +26,9 @@ Design notes that mirror `preflight.ts`:
 native-heavy API in a long-lived process" rule. Build-time only (Bun/Node APIs);
 never import this from browser code.
 */
-import { readFileSync } from 'node:fs';
-import { runtimeReachable, classifyReach } from './audit-reach.js';
+import { existsSync, readFileSync } from 'node:fs';
+import * as path from 'node:path';
+import { runtimeReachable, classifyReach, } from './audit-reach.js';
 const SEVERITY_RANK = {
     info: 0,
     low: 1,
@@ -141,14 +142,44 @@ forever, for anyone behind a proxy or on a non-bun lockfile. A security gate tha
 reports a pass it did not earn is worse than no gate: it converts an unknown into a
 false assurance. Exit code first, then content.
 */
-const defaultRunner = async () => {
-    const proc = Bun.spawn(['bun', 'audit', '--json'], {
+/**
+ * @internal A package's manifest found as Node finds it (#5406): from where its parent was
+ * found, then each enclosing node_modules up to the filesystem root, so a nested copy
+ * (node_modules/a/node_modules/b) and a monorepo's hoisted parent are both found; `undefined`
+ * when it isn't installed. Exported for tests.
+ */
+export function nodeManifestOf(root) {
+    const foundAt = new Map();
+    return (pkg, parent) => {
+        let dir = parent === null ? root : (foundAt.get(parent) ?? root);
+        for (;;) {
+            const file = path.join(dir, 'node_modules', pkg, 'package.json');
+            if (existsSync(file)) {
+                try {
+                    const manifest = JSON.parse(readFileSync(file, 'utf8'));
+                    foundAt.set(pkg, path.dirname(file));
+                    return manifest;
+                }
+                catch {
+                    return undefined;
+                }
+            }
+            const up = path.dirname(dir);
+            if (up === dir)
+                return undefined;
+            dir = up;
+        }
+    };
+}
+/** @internal The runner for a command (`bun audit --json` by default); exported for tests. */
+export const auditRunner = (command = ['bun', 'audit', '--json'], timeoutMs = AUDIT_TIMEOUT_MS) => async () => {
+    const proc = Bun.spawn(command, {
         stdout: 'pipe',
         stderr: 'pipe',
     });
     let timer;
     const timeout = new Promise((resolve) => {
-        timer = setTimeout(() => resolve('timeout'), AUDIT_TIMEOUT_MS);
+        timer = setTimeout(() => resolve('timeout'), timeoutMs);
         timer.unref?.();
     });
     const exitOrTimeout = await Promise.race([proc.exited, timeout]);
@@ -163,6 +194,7 @@ const defaultRunner = async () => {
         }
         throw new Error('bun audit timed out');
     }
+    // Bun drains a child's pipes as it writes, so reading after exit loses nothing (measured: 40MB)
     const stdout = await new Response(proc.stdout).text();
     const stderr = await new Response(proc.stderr).text();
     const exitCode = exitOrTimeout;
@@ -178,6 +210,7 @@ const defaultRunner = async () => {
     }
     return stdout;
 };
+const defaultRunner = auditRunner();
 /** Extract a GHSA id from an advisory URL, if the URL carries one. */
 function parseGhsa(url) {
     const m = url?.match(/GHSA-[0-9a-z]{4}-[0-9a-z]{4}-[0-9a-z]{4}/i);
@@ -372,15 +405,10 @@ export async function auditDependencies(config, opts = {}) {
     let reachUsable;
     try {
         const rootManifest = JSON.parse(await Bun.file(`${process.cwd()}/package.json`).text());
-        const reachable = runtimeReachable(rootManifest, (pkg) => {
-            try {
-                return JSON.parse(readFileSync(`${process.cwd()}/node_modules/${pkg}/package.json`, 'utf8')).dependencies;
-            }
-            catch {
-                return undefined;
-            }
-        });
-        reachUsable = reachable.size > 0;
+        // each package as Node finds it (#5406): it read only `${cwd}/node_modules/${pkg}`
+        const reachable = runtimeReachable(rootManifest, nodeManifestOf(process.cwd()));
+        // an incomplete walk can't tell build-only from unknown, so it excuses nothing
+        reachUsable = reachable.size > 0 && reachable.complete;
         for (const adv of advisories)
             reach[adv.package] = classifyReach(adv.package, reachable);
     }

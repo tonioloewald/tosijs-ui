@@ -16,7 +16,15 @@ export async function readBodyCapped(request, maxBytes) {
         return null;
     if (!request.body)
         return new Uint8Array(0);
-    const reader = request.body.getReader();
+    return readStreamCapped(request.body, maxBytes);
+}
+/**
+ * A stream's bytes, or `null` once it is over `maxBytes`, cancelling it there. One copy: the
+ * checklist's gzip reader had its own, whose unguarded cancel turned an over-size answer into
+ * "not valid gzip" (400) rather than 413 when the decompressor rejected the cancel (#5455).
+ */
+export async function readStreamCapped(stream, maxBytes) {
+    const reader = stream.getReader();
     const chunks = [];
     let size = 0;
     for (;;) {

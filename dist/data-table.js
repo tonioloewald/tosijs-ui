@@ -3878,8 +3878,10 @@ export class TosiTable extends withAttributes({
                 icon: 'eye',
                 enabled: () => hiddenColumns.length > 0,
                 menuItems: hiddenColumns.map((column) => {
+                    // named as its header names it: through localize when the table is localized
+                    const label = column.name || column.prop;
                     return {
-                        caption: column.name || column.prop,
+                        caption: this.localized ? localizeAt(this, label) : label,
                         action() {
                             delete column.visible;
                             queueRender();
@@ -3938,7 +3940,12 @@ export class TosiTable extends withAttributes({
     popColumnMenu = (target, options) => {
         popMenu({
             target,
-            localized: this.localized,
+            /*
+            columnMenuItems has already translated them, in the table's own language, so the menu
+            must not translate them again: it did, and every caption it looked up a second time
+            ('Épingler') warned that the table had no row for it (#5453). As <tosi-select> does.
+            */
+            localized: false,
             menuItems: this.columnMenuItems(options),
         });
     };

@@ -1,16 +1,11 @@
+import { type ChecklistItem, type ChecklistVerdict } from '../checklist-client.js';
 /** Item and list ids: they become file names, so nothing else gets through. */
 export declare const CHECKLIST_ID: RegExp;
 /** A request body over this (gzipped, as sent) is refused. */
 export declare const MAX_ANSWER_BYTES: number;
 /** A body that inflates past this is refused: the cap on what gzip may claim. */
 export declare const MAX_INFLATED_BYTES: number;
-export interface ChecklistItem {
-    id: string;
-    text: string;
-    /** a page to open: a site path (`/button/`) or an http(s) URL */
-    url?: string;
-    steps?: string[];
-}
+export type { ChecklistItem, ChecklistVerdict } from '../checklist-client.js';
 export interface ChecklistSection {
     title?: string;
     items: ChecklistItem[];
@@ -21,7 +16,6 @@ export interface Checklist {
     postedAt: string;
     sections: ChecklistSection[];
 }
-export type ChecklistVerdict = 'pass' | 'fail' | null;
 export interface ChecklistAnswer {
     verdict: ChecklistVerdict;
     comment: string;

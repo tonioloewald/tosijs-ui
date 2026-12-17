@@ -27,6 +27,8 @@ export declare function loadableGrammars(): string[];
  * is written; ask `isLiveFence` with the case-preserved `languageOfClass`, not with this.
  */
 export declare function langOfClass(className: string | null | undefined): string;
+/** @internal For tests: what `import('prismjs')` does. Reset by resetHighlightStateForTest. */
+export declare function setPrismImporterForTest(importer: () => Promise<unknown>): void;
 export declare function ensureGrammar(lang: string): Promise<boolean>;
 /**
  * Highlight `code` as `lang`, returning HTML with `<span class="token …">` markup.

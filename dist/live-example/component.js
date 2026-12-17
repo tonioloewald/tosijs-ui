@@ -756,7 +756,7 @@ import { executeInline, executeInIframe } from './execution.js';
 import { insertExamples, examplePolicy, siteExampleTabs, siteExampleView, } from './insert-examples.js';
 import { exampleHooks, sanitizeExampleHtml } from './example-hooks.js';
 import { EXAMPLE_TABS, exampleTabsProblem, isExampleView, } from '../doc-system/example-policy.js';
-import { rewriteExampleBlocks, groupExamples, findFencedBlocks, } from './save-to-source.js';
+import { rewriteExampleBlocksDetailed } from './save-to-source.js';
 import { mayHaveSingleSourceDirective } from '../doc-system/book-target.js';
 import { exampleEditKey, saveExampleEdit, loadExampleEdit, clearExampleEdit, hasExampleEdit, sourceFingerprint, } from './example-store.js';
 import { liveExampleStyleSpec } from './styles.js';
@@ -2255,38 +2255,36 @@ export class LiveExample extends withAttributes({
         are live examples, it indexes a different group here and the edit lands in the wrong
         block — silently, because a group exists at that index.
         */
-        const updated = rewriteExampleBlocks(content, Number(ordinalAttr), {
+        const result = rewriteExampleBlocksDetailed(content, Number(ordinalAttr), {
             js: this.js,
             html: this.html,
             css: this.css,
             test: this.test,
         }, examplePolicy(), sourceFile);
-        if (updated === null) {
-            // Distinguish the two failure modes so a source↔doc mismatch is diagnosable
-            // (vs. a genuine no-op). An ordinal past the source's group count means the
-            // page and the file disagree on how many example groups exist — commonly a
-            // file with more than one doc comment, or fenced blocks the doc extractor
-            // treats differently from a raw scan (e.g. indented inside the comment).
-            const ordinal = Number(ordinalAttr);
-            // The same reading as the rewrite: this file, this policy (#4343).
-            const groups = groupExamples(content, findFencedBlocks(content, sourceFile), examplePolicy());
-            if (ordinal >= groups.length) {
-                window.alert(`Couldn't locate this example in ${sourceFile}: it's example ` +
-                    `#${ordinal + 1} on the page, but a raw scan of the file finds only ` +
-                    `${groups.length} fenced example group(s). The page↔source ordinals ` +
-                    `disagree — likely multiple docs in one file, or indented fences. ` +
-                    `(File a report with the source structure.)`);
-            }
-            else if (groups[ordinal].some((block) => !block.writable)) {
-                window.alert(`This example can't be saved to ${sourceFile}: one of its blocks sits inside a ` +
-                    `blockquote or a list, has no closing fence, or the file mixes line endings, so ` +
-                    `there is no single place to write it. Edit the source instead.`);
-            }
-            else {
-                window.alert('No changes to save.');
-            }
+        /*
+        Why there is nothing to write, from the rewrite's own reading of the file (#5452). This
+        re-lexed the raw text to guess, and a CRLF file, which the rewrite reads as LF, then read
+        as unwritable whenever there was nothing to save.
+        */
+        if (result.status === 'not-found') {
+            window.alert(`Couldn't locate this example in ${sourceFile}: it's example ` +
+                `#${Number(ordinalAttr) + 1} on the page, but the file has only ` +
+                `${result.groups} example group(s). The page↔source ordinals disagree — likely ` +
+                `multiple docs in one file, or indented fences. (File a report with the source ` +
+                `structure.)`);
             return;
         }
+        if (result.status === 'unwritable') {
+            window.alert(`This example can't be saved to ${sourceFile}: one of its blocks sits inside a ` +
+                `blockquote or a list, has no closing fence, or the file mixes line endings, so ` +
+                `there is no single place to write it. Edit the source instead.`);
+            return;
+        }
+        if (result.status === 'unchanged') {
+            window.alert('No changes to save.');
+            return;
+        }
+        const updated = result.content;
         try {
             const response = await fetch('/__docstore/source', {
                 method: 'POST',

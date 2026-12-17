@@ -5,6 +5,7 @@ the site's stylesheet, scoped to a class (`tosi-style-glass`) on `<html>` and `<
 */
 import { resolveTheme, themeStyleSheet, THEME_MODE_SPECS, } from '../theme-data.js';
 import { glassTheme, materialTheme } from '../theme-presets.js';
+import { DOC_PRESET_NAMES, presetClass } from './preset-names.js';
 import { docSystemThemeGenerator, } from './doc-system-styles.js';
 /*
 The doc site's presets are the app presets (`tosijs-ui/theme-presets`), one copy, plus the
@@ -86,14 +87,14 @@ const MATERIAL = onDocSite(materialTheme, {
         'https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap',
     ],
 });
-/** The presets the doc site offers. */
-export const DOC_THEME_PRESETS = [
-    { name: 'original', label: 'Original', theme: null },
-    { name: 'glass', label: 'Glass', theme: GLASS },
-    { name: 'material', label: 'Material', theme: MATERIAL },
-];
-/** The class that selects a preset, on `<html>` and `<body>`. */
-export const presetClass = (name) => `tosi-style-${name}`;
+const PRESETS = {
+    original: { label: 'Original', theme: null },
+    glass: { label: 'Glass', theme: GLASS },
+    material: { label: 'Material', theme: MATERIAL },
+};
+/** The presets the doc site offers, named in preset-names.ts (which the build reads). */
+export const DOC_THEME_PRESETS = DOC_PRESET_NAMES.map((name) => ({ name, ...PRESETS[name] }));
+export { presetClass };
 /** A mode's selector, narrowed to a preset: `.darkmode` → `.darkmode.tosi-style-glass`. */
 const presetSelector = (selector, name) => `${selector === ':root' ? '' : selector}.${presetClass(name)}`;
 /**

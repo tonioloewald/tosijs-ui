@@ -28,6 +28,8 @@ export interface ChecklistItem {
     url?: string;
     steps?: string[];
 }
+/** An item's id when its list gives none: its section and place, 1-based (`s1-2`). */
+export declare const defaultItemId: (section: number, item: number) => string;
 /** The list's sections, with every item given an id the way the dev server's store does. */
 export declare function checklistSections(spec: ChecklistSpec | null): {
     title?: string;

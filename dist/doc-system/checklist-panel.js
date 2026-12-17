@@ -17,7 +17,7 @@ import { StyleSheet, elements } from 'tosijs';
 import { tosiFloat } from '../float.js';
 import { tosiChecklist, } from '../checklist.js';
 import { pageSchematic } from '../page-schematic.js';
-import { fetchChecklist, sendChecklistAnswer, setChecklistEndpoint, } from './checklist-client.js';
+import { checklistSections, fetchChecklist, sendChecklistAnswer, setChecklistEndpoint, } from './checklist-client.js';
 const { div, span, button } = elements;
 /** Left out of the schematic: the panel and the badge are not the page under test. */
 const SKIP = '[data-schematic-skip]';
@@ -333,9 +333,11 @@ export async function openChecklist() {
     remember(true);
     updateBadge();
 }
+// From the list and answers in hand, not the editor's shadow DOM (#5455).
 function editorOpenCount(editor) {
-    const ids = [...(editor.shadowRoot?.querySelectorAll('.item') ?? [])].map((item) => item.getAttribute('data-id'));
-    return ids.filter((id) => !editor.answers[id]?.verdict).length;
+    return checklistSections(editor.value)
+        .flatMap((section) => section.items)
+        .filter((item) => !editor.answers[item.id]?.verdict).length;
 }
 /**
  * Show a badge while a list is waiting, and the panel to answer it. Call it once, on pages

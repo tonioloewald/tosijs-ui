@@ -45,11 +45,36 @@ export type ExampleEdits = {
     css?: string;
     test?: string;
 };
+/** Why a save did or didn't produce new source. */
+export type RewriteResult = {
+    status: 'ok';
+    content: string;
+}
+/** no example at that ordinal: the page and the file disagree on how many there are */
+ | {
+    status: 'not-found';
+    groups: number;
+}
+/** a changed block can't be mapped to one place, or the file mixes line endings */
+ | {
+    status: 'unwritable';
+}
+/** nothing changed */
+ | {
+    status: 'unchanged';
+};
 /**
  * Return `src` with the `ordinal`-th example's edited blocks replaced, or `null` if that
  * example doesn't exist, none of its blocks changed, or a changed block can't be mapped back to
  * one place in the source (see `FencedBlock.writable`). `file` is the source's path, which says
- * whether it is markdown or a source file documented in `/*#` blocks.
+ * whether it is markdown or a source file documented in `/*#` blocks. `rewriteExampleBlocksDetailed`
+ * says which of those it was.
  */
 export declare function rewriteExampleBlocks(src: string, ordinal: number, edits: ExampleEdits, policy?: ExamplePolicy, file?: string): string | null;
+/**
+ * `rewriteExampleBlocks`, saying why when there is nothing to write, from the one reading of
+ * the file it made. The caller re-lexed the raw file to guess, and a CRLF file (which the
+ * rewrite reads as LF) then read as unwritable on every save with no changes (#5452).
+ */
+export declare function rewriteExampleBlocksDetailed(src: string, ordinal: number, edits: ExampleEdits, policy?: ExamplePolicy, file?: string): RewriteResult;
 export {};

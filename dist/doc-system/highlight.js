@@ -209,6 +209,26 @@ which is what "ensure" should have meant.
 const grammarLoads = new Map();
 /** What sat on each global before we wrote our `manual` marker, so a failed import can undo it. */
 const priorGlobals = new WeakMap();
+/*
+The globals Prism may live on, each once. Under happy-dom `globalThis !== window`, and Prism
+reads its flag off `window` there; in a browser they are the SAME object, and visiting it twice
+recorded our own `{ manual: true }` marker as "what was there before", so a failed import put
+the marker back instead of removing it (#5451).
+*/
+const globalScopes = () => [
+    ...new Set([globalThis, typeof window !== 'undefined' ? window : undefined].filter((scope) => scope != null)),
+];
+const importPrism = () => import('prismjs');
+let prismImporter = importPrism;
+/** @internal For tests: what `import('prismjs')` does. Reset by resetHighlightStateForTest. */
+export function setPrismImporterForTest(importer) {
+    prismImporter = importer;
+}
+/*
+One load of Prism, shared: concurrent first calls (a page's `Promise.all` over its languages)
+each ran the marker-and-import below and overwrote one another's record of the globals (#5451).
+*/
+let prismLoad = null;
 /**
  * Load Prism and the grammar for `lang`. Returns false when the grammar does not exist —
  * an unknown language is not an error, it is a code block that stays plain.
@@ -249,17 +269,87 @@ function looksLikePrism(candidate) {
  * the instance the page already uses, and `highlight()` gives the same answer either way.
  */
 function adoptHostPrism() {
-    for (const scope of [
-        globalThis,
-        typeof window !== 'undefined' ? window : undefined,
-    ]) {
-        if (!scope)
-            continue;
+    for (const scope of globalScopes()) {
         const candidate = scope.Prism;
         if (looksLikePrism(candidate))
             return candidate;
     }
     return null;
+}
+async function loadPrism() {
+    /*
+    `Prism.manual = true` BEFORE the import, or Prism highlights the entire document by
+    itself on load.
+  
+    That is its documented default and it is wrong for us twice over: it would walk every
+    `<pre><code>` on the page including the ones that are live-example SOURCE, and it stamps
+    its own `class` and `tabindex` on the `<pre>` — observed rewriting an element this module
+    had deliberately left alone. Every pass here is deliberate and scoped; none of it should
+    happen as a side effect of an import.
+  
+    Prism reads the flag off `window.Prism` at load time, which is why this is a global
+    assignment rather than a property set afterwards — by then it has already run.
+    */
+    for (const scope of globalScopes()) {
+        /*
+        BOTH globals, because they are not always the same object — under happy-dom
+        `globalThis !== window`, and Prism reads the flag off ITS `_self`, which resolves to
+        `window` there. Setting only `globalThis` looked correct and silently did nothing: the
+        DOM still got walked, `<pre>` still gained `class` and `tabindex`, and the flag read
+        back as `undefined` after import.
+        */
+        const sc = scope;
+        // Remember what was there, so a failed import can put it back (see the catch below).
+        priorGlobals.set(scope, sc.Prism);
+        sc.Prism = { ...(sc.Prism ?? {}), manual: true };
+    }
+    try {
+        return (await prismImporter())
+            .default;
+    }
+    catch {
+        /*
+        Put back whatever was on the global before our `manual` marker. Leaving `{manual: true}`
+        behind means a host Prism core loading LATER reads it and silently never runs
+        `highlightAll()` — so a failed import of ours would disable highlighting on a page that
+        has nothing to do with us.
+        */
+        for (const scope of globalScopes()) {
+            const sc = scope;
+            const saved = priorGlobals.get(scope);
+            if (saved === undefined)
+                delete sc.Prism;
+            else
+                sc.Prism = saved;
+        }
+        /*
+        Prism is a real DEPENDENCY, so reaching here means something is genuinely wrong —
+        a broken install, a bundler that dropped it, a sandbox without node_modules. Not the
+        ordinary "you did not install the optional extra" case it used to be.
+    
+        It shipped as a devDependency first (an adopter's build resolved it only by hoisting
+        luck), then as an optional peer — which broke a consumer's build outright, because the
+        static grammar map must resolve at bundle time. CLAUDE.md records the same fork for
+        tosijs-schema: a literal import fails without the package, a variable specifier cannot
+        resolve in a browser. There is no third option, so it is a dependency.
+        */
+        if (!warnedNoPrism) {
+            warnedNoPrism = true;
+            console.warn('prismjs could not be loaded — static code blocks will not be syntax-highlighted ' +
+                '(site, ePub and print alike). It is a dependency of tosijs-ui, so this usually ' +
+                'means a broken install: try reinstalling.');
+        }
+        return null;
+    }
+}
+/** Every grammar in `langs` loaded at once; the ones that exist. */
+async function preloadGrammars(langs) {
+    const available = new Set();
+    await Promise.all(langs.map(async (l) => {
+        if (await ensureGrammar(l))
+            available.add(l);
+    }));
+    return available;
 }
 export async function ensureGrammar(lang) {
     const grammar = grammarFor(lang);
@@ -276,80 +366,11 @@ export async function ensureGrammar(lang) {
         }
     }
     if (!prism) {
-        /*
-        `Prism.manual = true` BEFORE the import, or Prism highlights the entire document by
-        itself on load.
-    
-        That is its documented default and it is wrong for us twice over: it would walk every
-        `<pre><code>` on the page including the ones that are live-example SOURCE, and it stamps
-        its own `class` and `tabindex` on the `<pre>` — observed rewriting an element this module
-        had deliberately left alone. Every pass here is deliberate and scoped; none of it should
-        happen as a side effect of an import.
-    
-        Prism reads the flag off `window.Prism` at load time, which is why this is a global
-        assignment rather than a property set afterwards — by then it has already run.
-        */
-        for (const scope of [
-            globalThis,
-            typeof window !== 'undefined' ? window : undefined,
-        ]) {
-            /*
-            BOTH globals, because they are not always the same object — under happy-dom
-            `globalThis !== window`, and Prism reads the flag off ITS `_self`, which resolves to
-            `window` there. Setting only `globalThis` looked correct and silently did nothing: the
-            DOM still got walked, `<pre>` still gained `class` and `tabindex`, and the flag read
-            back as `undefined` after import.
-            */
-            if (!scope)
-                continue;
-            const sc = scope;
-            // Remember what was there, so a failed import can put it back (see the catch below).
-            priorGlobals.set(scope, sc.Prism);
-            sc.Prism = { ...(sc.Prism ?? {}), manual: true };
-        }
-        try {
-            prism = (await import('prismjs'))
-                .default;
-        }
-        catch {
-            /*
-            Put back whatever was on the global before our `manual` marker. Leaving `{manual: true}`
-            behind means a host Prism core loading LATER reads it and silently never runs
-            `highlightAll()` — so a failed import of ours would disable highlighting on a page that
-            has nothing to do with us.
-            */
-            for (const scope of [
-                globalThis,
-                typeof window !== 'undefined' ? window : undefined,
-            ]) {
-                if (!scope)
-                    continue;
-                const sc = scope;
-                const saved = priorGlobals.get(scope);
-                if (saved === undefined)
-                    delete sc.Prism;
-                else
-                    sc.Prism = saved;
-            }
-            /*
-            Prism is a real DEPENDENCY, so reaching here means something is genuinely wrong —
-            a broken install, a bundler that dropped it, a sandbox without node_modules. Not the
-            ordinary "you did not install the optional extra" case it used to be.
-      
-            It shipped as a devDependency first (an adopter's build resolved it only by hoisting
-            luck), then as an optional peer — which broke a consumer's build outright, because the
-            static grammar map must resolve at bundle time. CLAUDE.md records the same fork for
-            tosijs-schema: a literal import fails without the package, a variable specifier cannot
-            resolve in a browser. There is no third option, so it is a dependency.
-            */
-            if (!warnedNoPrism) {
-                warnedNoPrism = true;
-                console.warn('prismjs could not be loaded — static code blocks will not be syntax-highlighted ' +
-                    '(site, ePub and print alike). It is a dependency of tosijs-ui, so this usually ' +
-                    'means a broken install: try reinstalling.');
-            }
+        prismLoad ??= loadPrism();
+        const loaded = await prismLoad;
+        if (!loaded)
             return false;
-        }
+        prism = loaded;
     }
     /*
     A registered grammar is installed into Prism under the FENCE name, not the alias — so
@@ -452,11 +473,7 @@ export async function highlightBlocks(root, opts = {}) {
     // Load every grammar the page needs BEFORE highlighting any of it, so a page is never
     // left half-highlighted — which looks like a rendering bug rather than a missing grammar.
     const langs = [...new Set(blocks.map(langOf))].filter(Boolean);
-    const available = new Set();
-    await Promise.all(langs.map(async (l) => {
-        if (await ensureGrammar(l))
-            available.add(l);
-    }));
+    const available = await preloadGrammars(langs);
     let count = 0;
     for (const code of blocks) {
         const lang = langOf(code);
@@ -510,11 +527,7 @@ export async function highlightHtml(html, policy = 'auto') {
     const langs = languagesIn(html);
     if (langs.length === 0)
         return html;
-    const available = new Set();
-    await Promise.all(langs.map(async (l) => {
-        if (await ensureGrammar(l))
-            available.add(l);
-    }));
+    const available = await preloadGrammars(langs);
     if (available.size === 0)
         return html;
     /*
@@ -551,6 +564,8 @@ export async function highlightHtml(html, policy = 'auto') {
  */
 export function resetHighlightStateForTest() {
     prism = undefined;
+    prismLoad = null;
+    prismImporter = importPrism;
     grammarLoads.clear();
     registered.clear();
 }
