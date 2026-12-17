@@ -289,19 +289,10 @@ Options are a mix: `SelectOption` objects and bare strings (a string option is i
 AND its own caption).
 */
 function getSelectText(select: TosiSelect): string {
-  const selected = select.value
-  for (const option of select.options) {
-    if (typeof option === 'string') {
-      if (option === selected) return option
-    } else if (
-      option !== null &&
-      'value' in option &&
-      option.value === selected
-    ) {
-      return (option as SelectOption).caption
-    }
-  }
-  return typeof selected === 'string' ? selected : ''
+  // The select's own lookup, which finds an option in a submenu too; this walked only the top
+  // level, so a field grouped under a submenu was described by its value (#5463).
+  const found = select.findOption()
+  return found.caption ?? String(found.value ?? '')
 }
 
 type Fields = Array<{ name?: string; prop: string }>

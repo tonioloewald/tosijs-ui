@@ -490,7 +490,9 @@ export class TosiTagList extends withAttributes({
       const tag = (event.target as HTMLElement).closest(
         TosiTag.tagName!
       ) as TosiTag
-      this.tags = this.tags.filter((t) => t !== tag.caption)
+      // By the value the chip stands for: its caption may be the tag's caption instead (#5463).
+      const value = tag.dataset.value ?? tag.caption
+      this.tags = this.tags.filter((t) => t !== value)
       tag.remove()
       this.queueRender(true)
     }
@@ -529,11 +531,13 @@ export class TosiTagList extends withAttributes({
       tagContainer.removeAttribute('aria-label')
     }
     for (const tag of this.tags) {
+      // The caption the menu shows for this tag, as the menu does (#5463); the value stays the key.
       const chip = tosiTag({
-        caption: tag,
+        caption: this.#tagFor(tag)?.caption ?? tag,
         removeable: this.editable && !this.disabled,
         removeCallback: this.removeTag,
       })
+      chip.dataset.value = tag
       chip.setAttribute('role', 'listitem')
       // Chips take their colours from the matching Tag in availableTags (#173).
       const colors = tagColors(this.#tagFor(tag))

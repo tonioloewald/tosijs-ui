@@ -398,3 +398,20 @@ test('value may be an array, as documented', () => {
     tagList.remove()
   }
 })
+
+// #5463: a chip shows its tag's caption, and removing it removes its value.
+describe('<tosi-tag-list> captions and values (#5463)', () => {
+  test('a chip shows the caption, and removing it drops the value', () => {
+    const tagList = tosiTagList({ value: 'en', editable: true }) as any
+    tagList.availableTags = [{ value: 'en', caption: 'English' }]
+    document.body.append(tagList)
+    tagList.render()
+    const chip = tagList.querySelector('tosi-tag') as any
+    expect(chip.querySelector('span[part="caption"]').textContent).toBe(
+      'English'
+    )
+    chip.querySelector('button[part="remove"]').click()
+    expect(tagList.tags).toEqual([])
+    tagList.remove()
+  })
+})

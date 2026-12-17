@@ -62,3 +62,20 @@ describe('filter description (tosijs#36 fallout)', () => {
     part.remove()
   })
 })
+
+// #5463: the description finds an option in a submenu, as the select itself does.
+test('a field inside a submenu is described by its caption', () => {
+  const part = filterPart({ fields: [{ prop: 'colour' }] }) as any
+  document.body.append(part)
+  part.render()
+  const { haystack, condition } = part.parts
+  haystack.options = [
+    { caption: 'Look', options: [{ value: 'colour', caption: 'Colour' }] },
+  ]
+  haystack.value = 'colour'
+  condition.value = 'contains'
+  part.parts.needle.value = 'red'
+  part.buildFilter()
+  expect(part.filter.description.startsWith('Colour ')).toBe(true)
+  part.remove()
+})
