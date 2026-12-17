@@ -1,4 +1,4 @@
-import { test, expect } from 'bun:test'
+import { test, expect, describe, afterEach } from 'bun:test'
 import { columnsFromSchema } from './crud'
 
 /*
@@ -142,4 +142,74 @@ test('remove() takes the element out of the page and deletes nothing (#4354)', a
   await crud.deleteRecord()
   expect(deleted.map((r: any) => r.id)).toEqual([1])
   crud.remove()
+})
+
+// #5411: the search follows the URL it writes to, and a reconnect adds no listeners.
+describe('the search and the URL (#5411)', () => {
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 30))
+  const make = () => {
+    const searched: Array<string | undefined> = []
+    const crud: any = tosiCrud({
+      store: {
+        list: async ({ search }: { search?: string } = {}) => {
+          searched.push(search)
+          return [{ id: 1, name: 'ada' }]
+        },
+      },
+    } as any)
+    document.body.append(crud)
+    return { crud, searched }
+  }
+  afterEach(() => {
+    window.location.hash = ''
+  })
+
+  test('a cleared box reads as cleared while the debounce waits', async () => {
+    const { crud } = make()
+    await crud.whenIdle()
+    // the URL holds a term (set directly: happy-dom's replaceState leaves location.hash alone)
+    window.location.hash = '#?crud.q=ada'
+    await settle()
+    expect(crud.search).toBe('ada')
+    const box = crud.querySelector('.crud-search') as HTMLInputElement
+    box.value = ''
+    box.dispatchEvent(new Event('input'))
+    expect(crud.search).toBe('')
+    crud.remove()
+  })
+
+  test('a search the URL brings (Back, a link) becomes the search', async () => {
+    const { crud, searched } = make()
+    await crud.whenIdle()
+    crud.search = 'ada'
+    await crud.whenIdle()
+    window.location.hash = '#?crud.q=bob'
+    await settle()
+    await crud.whenIdle()
+    expect(crud.search).toBe('bob')
+    expect((crud.querySelector('.crud-search') as HTMLInputElement).value).toBe(
+      'bob'
+    )
+    expect(searched[searched.length - 1]).toBe('bob')
+    crud.remove()
+  })
+
+  test('reconnecting adds no second form listener', async () => {
+    const { crud } = make()
+    await crud.whenIdle()
+    crud.remove()
+    document.body.append(crud)
+    crud.remove()
+    document.body.append(crud)
+    await crud.whenIdle()
+    let renders = 0
+    const queueRender = crud.queueRender.bind(crud)
+    crud.queueRender = () => {
+      renders += 1
+      queueRender()
+    }
+    crud.parts.form.dispatchEvent(new Event('change'))
+    expect(renders).toBe(1)
+    crud.remove()
+  })
 })

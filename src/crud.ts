@@ -486,8 +486,14 @@ export class TosiCrud extends withAttributes({
   private _hash: HashState | null = null
   private _stopHash: (() => void) | null = null
   private _searchTimer: ReturnType<typeof setTimeout> | undefined
-  /** What the box says, before the debounce commits it to the URL. */
-  private _pendingSearch = ''
+  /*
+  What the box says before the debounce commits it to the URL, or null when nothing is waiting.
+  `''` (a cleared box) is a pending term like any other: with `||` it read as "nothing pending"
+  and `search` reported the stale URL term for the length of the debounce (#5411).
+  */
+  private _pendingSearch: string | null = null
+  /** The last term this crud put in the URL, so a change it didn't make can be told apart. */
+  private _committedSearch = ''
 
   get store(): CrudStore | null {
     return this._store
@@ -538,15 +544,43 @@ export class TosiCrud extends withAttributes({
   get search(): string {
     // What the box says wins over what the URL has caught up to — otherwise reading `search`
     // mid-debounce reports a stale term, which is what `refresh()` would then query for.
-    return this._pendingSearch || (this._hash?.get('q') ?? '')
+    return this._pendingSearch ?? this._hash?.get('q') ?? ''
   }
 
   set search(term: string) {
+    clearTimeout(this._searchTimer)
     this._pendingSearch = term
-    this._hash?.set('q', term || undefined)
+    this.commitSearch()
     if (this.hydrated) this.parts.search.value = term
     void this.refresh()
   }
+
+  // The pending term into the URL; it stays pending only while there is no URL to hold it.
+  private commitSearch(): void {
+    if (this._hash == null || this._pendingSearch === null) return
+    this._committedSearch = this._pendingSearch
+    this._hash.set('q', this._pendingSearch || undefined)
+    this._pendingSearch = null
+  }
+
+  /*
+  The URL changed. The back button, or a link to another search, changes `q` without going
+  through the box, and the table stayed on the old term (#5411): a term this crud didn't commit
+  is taken as the search, into the box, and queried. Any change re-renders, for `id`.
+  */
+  private handleHashChange = (): void => {
+    const q = this._hash?.get('q') ?? ''
+    if (q !== this._committedSearch) {
+      clearTimeout(this._searchTimer)
+      this._pendingSearch = null
+      this._committedSearch = q
+      if (this.hydrated) this.parts.search.value = q
+      void this.refresh()
+    }
+    this.queueRender()
+  }
+
+  private renderOnFormChange = (): void => this.queueRender()
 
   /**
    * Resolves when no store operation is in flight AND the DOM has caught up.
@@ -757,7 +791,7 @@ export class TosiCrud extends withAttributes({
     this._pendingSearch = term
     clearTimeout(this._searchTimer)
     this._searchTimer = setTimeout(() => {
-      this._hash?.set('q', this._pendingSearch || undefined)
+      this.commitSearch()
       void this.refresh()
     }, this.searchDelay)
   }
@@ -825,7 +859,9 @@ export class TosiCrud extends withAttributes({
       mode: this.hashMode as HashStateMode,
     })
     // The back button changes the hash without going through us.
-    this._stopHash = this._hash.observe(() => this.queueRender())
+    this._committedSearch = this._hash.get('q') ?? ''
+    this.commitSearch()
+    this._stopHash = this._hash.observe(this.handleHashChange)
 
     this.parts.table.selectionChanged = this.handleSelectionChanged
     this.parts.newButton.onclick = () => this.createNew()
@@ -848,7 +884,8 @@ export class TosiCrud extends withAttributes({
     this.parts.deleteButton.onclick = () => {
       this.deleteRecord().catch(() => undefined)
     }
-    this.parts.form.addEventListener('change', () => this.queueRender())
+    // One handler, taken off on disconnect: a fresh arrow here stacked one per reconnect.
+    this.parts.form.addEventListener('change', this.renderOnFormChange)
     this.parts.search.value = this.search
 
     void this.refresh()
@@ -858,6 +895,7 @@ export class TosiCrud extends withAttributes({
     this._resize?.disconnect()
     this._resize = null
     clearTimeout(this._searchTimer)
+    this.parts.form.removeEventListener('change', this.renderOnFormChange)
     this._stopHash?.()
     this._hash?.stop()
     super.disconnectedCallback()

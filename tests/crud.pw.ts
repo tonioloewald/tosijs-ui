@@ -342,6 +342,31 @@ test('typing in the form does not tear down the table', async ({ page }) => {
   expect(survived).toBe(true)
 })
 
+test('a search the URL brings, by a link or Back, becomes the search (#5411)', async ({
+  page,
+}) => {
+  const seen = await page.evaluate(async () => {
+    const crud = document.querySelector('tosi-crud') as any
+    await crud.whenIdle()
+    const box = crud.querySelector('.crud-search') as HTMLInputElement
+    const settle = async () => {
+      await new Promise((r) => setTimeout(r, 150))
+      await crud.whenIdle()
+    }
+    crud.search = 'zz-first'
+    await settle()
+    // a link to another search: a new history entry
+    location.hash = `#?${crud.hashNamespace}.q=zz-second`
+    await settle()
+    const afterLink = [crud.search, box.value]
+    history.back()
+    await settle()
+    return { afterLink, afterBack: [crud.search, box.value] }
+  })
+  expect(seen.afterLink).toEqual(['zz-second', 'zz-second'])
+  expect(seen.afterBack).toEqual(['zz-first', 'zz-first'])
+})
+
 test('typing writes the URL once, not once per keystroke', async ({ page }) => {
   /*
   `history.replaceState` used to run as the FIRST statement of the input handler. WebKit
