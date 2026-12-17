@@ -1472,3 +1472,26 @@ gap, recorded rather than hidden.
   `verify_only=true` passed afterwards, and the published `dist/` is identical to the repo's.
   Release-doctor's artifact-freshness warning from 1.20.8 didn't recur: no doc edits rode in the
   release commit.
+
+## 1.20.10 (2026-12-17) — the outside review's fixes: dev-server boundaries, the bins' arguments, components
+
+- **CI was red for three pushes and nobody looked.** A test written for #5406 passed a 300 KB
+  script to `bun -e`; Linux limits one argument to 128 KB, so the spawn failed with E2BIG on CI
+  while every local lane (macOS) passed. It surfaced only when the publish run's release-doctor
+  ran `bun test` on Linux and failed before staging. Fixed in the test (ce4ddee52), the unpublished
+  tag moved to it, and the second run published. Watch main's CI after every push; the local
+  lanes can't see a Linux-only failure.
+- **The outside review's commits needed a second pass.** 3329f4d36 left #5396 (one build-run
+  module still writable), #5400 (stray positionals) and #5406 (the reachability walk) incomplete;
+  the branch commit for #5402 still ran an abandoned Delete in Firefox, where a pressed button
+  keeps the mouse. Each was found by checking the card's done-when, and each fix got a browser or
+  unit test that fails with the fix reverted.
+- **Mutation-checking caught my own wrong claim.** I'd said the audit runner could deadlock on a
+  full pipe; the mutation passed, a 40 MB probe showed Bun drains a child's pipes, and the claim
+  was retracted before it shipped.
+- **release-check flagged 12 of 27 annotations as unwritten** although each card number was in
+  the section: only `closes #n` counts as a reference, otherwise a three-word run must survive.
+  Twelve sentences were reworded to satisfy it (raised on #5429).
+- **One Firefox race (1 in 1551)** in hash-state.pw.ts: `goBack()` resolved before the hash moved.
+  Fixed in the test (630/630 over 30 repeats). Approval landed inside the window this time:
+  published and verified in one run, `dist/` identical to the tag.
