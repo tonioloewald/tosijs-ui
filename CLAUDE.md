@@ -1073,6 +1073,12 @@ each message runs `virta brief --changes`. `TODO.md` and `UPSTREAM.md` are point
 don't add tasks to them. Asks of another project on the board are tasks in THAT project; GitHub
 issues remain for external reporters and repos not on the board.
 
+**Hand features and fixes the owner will judge over as a test checklist** (notice #4679), not a
+summary in chat: build it from what the change promises, post it with `tosijs-checklist post`
+against a running dev server (`BROWSER=none bun start`; `bun run tunnel` for a phone), and wait on
+the answers as on CI. A 👎 is a failing test; the answers go on the card; a release goes out on an
+all-👍 list.
+
 ## Where the design docs live
 
 Root-level markdown that is _not_ published to the doc site — read the relevant one before touching its subsystem, and add findings to it rather than starting a parallel document:
