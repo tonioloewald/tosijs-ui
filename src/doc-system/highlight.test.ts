@@ -7,6 +7,8 @@ import {
   languagesIn,
   registerGrammar,
   registeredGrammars,
+  resetHighlightStateForTest,
+  setPrismImporterForTest,
 } from './highlight.js'
 
 /*
@@ -402,5 +404,69 @@ describe('langOfClass is the one pattern (F16)', () => {
     expect(langOfClass('language-c++')).toBe('c++')
     expect(langOfClass('language-c#')).toBe('c#')
     expect(langOfClass('language-f#')).toBe('f#')
+  })
+})
+
+describe('loading Prism (#5451)', () => {
+  // Prism sits on the globals once anything has loaded it; these tests need it gone, then back
+  const takeGlobals = () => {
+    const scopes = [globalThis, window] as Array<{ Prism?: unknown }>
+    const saved = scopes.map((scope) => scope.Prism)
+    for (const scope of scopes) delete scope.Prism
+    return () => {
+      scopes.forEach((scope, i) => {
+        if (saved[i] === undefined) delete scope.Prism
+        else scope.Prism = saved[i]
+      })
+      resetHighlightStateForTest()
+    }
+  }
+
+  test('a failed import leaves no marker behind, where window is globalThis, as in a browser', async () => {
+    const restore = takeGlobals()
+    const realWindow = window
+    // in a browser they are one object; visiting it twice made the marker its own "before"
+    Object.defineProperty(globalThis, 'window', {
+      value: globalThis,
+      configurable: true,
+      writable: true,
+    })
+    const warn = console.warn
+    console.warn = () => {}
+    try {
+      resetHighlightStateForTest()
+      setPrismImporterForTest(() => Promise.reject(new Error('no prism')))
+      expect(await ensureGrammar('rust')).toBe(false)
+      expect('Prism' in globalThis).toBe(false)
+    } finally {
+      console.warn = warn
+      Object.defineProperty(globalThis, 'window', {
+        value: realWindow,
+        configurable: true,
+        writable: true,
+      })
+      restore()
+    }
+  })
+
+  test('concurrent first calls share one load', async () => {
+    const restore = takeGlobals()
+    try {
+      resetHighlightStateForTest()
+      let imports = 0
+      setPrismImporterForTest(async () => {
+        imports++
+        return import('prismjs')
+      })
+      const loaded = await Promise.all([
+        ensureGrammar('javascript'),
+        ensureGrammar('css'),
+        ensureGrammar('rust'),
+      ])
+      expect(imports).toBe(1)
+      expect(loaded).toEqual([true, true, true])
+    } finally {
+      restore()
+    }
   })
 })
