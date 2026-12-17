@@ -546,11 +546,19 @@ describe('the audit runner and the dependency walk (#5406)', () => {
   test('a large report comes back whole', async () => {
     // a tree with many advisories prints a large report; none of it may be lost
     const big = JSON.stringify({ advisories: 'x'.repeat(300_000) })
+    /*
+    The child builds the report itself: passed as an argument, 300 KB is over Linux's 128 KB
+    limit on one argument, and the spawn fails with E2BIG on CI (macOS has no such limit).
+    */
     const run = auditRunner(
-      ['bun', '-e', `process.stdout.write(${JSON.stringify(big)})`],
+      [
+        'bun',
+        '-e',
+        "process.stdout.write(JSON.stringify({ advisories: 'x'.repeat(300000) }))",
+      ],
       10_000
     )
-    expect((await run()).length).toBe(big.length)
+    expect(await run()).toBe(big)
   })
 
   test('a command that hangs is timed out and killed', async () => {
