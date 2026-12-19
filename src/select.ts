@@ -174,7 +174,9 @@ Examples:
 
 - `editable` lets the user directly edit the value (like a "combo box").
 - `show-icon` displays the icon corresponding to the currently selected value.
-- `hide-caption` hides the caption.
+- `hide-caption` hides the caption. With `show-icon`, the icon sits where the caption's text
+  would, and the caret close beside it (`--tosi-select-icon-only-padding-start`, 16px, and
+  `--tosi-select-icon-only-gap`, 2px, adjust that).
 - `placeholder` allows you to set a placeholder.
 - `options` allows you to assign options as a comma-delimited string attribute.
 - `required` marks the field as required for form validation.
@@ -333,6 +335,20 @@ export class TosiSelect extends withAttributes({
     },
     ':host[hide-caption] button > :nth-child(2)': {
       display: 'none',
+    },
+    /*
+    Icon only (#5600): the icon takes the caption's place, so it gets the caption's leading
+    inset (padding plus value padding), and the caret sits close to it, as on a pull-down
+    button. The caret's icon box has room of its own, so a small gap is enough. Logical, so
+    right to left mirrors it.
+    */
+    ':host[show-icon][hide-caption] button': {
+      paddingInlineStart: varDefault.tosiSelectIconOnlyPaddingStart(
+        'calc(var(--tosi-spacing-sm, 8px) * 2)'
+      ),
+      gap: varDefault.tosiSelectIconOnlyGap(
+        'calc(var(--tosi-spacing-xs, 4px) * 0.5)'
+      ),
     },
     /*
     Two controls, one shown (#3571). A select you pick from is its button: the button IS the
