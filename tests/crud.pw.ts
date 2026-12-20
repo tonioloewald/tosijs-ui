@@ -413,6 +413,17 @@ test('in the preview an open record replaces the list, and Close brings the list
   await crud.locator('tosi-table').getByText('Grace Hopper').click()
   await expect(crud.locator('.crud-detail')).toBeVisible()
   await expect(crud.locator('tosi-table')).toBeHidden()
+  // The search and the count go with the list they belong to.
+  await expect(crud.locator('.crud-search')).toBeHidden()
+  await expect(crud.locator('.crud-status')).toBeHidden()
+  await expect(crud.locator('.crud-new')).toBeVisible()
+  // A long form scrolls above Save and Close rather than running under them.
+  const overlap = await crud.evaluate(
+    (el: Element) =>
+      el.querySelector('tosi-schema-form')!.getBoundingClientRect().bottom -
+      el.querySelector('.crud-actions')!.getBoundingClientRect().top
+  )
+  expect(overlap).toBeLessThanOrEqual(0)
   // the record fits the preview: nothing spills out of the component
   const preview = (await crud.evaluate((el: Element) =>
     el.parentElement!.getBoundingClientRect().toJSON()
@@ -422,6 +433,8 @@ test('in the preview an open record replaces the list, and Close brings the list
   await crud.locator('.crud-close').click()
   await expect(crud.locator('.crud-detail')).toBeHidden()
   await expect(crud.locator('tosi-table')).toBeVisible()
+  await expect(crud.locator('.crud-search')).toBeVisible()
+  await expect(crud.locator('.crud-status')).toBeVisible()
 })
 
 test('a store that can only list shows no New, Save or Delete', async ({

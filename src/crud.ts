@@ -56,6 +56,11 @@ await crud.whenIdle()
 
 test('search, select, edit, save — and the URL remembers where you were', async () => {
   // One test: every step shares this component, and test() bodies run concurrently.
+  // It runs on the example you are reading, and a reload brings back what the URL remembers,
+  // so it starts from the whole list and puts everything back at the end.
+  crud.close()
+  crud.search = ''
+  await crud.whenIdle()
   expect(crud.rows.length).toBe(3)
 
   // Selecting a row loads it into the form and records it in the hash.
@@ -75,6 +80,13 @@ test('search, select, edit, save — and the URL remembers where you were', asyn
   crud.search = 'ada'
   await crud.whenIdle()
   expect(crud.rows.length).toBe(1)
+
+  name.value = 'Grace Hopper'
+  name.dispatchEvent(new Event('input', { bubbles: true }))
+  await crud.save()
+  crud.close()
+  crud.search = ''
+  await crud.whenIdle()
 })
 ```
 
@@ -271,6 +283,11 @@ test('a stale reply is dropped, and a failed save is reported not swallowed', as
   expect(threw).toBe(true)
   expect(event.operation).toBe('save')
   expect(slow.querySelector('.crud-status').textContent).toBe('the server said no')
+
+  // Leave the example as the reader found it.
+  slow.close()
+  slow.search = ''
+  await slow.whenIdle()
 })
 ```
 
@@ -283,7 +300,8 @@ URL), and it drops any unsaved edits without asking, so call `save()` first if t
 
 When the element is narrower than `TosiCrud.NARROW_WIDTH` (720px) it gets the class `-narrow`
 and stacks into one column, and an open record **replaces** the list rather than squeezing in
-beside it; Close is the way back. The width is the element's own, measured with a
+beside it, taking the search box and the record count with it (an error still shows); Close is
+the way back. The width is the element's own, measured with a
 `ResizeObserver`, not the window's, so a crud in a sidebar goes narrow on a wide screen.
 `NARROW_WIDTH` is a static property, so setting `TosiCrud.NARROW_WIDTH` moves the breakpoint
 for every instance; each one re-checks it the next time it is resized.
@@ -432,6 +450,11 @@ export class TosiCrud extends withAttributes({
       overflow: 'auto',
     },
     ':host .crud-detail[hidden]': { display: 'none' },
+    // A form taller than its row scrolls in it, rather than spilling under Save and Close.
+    ':host .crud-detail > tosi-schema-form': {
+      minHeight: '0',
+      overflow: 'auto',
+    },
     /*
     Narrow (under NARROW_WIDTH): one column, and an open record REPLACES the list rather than
     squeezing in beside it, with Close to go back. Side by side at 650px left the form a
@@ -439,6 +462,15 @@ export class TosiCrud extends withAttributes({
     */
     ':host.-narrow .crud-body': { gridTemplateColumns: 'minmax(0, 1fr)' },
     ':host.-narrow.-detail-open tosi-table': { display: 'none' },
+    /*
+    The search and the count belong to the list, so they go with it: typing in a search box
+    with the record covering its results changed nothing a reader could see (on a phone, "I
+    typed into the search fields and the lists didn't change"). An error still shows.
+    */
+    ':host.-narrow.-detail-open .crud-search': { display: 'none' },
+    ':host.-narrow.-detail-open .crud-status:not(.-error)': { display: 'none' },
+    // New stays at the end of the toolbar when the search beside it goes.
+    ':host .crud-new': { marginInlineStart: 'auto' },
     ':host .crud-actions': {
       display: 'flex',
       gap: 'var(--tosi-spacing-sm, 8px)',
