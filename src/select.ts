@@ -45,14 +45,22 @@ const iconsOnly = tosiSelect({
   placeholder: 'pick an icon'
 })
 
+const { div } = tosijs.elements
 preview.append(
-  simpleSelect,
-  document.createElement('br'),
-  captionsSelect,
-  document.createElement('br'),
-  iconsSelect,
-  document.createElement('br'),
-  iconsOnly
+  div(
+    {
+      style: {
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'flex-start',
+        gap: 'var(--tosi-spacing-sm, 8px)',
+      },
+    },
+    simpleSelect,
+    captionsSelect,
+    iconsSelect,
+    iconsOnly
+  )
 )
 
 captionsSelect.options = [
@@ -173,10 +181,12 @@ Examples:
 `<tosi-select>` supports several attributes:
 
 - `editable` lets the user directly edit the value (like a "combo box").
-- `show-icon` displays the icon corresponding to the currently selected value.
+- `show-icon` displays the icon corresponding to the currently selected value, and keeps the
+  icon's room when the value has none, so selects that show icons line up and a pick doesn't
+  move the text. (`--tosi-select-caret-color` colours the caret, editable or not.)
 - `hide-caption` hides the caption. With `show-icon`, the icon sits where the caption's text
   would, and the caret close beside it (`--tosi-select-icon-only-padding-start`, 16px, and
-  `--tosi-select-icon-only-gap`, 2px, adjust that).
+  `--tosi-select-icon-only-gap`, 4px, adjust that).
 - `placeholder` allows you to set a placeholder.
 - `options` allows you to assign options as a comma-delimited string attribute.
 - `required` marks the field as required for form validation.
@@ -345,22 +355,40 @@ export class TosiSelect extends withAttributes({
     ':host:not([show-icon]) button > :first-child': {
       display: 'none',
     },
+    /*
+    A select that shows icons keeps the icon's room when its value has none (the placeholder, a
+    value no option matches, an option without an icon). The empty slot took no room but still
+    took a gap, so stacked selects disagreed by that gap, and picking an option with an icon
+    moved the text and widened the control.
+    */
+    ':host[show-icon] button > span:first-child:empty, :host[show-icon] [part="field"] > span:first-child:empty':
+      {
+        width: varDefault.tosiIconSize('16px'),
+        flexShrink: '0',
+      },
+    /*
+    The caret, in the button and in an editable select's field alike. Each took its control's
+    colour, so where a theme colours buttons (the doc site's are brand) the editable one's caret
+    was the text colour and its neighbours' were not.
+    */
+    ':host button > svg:last-child, :host [part="field"] > svg:last-child': {
+      color: varDefault.tosiSelectCaretColor('currentColor'),
+    },
     ':host[hide-caption] button > :nth-child(2)': {
       display: 'none',
     },
     /*
     Icon only (#5600): the icon takes the caption's place, so it gets the caption's leading
     inset (padding plus value padding), and the caret sits close to it, as on a pull-down
-    button. The caret's icon box has room of its own, so a small gap is enough. Logical, so
-    right to left mirrors it.
+    button. The caret's icon box has room of its own, so a small gap is enough: 4px, because an
+    emoji flag fills its box edge to edge and at 2px crowded the caret where a text code, with
+    its side bearings, did not. Logical, so right to left mirrors it.
     */
     ':host[show-icon][hide-caption] button': {
       paddingInlineStart: varDefault.tosiSelectIconOnlyPaddingStart(
         'calc(var(--tosi-spacing-sm, 8px) * 2)'
       ),
-      gap: varDefault.tosiSelectIconOnlyGap(
-        'calc(var(--tosi-spacing-xs, 4px) * 0.5)'
-      ),
+      gap: varDefault.tosiSelectIconOnlyGap('var(--tosi-spacing-xs, 4px)'),
     },
     /*
     Two controls, one shown (#3571). A select you pick from is its button: the button IS the

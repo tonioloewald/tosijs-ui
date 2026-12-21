@@ -293,6 +293,8 @@ export function docSystemStyleSpec(
       _tosiBg: vars.background,
       _tosiText: vars.textColor,
       _tosiBgInset: vars.insetBg,
+      // This site's buttons are brand (`button` below), so a select's caret is too, editable or not.
+      _tosiSelectCaretColor: vars.brandColor,
       _spacing: '10px',
       _lineHeight: 'calc(var(--font-size) * 1.6)',
       _h1Scale: '2',
