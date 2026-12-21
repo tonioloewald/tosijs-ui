@@ -56,6 +56,11 @@ await crud.whenIdle()
 
 test('search, select, edit, save — and the URL remembers where you were', async () => {
   // One test: every step shares this component, and test() bodies run concurrently.
+  // It runs on the example you are reading, and a reload brings back what the URL remembers,
+  // so it starts from the whole list and puts everything back at the end.
+  crud.close()
+  crud.search = ''
+  await crud.whenIdle()
   expect(crud.rows.length).toBe(3)
 
   // Selecting a row loads it into the form and records it in the hash.
@@ -75,6 +80,13 @@ test('search, select, edit, save — and the URL remembers where you were', asyn
   crud.search = 'ada'
   await crud.whenIdle()
   expect(crud.rows.length).toBe(1)
+
+  name.value = 'Grace Hopper'
+  name.dispatchEvent(new Event('input', { bubbles: true }))
+  await crud.save()
+  crud.close()
+  crud.search = ''
+  await crud.whenIdle()
 })
 ```
 
@@ -271,6 +283,11 @@ test('a stale reply is dropped, and a failed save is reported not swallowed', as
   expect(threw).toBe(true)
   expect(event.operation).toBe('save')
   expect(slow.querySelector('.crud-status').textContent).toBe('the server said no')
+
+  // Leave the example as the reader found it.
+  slow.close()
+  slow.search = ''
+  await slow.whenIdle()
 })
 ```
 
@@ -283,7 +300,8 @@ URL), and it drops any unsaved edits without asking, so call `save()` first if t
 
 When the element is narrower than `TosiCrud.NARROW_WIDTH` (720px) it gets the class `-narrow`
 and stacks into one column, and an open record **replaces** the list rather than squeezing in
-beside it; Close is the way back. The width is the element's own, measured with a
+beside it, taking the search box and the record count with it (an error still shows); Close is
+the way back. The width is the element's own, measured with a
 `ResizeObserver`, not the window's, so a crud in a sidebar goes narrow on a wide screen.
 `NARROW_WIDTH` is a static property, so setting `TosiCrud.NARROW_WIDTH` moves the breakpoint
 for every instance; each one re-checks it the next time it is resized.
@@ -395,6 +413,11 @@ export class TosiCrud extends withAttributes({
             overflow: 'auto',
         },
         ':host .crud-detail[hidden]': { display: 'none' },
+        // A form taller than its row scrolls in it, rather than spilling under Save and Close.
+        ':host .crud-detail > tosi-schema-form': {
+            minHeight: '0',
+            overflow: 'auto',
+        },
         /*
         Narrow (under NARROW_WIDTH): one column, and an open record REPLACES the list rather than
         squeezing in beside it, with Close to go back. Side by side at 650px left the form a
@@ -402,6 +425,15 @@ export class TosiCrud extends withAttributes({
         */
         ':host.-narrow .crud-body': { gridTemplateColumns: 'minmax(0, 1fr)' },
         ':host.-narrow.-detail-open tosi-table': { display: 'none' },
+        /*
+        The search and the count belong to the list, so they go with it: typing in a search box
+        with the record covering its results changed nothing a reader could see (on a phone, "I
+        typed into the search fields and the lists didn't change"). An error still shows.
+        */
+        ':host.-narrow.-detail-open .crud-search': { display: 'none' },
+        ':host.-narrow.-detail-open .crud-status:not(.-error)': { display: 'none' },
+        // New stays at the end of the toolbar when the search beside it goes.
+        ':host .crud-new': { marginInlineStart: 'auto' },
         ':host .crud-actions': {
             display: 'flex',
             gap: 'var(--tosi-spacing-sm, 8px)',
@@ -448,8 +480,14 @@ export class TosiCrud extends withAttributes({
     _hash = null;
     _stopHash = null;
     _searchTimer;
-    /** What the box says, before the debounce commits it to the URL. */
-    _pendingSearch = '';
+    /*
+    What the box says before the debounce commits it to the URL, or null when nothing is waiting.
+    `''` (a cleared box) is a pending term like any other: with `||` it read as "nothing pending"
+    and `search` reported the stale URL term for the length of the debounce (#5411).
+    */
+    _pendingSearch = null;
+    /** The last term this crud put in the URL, so a change it didn't make can be told apart. */
+    _committedSearch = '';
     get store() {
         return this._store;
     }
@@ -492,15 +530,42 @@ export class TosiCrud extends withAttributes({
     get search() {
         // What the box says wins over what the URL has caught up to — otherwise reading `search`
         // mid-debounce reports a stale term, which is what `refresh()` would then query for.
-        return this._pendingSearch || (this._hash?.get('q') ?? '');
+        return this._pendingSearch ?? this._hash?.get('q') ?? '';
     }
     set search(term) {
+        clearTimeout(this._searchTimer);
         this._pendingSearch = term;
-        this._hash?.set('q', term || undefined);
+        this.commitSearch();
         if (this.hydrated)
             this.parts.search.value = term;
         void this.refresh();
     }
+    // The pending term into the URL; it stays pending only while there is no URL to hold it.
+    commitSearch() {
+        if (this._hash == null || this._pendingSearch === null)
+            return;
+        this._committedSearch = this._pendingSearch;
+        this._hash.set('q', this._pendingSearch || undefined);
+        this._pendingSearch = null;
+    }
+    /*
+    The URL changed. The back button, or a link to another search, changes `q` without going
+    through the box, and the table stayed on the old term (#5411): a term this crud didn't commit
+    is taken as the search, into the box, and queried. Any change re-renders, for `id`.
+    */
+    handleHashChange = () => {
+        const q = this._hash?.get('q') ?? '';
+        if (q !== this._committedSearch) {
+            clearTimeout(this._searchTimer);
+            this._pendingSearch = null;
+            this._committedSearch = q;
+            if (this.hydrated)
+                this.parts.search.value = q;
+            void this.refresh();
+        }
+        this.queueRender();
+    };
+    renderOnFormChange = () => this.queueRender();
     /**
      * Resolves when no store operation is in flight AND the DOM has caught up.
      *
@@ -697,7 +762,7 @@ export class TosiCrud extends withAttributes({
         this._pendingSearch = term;
         clearTimeout(this._searchTimer);
         this._searchTimer = setTimeout(() => {
-            this._hash?.set('q', this._pendingSearch || undefined);
+            this.commitSearch();
             void this.refresh();
         }, this.searchDelay);
     };
@@ -736,7 +801,9 @@ export class TosiCrud extends withAttributes({
             mode: this.hashMode,
         });
         // The back button changes the hash without going through us.
-        this._stopHash = this._hash.observe(() => this.queueRender());
+        this._committedSearch = this._hash.get('q') ?? '';
+        this.commitSearch();
+        this._stopHash = this._hash.observe(this.handleHashChange);
         this.parts.table.selectionChanged = this.handleSelectionChanged;
         this.parts.newButton.onclick = () => this.createNew();
         this.parts.closeButton.onclick = () => this.close();
@@ -758,7 +825,8 @@ export class TosiCrud extends withAttributes({
         this.parts.deleteButton.onclick = () => {
             this.deleteRecord().catch(() => undefined);
         };
-        this.parts.form.addEventListener('change', () => this.queueRender());
+        // One handler, taken off on disconnect: a fresh arrow here stacked one per reconnect.
+        this.parts.form.addEventListener('change', this.renderOnFormChange);
         this.parts.search.value = this.search;
         void this.refresh();
     }
@@ -766,6 +834,7 @@ export class TosiCrud extends withAttributes({
         this._resize?.disconnect();
         this._resize = null;
         clearTimeout(this._searchTimer);
+        this.parts.form.removeEventListener('change', this.renderOnFormChange);
         this._stopHash?.();
         this._hash?.stop();
         super.disconnectedCallback();

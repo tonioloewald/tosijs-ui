@@ -7,6 +7,8 @@ export interface CssValueVariable {
     /** the variable's kind; forms refer only to variables of a compatible kind */
     kind: string;
 }
+/** A number field's step for a length in `unit`: an eighth of a rem or em, a whole px, pt or %. */
+export declare const lengthStep: (unit: string) => number;
 declare const TosiCssValue_base: import("tosijs").WithAttributes<{
     /** what the value is: `color`, `length`, `number` or `text` */
     kind: CssValueKind;
@@ -57,6 +59,7 @@ export declare class TosiCssValue extends TosiCssValue_base {
     private seed;
     private commit;
     private handleChange;
+    private halfTyped;
     private handleInput;
     private syncFrom;
     private probe;

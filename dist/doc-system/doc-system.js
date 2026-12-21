@@ -77,6 +77,7 @@ import { hasChecklistEndpoint } from './checklist-client.js';
 import { allowedFontUrl } from '../theme-fonts.js';
 import { sourceWritable } from '../live-example/source-access.js';
 import { enablePressFeedback } from '../theme-chain.js';
+import { storageGet, storageSet } from '../safe-storage.js';
 const { button, div } = elements;
 const download = (url) => () => {
     const link = document.createElement('a');
@@ -305,26 +306,22 @@ export class TosiDocSystem extends withAttributes({
             document.head.lastElementChild.setAttribute('data-tosi-style-font', '');
         }
     }
+    // With storage unavailable (private mode), preferences just don't persist.
     persistPrefs() {
-        try {
-            localStorage.setItem(PREFS_KEY, JSON.stringify({
-                theme: this.prefs.theme.value,
-                highContrast: this.prefs.highContrast.value,
-                locale: this.prefs.locale.value,
-                style: this.prefs.style.value,
-            }));
-        }
-        catch {
-            // localStorage may be unavailable (private mode); preferences just won't persist.
-        }
+        storageSet(PREFS_KEY, JSON.stringify({
+            theme: this.prefs.theme.value,
+            highContrast: this.prefs.highContrast.value,
+            locale: this.prefs.locale.value,
+            style: this.prefs.style.value,
+        }));
     }
     initPrefs() {
         let saved = {};
         try {
-            saved = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
+            saved = JSON.parse(storageGet(PREFS_KEY) || '{}');
         }
         catch {
-            /* ignore */
+            /* a corrupt entry: start from the defaults */
         }
         this.prefs = tosi({
             prefs: {

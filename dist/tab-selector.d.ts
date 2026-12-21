@@ -9,9 +9,6 @@ export declare class TosiTabs extends TosiTabs_base {
     makeTab(tabs: TosiTabs, tabBody: HTMLElement, _bodyId: string): HTMLElement;
     static shadowStyleSpec: {
         ':host': {
-            '--tosi-tabs-selected-color': string;
-            '--tosi-tabs-bar-color': string;
-            '--tosi-tabs-bar-height': string;
             display: string;
             flexDirection: string;
             position: string;

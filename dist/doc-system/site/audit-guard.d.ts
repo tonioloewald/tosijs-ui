@@ -108,6 +108,11 @@ export interface AuditResult {
     reach: Record<string, Reach>;
     /** findings below the blocking threshold (reported, never blocking) */
     belowThreshold: AuditAdvisory[];
+    /**
+     * findings at or above the threshold excused by `blockOn: 'runtime'` as build-only
+     * (reported as such, not as below the threshold). Optional so an older result still reports.
+     */
+    excused?: AuditAdvisory[];
 }
 /** Injectable subprocess seam for tests. */
 export type AuditRunner = () => Promise<string>;

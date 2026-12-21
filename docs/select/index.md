@@ -44,14 +44,22 @@ const iconsOnly = tosiSelect({
   placeholder: 'pick an icon'
 })
 
+const { div } = tosijs.elements
 preview.append(
-  simpleSelect,
-  document.createElement('br'),
-  captionsSelect,
-  document.createElement('br'),
-  iconsSelect,
-  document.createElement('br'),
-  iconsOnly
+  div(
+    {
+      style: {
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'flex-start',
+        gap: 'var(--tosi-spacing-sm, 8px)',
+      },
+    },
+    simpleSelect,
+    captionsSelect,
+    iconsSelect,
+    iconsOnly
+  )
 )
 
 captionsSelect.options = [
@@ -172,8 +180,14 @@ Examples:
 `<tosi-select>` supports several attributes:
 
 - `editable` lets the user directly edit the value (like a "combo box").
-- `show-icon` displays the icon corresponding to the currently selected value.
-- `hide-caption` hides the caption.
+- `show-icon` displays the icon corresponding to the currently selected value. The icon sits
+  where a select without icons starts its text (`--tosi-select-icon-padding-start`, 16px), and
+  keeps its room when the value has none, so stacked selects line up and a pick doesn't move
+  the text. (`--tosi-select-icon-color` colours the icon and the caret, editable or not.)
+- `placeholder-icon` is the icon a select that shows icons displays, dimmed like the
+  placeholder, while it has no value (`helpCircle`; `placeholder-icon=""` leaves the room empty).
+- `hide-caption` hides the caption. With `show-icon`, the caret sits close beside the icon
+  (`--tosi-select-icon-only-gap`, 4px).
 - `placeholder` allows you to set a placeholder.
 - `options` allows you to assign options as a comma-delimited string attribute.
 - `required` marks the field as required for form validation.

@@ -45,14 +45,22 @@ const iconsOnly = tosiSelect({
   placeholder: 'pick an icon'
 })
 
+const { div } = tosijs.elements
 preview.append(
-  simpleSelect,
-  document.createElement('br'),
-  captionsSelect,
-  document.createElement('br'),
-  iconsSelect,
-  document.createElement('br'),
-  iconsOnly
+  div(
+    {
+      style: {
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'flex-start',
+        gap: 'var(--tosi-spacing-sm, 8px)',
+      },
+    },
+    simpleSelect,
+    captionsSelect,
+    iconsSelect,
+    iconsOnly
+  )
 )
 
 captionsSelect.options = [
@@ -173,8 +181,14 @@ Examples:
 `<tosi-select>` supports several attributes:
 
 - `editable` lets the user directly edit the value (like a "combo box").
-- `show-icon` displays the icon corresponding to the currently selected value.
-- `hide-caption` hides the caption.
+- `show-icon` displays the icon corresponding to the currently selected value. The icon sits
+  where a select without icons starts its text (`--tosi-select-icon-padding-start`, 16px), and
+  keeps its room when the value has none, so stacked selects line up and a pick doesn't move
+  the text. (`--tosi-select-icon-color` colours the icon and the caret, editable or not.)
+- `placeholder-icon` is the icon a select that shows icons displays, dimmed like the
+  placeholder, while it has no value (`helpCircle`; `placeholder-icon=""` leaves the room empty).
+- `hide-caption` hides the caption. With `show-icon`, the caret sits close beside the icon
+  (`--tosi-select-icon-only-gap`, 4px).
 - `placeholder` allows you to set a placeholder.
 - `options` allows you to assign options as a comma-delimited string attribute.
 - `required` marks the field as required for form validation.
@@ -216,6 +230,21 @@ import { localizeAt } from './locale-scope.js';
 import { splitCaptionIcon } from './caption-icon.js';
 import { deprecatedClass, deprecatedCreator } from './deprecated-alias.js';
 const { button, div, span, input } = elements;
+/*
+The select's variables are read with a default, never declared on the element (#5667). A
+declaration on the element beats the value a theme sets on :root or an ancestor, and ties with a
+look's own `tosi-select` rule, which then lost on stylesheet order: ours goes in when the first
+select connects, after the look's.
+*/
+const selectGap = varDefault.tosiSelectGap('var(--tosi-spacing-sm, 8px)');
+const selectTouchSize = varDefault.tosiSelectTouchSize('var(--tosi-touch-size, 44px)');
+const selectPadding = varDefault.tosiSelectPadding('0 var(--tosi-spacing-sm, 8px)');
+const selectValuePadding = varDefault.tosiSelectValuePadding('0 var(--tosi-spacing-sm, 8px)');
+const selectIconWidth = varDefault.tosiSelectIconWidth('24px');
+const selectFieldWidth = varDefault.tosiSelectFieldWidth('140px');
+// Where a select that shows icons puts its icon: where a caption's text starts in one that
+// doesn't (padding plus value padding), so stacked selects line up whatever they lead with.
+const selectIconPaddingStart = varDefault.tosiSelectIconPaddingStart('calc(var(--tosi-spacing-sm, 8px) * 2)');
 const hasValue = (options, value) => {
     return !!options.find((option) => {
         if (option === null || value == null) {
@@ -244,25 +273,20 @@ export class TosiSelect extends withAttributes({
     custom properties set here never reach it.
     */
     menuClass: '',
+    // Shown, dimmed, in the icon's room while a select that shows icons has no value (#5685).
+    placeholderIcon: 'helpCircle',
 }) {
     static preferredTagName = 'tosi-select';
     static formAssociated = true;
     static lightStyleSpec = {
         ':host': {
-            // New --tosi-select-* variables with defaults deriving from base theme
-            '--tosi-select-gap': 'var(--tosi-spacing-sm, 8px)',
-            '--tosi-select-touch-size': 'var(--tosi-touch-size, 44px)',
-            '--tosi-select-padding': '0 var(--tosi-spacing-sm, 8px)',
-            '--tosi-select-value-padding': '0 var(--tosi-spacing-sm, 8px)',
-            '--tosi-select-icon-width': '24px',
-            '--tosi-select-field-width': '140px',
             // Legacy aliases for backward compatibility
-            '--gap': 'var(--tosi-select-gap)',
-            '--touch-size': 'var(--tosi-select-touch-size)',
-            '--padding': 'var(--tosi-select-padding)',
-            '--value-padding': 'var(--tosi-select-value-padding)',
-            '--icon-width': 'var(--tosi-select-icon-width)',
-            '--fieldWidth': 'var(--tosi-select-field-width)',
+            '--gap': selectGap,
+            '--touch-size': selectTouchSize,
+            '--padding': selectPadding,
+            '--value-padding': selectValuePadding,
+            '--icon-width': selectIconWidth,
+            '--fieldWidth': selectFieldWidth,
             display: 'inline-flex',
             position: 'relative',
         },
@@ -270,18 +294,53 @@ export class TosiSelect extends withAttributes({
             display: 'flex',
             alignItems: 'center',
             justifyItems: 'center',
-            gap: vars.tosiSelectGap,
+            gap: selectGap,
             textAlign: 'left',
-            height: vars.tosiSelectTouchSize,
-            padding: vars.tosiSelectPadding,
+            height: selectTouchSize,
+            padding: selectPadding,
             position: 'relative',
             width: '100%',
         },
         ':host:not([show-icon]) button > :first-child': {
             display: 'none',
         },
+        /*
+        Stacked selects line up (#5685). A select that shows icons starts its icon where one that
+        doesn't starts its text (16px), as an icon-only one already did (#5600); it started it at
+        8px. It keeps the icon's room when its value has none (a value no option matches, an option
+        without an icon): the empty slot took no room but still took a gap, so picking an option
+        with an icon moved the text and widened the control. With no value at all it shows
+        `placeholder-icon`, dimmed like the placeholder text. Logical, so right to left mirrors it.
+        */
+        ':host[show-icon] button, :host[show-icon] [part="field"]': {
+            paddingInlineStart: selectIconPaddingStart,
+        },
+        ':host[show-icon] button > span:first-child:empty, :host[show-icon] [part="field"] > span:first-child:empty': {
+            width: varDefault.tosiIconSize('16px'),
+            flexShrink: '0',
+        },
+        ':host button > .-placeholder:first-child, :host [part="field"] > .-placeholder:first-child': {
+            opacity: '0.6',
+        },
+        /*
+        The icon and the caret, in the button and in an editable select's field alike. Each took
+        its control's colour, so where a theme colours buttons (the doc site's are brand) the
+        editable one's were the text colour and its neighbours' were not.
+        */
+        ':host button > :first-child, :host button > svg:last-child, :host [part="field"] > :first-child, :host [part="field"] > svg:last-child': {
+            color: varDefault.tosiSelectIconColor('currentColor'),
+        },
         ':host[hide-caption] button > :nth-child(2)': {
             display: 'none',
+        },
+        /*
+        Icon only (#5600): the caret sits close to the icon, as on a pull-down button. The caret's
+        icon box has room of its own, so a small gap is enough: 4px, because an emoji flag fills its
+        box edge to edge and at 2px crowded the caret where a text code, with its side bearings,
+        did not.
+        */
+        ':host[show-icon][hide-caption] button': {
+            gap: varDefault.tosiSelectIconOnlyGap('var(--tosi-spacing-xs, 4px)'),
         },
         /*
         Two controls, one shown (#3571). A select you pick from is its button: the button IS the
@@ -290,8 +349,8 @@ export class TosiSelect extends withAttributes({
         reads as two controls, neither with a name.
         */
         ':host [part="caption"]': {
-            width: vars.tosiSelectFieldWidth,
-            padding: vars.tosiSelectValuePadding,
+            width: selectFieldWidth,
+            padding: selectValuePadding,
             flex: '1',
             overflow: 'hidden',
             textOverflow: 'ellipsis',
@@ -303,9 +362,9 @@ export class TosiSelect extends withAttributes({
         ':host [part="field"]': {
             display: 'flex',
             alignItems: 'center',
-            gap: vars.tosiSelectGap,
-            height: vars.tosiSelectTouchSize,
-            padding: vars.tosiSelectPadding,
+            gap: selectGap,
+            height: selectTouchSize,
+            padding: selectPadding,
             width: '100%',
             borderRadius: varDefault.tosiSelectFieldRadius(varDefault.inputRadius(vars.spacing50)),
             boxShadow: varDefault.inputBorderShadow('inset 0 0 0 1px #8888'),
@@ -320,10 +379,10 @@ export class TosiSelect extends withAttributes({
             cursor: 'pointer',
         },
         ':host [part="value"]': {
-            width: vars.tosiSelectFieldWidth,
-            padding: vars.tosiSelectValuePadding,
-            height: vars.tosiSelectTouchSize,
-            lineHeight: vars.tosiSelectTouchSize,
+            width: selectFieldWidth,
+            padding: selectValuePadding,
+            height: selectTouchSize,
+            lineHeight: selectTouchSize,
             boxShadow: 'none',
             whiteSpace: 'nowrap',
             outline: 'none',
@@ -580,8 +639,9 @@ export class TosiSelect extends withAttributes({
             for (const option of some) {
                 if (typeof option === 'string') {
                     all.push({ caption: option, value: option });
+                    // Defined, not truthy: `{ value: '', caption: 'All' }` is an option (#5412).
                 }
-                else if (option?.value) {
+                else if (option?.value !== undefined) {
                     all.push(option);
                 }
                 else if (option?.options) {
@@ -635,9 +695,8 @@ export class TosiSelect extends withAttributes({
         // `true` must match the add: removeEventListener only removes a capture listener when
         // told it is one.
         document.removeEventListener('keydown', this.handleShortcut, true);
-        if (this.localized) {
-            TosiLocalized.allInstances.delete(this);
-        }
+        // Whatever `localized` is now: it may have been turned off since this was added (#5412).
+        TosiLocalized.allInstances.delete(this);
     }
     render() {
         super.render();
@@ -672,6 +731,10 @@ export class TosiSelect extends withAttributes({
             else {
                 newIcon = icons[option.icon]();
             }
+        }
+        else if (!shown && this.placeholderIcon) {
+            newIcon = icons[this.placeholderIcon]();
+            newIcon.classList.add('-placeholder');
         }
         icon.replaceWith(newIcon);
         field.firstElementChild.replaceWith(newIcon.cloneNode(true));

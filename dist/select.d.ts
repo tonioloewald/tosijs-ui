@@ -34,18 +34,13 @@ declare const TosiSelect_base: import("tosijs").WithAttributes<{
     required: boolean;
     name: string;
     menuClass: string;
+    placeholderIcon: string;
 }>;
 export declare class TosiSelect extends TosiSelect_base<SelectParts> {
     static preferredTagName: string;
     static formAssociated: boolean;
     static lightStyleSpec: {
         ':host': {
-            '--tosi-select-gap': string;
-            '--tosi-select-touch-size': string;
-            '--tosi-select-padding': string;
-            '--tosi-select-value-padding': string;
-            '--tosi-select-icon-width': string;
-            '--tosi-select-field-width': string;
             '--gap': string;
             '--touch-size': string;
             '--padding': string;
@@ -69,8 +64,24 @@ export declare class TosiSelect extends TosiSelect_base<SelectParts> {
         ':host:not([show-icon]) button > :first-child': {
             display: string;
         };
+        ':host[show-icon] button, :host[show-icon] [part="field"]': {
+            paddingInlineStart: string;
+        };
+        ':host[show-icon] button > span:first-child:empty, :host[show-icon] [part="field"] > span:first-child:empty': {
+            width: string;
+            flexShrink: string;
+        };
+        ':host button > .-placeholder:first-child, :host [part="field"] > .-placeholder:first-child': {
+            opacity: string;
+        };
+        ':host button > :first-child, :host button > svg:last-child, :host [part="field"] > :first-child, :host [part="field"] > svg:last-child': {
+            color: string;
+        };
         ':host[hide-caption] button > :nth-child(2)': {
             display: string;
+        };
+        ':host[show-icon][hide-caption] button': {
+            gap: string;
         };
         ':host [part="caption"]': {
             width: string;

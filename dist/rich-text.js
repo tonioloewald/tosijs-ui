@@ -282,11 +282,27 @@ export class RichText extends withAttributes({
             if (!doc.contains(range.commonAncestorContainer)) {
                 continue;
             }
-            let block = this.blockElement(range.startContainer);
-            const lastBlock = this.blockElement(range.endContainer);
+            /*
+            A range that starts or ends at the editor itself (an empty editor, select-all) has the
+            editor as its container and a child index as its offset. Asking blockElement() for the
+            editor gave undefined, which then crashed on `.nextElementSibling` (#5412).
+            */
+            const at = (container, offset, end) => {
+                if (container !== doc)
+                    return this.blockElement(container);
+                const child = doc.childNodes[end ? offset - 1 : offset] ??
+                    (end ? doc.lastChild : doc.firstChild);
+                return child ? this.blockElement(child) : undefined;
+            };
+            let block = at(range.startContainer, range.startOffset, false);
+            const lastBlock = at(range.endContainer, range.endOffset, true) ?? block;
+            if (block == null)
+                continue;
             blocks.push(block);
-            while (block !== lastBlock && block !== null) {
+            while (block !== lastBlock) {
                 block = block.nextElementSibling;
+                if (block == null)
+                    break;
                 blocks.push(block);
             }
         }

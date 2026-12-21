@@ -141,12 +141,19 @@ initTooltips()
 ```
 */
 /*{ "parent": "Components", "headTitle": "<tosi-tabs> tab panel — tosijs-ui", "description": "<tosi-tabs> builds a tab panel from its children's name attributes, with closeable tabs and methods to add or remove tabs." }*/
-import { elements, vars, withAttributes, } from 'tosijs';
+import { elements, vars, varDefault, withAttributes, } from 'tosijs';
 import { tosiLocalized, TosiLocalized } from './localize.js';
 import { chainDuration, chainEasing, chainPressable, chainPressed, enablePressFeedback, } from './theme-chain.js';
 import { x as xIcon } from './icons/x.js';
 import { deprecatedCreator } from './deprecated-alias.js';
 const { div, slot, span } = elements;
+/*
+Read with a default, never declared on :host (#5667): a declaration there beats the value a theme
+sets on :root or an ancestor, which then never reached the tabs.
+*/
+const tabsSelectedColor = varDefault.tosiTabsSelectedColor('var(--xin-tabs-selected-color, var(--tosi-accent, currentColor))');
+const tabsBarColor = varDefault.tosiTabsBarColor('var(--xin-tabs-bar-color, #ccc)');
+const tabsBarHeight = varDefault.tosiTabsBarHeight('var(--xin-tabs-bar-height, 2px)');
 export class TosiTabs extends withAttributes({
     localized: false,
 }) {
@@ -188,10 +195,6 @@ export class TosiTabs extends withAttributes({
     }
     static shadowStyleSpec = {
         ':host': {
-            // New --tosi-tabs-* variables with legacy fallbacks
-            '--tosi-tabs-selected-color': 'var(--xin-tabs-selected-color, var(--tosi-accent, currentColor))',
-            '--tosi-tabs-bar-color': 'var(--xin-tabs-bar-color, #ccc)',
-            '--tosi-tabs-bar-height': 'var(--xin-tabs-bar-height, 2px)',
             display: 'flex',
             flexDirection: 'column',
             position: 'relative',
@@ -241,20 +244,20 @@ export class TosiTabs extends withAttributes({
         },
         ':host .tabs > div:active': chainPressed,
         ':host .tabs > [aria-selected]': {
-            '--text-color': vars.tosiTabsSelectedColor,
+            '--text-color': tabsSelectedColor,
             color: vars.textColor,
         },
         ':host .elastic': {
             flex: '1',
         },
         ':host .border': {
-            background: vars.tosiTabsBarColor,
+            background: tabsBarColor,
         },
         ':host .border > .selected': {
             content: ' ',
             width: 0,
-            height: vars.tosiTabsBarHeight,
-            background: vars.tosiTabsSelectedColor,
+            height: tabsBarHeight,
+            background: tabsSelectedColor,
             transition: `${chainDuration()} ${chainEasing}`,
         },
         ':host .close': {
@@ -350,15 +353,18 @@ export class TosiTabs extends withAttributes({
     };
     setupTabs = () => {
         const { tabs } = this.parts;
-        const tabBodies = [...this.children].filter((child) => !child.hasAttribute('slot') && child.hasAttribute('name'));
+        // `bodies`, the one rule for which children are tab bodies; this kept its own copy (#4370).
+        const tabBodies = this.bodies;
         tabs.textContent = '';
         if (this.value >= tabBodies.length) {
             this.value = tabBodies.length - 1;
         }
         for (const index in tabBodies) {
             const tabBody = tabBodies[index];
-            const bodyId = `${this.instanceId}-${index}`;
-            tabBody.id = bodyId;
+            // An id the author gave stays: links and labels may point at it (#4370).
+            if (!tabBody.id)
+                tabBody.id = `${this.instanceId}-${index}`;
+            const bodyId = tabBody.id;
             if (!tabBody.hasAttribute('role'))
                 tabBody.setAttribute('role', 'tabpanel');
             const tab = this.makeTab(this, tabBody, bodyId);

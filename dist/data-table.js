@@ -1354,6 +1354,12 @@ function defaultWidth(array, prop, charWidth) {
     return false;
 }
 const { div, span, button, input, select, option } = elements;
+/*
+The table's theme variables are read with a default, never declared on :host (#5667): a
+declaration there beats the value a theme sets on :root or an ancestor. The row height is the
+exception, because render() sets it on the element from `rowHeight`.
+*/
+const tableTouchSize = varDefault.tosiTableTouchSize('var(--tosi-touch-size, 44px)');
 /**
  * How a table's columns divide its width: the grid tracks, and the width each column is
  * actually drawn at. Pure, so the grid (CSS) and the resize hit-test (JS) cannot disagree.
@@ -1516,10 +1522,6 @@ export class TosiTable extends withAttributes({
     static lightStyleSpec = {
         ':host': {
             '--tosi-table-row-height': '32px',
-            '--tosi-table-touch-size': 'var(--tosi-touch-size, 44px)',
-            '--tosi-table-dragged-header-bg': '#0004',
-            '--tosi-table-dragged-header-color': '#fff',
-            '--tosi-table-drop-header-bg': '#fff4',
             display: 'block',
             overflow: 'hidden',
             background: varDefault.tosiTableBg('var(--tosi-bg, #fff)'),
@@ -1707,19 +1709,19 @@ export class TosiTable extends withAttributes({
             color: 'currentColor',
             background: 'none',
             padding: 0,
-            lineHeight: vars.tosiTableTouchSize,
-            height: vars.tosiTableTouchSize,
-            width: vars.tosiTableTouchSize,
+            lineHeight: tableTouchSize,
+            height: tableTouchSize,
+            width: tableTouchSize,
         },
         ':host [draggable="true"]': {
             cursor: 'ew-resize',
         },
         ':host [draggable="true"]:active': {
-            background: vars.tosiTableDraggedHeaderBg,
-            color: vars.tosiTableDraggedHeaderColor,
+            background: varDefault.tosiTableDraggedHeaderBg('#0004'),
+            color: varDefault.tosiTableDraggedHeaderColor('#fff'),
         },
         ':host .drag-over': {
-            background: vars.tosiTableDropHeaderBg,
+            background: varDefault.tosiTableDropHeaderBg('#fff4'),
         },
     };
     /**
@@ -3167,6 +3169,18 @@ export class TosiTable extends withAttributes({
     end. The public API below enforces the mode and notifies exactly once. Keeping the raw stamp
     private is what lets both be true.
     */
+    /*
+    Every row the table can select: its array, and the pinned rows given beside it
+    (`pinnedTopRows` / `pinnedBottomRows`), which are not in the array. A single-select table
+    cleared only the array, so selecting a row after a pinned one left both selected (#5410).
+    */
+    everyRow() {
+        return [
+            ...(this._pinnedTopRows ?? []),
+            ...this._array,
+            ...(this._pinnedBottomRows ?? []),
+        ];
+    }
     stampSelection(rows, select) {
         for (const row of rows) {
             if (select)
@@ -3222,7 +3236,7 @@ export class TosiTable extends withAttributes({
         }
         // Single-select REPLACES, exactly as a plain click does.
         if (select && !this.multiple)
-            this.stampSelection(this.array, false);
+            this.stampSelection(this.everyRow(), false);
         this.stampSelection(rows, select);
         this.updateSelectionVisuals();
         this.selectionChanged(this.visibleSelectedRows);
@@ -3312,7 +3326,7 @@ export class TosiTable extends withAttributes({
         }
         else {
             this.rangeStart = pickedItem;
-            this.stampSelection(this.array, false);
+            this.stampSelection(this.everyRow(), false);
             this.stampSelection([pickedItem], true);
         }
         this.selectionChanged(this.visibleSelectedRows);
@@ -3681,6 +3695,7 @@ export class TosiTable extends withAttributes({
         }
     };
     connectedCallback() {
+        this._gone = false;
         super.connectedCallback();
         this.addEventListener('mousemove', this.setCursor);
         this.addEventListener('mousedown', this.resizeColumn);
@@ -3689,6 +3704,38 @@ export class TosiTable extends withAttributes({
         this.addEventListener('touchend', this.updateSelection);
         this.addEventListener('keydown', this.handleKeyNav);
     }
+    /*
+    A table that leaves the page lets go of what outlives it (#5410). Its observers and a
+    scroll restore in progress stop now. Its rows are in the global registry under its instance
+    id, where nothing would ever drop them, so it empties those once it is clear the table is
+    gone rather than moving: a move reconnects in the same task, before the microtask runs. The
+    registry key itself stays, small and empty, because the row bindings read it by path, and a
+    table that comes back draws its rows again (tosijs queues a render on every connect).
+    */
+    disconnectedCallback() {
+        super.disconnectedCallback();
+        this._pinnedRowEdgeObserver?.disconnect();
+        this._pinnedRowEdgeObserver = null;
+        this._rowRoleObserver?.disconnect();
+        this._rowRoleObserver = null;
+        this._scrollRestore?.abort();
+        this._scrollRestore = null;
+        queueMicrotask(() => {
+            if (this.isConnected)
+                return;
+            this._gone = true;
+            this.rowData.visible = [];
+            this.rowData.pinnedTopData = [];
+            this.rowData.pinnedBottomData = [];
+        });
+    }
+    /*
+    Set once a table that was on the page has left it, until it returns. A render queued before it
+    left (by a move, a data change) still runs, and would put the rows straight back; render skips
+    while this is set. A table that was never attached renders as before: headless use and tests
+    build tables that are never connected.
+    */
+    _gone = false;
     /*
     Before a drag resizes `col`, fix it and every elastic column to its left at the width they are
     drawn at. An elastic column's drawn width is not its width: the table's leftover space is shared
@@ -4014,20 +4061,32 @@ export class TosiTable extends withAttributes({
     }
     draggedColumn;
     dropColumn = (event) => {
-        const target = event.target.closest('.drag-over');
+        /*
+        Only a header of THIS table, dropped on one of its headers, moves a column (#5410). A drop
+        with no header under it, a payload from outside, or a header dragged from another table
+        threw on the assertions this used to make.
+        */
+        const target = event.target?.closest?.('.drag-over');
+        const dragged = this.draggedColumn;
+        this.draggedColumn = undefined;
+        if (target == null || dragged == null)
+            return;
         const colIndex = parseInt(target.getAttribute('aria-colindex') || '', 10) - 1;
         const dropped = this.visibleColumns[colIndex];
-        const draggedIndex = this.columns.indexOf(this.draggedColumn);
-        const droppedIndex = this.columns.indexOf(dropped);
+        const draggedIndex = this.columns.indexOf(dragged);
+        if (dropped == null || draggedIndex === -1)
+            return;
         // Inherit pinning from the drop target's zone
-        this.draggedColumn.pinned = dropped.pinned;
+        dragged.pinned = dropped.pinned;
         this.columns.splice(draggedIndex, 1);
-        this.columns.splice(droppedIndex, 0, this.draggedColumn);
+        this.columns.splice(this.columns.indexOf(dropped), 0, dragged);
         this.queueRender();
         event.preventDefault();
         event.stopPropagation();
     };
     render() {
+        if (this._gone)
+            return;
         super.render();
         // Before the DOM the reader was scrolling ceases to exist.
         this.captureScrollAnchor();

@@ -120,6 +120,12 @@ const control = {
     color: varDefault.cssValueColor('#222'),
     font: 'inherit',
 };
+/** A number field's step for a length in `unit`: an eighth of a rem or em, a whole px, pt or %. */
+export const lengthStep = (unit) => unit === 'rem' || unit === 'em'
+    ? 0.125
+    : unit === 'px' || unit === 'pt' || unit === '%'
+        ? 1
+        : 0.5;
 export class TosiCssValue extends withAttributes({
     /** what the value is: `color`, `length`, `number` or `text` */
     kind: 'color',
@@ -448,13 +454,36 @@ export class TosiCssValue extends withAttributes({
             this.commit(formatCssValue(next), true);
             return;
         }
+        if (this.halfTyped(target)) {
+            // Left empty: it goes back to the value it has.
+            const form = this.form;
+            if (form.form === 'literal') {
+                const length = this.kind === 'length' ? splitLength(form.value) : null;
+                target.value = length ? length.amount : form.value;
+            }
+            return;
+        }
         this.syncFrom(target);
         this.commit(formatCssValue(this.readControls(formSelect.value)), true);
     };
+    /*
+    An emptied number field is a value half typed, not a request for Auto (the theme editor's own
+    length fields already read it that way). Committing it made the value `''`, which is Auto, so
+    the field was taken away mid-edit (and a phone's keyboard with it), and picking Length again
+    started from the computed size in px: a length set in rem came back in px.
+    */
+    halfTyped(target) {
+        return (target.type === 'number' &&
+            target.value === '' &&
+            (target.dataset.key === 'amount' || target.dataset.key === 'value') &&
+            this.parts.form.value === 'literal');
+    }
     // A colour well dragged or a number nudged applies at once; typing waits for `change`.
     handleInput = (event) => {
         const target = event.target;
         if (target.type !== 'color' && target.type !== 'number')
+            return;
+        if (this.halfTyped(target))
             return;
         this.syncFrom(target);
         const formSelect = this.parts.form;
@@ -563,6 +592,10 @@ export class TosiCssValue extends withAttributes({
             if (length) {
                 set('amount', length.amount);
                 set('unit', length.unit);
+                // A step that fits the unit: the default 1 jumped a whole rem and called 1.5rem invalid (#5462).
+                const amount = root.querySelector('[data-key="amount"]');
+                if (amount)
+                    amount.step = String(lengthStep(length.unit));
             }
             else
                 set('value', form.value);

@@ -18,9 +18,13 @@ export type SinkResult = {
     ok: true;
 } | {
     ok: false;
-    status: 413 | 507;
+    status: 403 | 413 | 507;
     reason: string;
 };
+export declare function appendOwned(file: string, line: string): void;
+/** Thrown when the sink file is one this server must not write to. */
+export declare class SinkRefused extends Error {
+}
 /**
  * Append one line, or explain why not.
  *

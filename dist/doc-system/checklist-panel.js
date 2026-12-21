@@ -18,6 +18,7 @@ import { tosiFloat } from '../float.js';
 import { tosiChecklist, } from '../checklist.js';
 import { pageSchematic } from '../page-schematic.js';
 import { checklistSections, fetchChecklist, sendChecklistAnswer, setChecklistEndpoint, } from './checklist-client.js';
+import { storageGet, storageRemove, storageSet } from '../safe-storage.js';
 const { div, span, button } = elements;
 /** Left out of the schematic: the panel and the badge are not the page under test. */
 const SKIP = '[data-schematic-skip]';
@@ -32,25 +33,14 @@ let started = false;
 const unsaved = new Map();
 // Saves any comment still waiting out its pause (closing, or leaving the page).
 let flushComments = () => { };
+// With storage blocked, the panel just won't reopen by itself.
 const remember = (open) => {
-    try {
-        if (open)
-            sessionStorage.setItem(OPEN_KEY, '1');
-        else
-            sessionStorage.removeItem(OPEN_KEY);
-    }
-    catch {
-        // storage blocked: the panel just will not reopen by itself
-    }
+    if (open)
+        storageSet(OPEN_KEY, '1', 'session');
+    else
+        storageRemove(OPEN_KEY, 'session');
 };
-const remembered = () => {
-    try {
-        return sessionStorage.getItem(OPEN_KEY) === '1';
-    }
-    catch {
-        return false;
-    }
-};
+const remembered = () => storageGet(OPEN_KEY, 'session') === '1';
 // Where the panel opens, and the gap it keeps from the edges of the screen.
 const TOP = 64;
 const EDGE = 16;

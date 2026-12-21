@@ -787,9 +787,17 @@ export class TosiPalette extends withAttributes({
     }
     close() {
         this.searching?.abort();
+        /*
+        Back to the trigger only if focus was in the palette. An action that focused something
+        else (a dialog it opened, a field it filled) keeps that focus: closing took it away (#5412).
+        The dialog itself hands focus back to its opener when it closes, which covers no trigger.
+        */
+        const focusWasInside = this.dialogElement?.contains(document.activeElement) ?? false;
         if (this.dialogElement?.open)
             this.dialogElement.close();
-        this.querySelector('.palette-trigger')?.focus();
+        if (focusWasInside) {
+            this.querySelector('.palette-trigger')?.focus();
+        }
     }
     /** Run every source for `query`, listing results as each answers. */
     search(query) {

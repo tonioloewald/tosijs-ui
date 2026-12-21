@@ -110,10 +110,6 @@ export declare class TosiTable extends TosiTable_base {
     static lightStyleSpec: {
         ':host': {
             '--tosi-table-row-height': string;
-            '--tosi-table-touch-size': string;
-            '--tosi-table-dragged-header-bg': string;
-            '--tosi-table-dragged-header-color': string;
-            '--tosi-table-drop-header-bg': string;
             display: string;
             overflow: string;
             background: string;
@@ -488,6 +484,7 @@ export declare class TosiTable extends TosiTable_base {
     getColumn(event: any): ColumnOptions | undefined;
     private setCursor;
     private resizeColumn;
+    private everyRow;
     private stampSelection;
     private applySelection;
     selectRow(row: any, select?: boolean): void;
@@ -504,6 +501,8 @@ export declare class TosiTable extends TosiTable_base {
     private focusCell;
     private handleKeyNav;
     connectedCallback(): void;
+    disconnectedCallback(): void;
+    private _gone;
     private pinElasticThrough;
     private isElastic;
     private layoutColumns;

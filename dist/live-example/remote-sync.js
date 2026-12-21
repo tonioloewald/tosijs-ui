@@ -1,3 +1,4 @@
+import { storageGet, storageSet } from '../safe-storage.js';
 export const STORAGE_KEY = 'live-example-payload';
 /**
  * A random v4 UUID. `crypto.randomUUID` exists only in a secure context (https or
@@ -18,11 +19,8 @@ export function createRemoteKey(prefix, uuid, remoteId) {
     return remoteId !== '' ? `${prefix}-${remoteId}` : `${prefix}-${uuid}`;
 }
 export function sendPayload(storageKey, payload) {
-    try {
-        localStorage.setItem(storageKey, JSON.stringify(payload));
-    }
-    catch (e) {
-        console.warn('live-example: failed to write to localStorage', e);
+    if (!storageSet(storageKey, JSON.stringify(payload))) {
+        console.warn('live-example: could not write to localStorage');
     }
 }
 export function parsePayload(data) {
@@ -106,14 +104,7 @@ export class RemoteSyncManager {
     };
     /** Polling fallback — reads from localStorage */
     handlePoll = () => {
-        let data;
-        try {
-            data = localStorage.getItem(this.storageKey);
-        }
-        catch {
-            return;
-        }
-        const payload = parsePayload(data);
+        const payload = parsePayload(storageGet(this.storageKey));
         if (payload)
             this.handlePayload(payload);
     };
@@ -121,9 +112,18 @@ export class RemoteSyncManager {
         if (this.listening)
             return;
         this.listening = true;
+        /*
+        A sandboxed iframe or blocked site data refuses the channel with a SecurityError, which
+        threw out of a live example's connectedCallback (#5458). Polling below still works there.
+        */
         if (hasBroadcastChannel) {
-            this.channel = new BroadcastChannel(this.storageKey);
-            this.channel.onmessage = this.handleMessage;
+            try {
+                this.channel = new BroadcastChannel(this.storageKey);
+                this.channel.onmessage = this.handleMessage;
+            }
+            catch {
+                this.channel = undefined;
+            }
         }
         // Polling fallback — covers environments without BroadcastChannel
         // and catches the initial localStorage payload written before the

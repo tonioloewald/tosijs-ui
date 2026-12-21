@@ -100,10 +100,10 @@ preview.querySelector('.dark-toggle').addEventListener('change', (e) => {
 
 ## Component Variables
 
-Each component defines its own variables that derive from base variables.
-For example, tosi-select derives from base:
+Each component reads variables of its own, defaulting to the base ones. The gap in
+`<tosi-select>`, for example, is
 
-    --tosi-select-gap: var(--tosi-spacing-sm, 8px);
-    --tosi-select-touch-size: var(--tosi-touch-size, 44px);
+    var(--tosi-select-gap, var(--tosi-spacing-sm, 8px))
 
-This allows fine-grained customization while maintaining consistency.
+so setting `--tosi-select-gap` on `:root`, on any element around the select, or on the select
+itself changes it, and leaving it unset keeps the select in step with the theme's spacing.

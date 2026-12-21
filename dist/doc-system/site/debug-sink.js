@@ -1,6 +1,6 @@
 import path from 'path';
 import { tmpdir } from 'os';
-import { appendFileSync, existsSync, mkdirSync, statSync } from 'fs';
+import { closeSync, constants, existsSync, fstatSync, mkdirSync, openSync, statSync, writeSync, } from 'fs';
 /*
 An append-only telemetry sink for pages that are not on this machine.
 */
@@ -33,6 +33,43 @@ export function sinkPathFor(setting, root, dir = tmpdir()) {
     }
     return path.join(dir, `tosijs-debug-${hash.toString(16)}.jsonl`);
 }
+/*
+Append without following a link, to a file this user owns (#5409). The default sink is a
+predictable name in the shared temp dir, so on a multi-user host another user could create it
+first as a link to a file of yours, and every event would be appended there. O_NOFOLLOW makes
+the open itself refuse a link, with no gap between a check and the open, and the open file's
+own owner is checked before anything is written. Created 0600.
+*/
+export function appendOwned(file, line) {
+    mkdirSync(path.dirname(file), { recursive: true });
+    const flags = constants.O_WRONLY |
+        constants.O_APPEND |
+        constants.O_CREAT |
+        (constants.O_NOFOLLOW ?? 0);
+    let fd;
+    try {
+        fd = openSync(file, flags, 0o600);
+    }
+    catch (e) {
+        if (e.code === 'ELOOP') {
+            throw new SinkRefused(`${file} is a link: refusing to write the debug sink through it`);
+        }
+        throw e;
+    }
+    try {
+        const uid = process.getuid?.();
+        if (uid !== undefined && fstatSync(fd).uid !== uid) {
+            throw new SinkRefused(`${file} belongs to another user: refusing to write to it`);
+        }
+        writeSync(fd, line);
+    }
+    finally {
+        closeSync(fd);
+    }
+}
+/** Thrown when the sink file is one this server must not write to. */
+export class SinkRefused extends Error {
+}
 /**
  * Append one line, or explain why not.
  *
@@ -62,11 +99,15 @@ export function appendToSink(file, body, opts = {}) {
         };
     }
     const line = body.replace(/\r?\n/g, '\\n') + '\n';
-    const write = opts.append ??
-        ((p, l) => {
-            mkdirSync(path.dirname(p), { recursive: true });
-            appendFileSync(p, l, 'utf8');
-        });
-    write(file, line);
+    const write = opts.append ?? appendOwned;
+    try {
+        write(file, line);
+    }
+    catch (e) {
+        if (e instanceof SinkRefused) {
+            return { ok: false, status: 403, reason: e.message };
+        }
+        throw e;
+    }
     return { ok: true };
 }

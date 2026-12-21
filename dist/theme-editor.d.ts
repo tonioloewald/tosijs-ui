@@ -13,6 +13,7 @@ declare const TosiThemeEditor_base: import("tosijs").WithAttributes<{
     /** the id of the stylesheet the theme applies through; empty to apply nothing */
     applyId: string;
 }>;
+/** How far one click of the arrows moves a length in `unit`. */
 export declare class TosiThemeEditor extends TosiThemeEditor_base {
     static preferredTagName: string;
     /** show the page in the mode being edited (a property: a boolean attribute cannot default to true) */

@@ -1,5 +1,149 @@
 # Changelog
 
+## 1.20.11
+
+> **The second half of the outside review: about thirty component, site and tooling defects,
+> each with a test that fails without its fix.** **When you upgrade:** two changes in behaviour,
+> both towards what was intended. In hash mode, `navigate()` builds a route's components once, not
+> twice; in path mode, an in-page `#` link no longer rebuilds the route's views. A `<tosi-table>`
+> removed from the page empties its rows (`visibleRows` is `[]` until it returns, when it draws
+> them again). A `<tosi-select>` that shows icons is 8px wider, so its icon lines up with other
+> selects' text, and shows a dimmed placeholder icon while it has no value. The dev tools refuse a
+> little more: see Security.
+
+### Security
+
+Affected: 1.20.10 and earlier, back to the release that introduced each piece, named in each entry.
+No advisory is filed and no version is deprecated: each is a development-time tool (the dev
+server, the deploy and tunnel bins) and none reaches a built site or an app. Upgrading is the
+remedy.
+
+- **`debugSink` won't write through a link** (#5409). Its default file is a predictable name in
+  the shared temp folder, and on a multi-user host another user could create it first as a link
+  to one of your files. It now opens with `O_NOFOLLOW`, checks the file is this user's, and
+  refuses otherwise (403). The sink arrived in 1.12.5.
+- **Preview names and paths are made plain** (#5409). `tosijs-deploy` and `tosijs-tunnel` put the
+  site's `name` into remote paths, Caddy fragment filenames and the Caddyfile as given, so a name
+  with a space or a `/` split on the box's shell or nested a folder. The name is made plain for
+  those uses (`Learn 3D` → `Learn-3D`; a plain name is unchanged, so existing previews don't
+  move), and a remote path with any other character is refused. The deploy bin arrived in 1.9.0.
+- **The `haltijaDev` WebSocket relay is bounded** (#5409). It queued whatever a page sent before
+  haltija's channel opened, without limit, and a send to an upstream that had just failed threw
+  out of the handler. The queue is capped at 1 MB and a failed send closes the page's socket. The
+  relay arrived in 1.12.2.
+
+### Fixed
+
+**Components**
+
+- **`<tosi-table>` lets go when it leaves the page** (#5410). It kept its rows in the global
+  registry under its instance id forever, and its observers and any scroll restore ran on. It
+  stops them on disconnect and, once it's clear the table has gone rather than moved, empties its
+  registry rows; a render queued before it left no longer puts them back.
+- **A single-select `<tosi-table>` with `pinnedTopRows` or `pinnedBottomRows` keeps one row
+  selected** (#5410): selecting cleared only the main array. **Dropping onto a header** with no
+  header under the pointer, an outside payload, or a column dragged from another table threw;
+  those drops are ignored now.
+- **`<tosi-crud>`'s search follows the URL** (#5411). After Back or a link changed the URL's
+  search, the crud stayed on its last typed term; a search it didn't commit itself now becomes the
+  search, in the box, and is queried. Clearing the box reported the old term from `search` until
+  the debounce committed the empty one, and each reconnect added another form change listener.
+- **A narrow `<tosi-crud>` with a record open hides the search box and the record count** (#5636).
+  The open record replaces the list there, so typing in the search filtered a list nobody could
+  see and the record stayed on screen: on a phone the search seemed to do nothing. An error still
+  shows, and New stays at the end of the toolbar. **A form taller than its space scrolls** above
+  Save, Delete and Close; it ran under them, half hiding a field and covering the buttons.
+- **`<tosi-select>` lists an option whose value is `''`** (#5412) (`{ value: '', caption: 'All' }`
+  showed blank), and a select whose `localized` was turned off before it disconnected is still
+  removed from the localization registry.
+- **An icon-only `<tosi-select>` puts its room before the icon, not before the caret** (#5600).
+  With `show-icon` and `hide-caption` (as `<tosi-locale-picker hide-caption>` uses it) the icon
+  sat 8px from the leading edge with the caret 8px away from it, the reverse of a pull-down
+  button's proportion. The icon now sits where a caption's text would (16px) and the caret 4px
+  beside it, mirrored right to left. `--tosi-select-icon-padding-start` and
+  `--tosi-select-icon-only-gap` adjust them.
+- **Stacked selects line up** (#5685). A select that shows icons started its icon at 8px, where
+  one without icons starts its text at 16px; every select now leads at 16px
+  (`--tosi-select-icon-padding-start`), so a select that shows icons is 8px wider. A value with no
+  icon (a value no option matches, an option without one) got an empty icon slot that took no
+  room but still took a gap, so picking an option with an icon moved the text and widened the
+  control; the slot keeps the icon's room now (`--tosi-icon-size`). **With no value, a select that
+  shows icons shows a placeholder icon**, dimmed like the placeholder text: `placeholder-icon`,
+  `helpCircle` by default, and `placeholder-icon=""` leaves the room empty. An icon-only select
+  with no value had been a blank box with a caret. **The editable select's icon and caret match
+  the button's**: each took its own control's colour, so where a theme colours buttons they were
+  the text colour beside them. `--tosi-select-icon-color` sets them in both; the doc site sets it
+  to its brand, like its buttons. A select that shows no icons is unchanged.
+- **A theme can set `<tosi-select>`'s, `<tosi-tabs>`' and `<tosi-table>`'s own variables**
+  (#5667). Each declared its `--tosi-select-*`, `--tosi-tabs-*` and `--tosi-table-*` variables
+  (the table's touch size and header drag colours) on itself, which beats a value set on `:root`
+  or on any element around it, and ties with a rule naming the element, which then lost on
+  stylesheet order. They read them with a default now, so they can be set at any level, as
+  documented. The defaults are unchanged. (The `--xin-tabs-*` fallbacks still apply, but
+  `--tosi-tabs-*` now takes precedence over them.) Found by tosijs-native, which had worked around
+  it with `:root tosi-select`.
+- **`<tosi-palette>` leaves focus where an action put it** (#5412). It took focus back to its
+  trigger after every action, away from the dialog or field the action had focused; it returns
+  focus to the trigger only when focus was in the palette.
+- **A disabled link item in a menu doesn't navigate** (#5412): `disabled` means nothing on an
+  `<a>`, so it has no href now.
+- **`<tosi-rich-text>` reads `selectedBlocks` when the selection starts or ends at the editor
+  itself** (#5412), an empty editor or select-all, rather than throwing.
+- **The router** passes a malformed escape in a parameter through as written (`#/greet/100%`
+  threw), and a `<tosi-route-view>` inside a route's component fills only itself as it connects;
+  it re-rendered every view, which recursed without end (#5412). **In hash mode `navigate()`
+  builds each route once** (#5457): the hash change it caused fired popstate and hashchange,
+  which built every component a second time.
+- **`<tosi-tabs>` keeps the id an author gave a tab body** (#4370); it replaced every tab body's
+  id with a generated one, which broke links and labels pointing at them.
+- **`<tosi-tag-list>`'s chips show a tag's caption** (#5463), as its menu does (`en` showed
+  beside "English"), and removing a chip removes its value: removal filtered by the caption, so a
+  tag with a caption couldn't be removed. **`<tosi-filter-builder>`** describes a field chosen
+  from a submenu by its caption, not its value.
+- **`<tosi-css-value>`'s length amount steps in units that fit it** (#5462): 0.125 for rem and em,
+  1 for px, pt and %, 0.5 otherwise. Its arrows jumped a whole rem, and `1.5rem` read as a step
+  mismatch.
+- **Emptying a `<tosi-css-value>` number keeps the value** (#5637). Clearing a length's amount (or
+  a number) to type a new one committed `''`, which is Auto: the field and its unit menu
+  disappeared mid-edit, and choosing the length form again started from the computed size in px,
+  so a length set in rem came back in px. An empty field is now taken as half typed, and shows the
+  value again if left empty.
+- **A live example in a sandboxed iframe connects** (#5458). `new BroadcastChannel` throws a
+  SecurityError there, which came out of the example's connectedCallback; the pop-out editor's
+  sync falls back to the polling it already had.
+
+**The doc site and its tools**
+
+- **On a phone the doc header's controls keep their size** (#5683). The header had no room to
+  spare on any phone, and everything in it shrank to share the shortfall: the navigation and
+  settings buttons to their 16px glyph, while the search, already only an icon, still claimed
+  16em. On a narrow header the buttons keep their size, the search takes only its icon's, the
+  test widget shows its coloured count, as tall as the buttons beside it (its word stays the
+  button's text, for a screen reader),
+  and only the site name gives way, with an ellipsis on the narrowest phones. A failed build
+  keeps its words: they are the news.
+- **`llms-full.txt` carries the book links** (#5461), not the raw marker: it was written before
+  `<!-- epub-downloads -->` was filled.
+- **The source editor's Preview highlights static code blocks** (#5461), as the page does.
+- **The doc site's stylesheet no longer sets the tabs' colours on `body`** (#5667). Those lines
+  have done nothing since the `--xin-*` to `--tosi-*` rename, because the tabs' own declarations
+  blocked them. Now that a value set around the tabs reaches them, the lines would have changed
+  every site's tabs to a white track (#5667 above), so the look stays as it has been.
+- **crud's page tests put its examples back as they found them** (#5636). A page's tests run on
+  the examples a reader is looking at, and crud's left a record open, renamed and searched for,
+  all of it in the URL, so a reload brought the search back and failed the first test.
+- **A `.ts`, `.js`, `.tjs`, `.ajs` or `.css` file named directly in `docPaths` is read** (#5461);
+  only a markdown file was.
+- **The dependency-audit report never calls a waiver-carried build clean** (#5459): it printed
+  "PASSING ON A WAIVER … not a clean audit" and then "✅ dependency audit clean". Under
+  `audit: { blockOn: 'runtime' }`, a high build-only finding is reported as excused for being
+  build-only rather than as "below the high threshold" (the result carries them as `excused`),
+  and the advisories-per-package tally counts waived findings too.
+- **`tosijs-tunnel`'s "(from …)" label agrees with its host** (#5460): a whitespace-only
+  `PREVIEW_HOST` was named as the source while the host came from the next rung. And the tunnel's
+  offline page put the site config's preview URL into its HTML unescaped; it and the project name
+  are escaped now.
+
 ## 1.20.10
 
 > **Fixes from an outside review: the dev server's edit and bridge boundaries, how the bins read

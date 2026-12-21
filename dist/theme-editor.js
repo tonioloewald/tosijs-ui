@@ -166,7 +166,7 @@ unreadable.
 import { Color, elements, withAttributes, } from 'tosijs';
 import { THEME_MODE_SPECS, applyThemeData, componentThemeGenerator, deriveTheme, fontFamilies, parseFontImport, } from './theme-data.js';
 import { declaredValues, discoverThemeVariables, groupVariables, isDerived, resolveColor, resolveLength, } from './theme-discovery.js';
-import { tosiCssValue } from './css-value.js';
+import { lengthStep, tosiCssValue } from './css-value.js';
 // The kinds a value element edits; the rest (fonts, shadows, menus) keep plain controls.
 const VALUE_KINDS = [
     'color',
@@ -197,11 +197,6 @@ export function splitLength(value) {
     return LENGTH_UNITS.includes(unit) ? { amount: Number(match[1]), unit } : null;
 }
 /** How far one click of the arrows moves a length in `unit`. */
-const lengthStep = (unit) => unit === 'rem' || unit === 'em'
-    ? 0.125
-    : unit === 'px' || unit === 'pt' || unit === '%'
-        ? 1
-        : 0.5;
 export class TosiThemeEditor extends withAttributes({
     /** the mode being edited */
     mode: 'light',

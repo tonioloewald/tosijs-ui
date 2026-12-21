@@ -35,6 +35,7 @@
   --tosi-bg: var(--background);
   --tosi-text: var(--text-color);
   --tosi-bg-inset: var(--inset-bg);
+  --tosi-select-icon-color: var(--brand-color);
   --spacing: 10px;
   --line-height: calc(var(--font-size) * 1.6);
   --h1-scale: 2;
@@ -123,8 +124,6 @@ body {
   line-height: var(--line-height);
   background: var(--tosi-backdrop);
   background-attachment: fixed;
-  --tosi-tabs-selected-color: var(--brand-color);
-  --tosi-tabs-bar-color: var(--brand-text-color);
   --menu-item-icon-color: var(--brand-color);
   color: var(--text-color);
 }
@@ -709,6 +708,7 @@ html:not(.tosi-js) .doc-nav:not(.-live) .nav-toggle {
   --tosi-bg: var(--background);
   --tosi-text: var(--text-color);
   --tosi-bg-inset: var(--inset-bg);
+  --tosi-select-icon-color: var(--brand-color);
   --spacing: 10px;
   --line-height: calc(var(--font-size) * 1.6);
   --h1-scale: 2;
@@ -855,6 +855,7 @@ html:not(.tosi-js) .doc-nav:not(.-live) .nav-toggle {
   --tosi-bg: var(--background);
   --tosi-text: var(--text-color);
   --tosi-bg-inset: var(--inset-bg);
+  --tosi-select-icon-color: var(--brand-color);
   --spacing: 10px;
   --line-height: calc(var(--font-size) * 1.6);
   --h1-scale: 2;

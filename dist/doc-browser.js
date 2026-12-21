@@ -446,6 +446,44 @@ const navSearchStyleSpec = {
         lineHeight: 'calc(var(--line-height) + var(--spacing))',
         padding: '0 var(--spacing)',
     },
+    /*
+    A phone's header has no room to share out, so only the site name gives way (#5683). The
+    icon buttons kept a flex item's `min-width: auto` and shrank to their glyph, 16px of a 36px
+    target; the search claimed 16em to show one icon in; and the test widget's word took the
+    room the rest needed. On the collapsed header the widget shows its coloured count alone, its
+    word kept for a screen reader, except for a failed build, where the word is the news.
+    */
+    'header > .iconic, header > .test-widget': {
+        flexShrink: '0',
+    },
+    /*
+    As tall as the buttons beside it with or without its word: without it, the widget took the
+    count's height and the count filled it edge to edge. Collapsed, it is as wide as it is tall.
+    */
+    'header > .test-widget': {
+        minHeight: 'calc(var(--line-height) + var(--spacing))',
+    },
+    'header.-links-collapsed > .test-widget:not(.-dev-status)': {
+        padding: `0 ${vars.spacing50}`,
+    },
+    'header > .site-brand': {
+        minWidth: '0',
+    },
+    'header .site-name': {
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+    },
+    'header.-links-collapsed > tosi-palette.doc-search': {
+        flex: '0 0 auto',
+    },
+    'header.-links-collapsed > .test-widget:not(.-dev-status) > [part="label"]': {
+        position: 'absolute',
+        width: '1px',
+        height: '1px',
+        overflow: 'hidden',
+        clipPath: 'inset(50%)',
+        whiteSpace: 'nowrap',
+    },
 };
 const logoMarkStyleSpec = {
     '.logo-mark': {
@@ -1041,6 +1079,7 @@ export function createDocBrowser(options) {
     ];
     if (projectName) {
         headerContent.push(a({
+            class: 'site-brand',
             href: '/',
             style: {
                 display: 'flex',
@@ -1199,6 +1238,43 @@ export function createDocBrowser(options) {
         });
     };
     let adoptInitialContent = contentElement !== undefined && !memoryRouting;
+    /*
+    What a rendered doc needs once its markdown is in docContent: links rewritten, live examples
+    stamped and inserted, code blocks focusable and highlighted. One sequence for a page shown
+    and for the source editor's Preview, whose copy left out the highlighting (#5461).
+    */
+    const mountContent = (doc) => {
+        rewriteContentLinks();
+        // Stamp each example with its source file (for the source↔doc map). doc.path
+        // is the extracted file (.md, or a source file with doc comments).
+        stampExampleView(doc);
+        LiveExample.insertExamples(docContent, context, doc.path || undefined);
+        focusableCodeBlocks(docContent);
+        /*
+        Highlight whatever is left — the static blocks that are not live examples.
+    
+        A no-op on the page you LANDED on: the build already emitted token markup and the pass
+        skips anything carrying it, which is what keeps the pre-rendered page and its hydrated
+        self byte-identical. It does real work only on client-side navigation, where the markdown
+        was rendered here and has never been highlighted. Fire-and-forget because a page that is
+        readable but unhighlighted for a frame is strictly better than one that blocks on Prism.
+        */
+        void highlightBlocks(docContent, {
+            liveExampleTag: LiveExample.tagName || undefined,
+            /*
+            The policy the CLIENT actually has — read from the global the build stamps, the same
+            source `insertExamples` consults.
+      
+            This defaulted to `'auto'`, and the new `isLiveFence` filter in `highlightBlocks` then
+            skipped all six executable languages on an `opt-in` site. Such a page hard-loads
+            highlighted (the build passes `config.liveExamples` correctly) and lost every token the
+            moment a reader navigated in-page: B1's exact symptom — 531 tokens down to 23 — brought
+            back for the prose/book audience the opt-in setting exists for. Uncaught because this
+            repo's own site is `'auto'`.
+            */
+            policy: examplePolicy(),
+        }).catch(() => { });
+    };
     const showDoc = (doc) => {
         /*
         Adopt the pre-render only if it IS this doc. The dev server's SPA fallback serves the root
@@ -1283,36 +1359,7 @@ export function createDocBrowser(options) {
             refreshNavToggle();
         }
         placeTestWidget(doc);
-        rewriteContentLinks();
-        // Stamp each example with its source file (for the source↔doc map). doc.path
-        // is the extracted file (.md, or a source file with doc comments).
-        stampExampleView(doc);
-        LiveExample.insertExamples(docContent, context, doc.path || undefined);
-        focusableCodeBlocks(docContent);
-        /*
-        Highlight whatever is left — the static blocks that are not live examples.
-    
-        A no-op on the page you LANDED on: the build already emitted token markup and the pass
-        skips anything carrying it, which is what keeps the pre-rendered page and its hydrated
-        self byte-identical. It does real work only on client-side navigation, where the markdown
-        was rendered here and has never been highlighted. Fire-and-forget because a page that is
-        readable but unhighlighted for a frame is strictly better than one that blocks on Prism.
-        */
-        void highlightBlocks(docContent, {
-            liveExampleTag: LiveExample.tagName || undefined,
-            /*
-            The policy the CLIENT actually has — read from the global the build stamps, the same
-            source `insertExamples` consults.
-      
-            This defaulted to `'auto'`, and the new `isLiveFence` filter in `highlightBlocks` then
-            skipped all six executable languages on an `opt-in` site. Such a page hard-loads
-            highlighted (the build passes `config.liveExamples` correctly) and lost every token the
-            moment a reader navigated in-page: B1's exact symptom — 531 tokens down to 23 — brought
-            back for the prose/book audience the opt-in setting exists for. Uncaught because this
-            repo's own site is `'auto'`.
-            */
-            policy: examplePolicy(),
-        }).catch(() => { });
+        mountContent(doc);
         scrollToHashExample();
         if (routing === 'path') {
             // The SAME rule the static generator used for this page's <head> (doc-title.ts).
@@ -1545,10 +1592,7 @@ export function createDocBrowser(options) {
         editUI.view = view;
         if (view === 'preview') {
             docContent.innerHTML = renderDocMarkdown(docMarkdownFromSource(editUI.editor.value, editUI.doc.path), { wikilinks, accessible: !!accessibility, title: editUI.doc.title });
-            rewriteContentLinks();
-            stampExampleView(editUI.doc);
-            LiveExample.insertExamples(docContent, context, editUI.doc.path || undefined);
-            focusableCodeBlocks(docContent);
+            mountContent(editUI.doc);
         }
         else if (view === 'diff') {
             docContent.replaceChildren(tosiDiff({

@@ -1,3 +1,4 @@
+import { storageGet, storageRemove, storageSet } from '../safe-storage.js';
 /*
 Per-example local edit scratchpad.
 
@@ -30,16 +31,13 @@ export function exampleEditKey(sourceFile, ordinal) {
     return `${PREFIX}${sourceFile}#${ordinal}`;
 }
 export function saveExampleEdit(key, edit) {
-    try {
-        localStorage.setItem(key, JSON.stringify(edit));
-    }
-    catch (e) {
-        console.warn('example-store: save failed', e);
+    if (!storageSet(key, JSON.stringify(edit))) {
+        console.warn('example-store: save failed');
     }
 }
 export function loadExampleEdit(key) {
+    const raw = storageGet(key);
     try {
-        const raw = localStorage.getItem(key);
         return raw ? JSON.parse(raw) : null;
     }
     catch {
@@ -47,18 +45,8 @@ export function loadExampleEdit(key) {
     }
 }
 export function clearExampleEdit(key) {
-    try {
-        localStorage.removeItem(key);
-    }
-    catch {
-        // ignore
-    }
+    storageRemove(key);
 }
 export function hasExampleEdit(key) {
-    try {
-        return localStorage.getItem(key) !== null;
-    }
-    catch {
-        return false;
-    }
+    return storageGet(key) !== null;
 }

@@ -55,6 +55,11 @@ await crud.whenIdle()
 
 test('search, select, edit, save — and the URL remembers where you were', async () => {
   // One test: every step shares this component, and test() bodies run concurrently.
+  // It runs on the example you are reading, and a reload brings back what the URL remembers,
+  // so it starts from the whole list and puts everything back at the end.
+  crud.close()
+  crud.search = ''
+  await crud.whenIdle()
   expect(crud.rows.length).toBe(3)
 
   // Selecting a row loads it into the form and records it in the hash.
@@ -74,6 +79,13 @@ test('search, select, edit, save — and the URL remembers where you were', asyn
   crud.search = 'ada'
   await crud.whenIdle()
   expect(crud.rows.length).toBe(1)
+
+  name.value = 'Grace Hopper'
+  name.dispatchEvent(new Event('input', { bubbles: true }))
+  await crud.save()
+  crud.close()
+  crud.search = ''
+  await crud.whenIdle()
 })
 ```
 
@@ -270,6 +282,11 @@ test('a stale reply is dropped, and a failed save is reported not swallowed', as
   expect(threw).toBe(true)
   expect(event.operation).toBe('save')
   expect(slow.querySelector('.crud-status').textContent).toBe('the server said no')
+
+  // Leave the example as the reader found it.
+  slow.close()
+  slow.search = ''
+  await slow.whenIdle()
 })
 ```
 
@@ -282,7 +299,8 @@ URL), and it drops any unsaved edits without asking, so call `save()` first if t
 
 When the element is narrower than `TosiCrud.NARROW_WIDTH` (720px) it gets the class `-narrow`
 and stacks into one column, and an open record **replaces** the list rather than squeezing in
-beside it; Close is the way back. The width is the element's own, measured with a
+beside it, taking the search box and the record count with it (an error still shows); Close is
+the way back. The width is the element's own, measured with a
 `ResizeObserver`, not the window's, so a crud in a sidebar goes narrow on a wide screen.
 `NARROW_WIDTH` is a static property, so setting `TosiCrud.NARROW_WIDTH` moves the breakpoint
 for every instance; each one re-checks it the next time it is resized.

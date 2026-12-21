@@ -76,11 +76,24 @@ export declare class TosiCrud extends TosiCrud_base<CrudParts> {
         ':host .crud-detail[hidden]': {
             display: string;
         };
+        ':host .crud-detail > tosi-schema-form': {
+            minHeight: string;
+            overflow: string;
+        };
         ':host.-narrow .crud-body': {
             gridTemplateColumns: string;
         };
         ':host.-narrow.-detail-open tosi-table': {
             display: string;
+        };
+        ':host.-narrow.-detail-open .crud-search': {
+            display: string;
+        };
+        ':host.-narrow.-detail-open .crud-status:not(.-error)': {
+            display: string;
+        };
+        ':host .crud-new': {
+            marginInlineStart: string;
         };
         ':host .crud-actions': {
             display: string;
@@ -115,8 +128,9 @@ export declare class TosiCrud extends TosiCrud_base<CrudParts> {
     private _hash;
     private _stopHash;
     private _searchTimer;
-    /** What the box says, before the debounce commits it to the URL. */
     private _pendingSearch;
+    /** The last term this crud put in the URL, so a change it didn't make can be told apart. */
+    private _committedSearch;
     get store(): CrudStore | null;
     set store(store: CrudStore | null);
     get schema(): JSONSchema | null;
@@ -128,6 +142,9 @@ export declare class TosiCrud extends TosiCrud_base<CrudParts> {
     get form(): TosiSchemaForm | null;
     get search(): string;
     set search(term: string);
+    private commitSearch;
+    private handleHashChange;
+    private renderOnFormChange;
     /**
      * Resolves when no store operation is in flight AND the DOM has caught up.
      *

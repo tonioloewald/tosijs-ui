@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="doc-system.css?v=72364a9fb6a0" data-tosi-doc-system />
+  <link rel="stylesheet" href="doc-system.css?v=6b2432ff2eaa" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>&lt;tosi-crud&gt; list-and-edit screens — tosijs-ui</title>
   <meta name="description" content="&lt;tosi-crud&gt; pairs a searchable table with a schema-driven form over a store you supply (REST, IndexedDB or an array) for list-and-edit screens." />
@@ -43,13 +43,13 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://ui.tosijs.net/og/crud.webp" />
   <meta name="twitter:image:alt" content="&lt;tosi-crud&gt; list-and-edit screens — tosijs-ui" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"\u003ctosi-crud> list-and-edit screens","description":"\u003ctosi-crud> pairs a searchable table with a schema-driven form over a store you supply (REST, IndexedDB or an array) for list-and-edit screens.","url":"https://ui.tosijs.net/crud/","inLanguage":"en","image":"https://ui.tosijs.net/og/crud.webp","dateModified":"2026-12-13T18:06:53+02:00","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"\u003ctosi-crud> list-and-edit screens","description":"\u003ctosi-crud> pairs a searchable table with a schema-driven form over a store you supply (REST, IndexedDB or an array) for list-and-edit screens.","url":"https://ui.tosijs.net/crud/","inLanguage":"en","image":"https://ui.tosijs.net/og/crud.webp","dateModified":"2026-12-20T02:07:50+02:00","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Components","item":"https://ui.tosijs.net/components/"},{"@type":"ListItem","position":2,"name":"crud","item":"https://ui.tosijs.net/crud/"}]}</script>
   <link rel="icon" href="favicon.svg" />
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="docs.json?v=5efe3e3fb4fd" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
+  <tosi-doc-system docs="docs.json?v=3b1aa3426bdc" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
   <article class="doc-content" data-doc="crud.ts">
 <h1 id="crud">crud</h1>
 <!--{ "parent": "Components" }-->
@@ -104,6 +104,11 @@ await crud.whenIdle()
 
 test(&#39;search, select, edit, save — and the URL remembers where you were&#39;, async () =&gt; {
   // One test: every step shares this component, and test() bodies run concurrently.
+  // It runs on the example you are reading, and a reload brings back what the URL remembers,
+  // so it starts from the whole list and puts everything back at the end.
+  crud.close()
+  crud.search = &#39;&#39;
+  await crud.whenIdle()
   expect(crud.rows.length).toBe(3)
 
   // Selecting a row loads it into the form and records it in the hash.
@@ -123,6 +128,13 @@ test(&#39;search, select, edit, save — and the URL remembers where you were&#3
   crud.search = &#39;ada&#39;
   await crud.whenIdle()
   expect(crud.rows.length).toBe(1)
+
+  name.value = &#39;Grace Hopper&#39;
+  name.dispatchEvent(new Event(&#39;input&#39;, { bubbles: true }))
+  await crud.save()
+  crud.close()
+  crud.search = &#39;&#39;
+  await crud.whenIdle()
 })
 </code></pre>
 <h2 id="the-store-is-the-only-thing-you-have-to-write">The store is the only thing you have to write</h2>
@@ -292,6 +304,11 @@ test(&#39;a stale reply is dropped, and a failed save is reported not swallowed&
   expect(threw).toBe(true)
   expect(event.operation).toBe(&#39;save&#39;)
   expect(slow.querySelector(&#39;.crud-status&#39;).textContent).toBe(&#39;the server said no&#39;)
+
+  // Leave the example as the reader found it.
+  slow.close()
+  slow.search = &#39;&#39;
+  await slow.whenIdle()
 })
 </code></pre>
 <h2 id="closing-a-record-and-narrow-layouts">Closing a record, and narrow layouts</h2>
@@ -301,7 +318,8 @@ puts the record away and goes back to the list: it clears the selection (and the
 URL), and it drops any unsaved edits without asking, so call <code>save()</code> first if they matter.</p>
 <p>When the element is narrower than <code>TosiCrud.NARROW_WIDTH</code> (720px) it gets the class <code>-narrow</code>
 and stacks into one column, and an open record <strong>replaces</strong> the list rather than squeezing in
-beside it; Close is the way back. The width is the element&#39;s own, measured with a
+beside it, taking the search box and the record count with it (an error still shows); Close is
+the way back. The width is the element&#39;s own, measured with a
 <code>ResizeObserver</code>, not the window&#39;s, so a crud in a sidebar goes narrow on a wide screen.
 <code>NARROW_WIDTH</code> is a static property, so setting <code>TosiCrud.NARROW_WIDTH</code> moves the breakpoint
 for every instance; each one re-checks it the next time it is resized.</p>
@@ -434,6 +452,6 @@ selected record, which is now <code>deleteRecord()</code>.</li>
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="hydrate-fyedc3a4.js"></script>
+  <script type="module" src="hydrate-7716364a.js"></script>
 </body>
 </html>

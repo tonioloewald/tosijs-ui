@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="doc-system.css?v=72364a9fb6a0" data-tosi-doc-system />
+  <link rel="stylesheet" href="doc-system.css?v=6b2432ff2eaa" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>&lt;tosi-select&gt; styleable select menu — tosijs-ui</title>
   <meta name="description" content="&lt;tosi-select&gt; replaces &lt;select&gt; with a styleable menu that supports icons, separators, submenus, editable values and missing options." />
@@ -43,13 +43,13 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://ui.tosijs.net/og/select.webp" />
   <meta name="twitter:image:alt" content="&lt;tosi-select&gt; styleable select menu — tosijs-ui" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"\u003ctosi-select> styleable select menu","description":"\u003ctosi-select> replaces \u003cselect> with a styleable menu that supports icons, separators, submenus, editable values and missing options.","url":"https://ui.tosijs.net/select/","inLanguage":"en","image":"https://ui.tosijs.net/og/select.webp","dateModified":"2026-12-13T18:06:53+02:00","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"\u003ctosi-select> styleable select menu","description":"\u003ctosi-select> replaces \u003cselect> with a styleable menu that supports icons, separators, submenus, editable values and missing options.","url":"https://ui.tosijs.net/select/","inLanguage":"en","image":"https://ui.tosijs.net/og/select.webp","dateModified":"2026-12-21T09:59:57+02:00","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Form Components","item":"https://ui.tosijs.net/form-components/"},{"@type":"ListItem","position":2,"name":"select","item":"https://ui.tosijs.net/select/"}]}</script>
   <link rel="icon" href="favicon.svg" />
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="docs.json?v=5efe3e3fb4fd" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
+  <tosi-doc-system docs="docs.json?v=3b1aa3426bdc" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
   <article class="doc-content" data-doc="select.ts">
 <h1 id="select">select</h1>
 <p><code>&lt;tosi-select&gt;</code> (<code>tosiSelect</code> is the <code>ElementCreator</code>) is a replacement for the lamentable
@@ -95,14 +95,22 @@ const iconsOnly = tosiSelect({
   placeholder: &#39;pick an icon&#39;
 })
 
+const { div } = tosijs.elements
 preview.append(
-  simpleSelect,
-  document.createElement(&#39;br&#39;),
-  captionsSelect,
-  document.createElement(&#39;br&#39;),
-  iconsSelect,
-  document.createElement(&#39;br&#39;),
-  iconsOnly
+  div(
+    {
+      style: {
+        display: &#39;flex&#39;,
+        flexDirection: &#39;column&#39;,
+        alignItems: &#39;flex-start&#39;,
+        gap: &#39;var(--tosi-spacing-sm, 8px)&#39;,
+      },
+    },
+    simpleSelect,
+    captionsSelect,
+    iconsSelect,
+    iconsOnly
+  )
 )
 
 captionsSelect.options = [
@@ -214,8 +222,14 @@ and picks that option from the keyboard, even while the popup is closed. A pick 
 <p><code>&lt;tosi-select&gt;</code> supports several attributes:</p>
 <ul>
 <li><code>editable</code> lets the user directly edit the value (like a &quot;combo box&quot;).</li>
-<li><code>show-icon</code> displays the icon corresponding to the currently selected value.</li>
-<li><code>hide-caption</code> hides the caption.</li>
+<li><code>show-icon</code> displays the icon corresponding to the currently selected value. The icon sits
+where a select without icons starts its text (<code>--tosi-select-icon-padding-start</code>, 16px), and
+keeps its room when the value has none, so stacked selects line up and a pick doesn&#39;t move
+the text. (<code>--tosi-select-icon-color</code> colours the icon and the caret, editable or not.)</li>
+<li><code>placeholder-icon</code> is the icon a select that shows icons displays, dimmed like the
+placeholder, while it has no value (<code>helpCircle</code>; <code>placeholder-icon=&quot;&quot;</code> leaves the room empty).</li>
+<li><code>hide-caption</code> hides the caption. With <code>show-icon</code>, the caret sits close beside the icon
+(<code>--tosi-select-icon-only-gap</code>, 4px).</li>
 <li><code>placeholder</code> allows you to set a placeholder.</li>
 <li><code>options</code> allows you to assign options as a comma-delimited string attribute.</li>
 <li><code>required</code> marks the field as required for form validation.</li>
@@ -350,6 +364,6 @@ preview.append(
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="hydrate-fyedc3a4.js"></script>
+  <script type="module" src="hydrate-7716364a.js"></script>
 </body>
 </html>

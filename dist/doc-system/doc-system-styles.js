@@ -233,6 +233,9 @@ export function docSystemStyleSpec(theme = {}, { fontImport = true } = {}) {
             _tosiBg: vars.background,
             _tosiText: vars.textColor,
             _tosiBgInset: vars.insetBg,
+            // This site's buttons are brand (`button` below), so a select's icon and caret are too,
+            // editable or not.
+            _tosiSelectIconColor: vars.brandColor,
             _spacing: '10px',
             _lineHeight: 'calc(var(--font-size) * 1.6)',
             _h1Scale: '2',
@@ -346,8 +349,6 @@ export function docSystemStyleSpec(theme = {}, { fontImport = true } = {}) {
             lineHeight: vars.lineHeight,
             background: vars.tosiBackdrop,
             backgroundAttachment: 'fixed',
-            _tosiTabsSelectedColor: vars.brandColor,
-            _tosiTabsBarColor: vars.brandTextColor,
             _menuItemIconColor: vars.brandColor,
             color: vars.textColor,
         },

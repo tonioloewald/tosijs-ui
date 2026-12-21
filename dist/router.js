@@ -203,7 +203,13 @@ function matchRoute(path) {
         if (match) {
             const params = {};
             route.paramNames.forEach((name, i) => {
-                params[name] = decodeURIComponent(match[i + 1]);
+                // A malformed escape (`#/greet/100%`) is the reader's URL, not an error to throw (#5412).
+                try {
+                    params[name] = decodeURIComponent(match[i + 1]);
+                }
+                catch {
+                    params[name] = match[i + 1];
+                }
             });
             return { route, params };
         }
@@ -232,6 +238,7 @@ function renderRoute() {
         : window.location.pathname;
     router.path.value = path;
     router.hash.value = window.location.hash;
+    shown = routeUrl();
     const match = matchRoute(path);
     if (match) {
         routerParams = match.params;
@@ -240,24 +247,32 @@ function renderRoute() {
         for (const target of match.route.targets) {
             targetsByView.set(target.view ?? 'default', target);
         }
-        for (const view of viewRegistry) {
-            const viewName = view.name || 'default';
-            const target = targetsByView.get(viewName);
-            if (target) {
-                view.replaceChildren(target.component(match.params));
-            }
-            else {
-                view.replaceChildren();
-            }
-        }
+        currentTargets = targetsByView;
     }
     else {
         routerParams = {};
         router.pattern.value = '';
-        for (const view of viewRegistry) {
-            view.replaceChildren();
-        }
+        currentTargets = new Map();
     }
+    /*
+    The views connected now. A view a route's component contains connects during this loop, and
+    fills itself (connectedCallback): it isn't in the snapshot, so it isn't filled twice, and it
+    doesn't render every view again, which recursed without end (#5412). A view the loop has
+    already removed is skipped.
+    */
+    for (const view of [...viewRegistry]) {
+        if (view.isConnected)
+            fillView(view);
+    }
+}
+// What each view shows for the current route; empty when no route matches.
+let currentTargets = new Map();
+function fillView(view) {
+    const target = currentTargets.get(view.name || 'default');
+    if (target)
+        view.replaceChildren(target.component(routerParams));
+    else
+        view.replaceChildren();
 }
 // ============================================================================
 // Public API
@@ -267,8 +282,26 @@ function ensureListeners() {
     if (initialized)
         return;
     initialized = true;
-    window.addEventListener('popstate', renderRoute);
-    window.addEventListener('hashchange', renderRoute);
+    window.addEventListener('popstate', onLocationChange);
+    window.addEventListener('hashchange', onLocationChange);
+}
+/*
+The part of the URL the routes are matched against, and the one the views last showed.
+
+navigate() renders at once, and in hash mode its `location.hash` assignment then fires popstate
+and hashchange, which rendered every route again: each component built twice, its state and
+focus thrown away (#5457). A location event renders only when the route URL differs from what
+the views show; Back and Forward always do. In path mode a hash change (an in-page link) no
+longer rebuilds the views either.
+*/
+const routeUrl = () => useHashRouting
+    ? window.location.hash
+    : window.location.pathname + window.location.search;
+let shown = null;
+function onLocationChange() {
+    router.hash.value = window.location.hash;
+    if (routeUrl() !== shown)
+        renderRoute();
 }
 export function defineRoutes(routes, options = {}) {
     useHashRouting = options.hashRouting ?? false;
@@ -310,9 +343,12 @@ export class TosiRouteView extends withAttributes({
     connectedCallback() {
         super.connectedCallback();
         viewRegistry.add(this);
-        // Re-render if routes are already defined
+        // With routes defined, show this view's part of the current route: this view only (#5412).
         if (compiledRoutes.length > 0) {
-            renderRoute();
+            if (shown === null)
+                renderRoute();
+            else
+                fillView(this);
         }
     }
     disconnectedCallback() {
