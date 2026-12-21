@@ -8,8 +8,12 @@
 > twice; in path mode, an in-page `#` link no longer rebuilds the route's views. A `<tosi-table>`
 > removed from the page empties its rows (`visibleRows` is `[]` until it returns, when it draws
 > them again). A `<tosi-select>` that shows icons is 8px wider, so its icon lines up with other
-> selects' text, and shows a dimmed placeholder icon while it has no value. The dev tools refuse a
-> little more: see Security.
+> selects' text, and shows a dimmed placeholder icon while it has no value. **Breaking, in a
+> patch:** the dev tools refuse a little more (see Security): `debugSink` answers 403 rather than
+> write through a link or another user's file, and `tosijs-deploy` and `tosijs-tunnel` refuse a
+> remote path with a character a shell would split on. It's a patch because it lands on people
+> developing a site, never on an app or its readers, and each refused case was already broken
+> (the 1.16.31 ruling for dev tooling).
 
 ### Security
 
