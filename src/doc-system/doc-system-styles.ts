@@ -409,8 +409,6 @@ export function docSystemStyleSpec(
       lineHeight: vars.lineHeight,
       background: vars.tosiBackdrop,
       backgroundAttachment: 'fixed',
-      _tosiTabsSelectedColor: vars.brandColor,
-      _tosiTabsBarColor: vars.brandTextColor,
       _menuItemIconColor: vars.brandColor,
       color: vars.textColor,
     },

@@ -1395,6 +1395,15 @@ function defaultWidth(
 
 const { div, span, button, input, select, option } = elements
 
+/*
+The table's theme variables are read with a default, never declared on :host (#5667): a
+declaration there beats the value a theme sets on :root or an ancestor. The row height is the
+exception, because render() sets it on the element from `rowHeight`.
+*/
+const tableTouchSize = varDefault.tosiTableTouchSize(
+  'var(--tosi-touch-size, 44px)'
+)
+
 export interface ColumnOptions {
   name?: string
   prop: string
@@ -1653,10 +1662,6 @@ export class TosiTable extends withAttributes({
   static lightStyleSpec = {
     ':host': {
       '--tosi-table-row-height': '32px',
-      '--tosi-table-touch-size': 'var(--tosi-touch-size, 44px)',
-      '--tosi-table-dragged-header-bg': '#0004',
-      '--tosi-table-dragged-header-color': '#fff',
-      '--tosi-table-drop-header-bg': '#fff4',
       display: 'block',
       overflow: 'hidden',
       background: varDefault.tosiTableBg('var(--tosi-bg, #fff)'),
@@ -1860,19 +1865,19 @@ export class TosiTable extends withAttributes({
       color: 'currentColor',
       background: 'none',
       padding: 0,
-      lineHeight: vars.tosiTableTouchSize,
-      height: vars.tosiTableTouchSize,
-      width: vars.tosiTableTouchSize,
+      lineHeight: tableTouchSize,
+      height: tableTouchSize,
+      width: tableTouchSize,
     },
     ':host [draggable="true"]': {
       cursor: 'ew-resize',
     },
     ':host [draggable="true"]:active': {
-      background: vars.tosiTableDraggedHeaderBg,
-      color: vars.tosiTableDraggedHeaderColor,
+      background: varDefault.tosiTableDraggedHeaderBg('#0004'),
+      color: varDefault.tosiTableDraggedHeaderColor('#fff'),
     },
     ':host .drag-over': {
-      background: vars.tosiTableDropHeaderBg,
+      background: varDefault.tosiTableDropHeaderBg('#fff4'),
     },
   }
 

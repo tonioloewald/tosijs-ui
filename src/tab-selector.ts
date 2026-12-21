@@ -147,6 +147,7 @@ import {
   ElementCreator,
   elements,
   vars,
+  varDefault,
   PartsMap,
   withAttributes,
 } from 'tosijs'
@@ -164,6 +165,20 @@ import { x as xIcon } from './icons/x.js'
 import { deprecatedCreator } from './deprecated-alias.js'
 
 const { div, slot, span } = elements
+
+/*
+Read with a default, never declared on :host (#5667): a declaration there beats the value a theme
+sets on :root or an ancestor, which then never reached the tabs.
+*/
+const tabsSelectedColor = varDefault.tosiTabsSelectedColor(
+  'var(--xin-tabs-selected-color, var(--tosi-accent, currentColor))'
+)
+const tabsBarColor = varDefault.tosiTabsBarColor(
+  'var(--xin-tabs-bar-color, #ccc)'
+)
+const tabsBarHeight = varDefault.tosiTabsBarHeight(
+  'var(--xin-tabs-bar-height, 2px)'
+)
 
 type TabCloseHandler = (tabBody: Element) => boolean | undefined | void
 
@@ -224,11 +239,6 @@ export class TosiTabs extends withAttributes({
 
   static shadowStyleSpec = {
     ':host': {
-      // New --tosi-tabs-* variables with legacy fallbacks
-      '--tosi-tabs-selected-color':
-        'var(--xin-tabs-selected-color, var(--tosi-accent, currentColor))',
-      '--tosi-tabs-bar-color': 'var(--xin-tabs-bar-color, #ccc)',
-      '--tosi-tabs-bar-height': 'var(--xin-tabs-bar-height, 2px)',
       display: 'flex',
       flexDirection: 'column',
       position: 'relative',
@@ -278,20 +288,20 @@ export class TosiTabs extends withAttributes({
     },
     ':host .tabs > div:active': chainPressed,
     ':host .tabs > [aria-selected]': {
-      '--text-color': vars.tosiTabsSelectedColor,
+      '--text-color': tabsSelectedColor,
       color: vars.textColor,
     },
     ':host .elastic': {
       flex: '1',
     },
     ':host .border': {
-      background: vars.tosiTabsBarColor,
+      background: tabsBarColor,
     },
     ':host .border > .selected': {
       content: ' ',
       width: 0,
-      height: vars.tosiTabsBarHeight,
-      background: vars.tosiTabsSelectedColor,
+      height: tabsBarHeight,
+      background: tabsSelectedColor,
       transition: `${chainDuration()} ${chainEasing}`,
     },
     ':host .close': {

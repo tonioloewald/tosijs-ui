@@ -238,6 +238,25 @@ import { deprecatedClass, deprecatedCreator } from './deprecated-alias.js'
 
 const { button, div, span, input } = elements
 
+/*
+The select's variables are read with a default, never declared on the element (#5667). A
+declaration on the element beats the value a theme sets on :root or an ancestor, and ties with a
+look's own `tosi-select` rule, which then lost on stylesheet order: ours goes in when the first
+select connects, after the look's.
+*/
+const selectGap = varDefault.tosiSelectGap('var(--tosi-spacing-sm, 8px)')
+const selectTouchSize = varDefault.tosiSelectTouchSize(
+  'var(--tosi-touch-size, 44px)'
+)
+const selectPadding = varDefault.tosiSelectPadding(
+  '0 var(--tosi-spacing-sm, 8px)'
+)
+const selectValuePadding = varDefault.tosiSelectValuePadding(
+  '0 var(--tosi-spacing-sm, 8px)'
+)
+const selectIconWidth = varDefault.tosiSelectIconWidth('24px')
+const selectFieldWidth = varDefault.tosiSelectFieldWidth('140px')
+
 type OptionRequest = () => Promise<string | undefined>
 
 export interface SelectOption {
@@ -302,20 +321,13 @@ export class TosiSelect extends withAttributes({
 
   static lightStyleSpec = {
     ':host': {
-      // New --tosi-select-* variables with defaults deriving from base theme
-      '--tosi-select-gap': 'var(--tosi-spacing-sm, 8px)',
-      '--tosi-select-touch-size': 'var(--tosi-touch-size, 44px)',
-      '--tosi-select-padding': '0 var(--tosi-spacing-sm, 8px)',
-      '--tosi-select-value-padding': '0 var(--tosi-spacing-sm, 8px)',
-      '--tosi-select-icon-width': '24px',
-      '--tosi-select-field-width': '140px',
       // Legacy aliases for backward compatibility
-      '--gap': 'var(--tosi-select-gap)',
-      '--touch-size': 'var(--tosi-select-touch-size)',
-      '--padding': 'var(--tosi-select-padding)',
-      '--value-padding': 'var(--tosi-select-value-padding)',
-      '--icon-width': 'var(--tosi-select-icon-width)',
-      '--fieldWidth': 'var(--tosi-select-field-width)',
+      '--gap': selectGap,
+      '--touch-size': selectTouchSize,
+      '--padding': selectPadding,
+      '--value-padding': selectValuePadding,
+      '--icon-width': selectIconWidth,
+      '--fieldWidth': selectFieldWidth,
       display: 'inline-flex',
       position: 'relative',
     },
@@ -323,10 +335,10 @@ export class TosiSelect extends withAttributes({
       display: 'flex',
       alignItems: 'center',
       justifyItems: 'center',
-      gap: vars.tosiSelectGap,
+      gap: selectGap,
       textAlign: 'left',
-      height: vars.tosiSelectTouchSize,
-      padding: vars.tosiSelectPadding,
+      height: selectTouchSize,
+      padding: selectPadding,
       position: 'relative',
       width: '100%',
     },
@@ -357,8 +369,8 @@ export class TosiSelect extends withAttributes({
     reads as two controls, neither with a name.
     */
     ':host [part="caption"]': {
-      width: vars.tosiSelectFieldWidth,
-      padding: vars.tosiSelectValuePadding,
+      width: selectFieldWidth,
+      padding: selectValuePadding,
       flex: '1',
       overflow: 'hidden',
       textOverflow: 'ellipsis',
@@ -370,9 +382,9 @@ export class TosiSelect extends withAttributes({
     ':host [part="field"]': {
       display: 'flex',
       alignItems: 'center',
-      gap: vars.tosiSelectGap,
-      height: vars.tosiSelectTouchSize,
-      padding: vars.tosiSelectPadding,
+      gap: selectGap,
+      height: selectTouchSize,
+      padding: selectPadding,
       width: '100%',
       borderRadius: varDefault.tosiSelectFieldRadius(
         varDefault.inputRadius(vars.spacing50)
@@ -389,10 +401,10 @@ export class TosiSelect extends withAttributes({
       cursor: 'pointer',
     },
     ':host [part="value"]': {
-      width: vars.tosiSelectFieldWidth,
-      padding: vars.tosiSelectValuePadding,
-      height: vars.tosiSelectTouchSize,
-      lineHeight: vars.tosiSelectTouchSize,
+      width: selectFieldWidth,
+      padding: selectValuePadding,
+      height: selectTouchSize,
+      lineHeight: selectTouchSize,
       boxShadow: 'none',
       whiteSpace: 'nowrap',
       outline: 'none',
