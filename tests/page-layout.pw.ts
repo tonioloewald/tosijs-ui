@@ -1112,6 +1112,11 @@ test('on a phone the header controls keep their size and nothing leaves the bar'
         search: width(header.querySelector('tosi-palette.doc-search')!),
         label: width(label),
         accessibleText: widget.textContent,
+        widgetHeight: widget.getBoundingClientRect().height,
+        settingsHeight: settings.getBoundingClientRect().height,
+        countRoom:
+          widget.getBoundingClientRect().height -
+          count.getBoundingClientRect().height,
       }
     }, status)
 
@@ -1143,6 +1148,13 @@ test('on a phone the header controls keep their size and nothing leaves the bar'
     // the word is out of the bar but still the button's text
     expect(phone.label, `${width}px`).toBeLessThanOrEqual(1)
     expect(phone.accessibleText).toContain('Running')
+    // as tall as the buttons beside it, with room around its count (it had shrunk to the
+    // count's height, the owner's 👎 on the follow-up checklist)
+    expect(phone.widgetHeight, `${width}px`).toBeCloseTo(
+      phone.settingsHeight,
+      0
+    )
+    expect(phone.countRoom, `${width}px`).toBeGreaterThanOrEqual(8)
   }
 
   // A failed build has no count: its words are the news, so they stay.

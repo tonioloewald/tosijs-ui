@@ -671,6 +671,16 @@ const navSearchStyleSpec: XinStyleSheet = {
   'header > .iconic, header > .test-widget': {
     flexShrink: '0',
   },
+  /*
+  As tall as the buttons beside it with or without its word: without it, the widget took the
+  count's height and the count filled it edge to edge. Collapsed, it is as wide as it is tall.
+  */
+  'header > .test-widget': {
+    minHeight: 'calc(var(--line-height) + var(--spacing))',
+  },
+  'header.-links-collapsed > .test-widget:not(.-dev-status)': {
+    padding: `0 ${vars.spacing50}`,
+  },
   'header > .site-brand': {
     minWidth: '0',
   },
