@@ -1076,6 +1076,82 @@ test('a pass mutes the header test widget instead of blanking it', async ({
 })
 
 /*
+#5683: on an iPhone held upright the header was over-committed. The nav toggle and the settings
+button shrank to their glyph (16px of 36px), the search claimed 16em to show one icon, and the
+test widget's word was the widest thing in the bar, so a longer count pushed the settings button
+off the edge. On a narrow header only the site name gives way, and the widget shows its count.
+*/
+test('on a phone the header controls keep their size and nothing leaves the bar', async ({
+  page,
+}) => {
+  const shape = (status: 'running' | 'build-failed') =>
+    page.evaluate((status) => {
+      const header = document.querySelector('tosi-doc-system header')!
+      const widget = header.querySelector('.test-widget') as HTMLElement
+      document.body.classList.add('tests-enabled')
+      widget.hidden = false
+      const label = widget.querySelector('[part="label"]')!
+      const count = widget.querySelector('[part="count"]') as HTMLElement
+      widget.classList.toggle('-dev-status', status === 'build-failed')
+      widget.classList.toggle('-failed', status === 'build-failed')
+      widget.classList.toggle('-running', status === 'running')
+      label.textContent = status === 'running' ? 'Running' : 'Build failed'
+      count.hidden = status === 'build-failed'
+      count.textContent = '123'
+      // The pulse scales the widget; measure it at rest.
+      for (const a of widget.getAnimations()) a.cancel()
+      const toggle = header.querySelector('button[title="navigation"]')!
+      const settings = header.querySelector('button[title="settings"]')!
+      const width = (el: Element) => el.getBoundingClientRect().width
+      return {
+        overflow: header.scrollWidth - header.clientWidth,
+        settingsRight: settings.getBoundingClientRect().right,
+        viewport: window.innerWidth,
+        toggle: width(toggle),
+        settings: width(settings),
+        search: width(header.querySelector('tosi-palette.doc-search')!),
+        label: width(label),
+        accessibleText: widget.textContent,
+      }
+    }, status)
+
+  await page.setViewportSize({ width: 1400, height: 900 })
+  await page.goto('/documentation-system/')
+  await page.waitForFunction(
+    () => !!document.querySelector('header button[title="settings"]')
+  )
+  // With room, the widget says what it is doing (the control).
+  expect((await shape('running')).label).toBeGreaterThan(30)
+
+  for (const width of [440, 375, 320]) {
+    await page.setViewportSize({ width, height: 800 })
+    await expect(page.locator('header')).toHaveClass(/-links-collapsed/)
+    // the search folds to its icon on its next render
+    await expect(page.locator('header > tosi-palette.doc-search')).toHaveClass(
+      /-icon/
+    )
+    const phone = await shape('running')
+    expect(phone.overflow, `${width}px`).toBe(0)
+    expect(phone.settingsRight, `${width}px`).toBeLessThanOrEqual(
+      phone.viewport
+    )
+    // the doc theme's touch size is 32px; they had shrunk to the 16px glyph
+    expect(phone.toggle, `${width}px`).toBeGreaterThanOrEqual(32)
+    expect(phone.settings, `${width}px`).toBeGreaterThanOrEqual(32)
+    // the search is its icon, not 16em of empty bar
+    expect(phone.search, `${width}px`).toBeLessThan(48)
+    // the word is out of the bar but still the button's text
+    expect(phone.label, `${width}px`).toBeLessThanOrEqual(1)
+    expect(phone.accessibleText).toContain('Running')
+  }
+
+  // A failed build has no count: its words are the news, so they stay.
+  const failed = await shape('build-failed')
+  expect(failed.label).toBeGreaterThan(30)
+  expect(failed.overflow).toBe(0)
+})
+
+/*
 A table brings its own bottom margin (#3553). A blockquote's top margin is 0 by design, so it
 relies on the element above for the gap, and the table was the one block element that gave none.
 */

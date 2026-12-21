@@ -661,6 +661,34 @@ const navSearchStyleSpec: XinStyleSheet = {
     lineHeight: 'calc(var(--line-height) + var(--spacing))',
     padding: '0 var(--spacing)',
   },
+  /*
+  A phone's header has no room to share out, so only the site name gives way (#5683). The
+  icon buttons kept a flex item's `min-width: auto` and shrank to their glyph, 16px of a 36px
+  target; the search claimed 16em to show one icon in; and the test widget's word took the
+  room the rest needed. On the collapsed header the widget shows its coloured count alone, its
+  word kept for a screen reader, except for a failed build, where the word is the news.
+  */
+  'header > .iconic, header > .test-widget': {
+    flexShrink: '0',
+  },
+  'header > .site-brand': {
+    minWidth: '0',
+  },
+  'header .site-name': {
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+  },
+  'header.-links-collapsed > tosi-palette.doc-search': {
+    flex: '0 0 auto',
+  },
+  'header.-links-collapsed > .test-widget:not(.-dev-status) > [part="label"]': {
+    position: 'absolute',
+    width: '1px',
+    height: '1px',
+    overflow: 'hidden',
+    clipPath: 'inset(50%)',
+    whiteSpace: 'nowrap',
+  },
 }
 
 const logoMarkStyleSpec: XinStyleSheet = {
@@ -1323,6 +1351,7 @@ export function createDocBrowser(options: DocBrowserOptions): HTMLElement {
     headerContent.push(
       a(
         {
+          class: 'site-brand',
           href: '/',
           style: {
             display: 'flex',
