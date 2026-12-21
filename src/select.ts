@@ -181,12 +181,14 @@ Examples:
 `<tosi-select>` supports several attributes:
 
 - `editable` lets the user directly edit the value (like a "combo box").
-- `show-icon` displays the icon corresponding to the currently selected value, and keeps the
-  icon's room when the value has none, so selects that show icons line up and a pick doesn't
-  move the text. (`--tosi-select-caret-color` colours the caret, editable or not.)
-- `hide-caption` hides the caption. With `show-icon`, the icon sits where the caption's text
-  would, and the caret close beside it (`--tosi-select-icon-only-padding-start`, 16px, and
-  `--tosi-select-icon-only-gap`, 4px, adjust that).
+- `show-icon` displays the icon corresponding to the currently selected value. The icon sits
+  where a select without icons starts its text (`--tosi-select-icon-padding-start`, 16px), and
+  keeps its room when the value has none, so stacked selects line up and a pick doesn't move
+  the text. (`--tosi-select-icon-color` colours the icon and the caret, editable or not.)
+- `placeholder-icon` is the icon a select that shows icons displays, dimmed like the
+  placeholder, while it has no value (`helpCircle`; `placeholder-icon=""` leaves the room empty).
+- `hide-caption` hides the caption. With `show-icon`, the caret sits close beside the icon
+  (`--tosi-select-icon-only-gap`, 4px).
 - `placeholder` allows you to set a placeholder.
 - `options` allows you to assign options as a comma-delimited string attribute.
 - `required` marks the field as required for form validation.
@@ -266,6 +268,11 @@ const selectValuePadding = varDefault.tosiSelectValuePadding(
 )
 const selectIconWidth = varDefault.tosiSelectIconWidth('24px')
 const selectFieldWidth = varDefault.tosiSelectFieldWidth('140px')
+// Where a select that shows icons puts its icon: where a caption's text starts in one that
+// doesn't (padding plus value padding), so stacked selects line up whatever they lead with.
+const selectIconPaddingStart = varDefault.tosiSelectIconPaddingStart(
+  'calc(var(--tosi-spacing-sm, 8px) * 2)'
+)
 
 type OptionRequest = () => Promise<string | undefined>
 
@@ -325,6 +332,8 @@ export class TosiSelect extends withAttributes({
   custom properties set here never reach it.
   */
   menuClass: '',
+  // Shown, dimmed, in the icon's room while a select that shows icons has no value (#5685).
+  placeholderIcon: 'helpCircle',
 })<SelectParts> {
   static preferredTagName = 'tosi-select'
   static formAssociated = true
@@ -356,38 +365,44 @@ export class TosiSelect extends withAttributes({
       display: 'none',
     },
     /*
-    A select that shows icons keeps the icon's room when its value has none (the placeholder, a
-    value no option matches, an option without an icon). The empty slot took no room but still
-    took a gap, so stacked selects disagreed by that gap, and picking an option with an icon
-    moved the text and widened the control.
+    Stacked selects line up (#5685). A select that shows icons starts its icon where one that
+    doesn't starts its text (16px), as an icon-only one already did (#5600); it started it at
+    8px. It keeps the icon's room when its value has none (a value no option matches, an option
+    without an icon): the empty slot took no room but still took a gap, so picking an option
+    with an icon moved the text and widened the control. With no value at all it shows
+    `placeholder-icon`, dimmed like the placeholder text. Logical, so right to left mirrors it.
     */
+    ':host[show-icon] button, :host[show-icon] [part="field"]': {
+      paddingInlineStart: selectIconPaddingStart,
+    },
     ':host[show-icon] button > span:first-child:empty, :host[show-icon] [part="field"] > span:first-child:empty':
       {
         width: varDefault.tosiIconSize('16px'),
         flexShrink: '0',
       },
+    ':host button > .-placeholder:first-child, :host [part="field"] > .-placeholder:first-child':
+      {
+        opacity: '0.6',
+      },
     /*
-    The caret, in the button and in an editable select's field alike. Each took its control's
-    colour, so where a theme colours buttons (the doc site's are brand) the editable one's caret
-    was the text colour and its neighbours' were not.
+    The icon and the caret, in the button and in an editable select's field alike. Each took
+    its control's colour, so where a theme colours buttons (the doc site's are brand) the
+    editable one's were the text colour and its neighbours' were not.
     */
-    ':host button > svg:last-child, :host [part="field"] > svg:last-child': {
-      color: varDefault.tosiSelectCaretColor('currentColor'),
-    },
+    ':host button > :first-child, :host button > svg:last-child, :host [part="field"] > :first-child, :host [part="field"] > svg:last-child':
+      {
+        color: varDefault.tosiSelectIconColor('currentColor'),
+      },
     ':host[hide-caption] button > :nth-child(2)': {
       display: 'none',
     },
     /*
-    Icon only (#5600): the icon takes the caption's place, so it gets the caption's leading
-    inset (padding plus value padding), and the caret sits close to it, as on a pull-down
-    button. The caret's icon box has room of its own, so a small gap is enough: 4px, because an
-    emoji flag fills its box edge to edge and at 2px crowded the caret where a text code, with
-    its side bearings, did not. Logical, so right to left mirrors it.
+    Icon only (#5600): the caret sits close to the icon, as on a pull-down button. The caret's
+    icon box has room of its own, so a small gap is enough: 4px, because an emoji flag fills its
+    box edge to edge and at 2px crowded the caret where a text code, with its side bearings,
+    did not.
     */
     ':host[show-icon][hide-caption] button': {
-      paddingInlineStart: varDefault.tosiSelectIconOnlyPaddingStart(
-        'calc(var(--tosi-spacing-sm, 8px) * 2)'
-      ),
       gap: varDefault.tosiSelectIconOnlyGap('var(--tosi-spacing-xs, 4px)'),
     },
     /*
@@ -820,6 +835,9 @@ export class TosiSelect extends withAttributes({
       } else {
         newIcon = icons[option.icon]()
       }
+    } else if (!shown && this.placeholderIcon) {
+      newIcon = icons[this.placeholderIcon]()
+      newIcon.classList.add('-placeholder')
     }
     icon.replaceWith(newIcon)
     field.firstElementChild!.replaceWith(newIcon.cloneNode(true))

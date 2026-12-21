@@ -52,19 +52,20 @@ for (const dir of ['ltr', 'rtl']) {
     expect(gaps.iconOnly.lead).toBeCloseTo(16, 0)
     // 4px: an emoji flag fills its box, and at 2px it crowded the caret
     expect(gaps.iconOnly.toCaret).toBeCloseTo(4, 0)
-    // A select with a caption keeps its spacing.
-    expect(gaps.withCaption.lead).toBeCloseTo(8, 0)
+    // With a caption too (#5685): every select leads at 16px, text or icon.
+    expect(gaps.withCaption.lead).toBeCloseTo(16, 0)
   })
 }
 
 /*
-Stacked, the selects disagreed (the owner's 👎 on 1.20.11's checklist). A select that shows icons
-gave a value with no icon (its placeholder, say) an empty slot that took no room but still took a
-gap, so an editable one sat 8px in from its neighbours, and picking an option with an icon moved
-the text and widened the control. And the editable one's caret took the field's text colour,
-where its neighbours' took their button's.
+Stacked, the selects disagreed (#5685, the owner's 👎 twice on 1.20.11's checklists). A select
+that shows icons led with its icon at 8px where a select without icons leads with its text at
+16px. A value with no icon got an empty slot that took no room but still took a gap, so picking
+an option with an icon moved the text and widened the control; with no value the slot is now a
+dimmed placeholder icon. And the editable one's caret took the field's text colour, where its
+neighbours' took their button's.
 */
-test('selects that show icons line up, with or without an icon, and share a caret colour', async ({
+test('stacked selects line up, with or without an icon, and share a caret colour', async ({
   page,
 }) => {
   await page.goto('/select/')
@@ -89,7 +90,14 @@ test('selects that show icons line up, with or without an icon, and share a care
       options,
       placeholder: 'pick',
     })
-    host.append(withIcon, placeholder, editable)
+    const textOnly = tosiSelect({ options: 'one,two', value: 'one' })
+    const noPlaceholderIcon = tosiSelect({
+      showIcon: true,
+      options,
+      placeholder: 'pick',
+      placeholderIcon: '',
+    })
+    host.append(withIcon, placeholder, editable, textOnly, noPlaceholderIcon)
     const paint = () =>
       new Promise((r) => requestAnimationFrame(() => setTimeout(r, 50)))
     await paint()
@@ -111,10 +119,47 @@ test('selects that show icons line up, with or without an icon, and share a care
         )!
       ).color
     const width = (select: HTMLElement) => select.getBoundingClientRect().width
+    // the first thing in each: the icon's room, or a select without icons' text
+    const lead = (select: HTMLElement) => {
+      const slot = (
+        select.hasAttribute('editable')
+          ? select.querySelector('[part="field"]')!
+          : select.querySelector('button[part="button"]')!
+      ).firstElementChild as Element
+      return getComputedStyle(slot).display === 'none'
+        ? textStart(select)
+        : slot.getBoundingClientRect().left
+    }
+    const placeholderShown = (select: HTMLElement) =>
+      [
+        ...select.querySelectorAll(
+          'button > :first-child, [part="field"] > :first-child'
+        ),
+      ].map((icon) => icon.classList.contains('-placeholder'))
     const before = {
-      widths: [withIcon, placeholder, editable].map(width),
-      starts: [withIcon, placeholder, editable].map(textStart),
+      widths: [withIcon, placeholder, editable, noPlaceholderIcon].map(width),
+      starts: [withIcon, placeholder, editable, noPlaceholderIcon].map(
+        textStart
+      ),
+      leads: [withIcon, placeholder, editable, textOnly].map(lead),
       carets: [withIcon, editable].map(caret),
+      // the placeholder icon, in a button and in an editable select's field
+      icons: [placeholder, editable].map(
+        (select) =>
+          getComputedStyle(
+            select.querySelector(
+              select.hasAttribute('editable')
+                ? '[part="field"] > :first-child'
+                : 'button > :first-child'
+            )!
+          ).color
+      ),
+      placeholderIcons: [
+        placeholder,
+        editable,
+        noPlaceholderIcon,
+        withIcon,
+      ].map(placeholderShown),
     }
     placeholder.value = 'image'
     editable.value = 'none'
@@ -122,6 +167,7 @@ test('selects that show icons line up, with or without an icon, and share a care
     const after = {
       widths: [placeholder, editable].map(width),
       starts: [placeholder, editable].map(textStart),
+      placeholderIcons: [placeholder, editable].map(placeholderShown),
     }
     host.remove()
     return { before, after }
@@ -132,5 +178,20 @@ test('selects that show icons line up, with or without an icon, and share a care
   const [s0] = m.before.starts
   for (const s of [...m.before.starts, ...m.after.starts])
     expect(s).toBeCloseTo(s0, 0)
+  const [l0] = m.before.leads
+  for (const l of m.before.leads) expect(l).toBeCloseTo(l0, 0)
   expect(m.before.carets[1]).toBe(m.before.carets[0])
+  expect(m.before.icons[1]).toBe(m.before.icons[0])
+  // a dimmed placeholder icon while there is no value, in the button and the field alike;
+  // none with `placeholder-icon=""`, none once there is a value
+  expect(m.before.placeholderIcons).toEqual([
+    [true, true],
+    [true, true],
+    [false, false],
+    [false, false],
+  ])
+  expect(m.after.placeholderIcons).toEqual([
+    [false, false],
+    [false, false],
+  ])
 })
