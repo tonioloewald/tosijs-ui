@@ -1495,3 +1495,30 @@ gap, recorded rather than hidden.
 - **One Firefox race (1 in 1551)** in hash-state.pw.ts: `goBack()` resolved before the hash moved.
   Fixed in the test (630/630 over 30 repeats). Approval landed inside the window this time:
   published and verified in one run, `dist/` identical to the tag.
+
+## 1.20.11 (2026-12-21) — the outside review's second half, the owner's phone findings, theme variables for tosijs-native
+
+- **The checklist found three defects the lanes never could, and failed two of my fixes.** On an
+  iPhone the owner 👎'd the stacked selects (an empty icon slot still took a gap; icons led at
+  8px where text leads at 16px; the editable one's icon and caret took the field's colour) and the
+  phone header (every control shrank to share an over-committed bar). Both were pre-existing:
+  1.20.10's deployed page measures the same. The first fix of each failed again on the follow-up
+  list (the text-only select still looked indented; the test chip, without its word, took its
+  count's height). Each 👎 became a spec that fails on the code before it.
+- **Phone layout bugs need phone widths and real taps in the spec.** Playwright's default
+  viewport is wide and turns page tests off; the header spec measures at 440, 375 and 320px with
+  the widget forced into its running state, which is the only way it sees the chip at all.
+- **A spec run against my long-lived dev server failed where the lane passed.** nav-search's
+  "refused navigation" failed in all three engines on 8787 (haltija overlay, the posted
+  checklist) with and without my change, and passed in the full lane's own server: a scratch
+  config pointing Playwright at a running server is fine for iterating, never for a verdict.
+- **release-doctor caught a missing Breaking marker.** The Security entries make the debug sink
+  and the deploy and tunnel bins refuse what they used to accept; the headline said "refuse a
+  little more" without marking it. Added a [note]-only commit after the release commit (the
+  CHANGELOG isn't in the doc corpus, so the build output didn't move).
+- **#5667 was a documentation claim the code never kept.** "Override at any level" was false for
+  select, tabs and table: a declaration on the element beats `:root`. Now a CLAUDE.md rule
+  (varDefault, never declare on `:host`) with a spec pattern; `<tosi-icon>` still does it (#5673).
+- **First release on the shared publish workflow (#2557):** approved in the window, published and
+  verified in one run, `dist/` identical to the tag. Its "Tarball matches the attested build" step
+  skips by design here: the repo commits no `release-attestation.json`.
