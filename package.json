@@ -60,7 +60,7 @@
     "prettier": "^3.10.2",
     "prismjs": "^1.30.0",
     "qrcode-generator": "2.0.4",
-    "tjs-lang": "0.14.1",
+    "tjs-lang": "0.14.7",
     "tosijs": "1.11.1",
     "tosijs-schema": "1.14.0",
     "typescript": "^5.9.3",
