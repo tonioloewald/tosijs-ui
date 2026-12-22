@@ -296,7 +296,28 @@ test('a stale reply is dropped, and a failed save is reported not swallowed', as
 An open record shows Save and Delete (when its store can save and delete) and **Close** under
 its form. Close (or `close()` from code)
 puts the record away and goes back to the list: it clears the selection (and the `id` in the
-URL), and it drops any unsaved edits without asking, so call `save()` first if they matter.
+URL).
+
+## Unsaved edits
+
+Save is enabled once the open record has been edited, and the element has the class `-dirty`
+while it has edits that aren't saved (`dirty` says the same). Leaving such a record asks first:
+**Save**, **Discard** or **Cancel**. Close, New, clicking another row, and Back or a link that
+changes the record in the URL all ask. A record that doesn't conform to its schema can't be
+saved from there, so the question lists what is missing and offers Discard or Keep editing. If
+the store refuses the save, the record stays open with its edits and the store's message.
+
+`close()`, `select()` and `createNew()` from code don't ask. To ask first, await
+`confirmLeave()`: it resolves `true` when it's fine to move on (nothing was edited, the edits
+were saved, or they were discarded, which puts the form back to the record as loaded) and
+`false` when the user chose to stay.
+
+```typescript
+if (await crud.confirmLeave()) showOtherScreen()
+```
+
+The `no-unsaved-prompt` attribute turns the question off, so leaving drops the edits, as
+before 1.20.12.
 
 When the element is narrower than `TosiCrud.NARROW_WIDTH` (720px) it gets the class `-narrow`
 and stacks into one column, and an open record **replaces** the list rather than squeezing in
@@ -314,11 +335,14 @@ for every instance; each one re-checks it the next time it is resized.
 - `search` — the current search term.
 - `rows` — the records currently listed.
 - `value` — the selected record (the form's live model).
+- `dirty` — the open record has edits that aren't saved.
 - `table` / `form` — the composed elements.
 - `refresh()` / `select(record)` / `save()` / `deleteRecord()` / `createNew()`
 - `remove()` is the DOM's: it takes the element out of the page. Until 1.20.0 it deleted the
   selected record, which is now `deleteRecord()`.
-- `close()` — put the open record away (unsaved edits are dropped); what the Close button does.
+- `close()` — put the open record away (unsaved edits are dropped; the Close button asks first).
+- `confirmLeave()` — ask about unsaved edits; resolves whether it's fine to move on.
+- `no-unsaved-prompt` — leave a record with unsaved edits without asking.
 - `TosiCrud.NARROW_WIDTH` — below this width (720) the layout is one column; see above.
 - `whenIdle()` — resolves when no store operation is in flight; for tests, mostly.
 - `change` — the selection or the saved record changed.
@@ -333,9 +357,42 @@ import { tosiTable, type ColumnOptions, type TosiTable } from './data-table.js'
 import { tosiSchemaForm, type TosiSchemaForm } from './schema-form.js'
 import { hashState, type HashState, type HashStateMode } from './hash-state.js'
 import { localizeAt } from './locale-scope.js'
-import { getByPath, fieldForProperty } from './schema-form/fields.js'
+import { getByPath, fieldForProperty, humanise } from './schema-form/fields.js'
+import { x as xIcon } from './icons/x.js'
+import { tosiDialog } from './dialog.js'
 
-const { div, input, button } = elements
+const { div, input, button, h3, p, ul, li } = elements
+
+/*
+Equal as data, which is all an edit can change. Edits make new objects (the form's
+`setByPath` never mutates), so a field typed and typed back is a new object with the same
+contents, and still unchanged.
+*/
+function sameData(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true
+  if (a instanceof Date && b instanceof Date) return a.getTime() === b.getTime()
+  if (
+    typeof a !== 'object' ||
+    typeof b !== 'object' ||
+    a === null ||
+    b === null
+  )
+    return false
+  if (Array.isArray(a) !== Array.isArray(b)) return false
+  const keys = Object.keys(a)
+  return (
+    keys.length === Object.keys(b).length &&
+    keys.every(
+      (key) =>
+        Object.prototype.hasOwnProperty.call(b, key) &&
+        sameData((a as any)[key], (b as any)[key])
+    )
+  )
+}
+
+// The clear button's width, and the room the search field leaves for it: an icon and a gap.
+const clearSearchRoom =
+  'calc(var(--tosi-icon-size, 16px) + 2 * var(--tosi-spacing-sm, 8px))'
 
 export interface CrudQuery {
   search?: string
@@ -358,6 +415,7 @@ export interface CrudStore {
 
 interface CrudParts {
   search: HTMLInputElement
+  clearSearch: HTMLButtonElement
   table: TosiTable
   form: TosiSchemaForm
   detail: HTMLElement
@@ -413,6 +471,8 @@ export class TosiCrud extends withAttributes({
   hashMode: 'hash',
   /** ms to wait after a keystroke before querying — a remote store is not free */
   searchDelay: 200,
+  /** leave a record with unsaved edits without asking, as before 1.20.12 */
+  noUnsavedPrompt: false,
 })<CrudParts> {
   static preferredTagName = 'tosi-crud'
 
@@ -436,7 +496,40 @@ export class TosiCrud extends withAttributes({
       gap: 'var(--tosi-spacing-sm, 8px)',
       alignItems: 'center',
     },
-    ':host .crud-search': { flex: '1 1 auto', minWidth: '0' },
+    ':host .crud-search-box': {
+      flex: '1 1 auto',
+      minWidth: '0',
+      position: 'relative',
+      display: 'flex',
+    },
+    // Room at the end for the clear button, which sits over the field.
+    ':host .crud-search': {
+      flex: '1 1 auto',
+      minWidth: '0',
+      paddingInlineEnd: clearSearchRoom,
+    },
+    ':host .crud-search::-webkit-search-cancel-button': { display: 'none' },
+    ':host .crud-clear-search': {
+      position: 'absolute',
+      insetBlock: '0',
+      insetInlineEnd: '0',
+      width: clearSearchRoom,
+      minWidth: '0',
+      minHeight: '0',
+      display: 'inline-flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: '0',
+      margin: '0',
+      border: 'none',
+      boxShadow: 'none',
+      background: 'transparent',
+      color: 'inherit',
+      opacity: '0.5',
+    },
+    ':host .crud-clear-search:hover, :host .crud-clear-search:focus-visible': {
+      opacity: '1',
+    },
     ':host .crud-body': {
       display: 'grid',
       gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 1fr)',
@@ -467,7 +560,7 @@ export class TosiCrud extends withAttributes({
     with the record covering its results changed nothing a reader could see (on a phone, "I
     typed into the search fields and the lists didn't change"). An error still shows.
     */
-    ':host.-narrow.-detail-open .crud-search': { display: 'none' },
+    ':host.-narrow.-detail-open .crud-search-box': { display: 'none' },
     ':host.-narrow.-detail-open .crud-status:not(.-error)': { display: 'none' },
     // New stays at the end of the toolbar when the search beside it goes.
     ':host .crud-new': { marginInlineStart: 'auto' },
@@ -583,7 +676,7 @@ export class TosiCrud extends withAttributes({
     clearTimeout(this._searchTimer)
     this._pendingSearch = term
     this.commitSearch()
-    if (this.hydrated) this.parts.search.value = term
+    if (this.hydrated) this.showSearch(term)
     void this.refresh()
   }
 
@@ -606,7 +699,7 @@ export class TosiCrud extends withAttributes({
       clearTimeout(this._searchTimer)
       this._pendingSearch = null
       this._committedSearch = q
-      if (this.hydrated) this.parts.search.value = q
+      if (this.hydrated) this.showSearch(q)
       void this.refresh()
     }
     this.queueRender()
@@ -691,9 +784,120 @@ export class TosiCrud extends withAttributes({
     this.dispatchEvent(new Event('change', { bubbles: true }))
   }
 
-  /** Close the open record and go back to the list. Unsaved edits are dropped. */
+  /**
+   * Close the open record and go back to the list. Unsaved edits are dropped: the Close button
+   * asks first (`confirmLeave()`), and so can you.
+   */
   close(): void {
     this.select(null)
+  }
+
+  /** The open record has edits that aren't saved. */
+  get dirty(): boolean {
+    return (
+      this.hydrated &&
+      this._selected != null &&
+      this._loaded != null &&
+      !sameData(this.parts.form.value, this._loaded)
+    )
+  }
+
+  private _asking: Promise<boolean> | null = null
+
+  /*
+  Leaving a record with unsaved edits asks first (#5602): Save, Discard or Cancel. A record that
+  doesn't conform to its schema can't be saved from here, so the question lists what is missing
+  and offers Discard or Keep editing. Resolves `true` when it's fine to move on: nothing was
+  edited, the edits were saved, or the user discarded them (the form goes back to the record as
+  loaded). The Close, New and row clicks ask, and so do Back and links that change the record;
+  `close()`, `select()` and `createNew()` don't, so call this first when it matters.
+  */
+  confirmLeave(): Promise<boolean> {
+    if (!this.dirty || this.noUnsavedPrompt) return Promise.resolve(true)
+    // One question at a time: a second way out while it's open waits for the same answer.
+    this._asking ??= this.askToLeave().finally(() => {
+      this._asking = null
+    })
+    return this._asking
+  }
+
+  private async askToLeave(): Promise<boolean> {
+    const form = this.parts.form
+    const incomplete = form.validationAvailable && !form.validate()
+    const say = (text: string) => localizeAt(this, text)
+    const choice = await new Promise<string>((resolve) => {
+      const stay = button(
+        { slot: 'footer', onClick: () => dialog.close('cancel') },
+        say(incomplete ? 'Keep editing' : 'Cancel')
+      )
+      const discard = button(
+        { slot: 'footer', onClick: () => dialog.close('discard') },
+        say('Discard')
+      )
+      const dialog = tosiDialog(
+        {
+          class: 'crud-unsaved',
+          removeOnClose: true,
+          dialogWillClose(reason = 'cancel') {
+            resolve(reason)
+          },
+          ...(incomplete ? { initialFocus: () => stay.focus() } : {}),
+        },
+        h3(
+          { slot: 'header' },
+          say(incomplete ? 'This record is incomplete' : 'Unsaved changes')
+        ),
+        // Spread: an element creator takes children, not an array of them.
+        ...(incomplete
+          ? [
+              p(say('Discard your changes, or keep editing to finish it?')),
+              ul(
+                ...form.errors.map((error) =>
+                  li(`${this.fieldLabel(error.path)}: ${error.message}`)
+                )
+              ),
+            ]
+          : [p(say('Save your changes to this record?'))]),
+        stay,
+        discard
+      )
+      if (this.lang) dialog.lang = this.lang
+      document.body.append(dialog)
+      if (incomplete) dialog.parts.ok.hidden = true
+      else dialog.parts.ok.textContent = say('Save')
+      void dialog.showModal()
+    })
+    if (choice === 'discard') {
+      this.parts.form.value = this._loaded
+      this.queueRender()
+      return true
+    }
+    if (choice !== 'confirm') return false
+    try {
+      await this.save()
+      return true
+    } catch {
+      // `run()` has shown the store's message; the record stays open with the edits.
+      return false
+    }
+  }
+
+  // What the form calls the field at a dotted path: its title, else its key, humanised.
+  private fieldLabel(path: string): string {
+    if (!path) return localizeAt(this, 'Record')
+    let schema: any = this._schema
+    for (const key of path.split('.'))
+      schema = /^\d+$/.test(key) ? schema?.items : schema?.properties?.[key]
+    return schema?.title ?? humanise(path.split('.').pop()!)
+  }
+
+  // The same row in the list as it is now: a save re-lists, with new objects.
+  private current(record: any): any {
+    if (record == null) return record
+    const id = getByPath(record, this.idPath)
+    return (
+      this._rows.find((row) => getByPath(row, this.idPath) === id) ?? record
+    )
   }
 
   /** Narrow enough that the list and the record cannot sit side by side. */
@@ -821,11 +1025,39 @@ export class TosiCrud extends withAttributes({
   private handleSearchInput = (event: Event): void => {
     const term = (event.target as HTMLInputElement).value
     this._pendingSearch = term
+    this.syncClearSearch()
     clearTimeout(this._searchTimer)
     this._searchTimer = setTimeout(() => {
       this.commitSearch()
       void this.refresh()
     }, this.searchDelay)
+  }
+
+  /*
+  A clear button and Escape (#5686). iOS draws no ✕ in a search field, and Firefox none
+  anywhere, so the box has its own, shown while there is something to clear; the browser's is
+  hidden so there are never two. Clearing searches at once rather than after the debounce.
+  */
+  private showSearch(term: string): void {
+    this.parts.search.value = term
+    this.syncClearSearch()
+  }
+
+  private syncClearSearch(): void {
+    if (this.hydrated) this.parts.clearSearch.hidden = !this.parts.search.value
+  }
+
+  private clearSearch = (): void => {
+    this.search = ''
+    this.parts.search.focus()
+  }
+
+  // Escape clears a search with something in it; an empty one lets Escape go on (a dialog).
+  private handleSearchKey = (event: KeyboardEvent): void => {
+    if (event.key !== 'Escape' || !this.parts.search.value) return
+    event.preventDefault()
+    event.stopPropagation()
+    this.clearSearch()
   }
 
   private handleSelectionChanged = (selected: any[]): void => {
@@ -842,19 +1074,48 @@ export class TosiCrud extends withAttributes({
     from the user's, and this is that line.
     */
     if (this._applyingSelection) return
-    this.select(selected[0] ?? null)
+    const next = selected[0] ?? null
+    if (next === this._selected || !this.dirty) {
+      this.select(next)
+      return
+    }
+    void this.confirmLeave().then((go) => {
+      if (go) {
+        this.select(this.current(next))
+      } else {
+        // Stay: the table goes back to showing the open record.
+        this._tableSelection = null
+        this.syncTableSelection()
+      }
+    })
   }
 
   content = () => [
     div(
       { class: 'crud-toolbar' },
-      input({
-        part: 'search',
-        class: 'crud-search',
-        type: 'search',
-        placeholder: localizeAt(this, 'search…'),
-        onInput: this.handleSearchInput,
-      }),
+      div(
+        { class: 'crud-search-box' },
+        input({
+          part: 'search',
+          class: 'crud-search',
+          type: 'search',
+          placeholder: localizeAt(this, 'search…'),
+          onInput: this.handleSearchInput,
+          onKeydown: this.handleSearchKey,
+        }),
+        button(
+          {
+            part: 'clearSearch',
+            class: 'crud-clear-search',
+            type: 'button',
+            title: localizeAt(this, 'Clear search'),
+            ariaLabel: localizeAt(this, 'Clear search'),
+            hidden: true,
+            onClick: this.clearSearch,
+          },
+          xIcon()
+        )
+      ),
       button({ part: 'newButton', class: 'crud-new' }, localizeAt(this, 'New'))
     ),
     div(
@@ -896,8 +1157,12 @@ export class TosiCrud extends withAttributes({
     this._stopHash = this._hash.observe(this.handleHashChange)
 
     this.parts.table.selectionChanged = this.handleSelectionChanged
-    this.parts.newButton.onclick = () => this.createNew()
-    this.parts.closeButton.onclick = () => this.close()
+    this.parts.newButton.onclick = async () => {
+      if (await this.confirmLeave()) this.createNew()
+    }
+    this.parts.closeButton.onclick = async () => {
+      if (await this.confirmLeave()) this.close()
+    }
     if (typeof ResizeObserver === 'function') {
       this._resize = new ResizeObserver(this.measure)
       this._resize.observe(this)
@@ -918,7 +1183,7 @@ export class TosiCrud extends withAttributes({
     }
     // One handler, taken off on disconnect: a fresh arrow here stacked one per reconnect.
     this.parts.form.addEventListener('change', this.renderOnFormChange)
-    this.parts.search.value = this.search
+    this.showSearch(this.search)
 
     void this.refresh()
   }
@@ -998,6 +1263,7 @@ export class TosiCrud extends withAttributes({
 
   private syncSelectionFromHash(): void {
     const id = this._hash?.get('id')
+    if (this.leavesEditsBehind(id)) return
     /*
     An ABSENT id means deselect — unless we are mid-`createNew()`.
 
@@ -1028,6 +1294,38 @@ export class TosiCrud extends withAttributes({
       // is a selection change, and it fired nothing.
       this.dispatchEvent(new Event('change', { bubbles: true }))
     }
+  }
+
+  /*
+  Back, or a link, changed the record in the URL while the open one has unsaved edits: ask
+  before following it. Until the answer the open record stays; Cancel puts its id back in the
+  URL, and the others go where the URL said.
+  */
+  private _approvedId: string | undefined | null = null
+
+  private leavesEditsBehind(id: string | undefined): boolean {
+    if (!this._selected || !this.dirty || this.noUnsavedPrompt) return false
+    const current = getByPath(this._selected, this.idPath)
+    const currentId =
+      current === undefined || current === null ? undefined : String(current)
+    if (id === currentId || (id === undefined && this._creating)) return false
+    if (this._approvedId === id) {
+      this._approvedId = null
+      return false
+    }
+    void this.confirmLeave().then((go) => {
+      if (go) {
+        // A save may have pointed the URL at the saved record: go where the reader was going.
+        this._approvedId = id
+        this._creating = false
+        this._loaded = null
+        this._hash?.set('id', id)
+      } else {
+        this._hash?.set('id', currentId)
+      }
+      this.queueRender()
+    })
+    return true
   }
 
   render(): void {
@@ -1073,7 +1371,10 @@ export class TosiCrud extends withAttributes({
     reach in and undo you.
     */
     if (!canSave) this.parts.form.readOnly = true
-    this.parts.saveButton.disabled = this._pending > 0
+    // Save lights up once there is something to save (#5602), which says it needs saving.
+    const dirty = this.dirty
+    this.classList.toggle('-dirty', dirty)
+    this.parts.saveButton.disabled = this._pending > 0 || !dirty
     this.parts.deleteButton.disabled = this._pending > 0 || !this.deletable
 
     this.parts.status.classList.toggle('-error', Boolean(this._error))

@@ -469,3 +469,224 @@ test('without a schema the list shows its columns, and New offers the rows’ fi
   ).toBeVisible()
   await expect(crud.locator('tosi-schema-form [data-path="id"]')).toHaveCount(0)
 })
+
+/*
+#5686: iOS draws no ✕ in a search field (Firefox none anywhere), so the box has its own clear
+button, shown while there is something to clear, and Escape clears too. Clearing searches at
+once and takes the term out of the URL.
+*/
+test('the search has a clear button and Escape clears it', async ({ page }) => {
+  const crud = crudAt(page, 0)
+  const box = crud.locator('.crud-search')
+  const clear = crud.getByRole('button', { name: 'Clear search' })
+  const status = crud.locator('.crud-status')
+  await expect(status).toHaveText(/records/)
+  const all = await status.textContent()
+  await expect(clear).toBeHidden()
+
+  await box.click()
+  await page.keyboard.type('grace')
+  await expect(clear).toBeVisible()
+  await expect(status).not.toHaveText(all!)
+  // The button sits inside the field's box, at its end.
+  const [field, button] = [
+    (await box.boundingBox())!,
+    (await clear.boundingBox())!,
+  ]
+  expect(button.x + button.width).toBeLessThanOrEqual(field.x + field.width + 1)
+  expect(button.x).toBeGreaterThan(field.x + field.width / 2)
+
+  await clear.click()
+  await expect(box).toHaveValue('')
+  await expect(box).toBeFocused()
+  await expect(clear).toBeHidden()
+  await expect(status).toHaveText(all!)
+  await expect
+    .poll(() => page.evaluate(() => location.hash))
+    .not.toContain('q=grace')
+
+  await page.keyboard.type('ada')
+  await expect(status).not.toHaveText(all!)
+  await page.keyboard.press('Escape')
+  await expect(box).toHaveValue('')
+  await expect(status).toHaveText(all!)
+})
+
+/*
+#5602: leaving a record with unsaved edits asks Save / Discard / Cancel (the owner, on viivat's
+Profile: "it's not clear you need to click save. If you tab away with unsaved changes perhaps
+a save / discard is in order. And if you haven't provided the minimum info maybe say that
+too."). Save is enabled only once there is something to save. A wide crud of its own, so the
+list and the record sit side by side and a row can be clicked with a record open.
+*/
+async function unsavedCrud(page: any, attrs = '') {
+  await page.evaluate((attrs: string) => {
+    const { tosiCrud } = (window as any).xinjsui
+    let records = [
+      { id: 1, name: 'Ada', role: 'admin' },
+      { id: 2, name: 'Grace', role: 'admin' },
+      { id: 3, name: 'Katherine', role: 'editor' },
+    ]
+    ;(window as any).unsavedRecords = () => records
+    const holder = document.createElement('div')
+    holder.style.cssText =
+      'position:fixed;inset:0;z-index:5000;background:white;padding:10px'
+    const crud = tosiCrud({
+      id: 'unsaved',
+      hashNamespace: 'unsaved',
+      schema: {
+        type: 'object',
+        properties: {
+          id: { type: 'integer' },
+          // `required` only asks that the key exist; an emptied field leaves ''.
+          name: { type: 'string', minLength: 1 },
+          role: { type: 'string' },
+        },
+        required: ['name'],
+      },
+      store: {
+        async list() {
+          return records
+        },
+        async save(record: any) {
+          records = records.map((r) => (r.id === record.id ? record : r))
+          return record
+        },
+      },
+    })
+    if (attrs) crud.setAttribute(attrs, '')
+    holder.append(crud)
+    document.body.append(holder)
+  }, attrs)
+  const crud = page.locator('#unsaved')
+  await expect(crud.locator('tosi-table').getByText('Grace')).toBeVisible()
+  return crud
+}
+
+const unsavedDialog = (page: any) => page.locator('tosi-dialog.crud-unsaved')
+
+test('Save waits for an edit, and Close with edits asks Save, Discard or Cancel', async ({
+  page,
+}) => {
+  const crud = await unsavedCrud(page)
+  await crud.locator('tosi-table').getByText('Ada').click()
+  const name = crud.locator('tosi-schema-form [data-path="name"]')
+  const save = crud.locator('.crud-save')
+  await expect(name).toHaveValue('Ada')
+  await expect(save).toBeDisabled()
+  await name.fill('Ada L')
+  await expect(save).toBeEnabled()
+  await expect(crud).toHaveClass(/-dirty/)
+  // Typed back to what it was: nothing to save.
+  await name.fill('Ada')
+  await expect(save).toBeDisabled()
+  await name.fill('Ada L')
+
+  // Cancel stays, with the edit.
+  await crud.locator('.crud-close').click()
+  const dialog = unsavedDialog(page)
+  await expect(dialog.getByText('Unsaved changes')).toBeVisible()
+  await expect(dialog.getByText('Save your changes')).toBeVisible()
+  // Two buttons of the dialog's footer slot get the footer's gap, as OK does.
+  const cancelBox = (await dialog
+    .getByRole('button', { name: 'Cancel' })
+    .boundingBox())!
+  const discardBox = (await dialog
+    .getByRole('button', { name: 'Discard' })
+    .boundingBox())!
+  expect(discardBox.x - (cancelBox.x + cancelBox.width)).toBeGreaterThanOrEqual(
+    8
+  )
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(name).toHaveValue('Ada L')
+
+  // Save saves, then closes.
+  await crud.locator('.crud-close').click()
+  await dialog.getByRole('button', { name: 'Save' }).click()
+  await expect(crud.locator('.crud-detail')).toBeHidden()
+  expect(
+    await page.evaluate(() => (window as any).unsavedRecords()[0].name)
+  ).toBe('Ada L')
+
+  // Discard drops the edit, then closes.
+  await crud.locator('tosi-table').getByText('Grace').click()
+  await name.fill('Grace H')
+  await crud.locator('.crud-close').click()
+  await dialog.getByRole('button', { name: 'Discard' }).click()
+  await expect(crud.locator('.crud-detail')).toBeHidden()
+  expect(
+    await page.evaluate(() => (window as any).unsavedRecords()[1].name)
+  ).toBe('Grace')
+})
+
+test('another row, New or Back with edits asks; Cancel keeps the record, the row and the URL', async ({
+  page,
+}) => {
+  const crud = await unsavedCrud(page)
+  const table = crud.locator('tosi-table')
+  const name = crud.locator('tosi-schema-form [data-path="name"]')
+  const dialog = unsavedDialog(page)
+  await table.getByText('Ada').click()
+  await name.fill('Ada L')
+
+  await table.getByText('Katherine').click()
+  await expect(dialog).toHaveCount(1)
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await expect(name).toHaveValue('Ada L')
+  await expect(table.locator('.tr[aria-selected]')).toHaveCount(1)
+  await expect(table.locator('.tr[aria-selected]')).toContainText('Ada')
+
+  await crud.locator('.crud-new').click()
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await expect(name).toHaveValue('Ada L')
+
+  // Back to the URL before the record was opened.
+  await page.evaluate(() => history.back())
+  await expect(dialog).toHaveCount(1)
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await expect(name).toHaveValue('Ada L')
+  await expect
+    .poll(() => page.evaluate(() => location.hash))
+    .toContain('unsaved.id=1')
+
+  await table.getByText('Katherine').click()
+  await dialog.getByRole('button', { name: 'Discard' }).click()
+  await expect(name).toHaveValue('Katherine')
+})
+
+test('an incomplete record says what is missing and offers Discard or Keep editing', async ({
+  page,
+}) => {
+  const crud = await unsavedCrud(page)
+  await crud.locator('tosi-table').getByText('Ada').click()
+  const name = crud.locator('tosi-schema-form [data-path="name"]')
+  await expect(name).toHaveValue('Ada')
+  await name.fill('')
+  await crud.locator('.crud-close').click()
+  const dialog = unsavedDialog(page)
+  await expect(dialog.getByText('This record is incomplete')).toBeVisible()
+  await expect(dialog.locator('li')).toContainText([/name/i])
+  await expect(dialog.getByRole('button', { name: 'Save' })).toHaveCount(0)
+  await dialog.getByRole('button', { name: 'Keep editing' }).click()
+  await expect(name).toHaveValue('')
+  expect(
+    await page.evaluate(() => (window as any).unsavedRecords()[0].name)
+  ).toBe('Ada')
+})
+
+test('no-unsaved-prompt leaves without asking; confirmLeave() answers at once when clean', async ({
+  page,
+}) => {
+  const crud = await unsavedCrud(page, 'no-unsaved-prompt')
+  await crud.locator('tosi-table').getByText('Ada').click()
+  await crud.locator('tosi-schema-form [data-path="name"]').fill('Ada L')
+  await crud.locator('.crud-close').click()
+  await expect(crud.locator('.crud-detail')).toBeHidden()
+  await expect(unsavedDialog(page)).toHaveCount(0)
+  expect(
+    await page.evaluate(() =>
+      (document.querySelector('#unsaved') as any).confirmLeave()
+    )
+  ).toBe(true)
+})
