@@ -100,3 +100,53 @@ test('the doc-browser chrome has no unnamed controls', async ({ page }) => {
     `unnamed fields: ${JSON.stringify(found.fields)}`
   ).toEqual([])
 })
+
+/*
+#5789: a combobox takes no name from its text, so an unnamed `<tosi-select>` is announced as
+a pop-up button with no name. Each way of naming one reaches the control that has focus, and
+the caption stays its value. `aria-labelledby` on the element was the one that didn't.
+*/
+test('a select is named by aria-labelledby, aria-label, title, a label or its placeholder', async ({
+  page,
+}) => {
+  await page.goto('/select/')
+  await page.waitForFunction(() => !!(window as any).xinjsui?.tosiSelect)
+  await page.evaluate(() => {
+    const { tosiSelect } = (window as any).xinjsui
+    const { div, label, span } = (window as any).xinjs.elements
+    const options = '7 days,30 days'
+    document.body.append(
+      div(
+        { id: 'named-selects' },
+        span({ id: 'period-caption' }, 'Period'),
+        tosiSelect({
+          'aria-labelledby': 'period-caption',
+          options,
+          value: '7 days',
+        }),
+        tosiSelect({ 'aria-label': 'Window', options, value: '7 days' }),
+        tosiSelect({ title: 'Range', options, value: '7 days' }),
+        label('Span ', tosiSelect({ options, value: '7 days' })),
+        tosiSelect({ placeholder: 'Interval', options }),
+        tosiSelect({
+          'aria-labelledby': 'period-caption',
+          editable: true,
+          options,
+          value: '7 days',
+        })
+      )
+    )
+  })
+  const named = page.locator('#named-selects')
+  for (const name of ['Window', 'Range', 'Span', 'Interval'])
+    await expect(
+      named.getByRole('combobox', { name, exact: true })
+    ).toHaveCount(1)
+  // The button and the editable field both take their name from the caption element.
+  await expect(
+    named.getByRole('combobox', { name: 'Period', exact: true })
+  ).toHaveCount(2)
+  await expect(
+    named.getByRole('combobox', { name: 'Period', exact: true }).first()
+  ).toHaveText('7 days')
+})

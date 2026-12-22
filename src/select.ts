@@ -144,6 +144,19 @@ test('captions select has value', () => {
 </form>
 ```
 
+## Naming a select
+
+A screen reader takes a combobox's name only from what names it, never from its caption (the
+caption is read as its value). So give every select a name, in any of these ways, in this order
+of precedence:
+
+- `aria-labelledby`, the ids of elements whose text names it
+- `aria-label` or `title`
+- a `<label>` around it, or one whose `for` is its `id`
+- `placeholder`, as a last resort
+
+A select with none of them is announced as a pop-up button with no name.
+
 ## `options`
 
     type OptionRequest = () => Promise<string | undefined>
@@ -630,7 +643,9 @@ export class TosiSelect extends withAttributes({
   /*
   The combobox's name: the host's own `aria-label` or `title`, else its `<label>`, else the
   placeholder. A wrapping `<label>` names the custom element, which a screen reader never
-  reaches, so the name is copied onto the control that has focus.
+  reaches, so the name is copied onto the control that has focus. The host's
+  `aria-labelledby` goes to the control as it is (render), and wins, as it does in ARIA.
+  The caption is the combobox's value, which browsers already read from its text.
   */
   private accessibleName(): string {
     const own = this.getAttribute('aria-label') || this.title
@@ -681,6 +696,8 @@ export class TosiSelect extends withAttributes({
       showChecked: true,
       role: 'listbox',
       menuClass: this.menuClass,
+      // An editable select's field brings up a phone's keyboard, which scrolls (#5701).
+      remainOnScroll: this.editable ? 'follow' : 'remove',
       onClose: () => {
         this.isExpanded = false
         this.updateAriaExpanded()
@@ -811,8 +828,12 @@ export class TosiSelect extends withAttributes({
     value.disabled = this.disabled
     button.hidden = this.editable
     field.hidden = !this.editable
-    const name = this.accessibleName()
+    // The select is light DOM, so the ids it names resolve from the control too (#5789).
+    const labelledBy = this.getAttribute('aria-labelledby')
+    const name = labelledBy ? '' : this.accessibleName()
     for (const control of [button, value]) {
+      if (labelledBy) control.setAttribute('aria-labelledby', labelledBy)
+      else control.removeAttribute('aria-labelledby')
       if (name) control.setAttribute('aria-label', name)
       else control.removeAttribute('aria-label')
     }

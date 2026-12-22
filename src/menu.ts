@@ -1681,6 +1681,13 @@ export interface PopMenuOptions {
   onClose?: () => void
   role?: 'menu' | 'listbox'
   /**
+   * What a scroll that moves the target does to the menu: `'remove'` closes it (the default),
+   * `'follow'` keeps it beside the target. A menu under a field someone is typing in follows:
+   * on a phone the keyboard scrolls the field into view, which closed the list the tap had
+   * just opened (#5701). Submenus follow their parent.
+   */
+  remainOnScroll?: 'remove' | 'follow'
+  /**
    * Extra class(es) for the popup element, so ONE component's menus can be themed without
    * restyling every menu on the page.
    *
@@ -1754,7 +1761,9 @@ export const popMenu = (options: PopMenuOptions): void => {
     target,
     position,
   })
-  float.remainOnScroll = options._dropMode ? 'remain' : 'remove'
+  float.remainOnScroll = options._dropMode
+    ? 'remain'
+    : (options.remainOnScroll ?? 'remove')
   // A menu takes focus, so a keyboard or screen reader user is in it rather than left on the
   // button with the menu at the end of the document (#4808). Not a drop menu (a drag is in
   // progress), and not over someone typing: an editable select filters as you type.

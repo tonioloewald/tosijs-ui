@@ -80,7 +80,9 @@ shadow and background and so on.
 
 - `drag` false | true — to make a `<tosi-float>` element draggable, simply set its `drag` attribute.
 - `remain-on-resize` 'remove' | 'hide' | 'remain' — by default, floats will hide if the window is resized
-- `remain-on-scroll` 'remain' | 'remove' | 'hide' — by default, floats will remain if the document is scrolled
+- `remain-on-scroll` 'remain' | 'remove' | 'hide' | 'follow' — by default, floats will remain if the document is scrolled.
+  `follow` keeps a float popped from an anchor beside it as the anchor scrolls: an editable select's list,
+  which the phone keyboard scrolls into view, does that rather than close (#5701)
 
 A float made by `popFloat` (menus, tooltips) has an **anchor**, the element it was popped from, and only a
 scroll that MOVES the anchor (the page, or a scroller containing it) hides or removes it. Before 1.16.3 any
@@ -100,10 +102,13 @@ import { deprecatedClass, deprecatedCreator } from './deprecated-alias.js'
 
 const { slot } = elements
 
+/** What a scroll that moves a float's anchor does to it. `follow` re-positions it beside the anchor. */
+export type RemainOnScroll = 'hide' | 'remove' | 'remain' | 'follow'
+
 export class TosiFloat extends withAttributes({
   drag: false,
   remainOnResize: 'remove' as 'hide' | 'remove' | 'remain',
-  remainOnScroll: 'remain' as 'hide' | 'remove' | 'remain',
+  remainOnScroll: 'remain' as RemainOnScroll,
 }) {
   static preferredTagName = 'tosi-float'
   static floats: Set<TosiFloat> = new Set()
@@ -206,7 +211,8 @@ Does this scroll move the anchor? The page scrolling does; so does any scroller 
 across shadow roots (a menu popped from inside a component's shadow DOM is still moved by a
 scroller around the component). Any other scroller — a table re-filtering, a sidebar — doesn't.
 */
-function scrollMovesAnchor(
+/** @internal Exported for pop-float's `follow`; not supported API. */
+export function scrollMovesAnchor(
   scrolled: EventTarget | null,
   anchor: Element | null
 ): boolean {
