@@ -74,9 +74,12 @@ test('the result is a usable css url() with an svg payload', () => {
 
 test('a stroked icon has round ends and corners, in the page and in a data URL', () => {
   const svg = icons.check() as unknown as SVGElement
-  expect(svg.style.strokeLinecap).toBe('var(--tosi-icon-stroke-linecap, round)')
+  // The theme's variable, then <tosi-icon>'s private fallback, then round (#5673).
+  expect(svg.style.strokeLinecap).toBe(
+    'var(--tosi-icon-stroke-linecap, var(--tosi-icon-host-stroke-linecap, round))'
+  )
   expect(svg.style.strokeLinejoin).toBe(
-    'var(--tosi-icon-stroke-linejoin, round)'
+    'var(--tosi-icon-stroke-linejoin, var(--tosi-icon-host-stroke-linejoin, round))'
   )
   const markup = attributes(svg2DataUrl(icons.check()))
   expect(markup).toContain('stroke-linecap="round"')

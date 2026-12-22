@@ -92,3 +92,69 @@ test('a theme on :root reaches the select, the tabs and the table, and the defau
   })
   expect(look).toBe('12px')
 })
+
+/*
+#5673: `<tosi-icon>` declared `--tosi-icon-size`, `-stroke-width`, `-stroke-linecap`,
+`-stroke-linejoin` and `-fill` on itself, so a size set on a toolbar or :root grew every bare
+icon and left every `<tosi-icon>` at 16px. The pre-1.6 names (`--xin-icon-*`, `--icon-*`)
+worked only inside `<tosi-icon>`, and still do; the defaults hold.
+*/
+test('a theme on an ancestor reaches <tosi-icon> as it reaches a bare icon', async ({
+  page,
+}) => {
+  await page.goto('/icons/')
+  await page.waitForFunction(() => !!(window as any).xinjsui?.svgIcon)
+  const measured = await page.evaluate(async () => {
+    const { icons, svgIcon } = (window as any).xinjsui
+    const { div } = (window as any).xinjs.elements
+    const paint = () =>
+      new Promise((r) => requestAnimationFrame(() => setTimeout(r, 30)))
+    const measure = async (css: string, name: string) => {
+      const out: Record<string, string> = {}
+      for (const where of ['bare', 'element']) {
+        const host = div({ style: css })
+        document.body.append(host)
+        const icon = where === 'bare' ? icons[name]() : svgIcon({ icon: name })
+        host.append(icon)
+        await paint()
+        const svg =
+          icon instanceof SVGSVGElement ? icon : icon.querySelector('svg')
+        const s = getComputedStyle(svg)
+        out[where] = [
+          s.height,
+          s.fill,
+          s.strokeWidth,
+          s.strokeLinecap,
+          s.strokeLinejoin,
+        ].join(' ')
+        host.remove()
+      }
+      return out
+    }
+    const theme =
+      '--tosi-icon-size: 40px; --tosi-icon-stroke-width: 3px; --tosi-icon-fill: rgb(0, 128, 0); --tosi-icon-stroke-linecap: square; --tosi-icon-stroke-linejoin: bevel'
+    const legacy =
+      '--xin-icon-size: 30px; --xin-icon-stroke-width: 4px; --xin-icon-fill: rgb(0, 0, 255); --icon-stroke-linecap: butt; --icon-stroke-linejoin: miter'
+    return {
+      defaults: await measure('', 'star'),
+      // An icon with neither class fills with the ink, but not inside <tosi-icon>.
+      plain: await measure('', 'tosiFavicon'),
+      themed: await measure(theme, 'star'),
+      legacy: await measure(legacy, 'star'),
+    }
+  })
+  expect(measured.defaults).toEqual({
+    bare: '16px none 2px round round',
+    element: '16px none 2px round round',
+  })
+  expect(measured.plain.element).toBe('16px none 2px round round')
+  expect(measured.plain.bare).toMatch(/^16px rgb\(/)
+  expect(measured.themed).toEqual({
+    bare: '40px rgb(0, 128, 0) 3px square bevel',
+    element: '40px rgb(0, 128, 0) 3px square bevel',
+  })
+  expect(measured.legacy).toEqual({
+    bare: '16px none 2px round round',
+    element: '30px rgb(0, 0, 255) 4px butt miter',
+  })
+})
