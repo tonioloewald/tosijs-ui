@@ -198,6 +198,7 @@ import {
 } from './theme-discovery.js'
 import { lengthStep, tosiCssValue, type TosiCssValue } from './css-value.js'
 import type { CssValueKind } from './css-value-forms.js'
+import { selectOnFocus } from './select-on-focus.js'
 
 // The kinds a value element edits; the rest (fonts, shadows, menus) keep plain controls.
 const VALUE_KINDS = [
@@ -1135,6 +1136,7 @@ export class TosiThemeEditor extends withAttributes({
     fields.addEventListener('change', this.handleInput)
     fields.addEventListener('input', this.handleLiveInput)
     fields.addEventListener('click', this.handleClick)
+    selectOnFocus(fields)
     this.parts.reset.addEventListener('click', this.resetAll)
     this.parts.presets.addEventListener('change', this.handlePreset)
     ;(this.parts.fontInput as HTMLInputElement).addEventListener(

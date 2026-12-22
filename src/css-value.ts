@@ -92,6 +92,7 @@ import {
   type CssValueForm,
   type CssValueKind,
 } from './css-value-forms.js'
+import { selectOnFocus } from './select-on-focus.js'
 
 const { div, select, option, input, span } = elements
 
@@ -630,6 +631,7 @@ export class TosiCssValue extends withAttributes({
       this.listening = true
       root.addEventListener('change', this.handleChange)
       root.addEventListener('input', this.handleInput)
+      selectOnFocus(root)
     }
     const form = this.form
     const forms = this.forms()

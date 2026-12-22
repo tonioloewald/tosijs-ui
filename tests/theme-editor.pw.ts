@@ -62,6 +62,36 @@ test('typing a value applies it, and a mode button previews that mode', async ({
   await expect(button).toHaveCSS('border-radius', '4px')
 })
 
+/*
+iOS draws no arrows on a number field, so a phone changes a length by retyping it (#5638). A
+click or tap that focuses the field selects what is in it; a click on a field that already has
+focus places the caret as usual.
+*/
+test('a click into a number field selects it, so typing replaces the value', async ({
+  page,
+}) => {
+  await page.goto('/theme-editor/')
+  const editor = page.locator('tosi-example tosi-theme-editor').first()
+  const amount = editor.locator(
+    '[data-name="tosi-border-radius"] [data-key="amount"]'
+  )
+  await expect(amount).toHaveValue('4')
+  await amount.click()
+  await page.keyboard.type('9')
+  await expect(amount).toHaveValue('9')
+
+  await amount.click()
+  await page.keyboard.type('5')
+  await expect(amount).toHaveValue(/^(95|59)$/)
+
+  // Tabbing in selects it too.
+  await page.keyboard.press('Shift+Tab')
+  await page.keyboard.press('Tab')
+  await expect(amount).toBeFocused()
+  await page.keyboard.type('3')
+  await expect(amount).toHaveValue('3')
+})
+
 test('the settings menu opens the theme editor above Color Theme, and Save posts the theme', async ({
   page,
   browserName,
