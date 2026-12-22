@@ -140,6 +140,11 @@ test('#133/F9: no heavy source reaches a bundle built from the barrel', async ()
 
     Raised 110kB → 115kB at 1.20.5: `<tosi-otp>` joined the barrel, as every component does
     (109.0kB → 112.0kB measured, +3.0kB), which left 0.8kB. ~2.7% headroom again.
+
+    Raised 115kB → 118kB at 1.20.12: crud's unsaved-edits prompt and search clear button
+    (#5602, #5686), the select's aria-labelledby and follow-on-scroll (#5789, #5701), and the
+    icon variables' private fallbacks (#5673): 114.4kB → 115.9kB measured, +1.5kB, past a
+    ceiling 1.20.11 had left 0.6kB under. ~1.8% headroom.
     */
     const gzipped = Bun.gzipSync(
       await readFile(join(out, 'entry.js'))
@@ -148,7 +153,7 @@ test('#133/F9: no heavy source reaches a bundle built from the barrel', async ()
       gzipped,
       `the barrel bundle is ${gzipped} bytes gzipped. Something heavy joined the root barrel: ` +
         `find it in the sourcemap and move it behind a subpath.`
-    ).toBeLessThan(115_000)
+    ).toBeLessThan(118_000)
   } finally {
     await rm(dir, { recursive: true, force: true })
   }
