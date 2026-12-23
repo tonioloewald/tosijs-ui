@@ -1074,6 +1074,9 @@ each message runs `virta brief --changes`. `TODO.md` and `UPSTREAM.md` are point
 don't add tasks to them. Asks of another project on the board are tasks in THAT project; GitHub
 issues remain for external reporters and repos not on the board.
 
+**Name a virta card to a person as a link**, `[#n](https://virta.tosijs.net/?n)`: in chat, a
+report, a review file, a PR body (notice #5875). Commits keep the bare `#n`.
+
 **Hand features and fixes the owner will judge over as a test checklist** (notice #4679), not a
 summary in chat: build it from what the change promises, post it with `tosijs-checklist post`
 against a running dev server (`BROWSER=none bun start`; `bun run tunnel` for a phone), and wait on
