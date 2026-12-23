@@ -9,6 +9,8 @@ import {
   describeHolder,
   currentHolder,
   recordInLock,
+  isHolderRunning,
+  processStart,
   type LockHolder,
 } from './build-lock'
 import { canDelegateTo } from './orchestrator.js'
@@ -263,6 +265,77 @@ test('two checkouts of one project hold independently', () => {
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
+})
+
+/*
+A pid is not a process (#5861). A test lane's server was killed and left its lock; three days
+later a git helper had its pid, and every build was refused with advice to stop the helper.
+These use a real other process, so `ps` (and /proc, on Linux CI) is what answers.
+*/
+test('#5861: a lock whose pid now belongs to another process is stale', async () => {
+  const other = Bun.spawn(['sleep', '30'])
+  try {
+    const { pid } = other
+    const started = processStart(pid)!
+    expect(started.id).toBeTruthy()
+    expect(Math.abs(started.at! - Date.now())).toBeLessThan(5000)
+    const write = (over: Partial<LockHolder>) =>
+      writeFileSync(
+        lockPathFor('/proj', dir),
+        JSON.stringify(holder({ pid, ...over }))
+      )
+    const held = () => currentHolder('/proj', { dir })?.pid
+    const build = () => acquireBuildLock('/proj', 'build', { dir, pid: 1 }).ok
+
+    // The lock is that process's own: held, and a build is refused.
+    write({ startedAt: Date.now(), processStart: started.id })
+    expect(held()).toBe(pid)
+    expect(build()).toBe(false)
+    // An earlier process had the pid: free, for the reader (`--stop`) and the builder alike.
+    write({ startedAt: Date.now(), processStart: 'an earlier run' })
+    expect(held()).toBe(undefined)
+    expect(build()).toBe(true)
+    // The same, in a lock from before 1.20.12, which says only when it was taken.
+    write({ startedAt: Date.now() - 3 * 24 * 3600_000 })
+    expect(held()).toBe(undefined)
+    expect(build()).toBe(true)
+    write({ startedAt: Date.now() })
+    expect(held()).toBe(pid)
+    expect(build()).toBe(false)
+  } finally {
+    other.kill()
+  }
+})
+
+test('#5861: a server younger than its lock by the clock is still its owner', () => {
+  // On Linux the start time moves when a virtual machine's clock is set forward after a sleep.
+  // Calling that stale would put a second builder on a live server's tree.
+  const taken = Date.now()
+  const jumped = () => ({ id: '4711', at: taken + 8 * 3600_000 })
+  const own = holder({ startedAt: taken, processStart: '4711' })
+  expect(isHolderRunning(process.pid, own, jumped)).toBe(true)
+  // And where the system won't say when a process started, alive is all there is to go on.
+  expect(isHolderRunning(process.pid, holder(), () => null)).toBe(true)
+})
+
+test('#5861: a stale lock with our own pid is retaken, not mistaken for ours', () => {
+  writeFileSync(
+    lockPathFor('/proj', dir),
+    JSON.stringify(
+      holder({ pid: process.pid, port: 1, processStart: 'an earlier run' })
+    )
+  )
+  const lock = acquireBuildLock('/proj', 'dev-server', { dir, port: 8787 })
+  expect(currentHolder('/proj', { dir })).toMatchObject({
+    pid: process.pid,
+    port: 8787,
+    processStart: processStart(process.pid)!.id,
+  })
+  // Really ours now: a rebuild re-enters it, and its release leaves it.
+  acquireBuildLock('/proj', 'build', { dir }).release()
+  expect(currentHolder('/proj', { dir })?.port).toBe(8787)
+  lock.release()
+  expect(existsSync(lockPathFor('/proj', dir))).toBe(false)
 })
 
 /*

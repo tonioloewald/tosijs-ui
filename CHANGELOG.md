@@ -64,6 +64,12 @@
 - **A number field in the theme editor selects its contents on focus** (#5638), so a tap and
   typing replaces the value; iOS draws no arrows on a number field.
 - **Two buttons in a `<tosi-dialog>`'s footer slot are spaced** like OK; they sat touching.
+- **Doc sites: a leftover build lock no longer blocks every build** (#5861). A dev server that was
+  killed left its lock, and once the system gave its pid to another process, `bun run build`
+  refused and said to stop that process, which wasn't yours (`currentHolder()`, which a `--stop`
+  command reads, named it too). The lock now records which run of the pid took it. If Playwright
+  starts your dev server, add `gracefulShutdown: { signal: 'SIGTERM', timeout: 5000 }` to its
+  `webServer`: by default it kills the server, which is where such locks come from.
 - **The filter builder's conditions fit their box** (#5674). The value field ran under the ✕ and
   hid the delete button; at phone width both were outside the box. A select is now as wide as its
   caption, stacked conditions line up where there's room, and the value wraps where there isn't.

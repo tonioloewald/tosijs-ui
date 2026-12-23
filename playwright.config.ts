@@ -163,6 +163,8 @@ export default defineConfig({
       DEV_CHECKLIST_DIR: 'test-results/e2e-checklist',
     },
     url: E2E_BASE_URL,
+    // Playwright kills the server outright unless asked, and it left its build lock behind (#5861).
+    gracefulShutdown: { signal: 'SIGTERM', timeout: 5000 },
     reuseExistingServer: false,
     ignoreHTTPSErrors: true,
     timeout: 180_000,
