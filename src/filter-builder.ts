@@ -152,6 +152,7 @@ import {
   elements,
   PartsMap,
   withAttributes,
+  type XinStyleSheet,
 } from 'tosijs'
 import { trash as trashIcon } from './icons/trash.js'
 import { plus as plusIcon } from './icons/plus.js'
@@ -317,9 +318,18 @@ export class FilterPart extends withAttributes({
 })<FilterPartParts> {
   static preferredTagName = 'tosi-filter-part'
 
-  static lightStyleSpec = {
+  /*
+  The row fits its box at any width (#5674). The selects were 140px of text each and couldn't
+  shrink, so in the docs' own example the value field ran under the reset button, and on a phone
+  it and the delete button were outside the box altogether. A select is as wide as its caption,
+  so none is cut, and at least as wide as the usual ones ("does not have tags" is the longest
+  that takes a value), so stacked rows line up. The value field and delete take the room left
+  over, or a line of their own when there is too little.
+  */
+  static lightStyleSpec: XinStyleSheet = {
     ':host': {
       display: 'flex',
+      flexWrap: 'wrap',
     },
 
     ':host .tosi-icon:': {
@@ -328,17 +338,40 @@ export class FilterPart extends withAttributes({
     },
 
     ':host [part="haystack"], :host [part="condition"]': {
-      flex: '1',
+      _tosiSelectFieldWidth: 'auto',
+      flex: '0 1 auto',
+      maxWidth: '100%',
+    },
+
+    ':host [part="haystack"]': {
+      minWidth: 'min(9em, 50%)',
+    },
+
+    ':host [part="condition"]': {
+      minWidth: 'min(12em, 50%)',
+    },
+
+    // The value and its delete button, which wrap together or not at all.
+    ':host .filter-value': {
+      display: 'flex',
+      flex: '1 1 auto',
+      minWidth: '0',
     },
 
     ':host [part="needle"]': {
-      flex: 2,
+      flex: '1 1 auto',
+      width: '6em',
+      minWidth: '0',
     },
 
     ':host [hidden]+[part="padding"]': {
       display: 'block',
       content: ' ',
       flex: '1 1 auto',
+    },
+
+    ':host [part="remove"]': {
+      flex: '0 0 auto',
     },
   }
 
@@ -348,9 +381,12 @@ export class FilterPart extends withAttributes({
   content = () => [
     tosiSelect({ part: 'haystack', title: 'field' }),
     tosiSelect({ part: 'condition', title: 'condition' }),
-    input({ part: 'needle', type: 'search', title: 'value' }),
-    span({ part: 'padding' }),
-    button({ part: 'remove', title: 'delete' }, trashIcon()),
+    span(
+      { class: 'filter-value' },
+      input({ part: 'needle', type: 'search', title: 'value' }),
+      span({ part: 'padding' }),
+      button({ part: 'remove', title: 'delete' }, trashIcon())
+    ),
   ]
 
   filter: Filter = passAnything
@@ -491,18 +527,6 @@ export class FilterBuilder extends WebComponent<FilterBuilderParts> {
       flexDirection: 'column',
       alignItems: 'stretch',
       flex: '1 1 auto',
-    },
-
-    ':host [part="haystack"]': {
-      _fieldWidth: '100px',
-    },
-
-    ':host [part="condition"]': {
-      _fieldWidth: '60px',
-    },
-
-    ':host [part="needle"]': {
-      _fieldWidth: '80px',
     },
 
     ':host [part="add"], :host [part="reset"]': {

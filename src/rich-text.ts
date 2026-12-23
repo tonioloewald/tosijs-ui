@@ -260,7 +260,8 @@ export class RichText extends withAttributes({
       flexWrap: 'wrap',
     },
     ':host [part="toolbar"] > button': {
-      _xinIconSize: 18,
+      // The default for these icons; a theme's `--tosi-icon-size` still wins.
+      _tosiIconHostSize: '18px',
       // WCAG 2.5.8's minimum target: a page whose buttons have no padding made them 16px.
       minHeight: '24px',
       minWidth: '24px',
