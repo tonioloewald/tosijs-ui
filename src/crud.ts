@@ -24,7 +24,8 @@ preview.append(
       type: 'object',
       properties: {
         id: { type: 'integer', title: 'ID' },
-        name: { type: 'string' },
+        // `required` asks only that the key exist; an emptied field leaves ''.
+        name: { type: 'string', minLength: 1 },
         role: { type: 'string', enum: ['admin', 'editor', 'viewer'] },
         active: { type: 'boolean' },
       },
@@ -817,6 +818,7 @@ export class TosiCrud extends withAttributes({
     // One question at a time: a second way out while it's open waits for the same answer.
     this._asking ??= this.askToLeave().finally(() => {
       this._asking = null
+      this.queueRender()
     })
     return this._asking
   }
@@ -826,9 +828,9 @@ export class TosiCrud extends withAttributes({
     const incomplete = form.validationAvailable && !form.validate()
     const say = (text: string) => localizeAt(this, text)
     const choice = await new Promise<string>((resolve) => {
-      const stay = button(
+      const cancel = button(
         { slot: 'footer', onClick: () => dialog.close('cancel') },
-        say(incomplete ? 'Keep editing' : 'Cancel')
+        say('Cancel')
       )
       const discard = button(
         { slot: 'footer', onClick: () => dialog.close('discard') },
@@ -841,7 +843,6 @@ export class TosiCrud extends withAttributes({
           dialogWillClose(reason = 'cancel') {
             resolve(reason)
           },
-          ...(incomplete ? { initialFocus: () => stay.focus() } : {}),
         },
         h3(
           { slot: 'header' },
@@ -853,18 +854,18 @@ export class TosiCrud extends withAttributes({
               p(say('Discard your changes, or keep editing to finish it?')),
               ul(
                 ...form.errors.map((error) =>
-                  li(`${this.fieldLabel(error.path)}: ${error.message}`)
+                  li(this.problem(error.path, error.message))
                 )
               ),
             ]
           : [p(say('Save your changes to this record?'))]),
-        stay,
-        discard
+        ...(incomplete ? [discard] : [cancel, discard])
       )
       if (this.lang) dialog.lang = this.lang
       document.body.append(dialog)
-      if (incomplete) dialog.parts.ok.hidden = true
-      else dialog.parts.ok.textContent = say('Save')
+      // The dialog's own button is the safe answer: with nothing to save it is Keep editing.
+      // It was hidden instead, a page's `button { display: … }` showed it, and it saved.
+      dialog.parts.ok.textContent = say(incomplete ? 'Keep editing' : 'Save')
       void dialog.showModal()
     })
     if (choice === 'discard') {
@@ -872,7 +873,7 @@ export class TosiCrud extends withAttributes({
       this.queueRender()
       return true
     }
-    if (choice !== 'confirm') return false
+    if (incomplete || choice !== 'confirm') return false
     try {
       await this.save()
       return true
@@ -880,6 +881,15 @@ export class TosiCrud extends withAttributes({
       // `run()` has shown the store's message; the record stays open with the edits.
       return false
     }
+  }
+
+  // "name is missing" for an empty field; otherwise the validator's own words.
+  private problem(path: string, message: string): string {
+    const field = this.fieldLabel(path)
+    const value = path ? getByPath(this.parts.form.value, path) : message
+    return value === undefined || value === null || value === ''
+      ? localizeAt(this, '{field} is missing', { field })
+      : `${field}: ${message}`
   }
 
   // What the form calls the field at a dotted path: its title, else its key, humanised.
@@ -1301,27 +1311,26 @@ export class TosiCrud extends withAttributes({
   before following it. Until the answer the open record stays; Cancel puts its id back in the
   URL, and the others go where the URL said.
   */
-  private _approvedId: string | undefined | null = null
-
   private leavesEditsBehind(id: string | undefined): boolean {
     if (!this._selected || !this.dirty || this.noUnsavedPrompt) return false
     const current = getByPath(this._selected, this.idPath)
     const currentId =
       current === undefined || current === null ? undefined : String(current)
     if (id === currentId || (id === undefined && this._creating)) return false
-    if (this._approvedId === id) {
-      this._approvedId = null
-      return false
-    }
+    // Already asking: a render while the question is up must not add a second answer to it,
+    // which put the record's entry back twice. The render after the answer looks again.
+    if (this._asking) return true
     void this.confirmLeave().then((go) => {
       if (go) {
         // A save may have pointed the URL at the saved record: go where the reader was going.
-        this._approvedId = id
+        // `_loaded` cleared means nothing is unsaved, so the next render follows the URL.
         this._creating = false
         this._loaded = null
         this._hash?.set('id', id)
       } else {
-        this._hash?.set('id', currentId)
+        // Pushed: Back had left this record's entry, and pushing puts it back on top of the
+        // list's. Replacing overwrote the list's entry, so the next Back skipped the list.
+        this._hash?.set('id', currentId, { push: true })
       }
       this.queueRender()
     })

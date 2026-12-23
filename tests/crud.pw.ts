@@ -513,7 +513,7 @@ test('the search has a clear button and Escape clears it', async ({ page }) => {
 })
 
 /*
-#5602: leaving a record with unsaved edits asks Save / Discard / Cancel (the owner, on viivat's
+#5602: leaving a record with unsaved edits asks Save / Discard / Cancel (the owner, on an app's
 Profile: "it's not clear you need to click save. If you tab away with unsaved changes perhaps
 a save / discard is in order. And if you haven't provided the minimum info maybe say that
 too."). Save is enabled only once there is something to save. A wide crud of its own, so the
@@ -641,7 +641,8 @@ test('another row, New or Back with edits asks; Cancel keeps the record, the row
   await dialog.getByRole('button', { name: 'Cancel' }).click()
   await expect(name).toHaveValue('Ada L')
 
-  // Back to the URL before the record was opened.
+  // Back to the URL before the record was opened. A record opened and closed before this one is
+  // in the history too: one Back is one step, before and after a Cancel.
   await page.evaluate(() => history.back())
   await expect(dialog).toHaveCount(1)
   await dialog.getByRole('button', { name: 'Cancel' }).click()
@@ -655,6 +656,47 @@ test('another row, New or Back with edits asks; Cancel keeps the record, the row
   await expect(name).toHaveValue('Katherine')
 })
 
+test('one Back is one step: Cancel leaves the history as it was, and the next edit asks again', async ({
+  page,
+}) => {
+  const crud = await unsavedCrud(page)
+  const table = crud.locator('tosi-table')
+  const name = crud.locator('tosi-schema-form [data-path="name"]')
+  const dialog = unsavedDialog(page)
+  const back = () => page.evaluate(() => history.back())
+  // Another record, opened and closed first: Cancel used to overwrite the list's entry, so the
+  // next Back skipped the list and landed on that record ("I need to go back twice").
+  await table.getByText('Grace').click()
+  await expect(name).toHaveValue('Grace')
+  await crud.locator('.crud-close').click()
+  await expect(crud.locator('.crud-detail')).toBeHidden()
+
+  for (const edit of ['Ada 1', 'Ada 2']) {
+    await table.getByText('Ada').click()
+    await expect(name).toHaveValue('Ada')
+    await name.fill(edit)
+    const before = await page.evaluate(() => history.length)
+    await back()
+    await expect(dialog).toHaveCount(1)
+    // A reader takes a while to answer, and crud renders meanwhile: each render used to add an
+    // answer of its own, so Cancel put the entry back once per render.
+    await crud.evaluate(async (el: any) => {
+      for (let i = 0; i < 3; i++) {
+        el.queueRender()
+        await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 20)))
+      }
+    })
+    await dialog.getByRole('button', { name: 'Cancel' }).click()
+    await expect(dialog).toHaveCount(0)
+    await expect(name).toHaveValue(edit)
+    expect(await page.evaluate(() => history.length)).toBe(before)
+    await back()
+    await dialog.getByRole('button', { name: 'Discard' }).click()
+    await expect(crud.locator('.crud-detail')).toBeHidden()
+    expect(await page.evaluate(() => location.hash)).not.toContain('unsaved.id')
+  }
+})
+
 test('an incomplete record says what is missing and offers Discard or Keep editing', async ({
   page,
 }) => {
@@ -666,9 +708,19 @@ test('an incomplete record says what is missing and offers Discard or Keep editi
   await crud.locator('.crud-close').click()
   const dialog = unsavedDialog(page)
   await expect(dialog.getByText('This record is incomplete')).toBeVisible()
-  await expect(dialog.locator('li')).toContainText([/name/i])
-  await expect(dialog.getByRole('button', { name: 'Save' })).toHaveCount(0)
-  await dialog.getByRole('button', { name: 'Keep editing' }).click()
+  await expect(dialog.locator('li')).toHaveText(['name is missing'])
+  // Every button a reader can see, not just the absence of "Save": a hidden OK that the page's
+  // own button style showed saved the nameless record (the owner's 👎).
+  await expect(dialog.getByRole('button')).toHaveText([
+    'Discard',
+    'Keep editing',
+  ])
+  // Enter gives the safe answer.
+  await expect(
+    dialog.getByRole('button', { name: 'Keep editing' })
+  ).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(dialog).toHaveCount(0)
   await expect(name).toHaveValue('')
   expect(
     await page.evaluate(() => (window as any).unsavedRecords()[0].name)
