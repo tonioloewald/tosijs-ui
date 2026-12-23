@@ -640,6 +640,46 @@ test('Discard waits for a save on its way, so the reply can’t reopen the recor
   await expect(crud.locator('.crud-close')).toHaveText('Close')
 })
 
+test('what is typed while a record is saving is kept, and a late reply reopens nothing', async ({
+  page,
+}) => {
+  const crud = await unsavedCrud(page)
+  await crud.evaluate((el: any) => {
+    const { save } = el.store
+    el.store.save = async (record: any) => {
+      await new Promise((r) => ((window as any).letSaveThrough = r))
+      // As a server does: a field of its own in the reply.
+      return save({ ...record, role: 'checked' })
+    }
+  })
+  const row = (name: string) => crud.locator('tosi-table').getByText(name)
+  const name = crud.locator('tosi-schema-form [data-path="name"]')
+  const save = crud.locator('.crud-save')
+  const reply = () => page.evaluate(() => (window as any).letSaveThrough())
+  await row('Ada').click()
+  await name.fill('Ada L')
+  await save.click()
+  await expect(save).toBeDisabled()
+  await name.fill('Ada Lovelace')
+  await reply()
+  await expect(save).toBeEnabled()
+  await expect(name).toHaveValue('Ada Lovelace')
+  expect(await crud.evaluate((el: any) => el.value)).toEqual({
+    id: 1,
+    name: 'Ada Lovelace',
+    role: 'checked',
+  })
+
+  // Left for another record while it saves: the reply doesn't bring it back.
+  await save.click()
+  await crud.evaluate((el: any) => el.select(el.rows[1]))
+  await expect(name).toHaveValue('Grace')
+  await reply()
+  await expect(row('Ada Lovelace')).toBeVisible()
+  await expect(name).toHaveValue('Grace')
+  expect(await page.evaluate(() => location.hash)).toContain('unsaved.id=2')
+})
+
 test('a Close button the app captioned keeps its caption, and asks before it drops edits', async ({
   page,
 }) => {
@@ -769,6 +809,132 @@ test('an incomplete record says what is missing and offers Discard or Keep editi
   expect(
     await page.evaluate(() => (window as any).unsavedRecords()[0].name)
   ).toBe('Ada')
+})
+
+/*
+The owner's call: "Save should refuse an invalid record and give a reason." By the schema the app
+gave, and not by one the form inferred from another record; and a new record isn't asked for the
+id its store will assign.
+*/
+test('Save refuses an invalid record and says why, until it is fixed', async ({
+  page,
+}) => {
+  const crud = await unsavedCrud(page)
+  const name = crud.locator('tosi-schema-form [data-path="name"]')
+  const save = crud.locator('.crud-save')
+  const reason = crud.getByRole('alert').filter({ hasText: 'Not saved' })
+  const stored = () =>
+    page.evaluate(() => (window as any).unsavedRecords()[0].name)
+  await crud.evaluate((el: any) => {
+    ;(window as any).refusals = []
+    el.addEventListener('error', (event: any) =>
+      (window as any).refusals.push(event.detail.operation)
+    )
+  })
+  await crud.locator('tosi-table').getByText('Ada').click()
+  await expect(name).toHaveValue('Ada')
+  await name.fill('')
+  await save.click()
+  await expect(reason).toHaveText('Not saved: name is missing')
+  expect(await stored()).toBe('Ada')
+  expect(await page.evaluate(() => (window as any).refusals)).toEqual(['save'])
+  // `save()` from code says the same.
+  expect(
+    await crud.evaluate((el: any) =>
+      el.save().then(
+        () => 'saved',
+        (error: Error) => error.message
+      )
+    )
+  ).toBe('Not saved: name is missing')
+  expect(await stored()).toBe('Ada')
+
+  // Fixed, the reason goes and the record can be saved.
+  await name.fill('Ada L')
+  await expect(reason).toHaveCount(0)
+  await save.click()
+  await expect(save).toBeDisabled()
+  expect(await stored()).toBe('Ada L')
+
+  // The reason doesn't follow you to another record.
+  await name.fill('')
+  await save.click()
+  await expect(reason).toHaveCount(1)
+  await crud.locator('.crud-close').click()
+  await expect(reason).toHaveCount(0)
+})
+
+test('a new record is not asked for its id, and an inferred schema refuses nothing', async ({
+  page,
+}) => {
+  const outcomes = await page.evaluate(async () => {
+    const { tosiCrud } = (window as any).xinjsui
+    const tick = () => new Promise((r) => setTimeout(r, 100))
+    const make = async (rows: any[], props: any = {}) => {
+      const crud = tosiCrud({
+        hashNamespace: `refuse${document.querySelectorAll('tosi-crud').length}`,
+        ...props,
+        store: {
+          list: async () => rows,
+          save: async (record: any) => ({ id: 99, ...record }),
+        },
+      })
+      document.body.append(crud)
+      await crud.whenIdle()
+      await tick()
+      return crud
+    }
+    const saving = async (crud: any, value: any) => {
+      crud.form.value = value
+      return crud.save().then(
+        () => 'saved',
+        (error: Error) => error.message
+      )
+    }
+    const schema = {
+      type: 'object',
+      properties: { id: { type: 'integer' }, name: { type: 'string' } },
+      required: ['id', 'name'],
+    }
+    const withId = await make([{ id: 1, name: 'Ada' }], { schema })
+    const fresh = async (value: any) => {
+      withId.createNew()
+      await tick()
+      return saving(withId, value)
+    }
+    const nested = await make([], {
+      idPath: 'meta.id',
+      schema: {
+        type: 'object',
+        properties: { meta: { ...schema, required: ['id'] } },
+      },
+    })
+    nested.createNew()
+    await tick()
+    // The form infers from the first record opened: n is an integer there, and not in the next.
+    const inferred = await make([
+      { id: 1, n: 1 },
+      { id: 2, n: 2.5 },
+    ])
+    inferred.select(inferred.rows[0])
+    await tick()
+    inferred.select(inferred.rows[1])
+    await tick()
+    return {
+      noId: await fresh({ name: 'Bob' }),
+      idCleared: await fresh({ id: undefined, name: 'Bob' }),
+      noName: await fresh({}),
+      nested: await saving(nested, { meta: { name: 'Bob' } }),
+      inferred: await saving(inferred, { id: 2, n: 3.5 }),
+    }
+  })
+  expect(outcomes).toEqual({
+    noId: 'saved',
+    idCleared: 'saved',
+    noName: 'Not saved: name is missing',
+    nested: 'saved',
+    inferred: 'saved',
+  })
 })
 
 test('no-unsaved-prompt leaves without asking; confirmLeave() answers at once when clean', async ({

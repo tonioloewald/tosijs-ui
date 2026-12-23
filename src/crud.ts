@@ -311,6 +311,18 @@ the question, stays on the record. A record that doesn't conform to its schema c
 from there, so the question lists what is missing and offers Discard or Keep editing. If
 the store refuses the save, the record stays open with its edits and the store's message.
 
+## An invalid record isn't saved
+
+Save refuses a record that doesn't conform to its schema, and says why under the record: *Not
+saved: name is missing*. The reason goes as the record is fixed. `save()` from code refuses too:
+it rejects with that message and fires `error`, as when the store refuses, and the store isn't
+called.
+
+This needs a `schema` and a validator (see `<tosi-schema-form>`). A schema the form worked out
+from a record is only a description of that record, so nothing is refused by one. A new record
+isn't asked for its id (`idPath`), which is the store's to assign, but any other key your schema
+requires must be there: leave out of `required` what the store fills in.
+
 If your app gives the Close button a caption of its own (`crud.parts.closeButton`), crud leaves
 it alone, and that button asks before it drops edits.
 
@@ -353,7 +365,7 @@ for every instance; each one re-checks it the next time it is resized.
 - `TosiCrud.NARROW_WIDTH` — below this width (720) the layout is one column; see above.
 - `whenIdle()` — resolves when no store operation is in flight; for tests, mostly.
 - `change` — the selection or the saved record changed.
-- `error` — a store operation failed.
+- `error` — a store operation failed, or a save was refused because the record is invalid.
 */
 
 /*{ "headTitle": "<tosi-crud> list-and-edit screens — tosijs-ui", "parent": "Components", "description": "<tosi-crud> pairs a searchable table with a schema-driven form over a store you supply (REST, IndexedDB or an array) for list-and-edit screens." }*/
@@ -395,6 +407,33 @@ function sameData(a: unknown, b: unknown): boolean {
         sameData((a as any)[key], (b as any)[key])
     )
   )
+}
+
+// The top-level fields of `after` that differ from `before`, or null when none does.
+function changedSince(before: any, after: any): Record<string, unknown> | null {
+  const changed = Object.entries(after ?? {}).filter(
+    ([key, value]) => !sameData(value, before?.[key])
+  )
+  return changed.length ? Object.fromEntries(changed) : null
+}
+
+// The schema without its demand for one key, at a dotted path: `required` lists it no more.
+function withOptional(schema: JSONSchema, path: string): JSONSchema {
+  const [key, ...rest] = path.split('.')
+  if (rest.length === 0)
+    return schema.required?.includes(key)
+      ? { ...schema, required: schema.required.filter((k) => k !== key) }
+      : schema
+  const inner = schema.properties?.[key]
+  return inner
+    ? {
+        ...schema,
+        properties: {
+          ...schema.properties,
+          [key]: withOptional(inner, rest.join('.')),
+        },
+      }
+    : schema
 }
 
 // The clear button's width, and the room the search field leaves for it: an icon and a gap.
@@ -605,6 +644,8 @@ export class TosiCrud extends withAttributes({
   */
   private _loaded: any = null
   private _error = ''
+  // The error is that the record is invalid: it goes, or changes, as the record is edited.
+  private _refused = false
   private _pending = 0
   /*
   Every `list` carries a sequence number and only the newest reply is accepted.
@@ -743,6 +784,7 @@ export class TosiCrud extends withAttributes({
   private async run<T>(operation: string, work: () => Promise<T>): Promise<T> {
     this._pending++
     this._error = ''
+    this._refused = false
     this.queueRender()
     try {
       return await work()
@@ -833,8 +875,8 @@ export class TosiCrud extends withAttributes({
   }
 
   private async askToLeave(): Promise<boolean> {
-    const form = this.parts.form
-    const incomplete = form.validationAvailable && !form.validate()
+    const problems = this.problems()
+    const incomplete = problems.length > 0
     const say = (text: string) => localizeAt(this, text)
     const choice = await new Promise<string>((resolve) => {
       const discard = button(
@@ -858,11 +900,7 @@ export class TosiCrud extends withAttributes({
         ...(incomplete
           ? [
               p(say('Discard your changes, or keep editing to finish it?')),
-              ul(
-                ...form.errors.map((error) =>
-                  li(this.problem(error.path, error.message))
-                )
-              ),
+              ul(...problems.map((problem) => li(problem))),
             ]
           : [p(say('Save your changes to this record?'))]),
         discard
@@ -889,10 +927,37 @@ export class TosiCrud extends withAttributes({
     }
   }
 
+  /*
+  Why the open record can't be saved, in words; empty when it can. By the app's schema only: one
+  the form inferred describes the record it was inferred from, and called the next one invalid
+  (2.5 where the first had 1). A record the store hasn't given an id isn't asked for one.
+  */
+  private problems(): string[] {
+    const form = this.parts.form
+    const { schema } = form
+    if (!this._selected || !form.validationAvailable || form.schemaInferred)
+      return []
+    const isNew = getByPath(form.value ?? {}, this.idPath) === undefined
+    return (
+      form
+        .errorsAgainst(isNew ? withOptional(schema, this.idPath) : schema)
+        // An id typed and cleared leaves its key, with nothing in it.
+        .filter((error) => !isNew || error.path !== this.idPath)
+        .map((error) => this.problem(error.path, error.message))
+    )
+  }
+
+  /** The reason Save refuses the open record, or `''`. */
+  private refusal(): string {
+    const problems = this.problems().join(', ')
+    return problems && localizeAt(this, 'Not saved: {problems}', { problems })
+  }
+
   // "name is missing" for an empty field; otherwise the validator's own words.
   private problem(path: string, message: string): string {
+    if (!path) return message
     const field = this.fieldLabel(path)
-    const value = path ? getByPath(this.parts.form.value, path) : message
+    const value = getByPath(this.parts.form.value, path)
     return value === undefined || value === null || value === ''
       ? localizeAt(this, '{field} is missing', { field })
       : `${field}: ${message}`
@@ -900,8 +965,7 @@ export class TosiCrud extends withAttributes({
 
   // What the form calls the field at a dotted path: its title, else its key, humanised.
   private fieldLabel(path: string): string {
-    if (!path) return localizeAt(this, 'Record')
-    let schema: any = this._schema
+    let schema: any = this.parts.form.schema
     for (const key of path.split('.'))
       schema = /^\d+$/.test(key) ? schema?.items : schema?.properties?.[key]
     return schema?.title ?? humanise(path.split('.').pop()!)
@@ -963,7 +1027,22 @@ export class TosiCrud extends withAttributes({
   async save(): Promise<any> {
     if (!this._store?.save || !this._selected) return
     const record = this.parts.form.value
-    const saved = await this.run('save', () => this._store!.save!(record))
+    const opened = this._selected
+    const saved = await this.run('save', async () => {
+      const reason = this.refusal()
+      if (reason) {
+        this._refused = true
+        throw new Error(reason)
+      }
+      return this._store!.save!(record)
+    })
+    // Another record was opened, or this one closed, while it was saving: stay there.
+    if (this._selected !== opened) {
+      await this.refresh()
+      this.dispatchEvent(new Event('change', { bubbles: true }))
+      return saved ?? record
+    }
+    const typed = changedSince(record, this.parts.form.value)
     // The store's answer wins: it knows the new id, the timestamp, the computed fields.
     this._creating = false
     /*
@@ -987,6 +1066,9 @@ export class TosiCrud extends withAttributes({
       this._hash?.set('id', String(savedId))
     }
     this.showSelected()
+    // Except over what was typed while it was saving, which the reply knows nothing about: it
+    // was overwritten, and the field went on showing it.
+    if (typed) this.parts.form.value = { ...this._selected, ...typed }
     await this.refresh()
     this.queueRender()
     this.dispatchEvent(new Event('change', { bubbles: true }))
@@ -1276,13 +1358,14 @@ export class TosiCrud extends withAttributes({
     this.classList.toggle('-detail-open', Boolean(this._selected))
     // Load only when the SELECTION changed. A render must never push a record the user is
     // in the middle of editing.
-    if (!this._selected) {
-      // Nothing is loaded once the record is put away: opened again it loads afresh. It came
-      // back with the edits that closing had dropped.
-      this._loaded = null
-    } else if (this._loaded !== this._selected) {
-      this.parts.form.value = this._selected
+    if (this._loaded !== this._selected) {
+      if (this._selected) this.parts.form.value = this._selected
+      // Null once the record is put away, so that opened again it loads afresh: it came back
+      // with the edits that closing had dropped.
       this._loaded = this._selected
+      // The reason was about the other record.
+      if (this._refused) this._error = ''
+      this._refused = false
     }
     this.syncTableSelection()
   }
@@ -1414,6 +1497,13 @@ export class TosiCrud extends withAttributes({
     leave.disabled = this._pending > 0 && dirty
     this.parts.deleteButton.disabled = this._pending > 0 || !this.deletable
 
+    if (this._refused) {
+      this._error = this.refusal()
+      this._refused = Boolean(this._error)
+    }
+    // An error is announced; the count and "loading…" aren't, or every search would be.
+    if (this._error) this.parts.status.setAttribute('role', 'alert')
+    else this.parts.status.removeAttribute('role')
     this.parts.status.classList.toggle('-error', Boolean(this._error))
     this.parts.status.textContent = this._error
       ? this._error

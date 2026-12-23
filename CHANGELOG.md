@@ -8,7 +8,10 @@
 > keyboard comes up. **When you upgrade:** a `<tosi-crud>` record's buttons are now Delete, then
 > Close and Save together at the end; Save is disabled until the record is edited, and Close says
 > Discard once it is. Leaving an edited record any other way asks Discard or Save
-> (`no-unsaved-prompt` turns that off). A `--tosi-icon-*` size or stroke you set on `:root` or a
+> (`no-unsaved-prompt` turns that off). **Breaking, in a patch:** Save, and `save()` from code,
+> refuse a record that doesn't fit the `schema` you gave, where they used to store it. If your
+> store fills in a key your schema lists as `required` (other than the id), take it out of
+> `required`, or a new record can't be saved. A `--tosi-icon-*` size or stroke you set on `:root` or a
 > container now reaches `<tosi-icon>` elements as well as bare icons, so check any page that set
 > one meaning only the bare icons. The CDN bundle carries tosijs 1.11.1.
 
@@ -23,6 +26,10 @@
   `select()` and `createNew()` from code don't ask; await `confirmLeave()` first when it matters.
   `no-unsaved-prompt` turns the question off. A Close button your app gave its own caption keeps
   it, and asks.
+- **`<tosi-crud>` doesn't save an invalid record, and says why** (#5602): "Not saved: name is
+  missing", under the record, until it's fixed. `save()` from code rejects with the same message
+  and fires `error`; the store isn't called. It goes by the `schema` you gave: without one, or
+  without a validator, nothing is refused. A new record isn't asked for its id.
 - **Save shows there is something to save** (#5602): it's enabled once the open record has been
   edited, and the element has the class `-dirty` while edits are unsaved (`dirty` says so too).
 - **The crud search has a clear button** (#5686), shown while there is something to clear, and
@@ -35,6 +42,8 @@
 
 - **A `<tosi-crud>` record closed with unsaved edits opens as it was stored** (#5602). Opened
   again, it still showed the edits that closing had dropped.
+- **What you type while a record is saving is kept** (#5602), as an unsaved edit. The store's reply
+  overwrote it. Nor does the reply bring back a record you have left.
 - **The caret of an editable `<tosi-select>` opens its list** (#5701) where a theme makes icons
   click-through, as a doc site's does: the click landed on the box around the field, which wasn't
   listening. The whole field opens the list now, and the caret does it without focusing the
@@ -55,6 +64,13 @@
 - **A number field in the theme editor selects its contents on focus** (#5638), so a tap and
   typing replaces the value; iOS draws no arrows on a number field.
 - **Two buttons in a `<tosi-dialog>`'s footer slot are spaced** like OK; they sat touching.
+- **The filter builder's conditions fit their box** (#5674). The value field ran under the ✕ and
+  hid the delete button; at phone width both were outside the box. A select is now as wide as its
+  caption, stacked conditions line up where there's room, and the value wraps where there isn't.
+- **The month picker's month and year sit together, and rich text's toolbar icons are 18px**
+  (#5674), as both were written to be: they set variables nothing read. The month picker's header
+  fits a phone's width too. A theme's
+  `--tosi-icon-size` still sizes the toolbar's icons.
 
 ### Changed
 
