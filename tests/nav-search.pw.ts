@@ -188,9 +188,12 @@ test('on a page with no header, the shortcut still opens the search', async ({
   await page.goto('/no-header-demo/')
   await expect(page.locator('header')).toBeHidden()
   await expect(trigger(page)).toBeHidden()
-  await page.locator('body').click({ position: { x: 600, y: 400 } })
+  // An absent header is hidden too, so wait for the page's script. (This clicked the page first,
+  // which landed on a link: it tested another page, or caught it half loaded.)
+  await expect(page.locator('tosi-palette.doc-search')).toBeAttached()
   await page.keyboard.press('ControlOrMeta+k')
   await expect(dialog(page)).toBeVisible()
+  await expect(page).toHaveURL(/\/no-header-demo\/$/)
   await query(page).fill('menu')
   await query(page).press('Enter')
   await expect(page).toHaveURL(/\/menu\/$/)
