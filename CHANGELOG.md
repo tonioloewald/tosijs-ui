@@ -1,5 +1,62 @@
 # Changelog
 
+## 1.20.12
+
+> **Follow-ups from 1.20.11's phone checklist, and two cards from other projects.**
+> `<tosi-crud>` asks before it drops unsaved edits, and its search gets a clear button; a theme's
+> icon size reaches `<tosi-icon>`; an editable select's list no longer closes as a phone's
+> keyboard comes up. **When you upgrade:** a `<tosi-crud>` record with unsaved edits asks Save,
+> Discard or Cancel when you leave it (`no-unsaved-prompt` turns that off), and its Save button is
+> disabled until the record is edited. A `--tosi-icon-*` size or stroke you set on `:root` or a
+> container now reaches `<tosi-icon>` elements as well as bare icons, so check any page that set
+> one meaning only the bare icons. The CDN bundle carries tosijs 1.11.1.
+
+### New
+
+- **`<tosi-crud>` asks before it drops unsaved edits** (#5602). Close, New, another row, and Back
+  or a link that changes the record in the URL ask **Save**, **Discard** or **Cancel**. A record
+  that doesn't conform to its schema can't be saved from there: the question lists what is
+  missing ("name is missing") and offers Discard or Keep editing. If the store refuses the save, the record stays
+  open with its edits. `close()`, `select()` and `createNew()` from code don't ask; await
+  `confirmLeave()` first when it matters. `no-unsaved-prompt` turns the question off.
+- **Save shows there is something to save** (#5602): it's enabled once the open record has been
+  edited, and the element has the class `-dirty` while edits are unsaved (`dirty` says so too).
+- **The crud search has a clear button** (#5686), shown while there is something to clear, and
+  Escape clears it. iOS draws no ✕ in a search field, and Firefox none anywhere.
+- **A menu can follow its target** (#5701): `popMenu({ remainOnScroll: 'follow' })` keeps it beside
+  the target when a scroll moves the target, rather than closing it. `<tosi-float
+  remain-on-scroll="follow">` does the same for any float popped from an anchor.
+
+### Fixed
+
+- **The caret of an editable `<tosi-select>` opens its list** (#5701) where a theme makes icons
+  click-through, as a doc site's does: the click landed on the box around the field, which wasn't
+  listening. The whole field opens the list now, and the caret does it without focusing the
+  input, so a phone shows the list and not its keyboard.
+- **An editable `<tosi-select>` keeps its list open when its field scrolls** (#5701), as a phone's
+  keyboard makes it do; the scroll closed the list. Its list follows the field; a plain select's
+  still closes on a scroll.
+- **Doc sites: running the tests no longer fills the Back button** (#5602). With tests on, the
+  background runner added a step for about every page it tested (28 in 24 seconds, measured), so
+  Back did nothing visible until those were used up.
+- **A size or stroke set on `:root` or a container reaches `<tosi-icon>`** (#5673). It declared
+  its own `--tosi-icon-*` variables, so a theme's value grew every bare icon and left every
+  `<tosi-icon>` at 16px. The pre-1.6 names (`--xin-icon-*`, `--icon-*`) still work inside
+  `<tosi-icon>`, and only there, as before.
+- **`aria-labelledby` names a `<tosi-select>`** (#5789): it reaches the button or field a screen
+  reader is on, and wins over the other ways, as in ARIA. The select docs now say how to name
+  one: a combobox takes no name from its caption.
+- **A number field in the theme editor selects its contents on focus** (#5638), so a tap and
+  typing replaces the value; iOS draws no arrows on a number field.
+- **Two buttons in a `<tosi-dialog>`'s footer slot are spaced** like OK; they sat touching.
+
+### Changed
+
+- The CDN `<script>` bundle (`iife.js`) carries tosijs 1.11.1 (#5493). An ESM app keeps whatever
+  tosijs it resolves (the peer range is still `^1.10.9`). Every doc page was compared before and
+  after: apart from the demos that draw random data, only colours moved, by at most 5 units of
+  255 per channel (2 on nearly every page), from tosijs's colour rounding.
+
 ## 1.20.11
 
 > **The second half of the outside review: about thirty component, site and tooling defects,
