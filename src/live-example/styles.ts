@@ -406,6 +406,9 @@ export const liveExampleStyleSpec = {
     {
       background: 'color-mix(in srgb, currentColor 15%, transparent)',
     },
+  ':host button[part="previewPopOut"][hidden], :host button[part="editorPopOut"][hidden]':
+    { display: 'none' },
+
   // The doc site brand-colours bare <button>s by overriding --text-color ON the
   // button (a link affordance). Revert it here so the toolbar's icon buttons are
   // neutral, matching the check <label> (which the button rule never touched).
