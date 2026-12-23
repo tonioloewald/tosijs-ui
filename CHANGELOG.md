@@ -5,20 +5,24 @@
 > **Follow-ups from 1.20.11's phone checklist, and two cards from other projects.**
 > `<tosi-crud>` asks before it drops unsaved edits, and its search gets a clear button; a theme's
 > icon size reaches `<tosi-icon>`; an editable select's list no longer closes as a phone's
-> keyboard comes up. **When you upgrade:** a `<tosi-crud>` record with unsaved edits asks Save,
-> Discard or Cancel when you leave it (`no-unsaved-prompt` turns that off), and its Save button is
-> disabled until the record is edited. A `--tosi-icon-*` size or stroke you set on `:root` or a
+> keyboard comes up. **When you upgrade:** a `<tosi-crud>` record's buttons are now Delete, then
+> Close and Save together at the end; Save is disabled until the record is edited, and Close says
+> Discard once it is. Leaving an edited record any other way asks Discard or Save
+> (`no-unsaved-prompt` turns that off). A `--tosi-icon-*` size or stroke you set on `:root` or a
 > container now reaches `<tosi-icon>` elements as well as bare icons, so check any page that set
 > one meaning only the bare icons. The CDN bundle carries tosijs 1.11.1.
 
 ### New
 
-- **`<tosi-crud>` asks before it drops unsaved edits** (#5602). Close, New, another row, and Back
-  or a link that changes the record in the URL ask **Save**, **Discard** or **Cancel**. A record
-  that doesn't conform to its schema can't be saved from there: the question lists what is
-  missing ("name is missing") and offers Discard or Keep editing. If the store refuses the save, the record stays
-  open with its edits. `close()`, `select()` and `createNew()` from code don't ask; await
-  `confirmLeave()` first when it matters. `no-unsaved-prompt` turns the question off.
+- **`<tosi-crud>` doesn't drop unsaved edits without saying so** (#5602). An edited record has two
+  buttons, **Discard** and **Save**: Close becomes Discard, and drops the edits. New, another row,
+  and Back or a link that changes the record in the URL ask first, with the same two; Escape or a
+  click outside stays on the record. A record that doesn't conform to its schema can't be saved
+  from there: the question lists what is missing ("name is missing") and offers Discard or Keep
+  editing. If the store refuses the save, the record stays open with its edits. `close()`,
+  `select()` and `createNew()` from code don't ask; await `confirmLeave()` first when it matters.
+  `no-unsaved-prompt` turns the question off. A Close button your app gave its own caption keeps
+  it, and asks.
 - **Save shows there is something to save** (#5602): it's enabled once the open record has been
   edited, and the element has the class `-dirty` while edits are unsaved (`dirty` says so too).
 - **The crud search has a clear button** (#5686), shown while there is something to clear, and
@@ -29,6 +33,8 @@
 
 ### Fixed
 
+- **A `<tosi-crud>` record closed with unsaved edits opens as it was stored** (#5602). Opened
+  again, it still showed the edits that closing had dropped.
 - **The caret of an editable `<tosi-select>` opens its list** (#5701) where a theme makes icons
   click-through, as a doc site's does: the click landed on the box around the field, which wasn't
   listening. The whole field opens the list now, and the caret does it without focusing the

@@ -294,19 +294,25 @@ test('a stale reply is dropped, and a failed save is reported not swallowed', as
 
 ## Closing a record, and narrow layouts
 
-An open record shows Save and Delete (when its store can save and delete) and **Close** under
+An open record shows Delete and Save (when its store can delete and save) and **Close** under
 its form. Close (or `close()` from code)
 puts the record away and goes back to the list: it clears the selection (and the `id` in the
-URL).
+URL). Once the record has been edited the same button says **Discard**, and drops the edits.
 
 ## Unsaved edits
 
 Save is enabled once the open record has been edited, and the element has the class `-dirty`
-while it has edits that aren't saved (`dirty` says the same). Leaving such a record asks first:
-**Save**, **Discard** or **Cancel**. Close, New, clicking another row, and Back or a link that
-changes the record in the URL all ask. A record that doesn't conform to its schema can't be
-saved from there, so the question lists what is missing and offers Discard or Keep editing. If
+while it has edits that aren't saved (`dirty` says the same). So an edited record has two ways
+on, **Discard** and **Save**, side by side.
+
+New, clicking another row, and Back or a link that changes the record in the URL would also
+leave the edits behind, so they ask first, with the same two buttons; Escape, or a click outside
+the question, stays on the record. A record that doesn't conform to its schema can't be saved
+from there, so the question lists what is missing and offers Discard or Keep editing. If
 the store refuses the save, the record stays open with its edits and the store's message.
+
+If your app gives the Close button a caption of its own (`crud.parts.closeButton`), crud leaves
+it alone, and that button asks before it drops edits.
 
 `close()`, `select()` and `createNew()` from code don't ask. To ask first, await
 `confirmLeave()`: it resolves `true` when it's fine to move on (nothing was edited, the edits
@@ -341,7 +347,7 @@ for every instance; each one re-checks it the next time it is resized.
 - `refresh()` / `select(record)` / `save()` / `deleteRecord()` / `createNew()`
 - `remove()` is the DOM's: it takes the element out of the page. Until 1.20.0 it deleted the
   selected record, which is now `deleteRecord()`.
-- `close()` — put the open record away (unsaved edits are dropped; the Close button asks first).
+- `close()` — put the open record away; unsaved edits are dropped.
 - `confirmLeave()` — ask about unsaved edits; resolves whether it's fine to move on.
 - `no-unsaved-prompt` — leave a record with unsaved edits without asking.
 - `TosiCrud.NARROW_WIDTH` — below this width (720) the layout is one column; see above.
@@ -786,8 +792,8 @@ export class TosiCrud extends withAttributes({
   }
 
   /**
-   * Close the open record and go back to the list. Unsaved edits are dropped: the Close button
-   * asks first (`confirmLeave()`), and so can you.
+   * Close the open record and go back to the list. Unsaved edits are dropped; to ask first,
+   * await `confirmLeave()`.
    */
   close(): void {
     this.select(null)
@@ -806,12 +812,15 @@ export class TosiCrud extends withAttributes({
   private _asking: Promise<boolean> | null = null
 
   /*
-  Leaving a record with unsaved edits asks first (#5602): Save, Discard or Cancel. A record that
-  doesn't conform to its schema can't be saved from here, so the question lists what is missing
-  and offers Discard or Keep editing. Resolves `true` when it's fine to move on: nothing was
-  edited, the edits were saved, or the user discarded them (the form goes back to the record as
-  loaded). The Close, New and row clicks ask, and so do Back and links that change the record;
-  `close()`, `select()` and `createNew()` don't, so call this first when it matters.
+  Leaving a record with unsaved edits asks first (#5602): Discard or Save, the record's own two
+  buttons. There was a Cancel too, and with Close on the record that made four buttons for two
+  jobs (the owner: "the infamous abort retry cancel"); Escape or a click outside stays. A record
+  that doesn't conform to its schema can't be saved from here, so the question lists what is
+  missing and offers Discard or Keep editing. Resolves `true` when it's fine to move on: nothing
+  was edited, the edits were saved, or the user discarded them (the form goes back to the record
+  as loaded). New and row clicks ask, and so do Back and links that change the record; the
+  record's own button says Discard, so it doesn't; `close()`, `select()` and `createNew()` don't,
+  so call this first when it matters.
   */
   confirmLeave(): Promise<boolean> {
     if (!this.dirty || this.noUnsavedPrompt) return Promise.resolve(true)
@@ -828,10 +837,6 @@ export class TosiCrud extends withAttributes({
     const incomplete = form.validationAvailable && !form.validate()
     const say = (text: string) => localizeAt(this, text)
     const choice = await new Promise<string>((resolve) => {
-      const cancel = button(
-        { slot: 'footer', onClick: () => dialog.close('cancel') },
-        say('Cancel')
-      )
       const discard = button(
         { slot: 'footer', onClick: () => dialog.close('discard') },
         say('Discard')
@@ -840,6 +845,7 @@ export class TosiCrud extends withAttributes({
         {
           class: 'crud-unsaved',
           removeOnClose: true,
+          closeOnBackgroundClick: true,
           dialogWillClose(reason = 'cancel') {
             resolve(reason)
           },
@@ -859,7 +865,7 @@ export class TosiCrud extends withAttributes({
               ),
             ]
           : [p(say('Save your changes to this record?'))]),
-        ...(incomplete ? [discard] : [cancel, discard])
+        discard
       )
       if (this.lang) dialog.lang = this.lang
       document.body.append(dialog)
@@ -1100,6 +1106,9 @@ export class TosiCrud extends withAttributes({
     })
   }
 
+  // The caption crud last gave the way out. One the app set is left alone.
+  private _leaveCaption = ''
+
   content = () => [
     div(
       { class: 'crud-toolbar' },
@@ -1137,17 +1146,17 @@ export class TosiCrud extends withAttributes({
         div(
           { class: 'crud-actions' },
           button(
-            { part: 'saveButton', class: 'crud-save' },
-            localizeAt(this, 'Save')
-          ),
-          button(
             { part: 'deleteButton', class: 'crud-delete' },
             localizeAt(this, 'Delete')
           ),
           div({ class: 'elastic' }),
           button(
             { part: 'closeButton', class: 'crud-close' },
-            localizeAt(this, 'Close')
+            (this._leaveCaption = localizeAt(this, 'Close'))
+          ),
+          button(
+            { part: 'saveButton', class: 'crud-save' },
+            localizeAt(this, 'Save')
           )
         )
       )
@@ -1170,8 +1179,11 @@ export class TosiCrud extends withAttributes({
     this.parts.newButton.onclick = async () => {
       if (await this.confirmLeave()) this.createNew()
     }
+    // It asks unless it says Discard: an app's own caption doesn't say the edits go.
     this.parts.closeButton.onclick = async () => {
-      if (await this.confirmLeave()) this.close()
+      const saysDiscard =
+        this.parts.closeButton.textContent === localizeAt(this, 'Discard')
+      if (saysDiscard || (await this.confirmLeave())) this.close()
     }
     if (typeof ResizeObserver === 'function') {
       this._resize = new ResizeObserver(this.measure)
@@ -1264,7 +1276,11 @@ export class TosiCrud extends withAttributes({
     this.classList.toggle('-detail-open', Boolean(this._selected))
     // Load only when the SELECTION changed. A render must never push a record the user is
     // in the middle of editing.
-    if (this._selected && this._loaded !== this._selected) {
+    if (!this._selected) {
+      // Nothing is loaded once the record is put away: opened again it loads afresh. It came
+      // back with the edits that closing had dropped.
+      this._loaded = null
+    } else if (this._loaded !== this._selected) {
       this.parts.form.value = this._selected
       this._loaded = this._selected
     }
@@ -1308,7 +1324,7 @@ export class TosiCrud extends withAttributes({
 
   /*
   Back, or a link, changed the record in the URL while the open one has unsaved edits: ask
-  before following it. Until the answer the open record stays; Cancel puts its id back in the
+  before following it. Until the answer the open record stays; staying puts its id back in the
   URL, and the others go where the URL said.
   */
   private leavesEditsBehind(id: string | undefined): boolean {
@@ -1384,6 +1400,18 @@ export class TosiCrud extends withAttributes({
     const dirty = this.dirty
     this.classList.toggle('-dirty', dirty)
     this.parts.saveButton.disabled = this._pending > 0 || !dirty
+    /*
+    The way out says what it does: Close, or Discard once there are edits to lose (the owner:
+    save, cancel and close were "two jobs with three buttons"). Like Save it waits for the store:
+    a save on its way can't be discarded, and its reply would reopen the record.
+    */
+    const leave = this.parts.closeButton
+    if (leave.textContent === this._leaveCaption) {
+      const caption = localizeAt(this, dirty ? 'Discard' : 'Close')
+      if (caption !== this._leaveCaption)
+        leave.textContent = this._leaveCaption = caption
+    }
+    leave.disabled = this._pending > 0 && dirty
     this.parts.deleteButton.disabled = this._pending > 0 || !this.deletable
 
     this.parts.status.classList.toggle('-error', Boolean(this._error))

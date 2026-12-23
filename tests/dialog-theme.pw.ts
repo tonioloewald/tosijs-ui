@@ -67,3 +67,25 @@ for (const preset of ['glassTheme', 'materialTheme']) {
     expect(ratio).toBeGreaterThan(4.5)
   })
 }
+
+// Two buttons in the footer slot get the gap OK gets; they sat touching (1.20.12).
+test('buttons in the footer slot are spaced like OK', async ({ page }) => {
+  await page.goto('/zz-bare.html')
+  await page.waitForFunction(() => !!(window as any).xinjsui?.TosiDialog)
+  const gaps = await page.evaluate(async () => {
+    const { tosiDialog } = (window as any).xinjsui
+    const { button } = (window as any).xinjs.elements
+    const dialog = tosiDialog(
+      button({ slot: 'footer' }, 'One'),
+      button({ slot: 'footer' }, 'Two')
+    )
+    document.body.append(dialog)
+    void dialog.showModal()
+    await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 50)))
+    const boxes = [...dialog.querySelectorAll('footer button')].map((b: any) =>
+      b.getBoundingClientRect()
+    )
+    return boxes.slice(1).map((b, i) => Math.round(b.left - boxes[i].right))
+  })
+  expect(gaps).toEqual([10, 10])
+})

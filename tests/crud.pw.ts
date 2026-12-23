@@ -513,11 +513,12 @@ test('the search has a clear button and Escape clears it', async ({ page }) => {
 })
 
 /*
-#5602: leaving a record with unsaved edits asks Save / Discard / Cancel (the owner, on an app's
-Profile: "it's not clear you need to click save. If you tab away with unsaved changes perhaps
-a save / discard is in order. And if you haven't provided the minimum info maybe say that
-too."). Save is enabled only once there is something to save. A wide crud of its own, so the
-list and the record sit side by side and a row can be clicked with a record open.
+#5602: an edited record offers Discard and Save, and leaving it any other way asks with the same
+two (the owner, on an app's Profile: "it's not clear you need to click save. If you tab away with
+unsaved changes perhaps a save / discard is in order. And if you haven't provided the minimum
+info maybe say that too."; then, of Close plus a Cancel / Discard / Save question: "two jobs with
+three buttons"). Save is enabled only once there is something to save. A wide crud of its own, so
+the list and the record sit side by side and a row can be clicked with a record open.
 */
 async function unsavedCrud(page: any, attrs = '') {
   await page.evaluate((attrs: string) => {
@@ -564,63 +565,106 @@ async function unsavedCrud(page: any, attrs = '') {
 }
 
 const unsavedDialog = (page: any) => page.locator('tosi-dialog.crud-unsaved')
+// Staying is Escape or a click outside: the question's buttons are its two answers.
+const stay = async (page: any, how: 'Escape' | 'outside' = 'Escape') => {
+  await expect(unsavedDialog(page).getByRole('button')).toHaveText([
+    'Discard',
+    'Save',
+  ])
+  if (how === 'Escape') await page.keyboard.press('Escape')
+  else await page.mouse.click(5, 5)
+  await expect(unsavedDialog(page)).toHaveCount(0)
+}
 
-test('Save waits for an edit, and Close with edits asks Save, Discard or Cancel', async ({
+test('an edited record offers Discard and Save; Discard drops the edits without asking', async ({
   page,
 }) => {
   const crud = await unsavedCrud(page)
-  await crud.locator('tosi-table').getByText('Ada').click()
+  const row = (name: string) => crud.locator('tosi-table').getByText(name)
+  await row('Ada').click()
   const name = crud.locator('tosi-schema-form [data-path="name"]')
+  const buttons = crud.locator('.crud-actions button:visible')
   const save = crud.locator('.crud-save')
+  const stored = (i: number) =>
+    page.evaluate((i) => (window as any).unsavedRecords()[i].name, i)
   await expect(name).toHaveValue('Ada')
+  await expect(buttons).toHaveText(['Close', 'Save'])
   await expect(save).toBeDisabled()
   await name.fill('Ada L')
+  await expect(buttons).toHaveText(['Discard', 'Save'])
   await expect(save).toBeEnabled()
   await expect(crud).toHaveClass(/-dirty/)
-  // Typed back to what it was: nothing to save.
+  // Typed back to what it was: nothing to save or to discard.
   await name.fill('Ada')
+  await expect(buttons).toHaveText(['Close', 'Save'])
   await expect(save).toBeDisabled()
+
+  // Saved, the record stays open and Close is Close again.
   await name.fill('Ada L')
-
-  // Cancel stays, with the edit.
+  await save.click()
+  await expect(buttons).toHaveText(['Close', 'Save'])
+  expect(await stored(0)).toBe('Ada L')
   await crud.locator('.crud-close').click()
-  const dialog = unsavedDialog(page)
-  await expect(dialog.getByText('Unsaved changes')).toBeVisible()
-  await expect(dialog.getByText('Save your changes')).toBeVisible()
-  // Two buttons of the dialog's footer slot get the footer's gap, as OK does.
-  const cancelBox = (await dialog
-    .getByRole('button', { name: 'Cancel' })
-    .boundingBox())!
-  const discardBox = (await dialog
-    .getByRole('button', { name: 'Discard' })
-    .boundingBox())!
-  expect(discardBox.x - (cancelBox.x + cancelBox.width)).toBeGreaterThanOrEqual(
-    8
-  )
-  await dialog.getByRole('button', { name: 'Cancel' }).click()
-  await expect(dialog).toHaveCount(0)
-  await expect(name).toHaveValue('Ada L')
+  await expect(crud.locator('.crud-detail')).toBeHidden()
 
-  // Save saves, then closes.
-  await crud.locator('.crud-close').click()
-  await dialog.getByRole('button', { name: 'Save' }).click()
+  // Discard goes back to the list, and opening the record again shows it as it was.
+  await row('Grace').click()
+  await name.fill('Grace H')
+  await crud.getByRole('button', { name: 'Discard' }).click()
+  await expect(crud.locator('.crud-detail')).toBeHidden()
+  await expect(unsavedDialog(page)).toHaveCount(0)
+  expect(await stored(1)).toBe('Grace')
+  await row('Grace').click()
+  await expect(crud.locator('.crud-detail')).toBeVisible()
+  await expect(name).toHaveValue('Grace')
+  await expect(buttons).toHaveText(['Close', 'Save'])
+})
+
+test('Discard waits for a save on its way, so the reply can’t reopen the record', async ({
+  page,
+}) => {
+  const crud = await unsavedCrud(page)
+  await crud.evaluate((el: any) => {
+    const save = el.store.save
+    el.store.save = async (record: any) => {
+      await new Promise((r) => ((window as any).letSaveThrough = r))
+      return save(record)
+    }
+  })
+  await crud.locator('tosi-table').getByText('Ada').click()
+  await crud.locator('tosi-schema-form [data-path="name"]').fill('Ada L')
+  await crud.locator('.crud-save').click()
+  await expect(crud.locator('.crud-close')).toBeDisabled()
+  await page.evaluate(() => (window as any).letSaveThrough())
+  await expect(crud.locator('.crud-close')).toBeEnabled()
+  await expect(crud.locator('.crud-close')).toHaveText('Close')
+})
+
+test('a Close button the app captioned keeps its caption, and asks before it drops edits', async ({
+  page,
+}) => {
+  const crud = await unsavedCrud(page)
+  await crud.evaluate((el: any) => {
+    el.parts.closeButton.textContent = 'Back to the list'
+  })
+  await crud.locator('tosi-table').getByText('Ada').click()
+  await crud.locator('tosi-schema-form [data-path="name"]').fill('Ada L')
+  await expect(crud).toHaveClass(/-dirty/)
+  const close = crud.locator('.crud-close')
+  await expect(close).toHaveText('Back to the list')
+  await close.click()
+  await stay(page)
+  await expect(crud.locator('.crud-detail')).toBeVisible()
+  // The question's Save saves, then leaves.
+  await close.click()
+  await unsavedDialog(page).getByRole('button', { name: 'Save' }).click()
   await expect(crud.locator('.crud-detail')).toBeHidden()
   expect(
     await page.evaluate(() => (window as any).unsavedRecords()[0].name)
   ).toBe('Ada L')
-
-  // Discard drops the edit, then closes.
-  await crud.locator('tosi-table').getByText('Grace').click()
-  await name.fill('Grace H')
-  await crud.locator('.crud-close').click()
-  await dialog.getByRole('button', { name: 'Discard' }).click()
-  await expect(crud.locator('.crud-detail')).toBeHidden()
-  expect(
-    await page.evaluate(() => (window as any).unsavedRecords()[1].name)
-  ).toBe('Grace')
 })
 
-test('another row, New or Back with edits asks; Cancel keeps the record, the row and the URL', async ({
+test('another row, New or Back with edits asks; staying keeps the record, the row and the URL', async ({
   page,
 }) => {
   const crud = await unsavedCrud(page)
@@ -632,20 +676,21 @@ test('another row, New or Back with edits asks; Cancel keeps the record, the row
 
   await table.getByText('Katherine').click()
   await expect(dialog).toHaveCount(1)
-  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await expect(dialog.getByText('Save your changes')).toBeVisible()
+  await stay(page, 'outside')
   await expect(name).toHaveValue('Ada L')
   await expect(table.locator('.tr[aria-selected]')).toHaveCount(1)
   await expect(table.locator('.tr[aria-selected]')).toContainText('Ada')
 
   await crud.locator('.crud-new').click()
-  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await stay(page)
   await expect(name).toHaveValue('Ada L')
 
   // Back to the URL before the record was opened. A record opened and closed before this one is
-  // in the history too: one Back is one step, before and after a Cancel.
+  // in the history too: one Back is one step, before and after staying.
   await page.evaluate(() => history.back())
   await expect(dialog).toHaveCount(1)
-  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await stay(page)
   await expect(name).toHaveValue('Ada L')
   await expect
     .poll(() => page.evaluate(() => location.hash))
@@ -656,7 +701,7 @@ test('another row, New or Back with edits asks; Cancel keeps the record, the row
   await expect(name).toHaveValue('Katherine')
 })
 
-test('one Back is one step: Cancel leaves the history as it was, and the next edit asks again', async ({
+test('one Back is one step: staying leaves the history as it was, and the next edit asks again', async ({
   page,
 }) => {
   const crud = await unsavedCrud(page)
@@ -664,7 +709,7 @@ test('one Back is one step: Cancel leaves the history as it was, and the next ed
   const name = crud.locator('tosi-schema-form [data-path="name"]')
   const dialog = unsavedDialog(page)
   const back = () => page.evaluate(() => history.back())
-  // Another record, opened and closed first: Cancel used to overwrite the list's entry, so the
+  // Another record, opened and closed first: staying used to overwrite the list's entry, so the
   // next Back skipped the list and landed on that record ("I need to go back twice").
   await table.getByText('Grace').click()
   await expect(name).toHaveValue('Grace')
@@ -679,15 +724,14 @@ test('one Back is one step: Cancel leaves the history as it was, and the next ed
     await back()
     await expect(dialog).toHaveCount(1)
     // A reader takes a while to answer, and crud renders meanwhile: each render used to add an
-    // answer of its own, so Cancel put the entry back once per render.
+    // answer of its own, so staying put the entry back once per render.
     await crud.evaluate(async (el: any) => {
       for (let i = 0; i < 3; i++) {
         el.queueRender()
         await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 20)))
       }
     })
-    await dialog.getByRole('button', { name: 'Cancel' }).click()
-    await expect(dialog).toHaveCount(0)
+    await stay(page)
     await expect(name).toHaveValue(edit)
     expect(await page.evaluate(() => history.length)).toBe(before)
     await back()
@@ -705,7 +749,7 @@ test('an incomplete record says what is missing and offers Discard or Keep editi
   const name = crud.locator('tosi-schema-form [data-path="name"]')
   await expect(name).toHaveValue('Ada')
   await name.fill('')
-  await crud.locator('.crud-close').click()
+  await crud.locator('tosi-table').getByText('Grace').click()
   const dialog = unsavedDialog(page)
   await expect(dialog.getByText('This record is incomplete')).toBeVisible()
   await expect(dialog.locator('li')).toHaveText(['name is missing'])
@@ -731,10 +775,11 @@ test('no-unsaved-prompt leaves without asking; confirmLeave() answers at once wh
   page,
 }) => {
   const crud = await unsavedCrud(page, 'no-unsaved-prompt')
+  const name = crud.locator('tosi-schema-form [data-path="name"]')
   await crud.locator('tosi-table').getByText('Ada').click()
-  await crud.locator('tosi-schema-form [data-path="name"]').fill('Ada L')
-  await crud.locator('.crud-close').click()
-  await expect(crud.locator('.crud-detail')).toBeHidden()
+  await name.fill('Ada L')
+  await crud.locator('tosi-table').getByText('Grace').click()
+  await expect(name).toHaveValue('Grace')
   await expect(unsavedDialog(page)).toHaveCount(0)
   expect(
     await page.evaluate(() =>
