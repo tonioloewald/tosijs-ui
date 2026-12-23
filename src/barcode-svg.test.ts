@@ -9,13 +9,13 @@ import {
 
 /*
 Code 128 against what we didn't write (#5236): ZXing reading back our bars, and the Finnish bank
-barcode guide's test invoices (Finanssiala, Pankkiviivakoodi-opas v5.3, section 13), as Viivat's
+barcode guide's test invoices (Finanssiala, Pankkiviivakoodi-opas v5.3, section 13), as an invoicing app's
 encoder turns them into 54 digits, with the check symbol printed beside each.
 */
 
 // [the invoice's 54 digits, the check symbol the guide prints]. Invoice 12's guide prints 59,
 // but its digits (which match the guide's own printed digits) sum to 34 by the guide's method:
-// the example was swapped in 2019 and its check wasn't (Viivat's finding).
+// the example was swapped in 2019 and its check wasn't (that app's finding).
 const INVOICES: Array<[string, number]> = [
   ['479440520200360820048831500000000868516259619897100612', 40],
   ['458101710000001220004829900000000559582243294671120131', 55],

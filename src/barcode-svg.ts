@@ -2,9 +2,9 @@
 Code 128 as SVG, without a DOM (#5236), so a PDF or a server can draw the same bars a page shows.
 `<tosi-barcode>` (barcode.ts) is the element.
 
-From an invoicing app's own encoder (Viivat's barcode.tjs, offered on the board), widened from
+From an invoicing app's own encoder, offered on the board, widened from
 set C alone to sets B and C: printable ASCII, with runs of digits packed two to a symbol. A
-string of an even number of digits encodes exactly as Viivat's set C does, which is what a
+string of an even number of digits encodes exactly as that app's set C does, which is what a
 Finnish bank barcode (pankkiviivakoodi, 54 digits) needs.
 
 Set A (control characters) and FNC codes (GS1-128) aren't here: nothing has asked for them.

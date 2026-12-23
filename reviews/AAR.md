@@ -1427,10 +1427,10 @@ gap, recorded rather than hidden.
 
 ## 1.20.8 (2026-12-13) — two languages on one screen, dialogs that name their buttons, QR codes and barcodes
 
-- **Four downstream cards from an invoicing app (Viivat) in one patch**, the owner's ruling since
+- **Four downstream cards from an invoicing app in one patch**, the owner's ruling since
   it is additive (the one behaviour change, an existing `lang` below `<html>` now scoping what is
   localized inside it, leads the notes). Owner's calls: `lang` as the scoping attribute (standard
-  HTML for exactly this); an encoder of our own for QR, once reading Viivat's source showed its
+  HTML for exactly this); an encoder of our own for QR, once reading that app's source showed its
   QR came from qrcode-generator although the card said it drew its own; branding added mid-way.
 - **A test passed while testing almost nothing.** The QR differential test's capacity helper
   returned 0 for every version above 1, so most versions were never drawn; it was caught only
@@ -1442,7 +1442,7 @@ gap, recorded rather than hidden.
   codes at 4 scales, ZXing misread 24 with our masks, 26 with the ISO reference's and 43 with
   qrcode-generator's: the library's fifteen years don't extend to mask choice.
 - **Real phones settled the rest:** the owner scanned 8 of 9 checklist items over the tunnel; the
-  ninth (the bank barcode) was accepted on Viivat's testing once our bars proved identical to its
+  ninth (the bank barcode) was accepted on that app's testing once our bars proved identical to its
   encoder's on all 18 guide invoices.
 - **Two process slips.** A mutation was "restored" with `git checkout` on an untracked file, which
   restores nothing, and `|| true` hid it; a grep caught it, and the file came back from a saved
@@ -1455,7 +1455,7 @@ gap, recorded rather than hidden.
 
 ## 1.20.9 (2026-12-14) — dialog text under theme presets, and the iife from <head>
 
-- **One downstream bug, two found behind it.** Viivat's #5334 (a dialog's text `#222` on a
+- **One downstream bug, two found behind it.** That app's #5334 (a dialog's text `#222` on a
   preset's dark surface, its background chained and its text not) needed a page without the doc
   site's own `--text-color`, which hid it. On that bare page the iife, loaded from `<head>`,
   threw: `<tosi-babylon-3d>` drew an icon at import, and colouring it needs `<body>`. With that
