@@ -705,6 +705,23 @@ export class TosiSelect extends withAttributes({
     })
   }
 
+  /*
+  The whole field opens the list, not its input and caret each on their own (#5701): where a
+  theme makes icons click-through, as the doc site's does, a click on the caret lands on the
+  field, and nothing was listening there. On the caret it opens the list without focusing the
+  input, so a phone shows the list and not its keyboard; an input that has focus keeps it.
+
+  Listened for on the field itself: tosijs delegates `onClick` from the document, and iOS sends
+  no click for an element that isn't a control unless it, or something it is in, listens.
+  */
+  private handleFieldClick = (event: Event) => {
+    if (!this.disabled) this.popOptions(event)
+  }
+
+  private keepFieldFocus = (event: Event) => {
+    if (event.target !== this.parts.value) event.preventDefault()
+  }
+
   private updateAriaExpanded() {
     const { value, button } = this.parts
     value.setAttribute('aria-expanded', String(this.isExpanded))
@@ -736,12 +753,11 @@ export class TosiSelect extends withAttributes({
         ariaHaspopup: 'listbox',
         ariaExpanded: 'false',
         ariaAutocomplete: 'list',
-        onClick: this.popOptions,
         onKeydown: this.handleKey,
         onInput: this.filterMenu,
         onChange: this.handleChange,
       }),
-      chevronDownIcon({ onClick: this.popOptions })
+      chevronDownIcon()
     ),
   ]
 
@@ -798,6 +814,10 @@ export class TosiSelect extends withAttributes({
   connectedCallback() {
     super.connectedCallback()
     document.addEventListener('keydown', this.handleShortcut, true)
+    // The same functions each time, so a reconnect adds nothing.
+    const { field } = this.parts
+    field.addEventListener('click', this.handleFieldClick)
+    field.addEventListener('mousedown', this.keepFieldFocus)
 
     // Parse options from HTML attribute if present and not already set programmatically
     const optionsAttr = this.getAttribute('options')
