@@ -1772,7 +1772,17 @@ export class TosiSchemaForm extends withAttributes({
     }
     set schema(schema) {
         this._schema = schema ?? {};
+        this._schemaInferred = false;
         this.queueRender();
+    }
+    _schemaInferred = false;
+    /**
+     * The schema is one this form worked out from a value, so it says what that value was like
+     * and not what a value must be. Setting `schema` makes it yours, even one read from here.
+     * @internal
+     */
+    get schemaInferred() {
+        return this._schemaInferred;
     }
     get value() {
         return this._value;
@@ -1796,16 +1806,23 @@ export class TosiSchemaForm extends withAttributes({
         return schemaValidationAvailable();
     }
     refreshErrors() {
+        this._errors = this.errorsAgainst(this._schema);
+    }
+    /**
+     * The value's errors against `schema`, keyed to this form's fields. `<tosi-crud>` asks with
+     * the record's id made optional.
+     * @internal
+     */
+    errorsAgainst(schema) {
         const validator = getSchemaValidator();
         if (!validator) {
             warnNoValidator('<tosi-schema-form>');
-            this._errors = [];
-            return;
+            return [];
         }
         // Every path with an error slot, which includes plugin and custom-editor fields: a
         // "Missing x" is re-keyed onto its field only when that field is known.
         const paths = [...this._fields.map((f) => f.path), ...this._index.keys()];
-        this._errors = collectErrors((onError) => validator.validate(this._value, this._schema, {
+        return collectErrors((onError) => validator.validate(this._value, schema, {
             onError,
             /*
             Not sampling mode. Without `strict`, their validator samples: `maxProperties` is
@@ -2583,8 +2600,10 @@ export class TosiSchemaForm extends withAttributes({
         if (nothingKnown && this._value) {
             if (inferSchema) {
                 const inferred = inferSchema(this._value);
-                if (inferred?.properties && Object.keys(inferred.properties).length)
+                if (inferred?.properties && Object.keys(inferred.properties).length) {
                     this._schema = relaxInferred(inferred);
+                    this._schemaInferred = true;
+                }
             }
             else {
                 // Nothing to render and no way to work out what to render. Say so where the user is

@@ -80,7 +80,6 @@ import { icons } from './icon-core.js';
 import { chainDuration, chainTransition } from './theme-chain.js';
 // The default icon, drawn by name.
 import './icons/star.js';
-import { deprecatedClass, deprecatedCreator } from './deprecated-alias.js';
 const { span } = elements;
 export class TosiRating extends withAttributes({
     max: 5,
@@ -235,8 +234,4 @@ export class TosiRating extends withAttributes({
         this.displayValue(this.value);
     }
 }
-/** @deprecated Use TosiRating instead */
-export const XinRating = deprecatedClass(TosiRating, 'XinRating', 'TosiRating');
 export const tosiRating = TosiRating.elementCreator();
-/** @deprecated Use tosiRating instead (tag is now tosi-rating) */
-export const xinRating = deprecatedCreator(tosiRating, 'xinRating', 'tosiRating');

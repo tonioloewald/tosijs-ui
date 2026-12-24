@@ -62,6 +62,4 @@ export declare const SideNav: typeof TosiSidenav;
 export declare const tosiSidenav: ElementCreator<TosiSidenav>;
 /** @deprecated Use tosiSidenav instead */
 export declare const sideNav: ElementCreator<TosiSidenav>;
-/** @deprecated Use tosiSidenav instead */
-export declare const xinSidenav: ElementCreator<TosiSidenav>;
 export {};

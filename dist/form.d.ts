@@ -98,18 +98,6 @@ export declare class TosiForm extends XinComponent {
     private syncFieldValues;
     private initializeNamedElements;
 }
-/** @deprecated Use TosiField instead */
-export type XinField = TosiField;
-/** @deprecated Use TosiField instead */
-export declare const XinField: typeof TosiField;
-/** @deprecated Use TosiForm instead */
-export type XinForm = TosiForm;
-/** @deprecated Use TosiForm instead */
-export declare const XinForm: typeof TosiForm;
 export declare const tosiField: ElementCreator<TosiField>;
 export declare const tosiForm: ElementCreator<TosiForm>;
-/** @deprecated Use tosiField instead (tag is now tosi-field) */
-export declare const xinField: ElementCreator<TosiField>;
-/** @deprecated Use tosiForm instead (tag is now tosi-form) */
-export declare const xinForm: ElementCreator<TosiForm>;
 export {};

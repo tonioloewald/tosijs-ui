@@ -26,6 +26,4 @@ export declare const MarkdownViewer: typeof TosiMd;
 export declare const tosiMd: ElementCreator<TosiMd>;
 /** @deprecated Use tosiMd instead */
 export declare const markdownViewer: ElementCreator<TosiMd>;
-/** @deprecated Use tosiMd instead */
-export declare const xinMd: ElementCreator<TosiMd>;
 export {};

@@ -21,10 +21,12 @@ export interface CrudStore {
 }
 interface CrudParts {
     search: HTMLInputElement;
+    clearSearch: HTMLButtonElement;
     table: TosiTable;
     form: TosiSchemaForm;
     detail: HTMLElement;
     status: HTMLElement;
+    reason: HTMLElement;
     saveButton: HTMLButtonElement;
     deleteButton: HTMLButtonElement;
     newButton: HTMLButtonElement;
@@ -37,6 +39,8 @@ declare const TosiCrud_base: import("tosijs").WithAttributes<{
     hashMode: string;
     /** ms to wait after a keystroke before querying — a remote store is not free */
     searchDelay: number;
+    /** leave a record with unsaved edits without asking, as before 1.21.0 */
+    noUnsavedPrompt: boolean;
 }>;
 export declare class TosiCrud extends TosiCrud_base<CrudParts> {
     static preferredTagName: string;
@@ -57,9 +61,40 @@ export declare class TosiCrud extends TosiCrud_base<CrudParts> {
             gap: string;
             alignItems: string;
         };
+        ':host .crud-search-box': {
+            flex: string;
+            minWidth: string;
+            position: string;
+            display: string;
+        };
         ':host .crud-search': {
             flex: string;
             minWidth: string;
+            paddingInlineEnd: string;
+        };
+        ':host .crud-search::-webkit-search-cancel-button': {
+            display: string;
+        };
+        ':host .crud-clear-search': {
+            position: string;
+            insetBlock: string;
+            insetInlineEnd: string;
+            width: string;
+            minWidth: string;
+            minHeight: string;
+            display: string;
+            alignItems: string;
+            justifyContent: string;
+            padding: string;
+            margin: string;
+            border: string;
+            boxShadow: string;
+            background: string;
+            color: string;
+            opacity: string;
+        };
+        ':host .crud-clear-search:hover, :host .crud-clear-search:focus-visible': {
+            opacity: string;
         };
         ':host .crud-body': {
             display: string;
@@ -70,11 +105,18 @@ export declare class TosiCrud extends TosiCrud_base<CrudParts> {
         ':host .crud-detail': {
             display: string;
             gridTemplateRows: string;
+            gridAutoRows: string;
             gap: string;
             overflow: string;
         };
         ':host .crud-detail[hidden]': {
             display: string;
+        };
+        ':host .crud-reason': {
+            fontSize: string;
+        };
+        ':host .crud-reason:empty': {
+            position: string;
         };
         ':host .crud-detail > tosi-schema-form': {
             minHeight: string;
@@ -86,7 +128,7 @@ export declare class TosiCrud extends TosiCrud_base<CrudParts> {
         ':host.-narrow.-detail-open tosi-table': {
             display: string;
         };
-        ':host.-narrow.-detail-open .crud-search': {
+        ':host.-narrow.-detail-open .crud-search-box': {
             display: string;
         };
         ':host.-narrow.-detail-open .crud-status:not(.-error)': {
@@ -122,6 +164,7 @@ export declare class TosiCrud extends TosiCrud_base<CrudParts> {
     private _creating;
     private _loaded;
     private _error;
+    private _refused;
     private _pending;
     private _listSeq;
     private _idle;
@@ -154,10 +197,25 @@ export declare class TosiCrud extends TosiCrud_base<CrudParts> {
     whenIdle(): Promise<void>;
     private settle;
     private run;
+    private reportError;
     refresh(): Promise<void>;
     select(record: any): void;
-    /** Close the open record and go back to the list. Unsaved edits are dropped. */
+    /**
+     * Close the open record and go back to the list. Unsaved edits are dropped; to ask first,
+     * await `confirmLeave()`.
+     */
     close(): void;
+    /** The open record has edits that aren't saved. */
+    get dirty(): boolean;
+    private _asking;
+    confirmLeave(): Promise<boolean>;
+    private askToLeave;
+    private problems;
+    /** The reason the open record can't be saved, or `''`. */
+    private refusal;
+    private problem;
+    private fieldLabel;
+    private current;
     /** Narrow enough that the list and the record cannot sit side by side. */
     static NARROW_WIDTH: number;
     private _resize;
@@ -178,7 +236,15 @@ export declare class TosiCrud extends TosiCrud_base<CrudParts> {
     private get deletable();
     deleteRecord(): Promise<void>;
     private handleSearchInput;
+    private showSearch;
+    private syncClearSearch;
+    private clearSearch;
+    private handleSearchKey;
     private handleSelectionChanged;
+    private _discardCaption;
+    private _closeCaption;
+    private get saysDiscard();
+    private syncCloseButton;
     content: () => HTMLDivElement[];
     connectedCallback(): void;
     disconnectedCallback(): void;
@@ -188,6 +254,7 @@ export declare class TosiCrud extends TosiCrud_base<CrudParts> {
     /** Put the selected record into the form. Idempotent, so render can call it too. */
     private showSelected;
     private syncSelectionFromHash;
+    private leavesEditsBehind;
     render(): void;
 }
 export declare const tosiCrud: ElementCreator<TosiCrud>;

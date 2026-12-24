@@ -531,6 +531,4 @@ export declare const DataTable: typeof TosiTable;
 export declare const tosiTable: ElementCreator<TosiTable>;
 /** @deprecated Use tosiTable instead */
 export declare const dataTable: ElementCreator<TosiTable>;
-/** @deprecated Use tosiTable instead */
-export declare const xinTable: ElementCreator<TosiTable>;
 export {};

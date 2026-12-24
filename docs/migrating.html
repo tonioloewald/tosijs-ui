@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="doc-system.css?v=6b2432ff2eaa" data-tosi-doc-system />
+  <link rel="stylesheet" href="doc-system.css?v=94f65d2108b6" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>Migrating from older versions — tosijs-ui</title>
   <meta name="description" content="Breaking changes in tosijs-ui releases and what to change when you upgrade past them, from the xinjs-ui rename to the current release." />
@@ -43,13 +43,13 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://ui.tosijs.net/og/index.webp" />
   <meta name="twitter:image:alt" content="Migrating from older versions — tosijs-ui" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Migrating from older versions","description":"Breaking changes in tosijs-ui releases and what to change when you upgrade past them, from the xinjs-ui rename to the current release.","url":"https://ui.tosijs.net/migrating/","inLanguage":"en","image":"https://ui.tosijs.net/og/index.webp","dateModified":"2026-11-28T11:37:50+02:00","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Migrating from older versions","description":"Breaking changes in tosijs-ui releases and what to change when you upgrade past them, from the xinjs-ui rename to the current release.","url":"https://ui.tosijs.net/migrating/","inLanguage":"en","image":"https://ui.tosijs.net/og/index.webp","dateModified":"2026-12-24T12:38:25.609Z","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Appendices","item":"https://ui.tosijs.net/appendices/"},{"@type":"ListItem","position":2,"name":"Migrating from older versions","item":"https://ui.tosijs.net/migrating/"}]}</script>
   <link rel="icon" href="favicon.svg" />
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="docs.json?v=3b1aa3426bdc" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
+  <tosi-doc-system docs="docs.json?v=889d85826575" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
   <article class="doc-content" data-doc="migrating.md">
 <h1 id="migrating-from-older-versions">Migrating from older versions</h1>
 <!--{ "pin": "bottom", "parent": "Appendices", "order": 60, "description": "Breaking changes in tosijs-ui releases and what to change when you upgrade past them, from the xinjs-ui rename to the current release." }-->
@@ -57,6 +57,25 @@
 <p>Notices for releases you may be upgrading <em>past</em>. If you are starting fresh, none of
 this applies — go to the <a href="/">Quick Start</a> instead.</p>
 <p>Current releases are described in <a href="https://github.com/tonioloewald/tosijs-ui/blob/main/CHANGELOG.md">CHANGELOG.md</a>.</p>
+<h2 id="1210">1.21.0</h2>
+<ul>
+<li><strong>The <code>xin*</code> and <code>Xin*</code> names are gone.</strong> All 33 warned in 1.20.0. Write <code>tosi</code> for <code>xin</code> and
+<code>Tosi</code> for <code>Xin</code>: <code>xinSelect</code> is <code>tosiSelect</code>, <code>XinMenu</code> is <code>TosiMenu</code>. One is different:
+<code>XinWord</code> is <code>RichText</code>. To find them, search your code for <code>xin[A-Z]</code> and <code>Xin[A-Z]</code>. Names
+tosijs exports, such as <code>XinStyleSheet</code>, are tosijs&#39;s own and still work, and so do the CDN
+globals <code>xinjs</code> and <code>xinjsui</code>.</li>
+<li><strong><code>liveTheme</code>, <code>enableLiveTheme</code> and <code>disableLiveTheme</code> are gone.</strong> Build a theme from your
+colours and apply it, again whenever one changes: <code>applyTheme(createTheme(colors))</code>, or
+<code>createDarkTheme(colors)</code> in dark mode. See <a href="/theme/">theme</a>.</li>
+<li><strong><code>&lt;tosi-crud&gt;</code> doesn&#39;t save a record that doesn&#39;t fit your <code>schema</code></strong>, from the button or from
+<code>save()</code>, which rejects. If your store fills in a key the schema lists as <code>required</code> (other than
+the id), take it out of <code>required</code>, or nobody can save a new record. With no <code>schema</code>, or no
+validator registered, nothing is refused.</li>
+<li><strong><code>&lt;tosi-crud&gt;</code> asks before it drops unsaved edits</strong>, and its Close button says Discard while
+there are some. If your app hides that button, set <code>no-unsaved-prompt</code>.</li>
+<li><strong>A <code>--tosi-icon-*</code> size or stroke set on <code>:root</code> or a container reaches <code>&lt;tosi-icon&gt;</code></strong> as well
+as bare icons. Check any page that set one meaning only the bare icons.</li>
+</ul>
 <h2 id="1200">1.20.0</h2>
 <p>1.20.0 removes and renames a few things, and starts the countdown on the old names. In order of
 how likely they are to reach you:</p>
@@ -65,11 +84,8 @@ how likely they are to reach you:</p>
 and the other 30 log one line the first time they are used, naming the <code>tosi*</code> replacement,
 and keep working: call them, construct them, extend them, test <code>instanceof</code> against them. One
 thing changed: a class alias is no longer <code>===</code> its replacement (<code>XinForm !== TosiForm</code>), since
-it is now a wrapper that warns. <strong>1.21.0 removes them.</strong> Search your code for <code>xin[A-Z]</code> and
-<code>Xin[A-Z]</code> and switch each to the name the warning gives; tosijs&#39;s own <code>Xin*</code> types, such as
-<code>XinStyleSheet</code>, are not affected. (The <code>&lt;xin-*&gt;</code> tags went in 1.3.0; see below.)</li>
-<li><strong><code>liveTheme</code>, <code>enableLiveTheme</code> and <code>disableLiveTheme</code> warn too</strong>, and 1.21.0 removes them.
-Build a theme and apply it: <code>applyTheme(createTheme(colors))</code>. See <a href="/live-theme/">live-theme</a>.</li>
+it is now a wrapper that warns. <strong>1.21.0 removed them</strong> (see above). (The <code>&lt;xin-*&gt;</code> tags went in 1.3.0; see below.)</li>
+<li><strong><code>liveTheme</code>, <code>enableLiveTheme</code> and <code>disableLiveTheme</code> warn too</strong>, and 1.21.0 removed them.</li>
 <li><strong><code>&lt;tosi-tabs&gt;</code>: <code>onCloseTab</code> is gone.</strong> Set <code>handleCloseTab</code>, which it forwarded to. Code that
 still sets <code>tabs.onCloseTab = fn</code> is no longer called when a tab closes, so a close confirmation
 written that way stops working, with no warning.</li>
@@ -261,11 +277,9 @@ be updated.</li>
 <li><strong>CSS custom properties</strong> in component <code>styleSpec</code> objects retain <code>--xin-*</code>
 fallbacks for backward compatibility, but new code should use <code>--tosi-*</code>.</li>
 </ul>
-<h3 id="deprecated-exports-still-work-until-1210">Deprecated exports still work, until 1.21.0</h3>
-<p>The old <code>xin*</code> / <code>Xin*</code> JavaScript exports (<code>xinSelect</code>, <code>xinTabs</code>, <code>xinTable</code>, etc.) still
-work. Until 1.20.0 only five of them said so (<code>xinRating</code>, <code>xinSegmented</code>, <code>xinSelect</code>, <code>xinTag</code>
-and <code>xinTagList</code>); the rest were silent aliases marked <code>@deprecated</code>. Since 1.20.0 every one of
-them logs one warning naming its replacement, and <strong>1.21.0 removes them</strong> (see 1.20.0 above).</p>
+<h3 id="the-old-exports-went-in-1210">The old exports went in 1.21.0</h3>
+<p>The <code>xin*</code> / <code>Xin*</code> JavaScript exports (<code>xinSelect</code>, <code>xinTabs</code>, <code>xinTable</code>, etc.) worked through
+1.20, warning from 1.20.0. <strong>1.21.0 removed them</strong> (see 1.21.0 above).</p>
 <h3 id="migration-checklist">Migration checklist</h3>
 <ol>
 <li>Search your HTML for <code>&lt;xin-</code> and replace with <code>&lt;tosi-</code></li>
@@ -340,7 +354,6 @@ them logs one warning naming its replacement, and <strong>1.21.0 removes them</s
       <li><a class="doc-link" href="css-value/">css value</a></li>
       <li><a class="doc-link" href="drag-and-drop/">drag &amp; drop</a></li>
       <li><a class="doc-link" href="hash-state/">hash-state</a></li>
-      <li><a class="doc-link" href="live-theme/">live-theme</a></li>
       <li><a class="doc-link" href="localize/">localize</a></li>
       <li><a class="doc-link" href="make-sorter/">makeSorter</a></li>
       <li><a class="doc-link" href="natural-compare/">naturalCompare</a></li>
@@ -384,6 +397,6 @@ them logs one warning naming its replacement, and <strong>1.21.0 removes them</s
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="hydrate-7716364a.js"></script>
+  <script type="module" src="hydrate-bn9m49kq.js"></script>
 </body>
 </html>

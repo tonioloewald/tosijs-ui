@@ -80,7 +80,9 @@ shadow and background and so on.
 
 - `drag` false | true — to make a `<tosi-float>` element draggable, simply set its `drag` attribute.
 - `remain-on-resize` 'remove' | 'hide' | 'remain' — by default, floats will hide if the window is resized
-- `remain-on-scroll` 'remain' | 'remove' | 'hide' — by default, floats will remain if the document is scrolled
+- `remain-on-scroll` 'remain' | 'remove' | 'hide' | 'follow' — by default, floats will remain if the document is scrolled.
+  `follow` keeps a float popped from an anchor beside it as the anchor scrolls: an editable select's list,
+  which the phone keyboard scrolls into view, does that rather than close (#5701)
 
 A float made by `popFloat` (menus, tooltips) has an **anchor**, the element it was popped from, and only a
 scroll that MOVES the anchor (the page, or a scroller containing it) hides or removes it. Before 1.16.3 any
@@ -93,7 +95,6 @@ just add the `no-drag` class to an element or its container.
 /*{ "headTitle": "<tosi-float> draggable floating panel — tosijs-ui", "parent": "Components", "description": "<tosi-float> is a minimally styled floating element that can be dragged, and that hides, stays or is removed when the window resizes." }*/
 import { elements, withAttributes } from 'tosijs';
 import { trackDrag, bringToFront } from './track-drag.js';
-import { deprecatedClass, deprecatedCreator } from './deprecated-alias.js';
 const { slot } = elements;
 export class TosiFloat extends withAttributes({
     drag: false,
@@ -164,17 +165,14 @@ export class TosiFloat extends withAttributes({
         TosiFloat.floats.delete(this);
     }
 }
-/** @deprecated Use TosiFloat instead */
-export const XinFloat = deprecatedClass(TosiFloat, 'XinFloat', 'TosiFloat');
 export const tosiFloat = TosiFloat.elementCreator();
-/** @deprecated Use tosiFloat instead */
-export const xinFloat = deprecatedCreator(tosiFloat, 'xinFloat', 'tosiFloat');
 /*
 Does this scroll move the anchor? The page scrolling does; so does any scroller that contains it,
 across shadow roots (a menu popped from inside a component's shadow DOM is still moved by a
 scroller around the component). Any other scroller — a table re-filtering, a sidebar — doesn't.
 */
-function scrollMovesAnchor(scrolled, anchor) {
+/** @internal Exported for pop-float's `follow`; not supported API. */
+export function scrollMovesAnchor(scrolled, anchor) {
     if (anchor === null)
         return true;
     if (scrolled === document ||

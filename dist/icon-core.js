@@ -184,6 +184,12 @@ spinRule.apply = (baseName, match, parts) => {
     return wrapIcon(baseName, parts, spun);
 };
 let iconIdCounter = 0;
+// The theme's icon variables, then <tosi-icon>'s private ones (see SvgIcon), then the default.
+const iconSize = varDefault.tosiIconSize(varDefault.tosiIconHostSize('16px'));
+const iconStrokeWidth = varDefault.tosiIconStrokeWidth(varDefault.tosiIconHostStrokeWidth('2px'));
+const iconStrokeLinecap = varDefault.tosiIconStrokeLinecap(varDefault.tosiIconHostStrokeLinecap('round'));
+const iconStrokeLinejoin = varDefault.tosiIconStrokeLinejoin(varDefault.tosiIconHostStrokeLinejoin('round'));
+const iconFill = (fallback) => varDefault.tosiIconFill(varDefault.tosiIconHostFill(fallback));
 function makeIcon(spec, parts) {
     const div = elements.div();
     div.innerHTML = spec;
@@ -226,10 +232,14 @@ function makeIcon(spec, parts) {
         if (!svg.style.getPropertyValue(property))
             svg.style.setProperty(property, value);
     };
-    style('stroke-width', varDefault.tosiIconStrokeWidth('2px'));
+    /*
+    Each reads the theme's --tosi-icon-* variable, then the private --tosi-icon-host-* one that
+    <tosi-icon> sets from the pre-1.6 names, then the default (#5673).
+    */
+    style('stroke-width', iconStrokeWidth);
     // Round ends and corners, as <tosi-icon> and the feather/lucide geometry assume.
-    style('stroke-linecap', varDefault.tosiIconStrokeLinecap('round'));
-    style('stroke-linejoin', varDefault.tosiIconStrokeLinejoin('round'));
+    style('stroke-linecap', iconStrokeLinecap);
+    style('stroke-linejoin', iconStrokeLinejoin);
     if (classes.has('stroked') && classes.has('filled')) {
         /*
         An outline in the ink over a knockout in the colour behind it, as tosijs-3d draws them.
@@ -248,13 +258,15 @@ function makeIcon(spec, parts) {
         // Honor an explicit fill (default none) so a stroked icon can also be
         // filled — the modern single-icon model (e.g. a star that's outlined when
         // empty and solid when active).
-        style('fill', varDefault.tosiIconFill('none'));
+        style('fill', iconFill('none'));
     }
     else {
         style('stroke', varDefault.tosiIconStroke('currentColor'));
-        style('fill', varDefault.tosiIconFill('currentColor'));
+        // An icon with neither class fills with the ink, except inside <tosi-icon>, whose
+        // host fill is none.
+        style('fill', iconFill('currentColor'));
     }
-    style('height', varDefault.tosiIconSize('16px'));
+    style('height', iconSize);
     return svg;
 }
 /** Wrap icon elements in a composite container (for custom function rules) */
@@ -485,25 +497,30 @@ export class SvgIcon extends withAttributes({
     strokeWidth: 0,
 }) {
     static preferredTagName = 'tosi-icon';
+    /*
+    The element reads the theme's --tosi-icon-* variables and never declares them: a declaration
+    here beat a size or stroke set on :root or an ancestor (#5673). The pre-1.6 names
+    (--xin-icon-*, --icon-*) worked only inside <tosi-icon>, so they still do, through private
+    --tosi-icon-host-* variables its icons read after the theme's.
+    */
     static lightStyleSpec = {
         ':host': {
-            // New --tosi-icon-* variables with legacy fallbacks
-            '--tosi-icon-size': 'var(--xin-icon-size, 16px)',
-            '--tosi-icon-stroke-width': 'var(--xin-icon-stroke-width, var(--icon-stroke-width, 2px))',
-            '--tosi-icon-stroke-linejoin': 'var(--icon-stroke-linejoin, round)',
-            '--tosi-icon-stroke-linecap': 'var(--icon-stroke-linecap, round)',
-            '--tosi-icon-fill': 'var(--xin-icon-fill, var(--icon-fill, none))',
+            _tosiIconHostSize: varDefault.xinIconSize('16px'),
+            _tosiIconHostStrokeWidth: varDefault.xinIconStrokeWidth(varDefault.iconStrokeWidth('2px')),
+            _tosiIconHostStrokeLinejoin: varDefault.iconStrokeLinejoin('round'),
+            _tosiIconHostStrokeLinecap: varDefault.iconStrokeLinecap('round'),
+            _tosiIconHostFill: varDefault.xinIconFill(varDefault.iconFill('none')),
             display: 'inline-flex',
             verticalAlign: 'text-bottom',
             stroke: 'currentColor',
-            strokeWidth: varDefault.tosiIconStrokeWidth('2px'),
-            strokeLinejoin: varDefault.tosiIconStrokeLinejoin('round'),
-            strokeLinecap: varDefault.tosiIconStrokeLinecap('round'),
-            fill: varDefault.tosiIconFill('none'),
-            height: vars.tosiIconSize,
+            strokeWidth: iconStrokeWidth,
+            strokeLinejoin: iconStrokeLinejoin,
+            strokeLinecap: iconStrokeLinecap,
+            fill: iconFill('none'),
+            height: iconSize,
         },
         ':host svg, :host .tosi-icon-composite': {
-            height: varDefault.tosiIconSize('16px'),
+            height: iconSize,
         },
     };
     render() {

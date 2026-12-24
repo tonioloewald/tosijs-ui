@@ -23,7 +23,8 @@ preview.append(
       type: 'object',
       properties: {
         id: { type: 'integer', title: 'ID' },
-        name: { type: 'string' },
+        // `required` asks only that the key exist; an emptied field leaves ''.
+        name: { type: 'string', minLength: 1 },
         role: { type: 'string', enum: ['admin', 'editor', 'viewer'] },
         active: { type: 'boolean' },
       },
@@ -292,10 +293,10 @@ test('a stale reply is dropped, and a failed save is reported not swallowed', as
 
 ## Closing a record, and narrow layouts
 
-An open record shows Save and Delete (when its store can save and delete) and **Close** under
+An open record shows Delete and Save (when its store can delete and save) and **Close** under
 its form. Close (or `close()` from code)
 puts the record away and goes back to the list: it clears the selection (and the `id` in the
-URL), and it drops any unsaved edits without asking, so call `save()` first if they matter.
+URL). Once the record has been edited the same button says **Discard**, and drops the edits.
 
 When the element is narrower than `TosiCrud.NARROW_WIDTH` (720px) it gets the class `-narrow`
 and stacks into one column, and an open record **replaces** the list rather than squeezing in
@@ -305,6 +306,45 @@ the way back. The width is the element's own, measured with a
 `NARROW_WIDTH` is a static property, so setting `TosiCrud.NARROW_WIDTH` moves the breakpoint
 for every instance; each one re-checks it the next time it is resized.
 
+## Unsaved edits
+
+Save is enabled once the open record has been edited, and the element has the class `-dirty`
+while it has edits that aren't saved (`dirty` says the same). So an edited record has two ways
+on, **Discard** and **Save**, side by side.
+
+New, clicking another row, and Back or a link that changes the record in the URL would also
+leave the edits behind, so they ask first: **Cancel** or **Save**. Cancel (or Escape, or a click
+outside the question) stays on the record, to finish it, discard the edits or delete it. If the
+record can't be saved as it is, the question says what is missing and its Save is disabled. If
+the store refuses the save, the record stays open with its edits and the store's message.
+
+## An invalid record isn't saved
+
+While a new or edited record doesn't conform to its schema, Save is disabled and the reason is
+above it: *Can't save yet: name is missing*. It goes as the record is fixed. `save()` from code
+refuses too: it rejects with that message and fires `error`, as when the store refuses, and the
+store isn't called.
+
+This needs a `schema` and a validator (see `<tosi-schema-form>`). A schema the form worked out
+from a record is only a description of that record, so nothing is refused by one. A new record
+isn't asked for its id (`idPath`), which is the store's to assign, but any other key your schema
+requires must be there: leave out of `required` what the store fills in.
+
+## Leaving from code
+
+`close()`, `select()` and `createNew()` from code don't ask. To ask first, await
+`confirmLeave()`: it resolves `true` when it's fine to move on (nothing was edited, or the edits
+were saved) and `false` when the user chose to stay.
+
+```typescript
+if (await crud.confirmLeave()) showOtherScreen()
+```
+
+The `no-unsaved-prompt` attribute turns the question off, so leaving drops the edits, as
+before 1.21.0. Set it if your app hides the Close button (`crud.parts.closeButton`): the question
+relies on that button to discard. If your app gives that button a caption of its own, it still
+says Discard while there are edits, and gets its caption back after.
+
 ## Properties, methods, events
 
 - `store` — the adapter. Setting it re-lists.
@@ -313,12 +353,15 @@ for every instance; each one re-checks it the next time it is resized.
 - `search` — the current search term.
 - `rows` — the records currently listed.
 - `value` — the selected record (the form's live model).
+- `dirty` — the open record has edits that aren't saved.
 - `table` / `form` — the composed elements.
 - `refresh()` / `select(record)` / `save()` / `deleteRecord()` / `createNew()`
 - `remove()` is the DOM's: it takes the element out of the page. Until 1.20.0 it deleted the
   selected record, which is now `deleteRecord()`.
-- `close()` — put the open record away (unsaved edits are dropped); what the Close button does.
+- `close()` — put the open record away; unsaved edits are dropped.
+- `confirmLeave()` — ask about unsaved edits; resolves whether it's fine to move on.
+- `no-unsaved-prompt` — leave a record with unsaved edits without asking.
 - `TosiCrud.NARROW_WIDTH` — below this width (720) the layout is one column; see above.
 - `whenIdle()` — resolves when no store operation is in flight; for tests, mostly.
 - `change` — the selection or the saved record changed.
-- `error` — a store operation failed.
+- `error` — a store operation failed, or a save was refused because the record is invalid.

@@ -144,6 +144,19 @@ test('captions select has value', () => {
 </form>
 ```
 
+## Naming a select
+
+A screen reader takes a combobox's name only from what names it, never from its caption (the
+caption is read as its value). So give every select a name, in any of these ways, in this order
+of precedence:
+
+- `aria-labelledby`, the ids of elements whose text names it
+- `aria-label` or `title`
+- a `<label>` around it, or one whose `for` is its `id`
+- `placeholder`, as a last resort
+
+A select with none of them is announced as a pop-up button with no name.
+
 ## `options`
 
     type OptionRequest = () => Promise<string | undefined>
@@ -228,7 +241,6 @@ import { popMenu, removeLastMenu, resolveMenuItems, findShortcutAction, } from '
 import { TosiLocalized } from './localize.js';
 import { localizeAt } from './locale-scope.js';
 import { splitCaptionIcon } from './caption-icon.js';
-import { deprecatedClass, deprecatedCreator } from './deprecated-alias.js';
 const { button, div, span, input } = elements;
 /*
 The select's variables are read with a default, never declared on the element (#5667). A
@@ -553,7 +565,9 @@ export class TosiSelect extends withAttributes({
     /*
     The combobox's name: the host's own `aria-label` or `title`, else its `<label>`, else the
     placeholder. A wrapping `<label>` names the custom element, which a screen reader never
-    reaches, so the name is copied onto the control that has focus.
+    reaches, so the name is copied onto the control that has focus. The host's
+    `aria-labelledby` goes to the control as it is (render), and wins, as it does in ARIA.
+    The caption is the combobox's value, which browsers already read from its text.
     */
     accessibleName() {
         const own = this.getAttribute('aria-label') || this.title;
@@ -599,11 +613,30 @@ export class TosiSelect extends withAttributes({
             showChecked: true,
             role: 'listbox',
             menuClass: this.menuClass,
+            // An editable select's field brings up a phone's keyboard, which scrolls (#5701).
+            remainOnScroll: this.editable ? 'follow' : 'remove',
             onClose: () => {
                 this.isExpanded = false;
                 this.updateAriaExpanded();
             },
         });
+    };
+    /*
+    The whole field opens the list, not its input and caret each on their own (#5701): where a
+    theme makes icons click-through, as the doc site's does, a click on the caret lands on the
+    field, and nothing was listening there. On the caret it opens the list without focusing the
+    input, so a phone shows the list and not its keyboard; an input that has focus keeps it.
+  
+    Listened for on the field itself: tosijs delegates `onClick` from the document, and iOS sends
+    no click for an element that isn't a control unless it, or something it is in, listens.
+    */
+    handleFieldClick = (event) => {
+        if (!this.disabled)
+            this.popOptions(event);
+    };
+    keepFieldFocus = (event) => {
+        if (event.target !== this.parts.value)
+            event.preventDefault();
     };
     updateAriaExpanded() {
         const { value, button } = this.parts;
@@ -627,11 +660,10 @@ export class TosiSelect extends withAttributes({
             ariaHaspopup: 'listbox',
             ariaExpanded: 'false',
             ariaAutocomplete: 'list',
-            onClick: this.popOptions,
             onKeydown: this.handleKey,
             onInput: this.filterMenu,
             onChange: this.handleChange,
-        }), chevronDownIcon({ onClick: this.popOptions })),
+        }), chevronDownIcon()),
     ];
     get allOptions() {
         const all = [];
@@ -681,6 +713,10 @@ export class TosiSelect extends withAttributes({
     connectedCallback() {
         super.connectedCallback();
         document.addEventListener('keydown', this.handleShortcut, true);
+        // The same functions each time, so a reconnect adds nothing.
+        const { field } = this.parts;
+        field.addEventListener('click', this.handleFieldClick);
+        field.addEventListener('mousedown', this.keepFieldFocus);
         // Parse options from HTML attribute if present and not already set programmatically
         const optionsAttr = this.getAttribute('options');
         if (optionsAttr && this._options.length === 0) {
@@ -705,8 +741,14 @@ export class TosiSelect extends withAttributes({
         value.disabled = this.disabled;
         button.hidden = this.editable;
         field.hidden = !this.editable;
-        const name = this.accessibleName();
+        // The select is light DOM, so the ids it names resolve from the control too (#5789).
+        const labelledBy = this.getAttribute('aria-labelledby');
+        const name = labelledBy ? '' : this.accessibleName();
         for (const control of [button, value]) {
+            if (labelledBy)
+                control.setAttribute('aria-labelledby', labelledBy);
+            else
+                control.removeAttribute('aria-labelledby');
             if (name)
                 control.setAttribute('aria-label', name);
             else
@@ -741,8 +783,4 @@ export class TosiSelect extends withAttributes({
         value.setAttribute('placeholder', placeholder);
     }
 }
-/** @deprecated Use TosiSelect instead */
-export const XinSelect = deprecatedClass(TosiSelect, 'XinSelect', 'TosiSelect');
 export const tosiSelect = TosiSelect.elementCreator();
-/** @deprecated Use tosiSelect instead (tag is now tosi-select) */
-export const xinSelect = deprecatedCreator(tosiSelect, 'xinSelect', 'tosiSelect');

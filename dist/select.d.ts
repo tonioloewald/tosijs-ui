@@ -150,6 +150,8 @@ export declare class TosiSelect extends TosiSelect_base<SelectParts> {
     private accessibleName;
     filterMenu: (...args: any[]) => void;
     popOptions: (event?: Event) => void;
+    private handleFieldClick;
+    private keepFieldFocus;
     private updateAriaExpanded;
     content: () => (HTMLDivElement | HTMLButtonElement)[];
     get allOptions(): SelectOption[];
@@ -160,11 +162,5 @@ export declare class TosiSelect extends TosiSelect_base<SelectParts> {
     disconnectedCallback(): void;
     render(): void;
 }
-/** @deprecated Use TosiSelect instead */
-export type XinSelect = TosiSelect;
-/** @deprecated Use TosiSelect instead */
-export declare const XinSelect: typeof TosiSelect;
 export declare const tosiSelect: ElementCreator<TosiSelect>;
-/** @deprecated Use tosiSelect instead (tag is now tosi-select) */
-export declare const xinSelect: ElementCreator<TosiSelect>;
 export {};

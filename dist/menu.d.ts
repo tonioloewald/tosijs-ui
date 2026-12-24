@@ -73,6 +73,13 @@ export interface PopMenuOptions {
     onClose?: () => void;
     role?: 'menu' | 'listbox';
     /**
+     * What a scroll that moves the target does to the menu: `'remove'` closes it (the default),
+     * `'follow'` keeps it beside the target. A menu under a field someone is typing in follows:
+     * on a phone the keyboard scrolls the field into view, which closed the list the tap had
+     * just opened (#5701). Submenus follow their parent.
+     */
+    remainOnScroll?: 'remove' | 'follow';
+    /**
      * Extra class(es) for the popup element, so ONE component's menus can be themed without
      * restyling every menu on the page.
      *
@@ -162,10 +169,4 @@ export declare class TosiMenu extends TosiMenu_base<TosiMenuParts> {
     disconnectedCallback(): void;
 }
 export declare const tosiMenu: import("tosijs").ElementCreator<TosiMenu>;
-/** @deprecated Use tosiMenu instead */
-export declare const xinMenu: import("tosijs").ElementCreator<TosiMenu>;
-/** @deprecated Use TosiMenu instead */
-export type XinMenu = TosiMenu;
-/** @deprecated Use TosiMenu instead */
-export declare const XinMenu: typeof TosiMenu;
 export {};

@@ -227,7 +227,6 @@ import { messageSquare } from './icons/messageSquare.js';
 import { x as xIcon } from './icons/x.js';
 import { findHighestZ } from './track-drag.js';
 import { chainDuration, chainEasing, chainElevation, chainRadius, chainPressable, chainPressed, chainSafeArea, chainSurface, chainSurfaceFilter, enablePressFeedback, chainText, } from './theme-chain.js';
-import { deprecatedClass, deprecatedCreator } from './deprecated-alias.js';
 const { div, button } = elements;
 /*
 A type's colour is a hue, mixed with the notification's text colour so it reads on the theme's
@@ -748,11 +747,7 @@ export class TosiNotification extends Component {
     }
     content = null;
 }
-/** @deprecated Use TosiNotification instead */
-export const XinNotification = deprecatedClass(TosiNotification, 'XinNotification', 'TosiNotification');
 export const tosiNotification = TosiNotification.elementCreator();
-/** @deprecated Use tosiNotification instead */
-export const xinNotification = deprecatedCreator(tosiNotification, 'xinNotification', 'tosiNotification');
 export function postNotification(spec) {
     return TosiNotification.post(spec);
 }

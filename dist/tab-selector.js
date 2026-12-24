@@ -145,7 +145,6 @@ import { elements, vars, varDefault, withAttributes, } from 'tosijs';
 import { tosiLocalized, TosiLocalized } from './localize.js';
 import { chainDuration, chainEasing, chainPressable, chainPressed, enablePressFeedback, } from './theme-chain.js';
 import { x as xIcon } from './icons/x.js';
-import { deprecatedCreator } from './deprecated-alias.js';
 const { div, slot, span } = elements;
 /*
 Read with a default, never declared on :host (#5667): a declaration there beats the value a theme
@@ -461,5 +460,3 @@ export const TabSelector = TosiTabs;
 export const tosiTabs = TosiTabs.elementCreator();
 /** @deprecated Use tosiTabs instead */
 export const tabSelector = tosiTabs;
-/** @deprecated Use tosiTabs instead */
-export const xinTabs = deprecatedCreator(tosiTabs, 'xinTabs', 'tosiTabs');

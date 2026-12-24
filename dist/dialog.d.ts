@@ -68,6 +68,9 @@ export declare class TosiDialog extends Component<DialogParts> {
             gap: number;
             paddingBottom: number;
         };
+        ':host > dialog > footer > tosi-slot': {
+            display: string;
+        };
         ':host > dialog > footer > button.danger': {
             background: string;
             color: string;

@@ -997,7 +997,9 @@ this endpoint answers with the SPA shell, which the caller detects and reports a
 dev server" rather than as a failed build.
 
 The lock is unchanged otherwise: two builders racing `rm -rf` on one output tree is still
-refused, and a stale lock still names its holder.
+refused, with a message naming the holder. A lock whose process is gone is taken over, also when
+the system has since given that process's pid to another one: the lock records which run of the
+pid took it.
 
 **`devServer(config, { test: true })` now defaults to port 8798** (Playwright's lane uses 8799),
 so a test run no longer reclaims 8787 by killing the dev server you are looking at. An explicit
@@ -1051,6 +1053,8 @@ the haltija widget in it, which your deployed site never has. Set it where the s
 webServer: {
   command: 'bun bin/site.ts', // however you start your dev server
   env: { HALTIJA_DEV: '0' },
+  // Without this Playwright kills the server outright, and it leaves its build lock behind.
+  gracefulShutdown: { signal: 'SIGTERM', timeout: 5000 },
 },
 ```
 

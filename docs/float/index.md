@@ -79,7 +79,9 @@ shadow and background and so on.
 
 - `drag` false | true — to make a `<tosi-float>` element draggable, simply set its `drag` attribute.
 - `remain-on-resize` 'remove' | 'hide' | 'remain' — by default, floats will hide if the window is resized
-- `remain-on-scroll` 'remain' | 'remove' | 'hide' — by default, floats will remain if the document is scrolled
+- `remain-on-scroll` 'remain' | 'remove' | 'hide' | 'follow' — by default, floats will remain if the document is scrolled.
+  `follow` keeps a float popped from an anchor beside it as the anchor scrolls: an editable select's list,
+  which the phone keyboard scrolls into view, does that rather than close (#5701)
 
 A float made by `popFloat` (menus, tooltips) has an **anchor**, the element it was popped from, and only a
 scroll that MOVES the anchor (the page, or a scroller containing it) hides or removes it. Before 1.16.3 any

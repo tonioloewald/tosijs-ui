@@ -74,6 +74,7 @@ forms (Adjust, Text on) appear only where the browser supports relative colour s
 /*{ "parent": "Helper Libraries", "description": "<tosi-css-value> edits a CSS value as what it is: a colour, another variable, a mix, a contrast colour, a scaled length or an expression, as live CSS." }*/
 import { elements, varDefault, withAttributes, } from 'tosijs';
 import { COLOR_KEYWORDS, CSS_VALUE_FORMS, formatCssValue, operandName, parseCssValue, startForm, } from './css-value-forms.js';
+import { selectOnFocus } from './select-on-focus.js';
 const { div, select, option, input, span } = elements;
 const FORM_LABELS = {
     auto: 'Auto',
@@ -537,6 +538,7 @@ export class TosiCssValue extends withAttributes({
             this.listening = true;
             root.addEventListener('change', this.handleChange);
             root.addEventListener('input', this.handleInput);
+            selectOnFocus(root);
         }
         const form = this.form;
         const forms = this.forms();

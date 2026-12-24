@@ -102,11 +102,5 @@ export declare class TosiSegmented extends TosiSegmented_base {
     get isOtherValue(): boolean;
     render(): void;
 }
-/** @deprecated Use TosiSegmented instead */
-export type XinSegmented = TosiSegmented;
-/** @deprecated Use TosiSegmented instead */
-export declare const XinSegmented: typeof TosiSegmented;
 export declare const tosiSegmented: ElementCreator<TosiSegmented>;
-/** @deprecated Use tosiSegmented instead (tag is now tosi-segmented) */
-export declare const xinSegmented: ElementCreator<TosiSegmented>;
 export {};

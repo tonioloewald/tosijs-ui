@@ -39,8 +39,9 @@ export declare class TosiMonth extends TosiMonth_base<MonthParts> {
             opacity: string;
         };
         ':host [part="month"], :host [part="year"]': {
-            _fieldWidth: string;
+            _tosiSelectFieldWidth: string;
             flex: string;
+            minWidth: string;
         };
         ':host [part=week], :host [part=days]': {
             display: string;

@@ -137,7 +137,6 @@ import { fontItalic as fontItalicIcon } from './icons/fontItalic.js';
 import { fontUnderline as fontUnderlineIcon } from './icons/fontUnderline.js';
 import { tosiSelect, TosiSelect } from './select.js';
 import { spacer as layoutSpacer } from './layout.js';
-import { deprecatedClass } from './deprecated-alias.js';
 const { tosiSlot, div, button } = elements;
 const blockStyles = [
     {
@@ -228,7 +227,8 @@ export class RichText extends withAttributes({
             flexWrap: 'wrap',
         },
         ':host [part="toolbar"] > button': {
-            _xinIconSize: 18,
+            // The default for these icons; a theme's `--tosi-icon-size` still wins.
+            _tosiIconHostSize: '18px',
             // WCAG 2.5.8's minimum target: a page whose buttons have no padding made them 16px.
             minHeight: '24px',
             minWidth: '24px',
@@ -432,8 +432,6 @@ export class RichText extends withAttributes({
         }
     }
 }
-/** @deprecated Use RichText instead */
-export const XinWord = deprecatedClass(RichText, 'XinWord', 'RichText');
 export const tosiRichText = RichText.elementCreator();
 /** @deprecated Use tosiRichText instead (tag is now <tosi-rich-text>) */
 export const richText = deprecated((...args) => tosiRichText(...args), 'richText is deprecated, use tosiRichText instead (tag is now <tosi-rich-text>)');

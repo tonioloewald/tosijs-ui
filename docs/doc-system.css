@@ -17,7 +17,7 @@
   --focus-color: color-mix(in srgb, var(--brand-color) 70%, transparent);
   --brand-text-color: color(from var(--brand-color) xyz-d65 calc(0.9505 * clamp(0, (0.1791 - y) * 1000, 1)) clamp(0, (0.1791 - y) * 1000, 1) calc(1.0888 * clamp(0, (0.1791 - y) * 1000, 1)));
   --placeholder-color: #d92270;
-  --code-color: #c12165;
+  --code-color: #c31f65;
   --tosi-shadow-color: #0004;
   --tosi-surface: var(--background);
   --tosi-hover-bg: color-mix(in srgb, var(--text-color) 13%, transparent);
@@ -95,13 +95,13 @@ tosi-doc-system[data-no-header]::before, tosi-doc-system[data-no-header] header 
 
 .darkmode {
   --text-color: #dddddd;
-  --brand-color: #e04a8a;
+  --brand-color: #e24789;
   --background: #050505;
   --button-bg: #020202;
   --input-bg: #020202;
   --code-bg: #020202;
-  --placeholder-color: #e04a8a;
-  --code-color: #e04a8a;
+  --placeholder-color: #e24789;
+  --code-color: #e24789;
   --tosi-shadow-color: color-mix(in srgb, var(--brand-color) 50%, transparent);
   --tosi-elevation-mid: 0 0 0 2px color-mix(in srgb, var(--brand-color) 75%, transparent);
   --menu-separator-color: color-mix(in srgb, var(--brand-color) 50%, transparent);
@@ -891,13 +891,13 @@ html:not(.tosi-js) .doc-nav:not(.-live) .nav-toggle {
 
 .darkmode.tosi-style-material:not(#tosi-theme-outrank) {
   --text-color: #e1dfe4;
-  --brand-color: #8270b4;
+  --brand-color: #816cb7;
   --background: #070008;
   --button-bg: #0e0812;
   --input-bg: #070008;
   --code-bg: #0a050d;
-  --placeholder-color: #8270b4;
-  --code-color: #8f7ebb;
+  --placeholder-color: #816cb7;
+  --code-color: #8e7bbe;
   --tosi-shadow-color: #0000004d;
   --menu-separator-color: color-mix(in srgb, var(--brand-color) 50%, transparent);
   --input-border-shadow: inset 0 0 0 1px #938f99;
@@ -906,13 +906,13 @@ html:not(.tosi-js) .doc-nav:not(.-live) .nav-toggle {
 
 .high-contrast:not(.darkmode).tosi-style-material:not(#tosi-theme-outrank) {
   --text-color: #000000;
-  --brand-color: #5e4b90;
+  --brand-color: #5d4894;
   --background: #ffffff;
   --button-bg: #f3edf7;
   --input-bg: #fef7ff;
   --code-bg: #f7f2fa;
-  --placeholder-color: #5e4b90;
-  --code-color: #5e4b90;
+  --placeholder-color: #5d4894;
+  --code-color: #5d4894;
   --tosi-shadow-color: #0000004d;
   --menu-separator-color: color-mix(in srgb, var(--text-color) 27%, transparent);
   --input-border-shadow: inset 0 0 0 1px #79747e;
@@ -921,13 +921,13 @@ html:not(.tosi-js) .doc-nav:not(.-live) .nav-toggle {
 
 .darkmode.high-contrast.tosi-style-material:not(#tosi-theme-outrank) {
   --text-color: #ffffff;
-  --brand-color: #7b6ba4;
+  --brand-color: #765fb1;
   --background: #000000;
   --button-bg: #0e0812;
   --input-bg: #070008;
   --code-bg: #0a050d;
-  --placeholder-color: #887aad;
-  --code-color: #887aad;
+  --placeholder-color: #846fb9;
+  --code-color: #846fb9;
   --tosi-shadow-color: #0000004d;
   --menu-separator-color: color-mix(in srgb, var(--brand-color) 50%, transparent);
   --input-border-shadow: inset 0 0 0 1px #938f99;

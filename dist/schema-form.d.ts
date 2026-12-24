@@ -233,6 +233,13 @@ export declare class TosiSchemaForm extends TosiSchemaForm_base {
     private rekeyProposals;
     get schema(): JSONSchema;
     set schema(schema: JSONSchema);
+    private _schemaInferred;
+    /**
+     * The schema is one this form worked out from a value, so it says what that value was like
+     * and not what a value must be. Setting `schema` makes it yours, even one read from here.
+     * @internal
+     */
+    get schemaInferred(): boolean;
     get value(): any;
     /** Setting `value` updates the inputs. It does NOT fire `change` — that is for edits. */
     set value(value: any);
@@ -243,6 +250,12 @@ export declare class TosiSchemaForm extends TosiSchemaForm_base {
     /** Is anything actually checking this form? See `validate()`. */
     get validationAvailable(): boolean;
     private refreshErrors;
+    /**
+     * The value's errors against `schema`, keyed to this form's fields. `<tosi-crud>` asks with
+     * the record's id made optional.
+     * @internal
+     */
+    errorsAgainst(schema: JSONSchema): FieldError[];
     private handleFieldInput;
     private buildNode;
     private buildBare;

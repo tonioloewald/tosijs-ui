@@ -115,6 +115,4 @@ export declare const TabSelector: typeof TosiTabs;
 export declare const tosiTabs: ElementCreator<TosiTabs>;
 /** @deprecated Use tosiTabs instead */
 export declare const tabSelector: ElementCreator<TosiTabs>;
-/** @deprecated Use tosiTabs instead */
-export declare const xinTabs: ElementCreator<TosiTabs>;
 export {};

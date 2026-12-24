@@ -1,8 +1,13 @@
 export interface LockHolder {
     pid: number;
     role: 'dev-server' | 'build';
-    /** epoch ms, for the message only — staleness is decided by liveness, never by age */
+    /** epoch ms. A lock is never stale for being old, only for its process being gone. */
     startedAt: number;
+    /**
+     * Which run of `pid` took the lock (`processStart().id`), since the system gives a dead
+     * process's pid to another. Absent where it can't be read, and in locks from before 1.21.0.
+     */
+    processStart?: string;
     root: string;
     /** dev server only */
     port?: number;
@@ -40,7 +45,7 @@ export type LockDecision = {
  */
 export declare function lockDecision(existing: LockHolder | null, self: {
     pid: number;
-}, isAlive: (pid: number) => boolean): LockDecision;
+}, isAlive: HolderCheck): LockDecision;
 /**
  * The message the refused build prints. Names the holder, and what to do about it.
  *
@@ -53,6 +58,28 @@ export declare function lockDecision(existing: LockHolder | null, self: {
  */
 export declare function describeHolder(holder: LockHolder | null | undefined): string;
 export declare function isProcessAlive(pid: number): boolean;
+/** Is the process that took this lock still running? */
+export type HolderCheck = (pid: number, holder: LockHolder) => boolean;
+/**
+ * When the process now at `pid` started: `id` names that run and can only be compared for
+ * equality, `at` is epoch ms to the second. Null when the system won't say (no `ps`, a sandbox).
+ *
+ * On Linux `at` moves with the clock, which a virtual machine sets forward after a sleep, so a
+ * server then looks younger than its own lock. `id` there is the kernel's count of ticks since
+ * boot, which doesn't move.
+ */
+export declare function processStart(pid: number): {
+    id: string;
+    at: number | null;
+} | null;
+/**
+ * The process that took the lock is still running, and it isn't another that got its pid.
+ *
+ * Alive wasn't enough (#5861): a test lane's server was killed and left its lock, a git helper
+ * got its pid three days later, and every build was refused, with advice to stop the helper.
+ * `--stop` would have done it.
+ */
+export declare function isHolderRunning(pid: number, holder: LockHolder, start?: typeof processStart): boolean;
 /**
  * Who, if anyone, holds this project's lock right now — or `null` if nobody live does.
  *
@@ -67,7 +94,7 @@ export declare function isProcessAlive(pid: number): boolean;
  */
 export declare function currentHolder(root?: string, opts?: {
     dir?: string;
-    isAlive?: (pid: number) => boolean;
+    isAlive?: HolderCheck;
 }): LockHolder | null;
 /**
  * Add facts to the record this process holds, such as the dev server's tunnel listener.
@@ -92,6 +119,6 @@ export interface AcquiredLock {
 export declare function acquireBuildLock(root: string, role: LockHolder['role'], opts?: {
     port?: number;
     dir?: string;
-    isAlive?: (pid: number) => boolean;
+    isAlive?: HolderCheck;
     pid?: number;
 }): AcquiredLock;

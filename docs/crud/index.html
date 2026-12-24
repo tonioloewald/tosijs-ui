@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="../doc-system.css?v=6b2432ff2eaa" data-tosi-doc-system />
+  <link rel="stylesheet" href="../doc-system.css?v=94f65d2108b6" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>&lt;tosi-crud&gt; list-and-edit screens — tosijs-ui</title>
   <meta name="description" content="&lt;tosi-crud&gt; pairs a searchable table with a schema-driven form over a store you supply (REST, IndexedDB or an array) for list-and-edit screens." />
@@ -43,13 +43,13 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://ui.tosijs.net/og/crud.webp" />
   <meta name="twitter:image:alt" content="&lt;tosi-crud&gt; list-and-edit screens — tosijs-ui" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"\u003ctosi-crud> list-and-edit screens","description":"\u003ctosi-crud> pairs a searchable table with a schema-driven form over a store you supply (REST, IndexedDB or an array) for list-and-edit screens.","url":"https://ui.tosijs.net/crud/","inLanguage":"en","image":"https://ui.tosijs.net/og/crud.webp","dateModified":"2026-12-20T02:07:50+02:00","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"\u003ctosi-crud> list-and-edit screens","description":"\u003ctosi-crud> pairs a searchable table with a schema-driven form over a store you supply (REST, IndexedDB or an array) for list-and-edit screens.","url":"https://ui.tosijs.net/crud/","inLanguage":"en","image":"https://ui.tosijs.net/og/crud.webp","dateModified":"2026-12-24T12:38:37.729Z","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Components","item":"https://ui.tosijs.net/components/"},{"@type":"ListItem","position":2,"name":"crud","item":"https://ui.tosijs.net/crud/"}]}</script>
   <link rel="icon" href="../favicon.svg" />
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="../docs.json?v=3b1aa3426bdc" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
+  <tosi-doc-system docs="../docs.json?v=889d85826575" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
   <article class="doc-content" data-doc="crud.ts">
 <h1 id="crud">crud</h1>
 <!--{ "parent": "Components" }-->
@@ -73,7 +73,8 @@ preview.append(
       type: &#39;object&#39;,
       properties: {
         id: { type: &#39;integer&#39;, title: &#39;ID&#39; },
-        name: { type: &#39;string&#39; },
+        // `required` asks only that the key exist; an emptied field leaves &#39;&#39;.
+        name: { type: &#39;string&#39;, minLength: 1 },
         role: { type: &#39;string&#39;, enum: [&#39;admin&#39;, &#39;editor&#39;, &#39;viewer&#39;] },
         active: { type: &#39;boolean&#39; },
       },
@@ -312,10 +313,10 @@ test(&#39;a stale reply is dropped, and a failed save is reported not swallowed&
 })
 </code></pre>
 <h2 id="closing-a-record-and-narrow-layouts">Closing a record, and narrow layouts</h2>
-<p>An open record shows Save and Delete (when its store can save and delete) and <strong>Close</strong> under
+<p>An open record shows Delete and Save (when its store can delete and save) and <strong>Close</strong> under
 its form. Close (or <code>close()</code> from code)
 puts the record away and goes back to the list: it clears the selection (and the <code>id</code> in the
-URL), and it drops any unsaved edits without asking, so call <code>save()</code> first if they matter.</p>
+URL). Once the record has been edited the same button says <strong>Discard</strong>, and drops the edits.</p>
 <p>When the element is narrower than <code>TosiCrud.NARROW_WIDTH</code> (720px) it gets the class <code>-narrow</code>
 and stacks into one column, and an open record <strong>replaces</strong> the list rather than squeezing in
 beside it, taking the search box and the record count with it (an error still shows); Close is
@@ -323,6 +324,34 @@ the way back. The width is the element&#39;s own, measured with a
 <code>ResizeObserver</code>, not the window&#39;s, so a crud in a sidebar goes narrow on a wide screen.
 <code>NARROW_WIDTH</code> is a static property, so setting <code>TosiCrud.NARROW_WIDTH</code> moves the breakpoint
 for every instance; each one re-checks it the next time it is resized.</p>
+<h2 id="unsaved-edits">Unsaved edits</h2>
+<p>Save is enabled once the open record has been edited, and the element has the class <code>-dirty</code>
+while it has edits that aren&#39;t saved (<code>dirty</code> says the same). So an edited record has two ways
+on, <strong>Discard</strong> and <strong>Save</strong>, side by side.</p>
+<p>New, clicking another row, and Back or a link that changes the record in the URL would also
+leave the edits behind, so they ask first: <strong>Cancel</strong> or <strong>Save</strong>. Cancel (or Escape, or a click
+outside the question) stays on the record, to finish it, discard the edits or delete it. If the
+record can&#39;t be saved as it is, the question says what is missing and its Save is disabled. If
+the store refuses the save, the record stays open with its edits and the store&#39;s message.</p>
+<h2 id="an-invalid-record-isnt-saved">An invalid record isn&#39;t saved</h2>
+<p>While a new or edited record doesn&#39;t conform to its schema, Save is disabled and the reason is
+above it: <em>Can&#39;t save yet: name is missing</em>. It goes as the record is fixed. <code>save()</code> from code
+refuses too: it rejects with that message and fires <code>error</code>, as when the store refuses, and the
+store isn&#39;t called.</p>
+<p>This needs a <code>schema</code> and a validator (see <code>&lt;tosi-schema-form&gt;</code>). A schema the form worked out
+from a record is only a description of that record, so nothing is refused by one. A new record
+isn&#39;t asked for its id (<code>idPath</code>), which is the store&#39;s to assign, but any other key your schema
+requires must be there: leave out of <code>required</code> what the store fills in.</p>
+<h2 id="leaving-from-code">Leaving from code</h2>
+<p><code>close()</code>, <code>select()</code> and <code>createNew()</code> from code don&#39;t ask. To ask first, await
+<code>confirmLeave()</code>: it resolves <code>true</code> when it&#39;s fine to move on (nothing was edited, or the edits
+were saved) and <code>false</code> when the user chose to stay.</p>
+<pre><code class="language-typescript" data-highlighted><span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token keyword">await</span> crud<span class="token punctuation">.</span><span class="token function">confirmLeave</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span> <span class="token function">showOtherScreen</span><span class="token punctuation">(</span><span class="token punctuation">)</span>
+</code></pre>
+<p>The <code>no-unsaved-prompt</code> attribute turns the question off, so leaving drops the edits, as
+before 1.21.0. Set it if your app hides the Close button (<code>crud.parts.closeButton</code>): the question
+relies on that button to discard. If your app gives that button a caption of its own, it still
+says Discard while there are edits, and gets its caption back after.</p>
 <h2 id="properties-methods-events">Properties, methods, events</h2>
 <ul>
 <li><code>store</code> — the adapter. Setting it re-lists.</li>
@@ -331,15 +360,18 @@ for every instance; each one re-checks it the next time it is resized.</p>
 <li><code>search</code> — the current search term.</li>
 <li><code>rows</code> — the records currently listed.</li>
 <li><code>value</code> — the selected record (the form&#39;s live model).</li>
+<li><code>dirty</code> — the open record has edits that aren&#39;t saved.</li>
 <li><code>table</code> / <code>form</code> — the composed elements.</li>
 <li><code>refresh()</code> / <code>select(record)</code> / <code>save()</code> / <code>deleteRecord()</code> / <code>createNew()</code></li>
 <li><code>remove()</code> is the DOM&#39;s: it takes the element out of the page. Until 1.20.0 it deleted the
 selected record, which is now <code>deleteRecord()</code>.</li>
-<li><code>close()</code> — put the open record away (unsaved edits are dropped); what the Close button does.</li>
+<li><code>close()</code> — put the open record away; unsaved edits are dropped.</li>
+<li><code>confirmLeave()</code> — ask about unsaved edits; resolves whether it&#39;s fine to move on.</li>
+<li><code>no-unsaved-prompt</code> — leave a record with unsaved edits without asking.</li>
 <li><code>TosiCrud.NARROW_WIDTH</code> — below this width (720) the layout is one column; see above.</li>
 <li><code>whenIdle()</code> — resolves when no store operation is in flight; for tests, mostly.</li>
 <li><code>change</code> — the selection or the saved record changed.</li>
-<li><code>error</code> — a store operation failed.</li>
+<li><code>error</code> — a store operation failed, or a save was refused because the record is invalid.</li>
 </ul>
 
   </article>
@@ -408,7 +440,6 @@ selected record, which is now <code>deleteRecord()</code>.</li>
       <li><a class="doc-link" href="../css-value/">css value</a></li>
       <li><a class="doc-link" href="../drag-and-drop/">drag &amp; drop</a></li>
       <li><a class="doc-link" href="../hash-state/">hash-state</a></li>
-      <li><a class="doc-link" href="../live-theme/">live-theme</a></li>
       <li><a class="doc-link" href="../localize/">localize</a></li>
       <li><a class="doc-link" href="../make-sorter/">makeSorter</a></li>
       <li><a class="doc-link" href="../natural-compare/">naturalCompare</a></li>
@@ -452,6 +483,6 @@ selected record, which is now <code>deleteRecord()</code>.</li>
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="../hydrate-7716364a.js"></script>
+  <script type="module" src="../hydrate-bn9m49kq.js"></script>
 </body>
 </html>

@@ -91,7 +91,7 @@ export interface PopFloatOptions {
   target: HTMLElement
   position?: FloatPosition
   remainOnResize?: 'hide' | 'remove' | 'remain' // default is 'remove',
-  remainOnScroll?: 'hide' | 'remove' | 'remain' // default is 'remain',
+  remainOnScroll?: 'hide' | 'remove' | 'remain' | 'follow' // default is 'remain',
   draggable?: boolean
 }
 
@@ -107,7 +107,7 @@ export const positionFloat = (
   element: HTMLElement,
   target: HTMLElement,
   position?: FloatPosition,
-  remainOnScroll: 'hide' | 'remove' | 'remain' = 'remain',
+  remainOnScroll: 'hide' | 'remove' | 'remain' | 'follow' = 'remain',
   remainOnResize: 'hide' | 'remove' | 'remain' = 'remove',
   draggable = false
 ): void
@@ -246,7 +246,7 @@ preview.append(button(
 ```
 
 */
-import { tosiFloat, TosiFloat } from './float.js';
+import { tosiFloat, TosiFloat, scrollMovesAnchor, } from './float.js';
 import { bringToFront } from './track-drag.js';
 import { scopedLocale } from './locale-scope.js';
 export const popFloat = (options) => {
@@ -388,27 +388,42 @@ let refitListening = false;
 function ensureRefitListener() {
     if (refitListening || typeof window === 'undefined')
         return;
+    refitListening = true;
+    // A `follow` float moves with its anchor rather than closing (#5701).
+    document.addEventListener('scroll', followScroll, {
+        passive: true,
+        capture: true,
+    });
     const viewport = window.visualViewport;
     if (!viewport || typeof viewport.addEventListener !== 'function')
         return;
-    refitListening = true;
     viewport.addEventListener('resize', refitFloats, { passive: true });
     viewport.addEventListener('scroll', refitFloats, { passive: true });
+}
+function followScroll(event) {
+    for (const float of Array.from(TosiFloat.floats)) {
+        if (float.remainOnScroll !== 'follow')
+            continue;
+        if (scrollMovesAnchor(event.target, float.anchor))
+            refit(float);
+    }
 }
 /**
  * @internal Re-position every open float against its anchor (what the visual-viewport
  * listener calls; exported for tests).
  */
 export function refitFloats() {
-    for (const float of Array.from(TosiFloat.floats)) {
-        const anchor = float.anchor;
-        if (!float.isConnected || !anchor || !anchor.isConnected)
-            continue;
-        if (float.drag)
-            continue; // a palette someone may have moved stays where they put it
-        positionFloat(float, anchor, float.anchorPosition ?? undefined, undefined, // keep its remain-on-* settings
-        undefined, float.drag);
-    }
+    for (const float of Array.from(TosiFloat.floats))
+        refit(float);
+}
+function refit(float) {
+    const anchor = float.anchor;
+    if (!float.isConnected || !anchor || !anchor.isConnected)
+        return;
+    if (float.drag)
+        return; // a palette someone may have moved stays where they put it
+    positionFloat(float, anchor, float.anchorPosition ?? undefined, undefined, // keep its remain-on-* settings
+    undefined, float.drag);
 }
 /** The visible region, in the layout-viewport coordinates `position: fixed` uses. */
 function visibleArea(w, h) {

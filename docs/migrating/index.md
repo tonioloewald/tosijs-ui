@@ -7,6 +7,25 @@ this applies — go to the [Quick Start](/) instead.
 
 Current releases are described in [CHANGELOG.md](https://github.com/tonioloewald/tosijs-ui/blob/main/CHANGELOG.md).
 
+## 1.21.0
+
+- **The `xin*` and `Xin*` names are gone.** All 33 warned in 1.20.0. Write `tosi` for `xin` and
+  `Tosi` for `Xin`: `xinSelect` is `tosiSelect`, `XinMenu` is `TosiMenu`. One is different:
+  `XinWord` is `RichText`. To find them, search your code for `xin[A-Z]` and `Xin[A-Z]`. Names
+  tosijs exports, such as `XinStyleSheet`, are tosijs's own and still work, and so do the CDN
+  globals `xinjs` and `xinjsui`.
+- **`liveTheme`, `enableLiveTheme` and `disableLiveTheme` are gone.** Build a theme from your
+  colours and apply it, again whenever one changes: `applyTheme(createTheme(colors))`, or
+  `createDarkTheme(colors)` in dark mode. See [theme](/theme/).
+- **`<tosi-crud>` doesn't save a record that doesn't fit your `schema`**, from the button or from
+  `save()`, which rejects. If your store fills in a key the schema lists as `required` (other than
+  the id), take it out of `required`, or nobody can save a new record. With no `schema`, or no
+  validator registered, nothing is refused.
+- **`<tosi-crud>` asks before it drops unsaved edits**, and its Close button says Discard while
+  there are some. If your app hides that button, set `no-unsaved-prompt`.
+- **A `--tosi-icon-*` size or stroke set on `:root` or a container reaches `<tosi-icon>`** as well
+  as bare icons. Check any page that set one meaning only the bare icons.
+
 ## 1.20.0
 
 1.20.0 removes and renames a few things, and starts the countdown on the old names. In order of
@@ -16,11 +35,8 @@ how likely they are to reach you:
   and the other 30 log one line the first time they are used, naming the `tosi*` replacement,
   and keep working: call them, construct them, extend them, test `instanceof` against them. One
   thing changed: a class alias is no longer `===` its replacement (`XinForm !== TosiForm`), since
-  it is now a wrapper that warns. **1.21.0 removes them.** Search your code for `xin[A-Z]` and
-  `Xin[A-Z]` and switch each to the name the warning gives; tosijs's own `Xin*` types, such as
-  `XinStyleSheet`, are not affected. (The `<xin-*>` tags went in 1.3.0; see below.)
-- **`liveTheme`, `enableLiveTheme` and `disableLiveTheme` warn too**, and 1.21.0 removes them.
-  Build a theme and apply it: `applyTheme(createTheme(colors))`. See [live-theme](/live-theme/).
+  it is now a wrapper that warns. **1.21.0 removed them** (see above). (The `<xin-*>` tags went in 1.3.0; see below.)
+- **`liveTheme`, `enableLiveTheme` and `disableLiveTheme` warn too**, and 1.21.0 removed them.
 - **`<tosi-tabs>`: `onCloseTab` is gone.** Set `handleCloseTab`, which it forwarded to. Code that
   still sets `tabs.onCloseTab = fn` is no longer called when a tab closes, so a close confirmation
   written that way stops working, with no warning.
@@ -248,12 +264,10 @@ tags now use the `tosi-` prefix and all exports use `Tosi*`/`tosi*` names.
 - **CSS custom properties** in component `styleSpec` objects retain `--xin-*`
   fallbacks for backward compatibility, but new code should use `--tosi-*`.
 
-### Deprecated exports still work, until 1.21.0
+### The old exports went in 1.21.0
 
-The old `xin*` / `Xin*` JavaScript exports (`xinSelect`, `xinTabs`, `xinTable`, etc.) still
-work. Until 1.20.0 only five of them said so (`xinRating`, `xinSegmented`, `xinSelect`, `xinTag`
-and `xinTagList`); the rest were silent aliases marked `@deprecated`. Since 1.20.0 every one of
-them logs one warning naming its replacement, and **1.21.0 removes them** (see 1.20.0 above).
+The `xin*` / `Xin*` JavaScript exports (`xinSelect`, `xinTabs`, `xinTable`, etc.) worked through
+1.20, warning from 1.20.0. **1.21.0 removed them** (see 1.21.0 above).
 
 ### Migration checklist
 

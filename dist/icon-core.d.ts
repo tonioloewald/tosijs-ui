@@ -23,11 +23,11 @@ export declare class SvgIcon extends SvgIcon_base {
     static preferredTagName: string;
     static lightStyleSpec: {
         ':host': {
-            '--tosi-icon-size': string;
-            '--tosi-icon-stroke-width': string;
-            '--tosi-icon-stroke-linejoin': string;
-            '--tosi-icon-stroke-linecap': string;
-            '--tosi-icon-fill': string;
+            _tosiIconHostSize: string;
+            _tosiIconHostStrokeWidth: string;
+            _tosiIconHostStrokeLinejoin: string;
+            _tosiIconHostStrokeLinecap: string;
+            _tosiIconHostFill: string;
             display: string;
             verticalAlign: string;
             stroke: string;

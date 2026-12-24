@@ -53,11 +53,5 @@ export declare class TosiTag extends TosiTag_base {
     removeCallback: (event: Event) => void;
     content: () => HTMLSpanElement[];
 }
-/** @deprecated Use TosiTag instead */
-export type XinTag = TosiTag;
-/** @deprecated Use TosiTag instead */
-export declare const XinTag: typeof TosiTag;
 export declare const tosiTag: ElementCreator<TosiTag>;
-/** @deprecated Use tosiTag instead */
-export declare const xinTag: ElementCreator<TosiTag>;
 export {};

@@ -157,11 +157,5 @@ export declare class TosiCarousel extends TosiCarousel_base {
     disconnectedCallback(): void;
     render(): void;
 }
-/** @deprecated Use TosiCarousel instead */
-export type XinCarousel = TosiCarousel;
-/** @deprecated Use TosiCarousel instead */
-export declare const XinCarousel: typeof TosiCarousel;
 export declare const tosiCarousel: ElementCreator<TosiCarousel>;
-/** @deprecated Use tosiCarousel instead */
-export declare const xinCarousel: ElementCreator<TosiCarousel>;
 export {};

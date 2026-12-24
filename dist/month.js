@@ -201,8 +201,11 @@ export class TosiMonth extends withAttributes({
             opacity: varDefault.disabledOpacity(0.6),
         },
         ':host [part="month"], :host [part="year"]': {
-            _fieldWidth: '4em',
-            flex: '1',
+            _tosiSelectFieldWidth: '4em',
+            // That wide, the spacers around the pair taking the rest; narrower only when there is no
+            // room, as in a phone's width, where the header ran out of the calendar.
+            flex: '0 1 auto',
+            minWidth: '0',
         },
         ':host [part=week], :host [part=days]': {
             display: 'grid',

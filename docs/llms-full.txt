@@ -20,10 +20,10 @@
 
 Copyright ©2023-2026 Tonio Loewald
 
-> **Upgrading from an older version?** 1.20.0 renames `<tosi-crud>`'s `remove()` to
-> `deleteRecord()`, makes `createDocBrowser()` default to `routing: 'memory'`, and starts the
-> countdown on every `xin*` name (they warn now; 1.21.0 removes them). `<tosi-code>` changed
-> editors in 1.7.0, and 1.3.0 renamed everything from `xinjs-ui`. All are covered in
+> **Upgrading from an older version?** 1.21.0 removes the `xin*` names (write `tosi` for `xin`),
+> and a `<tosi-crud>` given a `schema` no longer saves a record that doesn't fit it. 1.20.0 renamed
+> its `remove()` to `deleteRecord()` and made `createDocBrowser()` default to
+> `routing: 'memory'`. `<tosi-code>` changed editors in 1.7.0, and 1.3.0 renamed everything from `xinjs-ui`. All are covered in
 > [Migrating from older versions](https://ui.tosijs.net/migrating/) — new projects can skip it.
 
 ## the tosijs-ui library
@@ -905,7 +905,8 @@ preview.append(
       type: 'object',
       properties: {
         id: { type: 'integer', title: 'ID' },
-        name: { type: 'string' },
+        // `required` asks only that the key exist; an emptied field leaves ''.
+        name: { type: 'string', minLength: 1 },
         role: { type: 'string', enum: ['admin', 'editor', 'viewer'] },
         active: { type: 'boolean' },
       },
@@ -1174,10 +1175,10 @@ test('a stale reply is dropped, and a failed save is reported not swallowed', as
 
 ## Closing a record, and narrow layouts
 
-An open record shows Save and Delete (when its store can save and delete) and **Close** under
+An open record shows Delete and Save (when its store can delete and save) and **Close** under
 its form. Close (or `close()` from code)
 puts the record away and goes back to the list: it clears the selection (and the `id` in the
-URL), and it drops any unsaved edits without asking, so call `save()` first if they matter.
+URL). Once the record has been edited the same button says **Discard**, and drops the edits.
 
 When the element is narrower than `TosiCrud.NARROW_WIDTH` (720px) it gets the class `-narrow`
 and stacks into one column, and an open record **replaces** the list rather than squeezing in
@@ -1187,6 +1188,45 @@ the way back. The width is the element's own, measured with a
 `NARROW_WIDTH` is a static property, so setting `TosiCrud.NARROW_WIDTH` moves the breakpoint
 for every instance; each one re-checks it the next time it is resized.
 
+## Unsaved edits
+
+Save is enabled once the open record has been edited, and the element has the class `-dirty`
+while it has edits that aren't saved (`dirty` says the same). So an edited record has two ways
+on, **Discard** and **Save**, side by side.
+
+New, clicking another row, and Back or a link that changes the record in the URL would also
+leave the edits behind, so they ask first: **Cancel** or **Save**. Cancel (or Escape, or a click
+outside the question) stays on the record, to finish it, discard the edits or delete it. If the
+record can't be saved as it is, the question says what is missing and its Save is disabled. If
+the store refuses the save, the record stays open with its edits and the store's message.
+
+## An invalid record isn't saved
+
+While a new or edited record doesn't conform to its schema, Save is disabled and the reason is
+above it: *Can't save yet: name is missing*. It goes as the record is fixed. `save()` from code
+refuses too: it rejects with that message and fires `error`, as when the store refuses, and the
+store isn't called.
+
+This needs a `schema` and a validator (see `<tosi-schema-form>`). A schema the form worked out
+from a record is only a description of that record, so nothing is refused by one. A new record
+isn't asked for its id (`idPath`), which is the store's to assign, but any other key your schema
+requires must be there: leave out of `required` what the store fills in.
+
+## Leaving from code
+
+`close()`, `select()` and `createNew()` from code don't ask. To ask first, await
+`confirmLeave()`: it resolves `true` when it's fine to move on (nothing was edited, or the edits
+were saved) and `false` when the user chose to stay.
+
+```typescript
+if (await crud.confirmLeave()) showOtherScreen()
+```
+
+The `no-unsaved-prompt` attribute turns the question off, so leaving drops the edits, as
+before 1.21.0. Set it if your app hides the Close button (`crud.parts.closeButton`): the question
+relies on that button to discard. If your app gives that button a caption of its own, it still
+says Discard while there are edits, and gets its caption back after.
+
 ## Properties, methods, events
 
 - `store` — the adapter. Setting it re-lists.
@@ -1195,15 +1235,18 @@ for every instance; each one re-checks it the next time it is resized.
 - `search` — the current search term.
 - `rows` — the records currently listed.
 - `value` — the selected record (the form's live model).
+- `dirty` — the open record has edits that aren't saved.
 - `table` / `form` — the composed elements.
 - `refresh()` / `select(record)` / `save()` / `deleteRecord()` / `createNew()`
 - `remove()` is the DOM's: it takes the element out of the page. Until 1.20.0 it deleted the
   selected record, which is now `deleteRecord()`.
-- `close()` — put the open record away (unsaved edits are dropped); what the Close button does.
+- `close()` — put the open record away; unsaved edits are dropped.
+- `confirmLeave()` — ask about unsaved edits; resolves whether it's fine to move on.
+- `no-unsaved-prompt` — leave a record with unsaved edits without asking.
 - `TosiCrud.NARROW_WIDTH` — below this width (720) the layout is one column; see above.
 - `whenIdle()` — resolves when no store operation is in flight; for tests, mostly.
 - `change` — the selection or the saved record changed.
-- `error` — a store operation failed.
+- `error` — a store operation failed, or a save was refused because the record is invalid.
 
 Source: https://ui.tosijs.net/crud/
 
@@ -2401,7 +2444,9 @@ shadow and background and so on.
 
 - `drag` false | true — to make a `<tosi-float>` element draggable, simply set its `drag` attribute.
 - `remain-on-resize` 'remove' | 'hide' | 'remain' — by default, floats will hide if the window is resized
-- `remain-on-scroll` 'remain' | 'remove' | 'hide' — by default, floats will remain if the document is scrolled
+- `remain-on-scroll` 'remain' | 'remove' | 'hide' | 'follow' — by default, floats will remain if the document is scrolled.
+  `follow` keeps a float popped from an anchor beside it as the anchor scrolls: an editable select's list,
+  which the phone keyboard scrolls into view, does that rather than close (#5701)
 
 A float made by `popFloat` (menus, tooltips) has an **anchor**, the element it was popped from, and only a
 scroll that MOVES the anchor (the page, or a scroller containing it) hides or removes it. Before 1.16.3 any
@@ -5355,7 +5400,7 @@ export interface PopFloatOptions {
   target: HTMLElement
   position?: FloatPosition
   remainOnResize?: 'hide' | 'remove' | 'remain' // default is 'remove',
-  remainOnScroll?: 'hide' | 'remove' | 'remain' // default is 'remain',
+  remainOnScroll?: 'hide' | 'remove' | 'remain' | 'follow' // default is 'remain',
   draggable?: boolean
 }
 
@@ -5371,7 +5416,7 @@ export const positionFloat = (
   element: HTMLElement,
   target: HTMLElement,
   position?: FloatPosition,
-  remainOnScroll: 'hide' | 'remove' | 'remain' = 'remain',
+  remainOnScroll: 'hide' | 'remove' | 'remain' | 'follow' = 'remain',
   remainOnResize: 'hide' | 'remove' | 'remain' = 'remove',
   draggable = false
 ): void
@@ -10607,6 +10652,19 @@ test('captions select has value', () => {
 </form>
 ```
 
+## Naming a select
+
+A screen reader takes a combobox's name only from what names it, never from its caption (the
+caption is read as its value). So give every select a name, in any of these ways, in this order
+of precedence:
+
+- `aria-labelledby`, the ids of elements whose text names it
+- `aria-label` or `title`
+- a `<label>` around it, or one whose `for` is its `id`
+- `placeholder`, as a last resort
+
+A select with none of them is announced as a pop-up button with no name.
+
 ## `options`
 
     type OptionRequest = () => Promise<string | undefined>
@@ -10863,7 +10921,6 @@ General purpose utilities and behaviors — routing, theming, localization, sort
 - [css value](/css-value/)
 - [drag & drop](/drag-and-drop/)
 - [hash-state](/hash-state/)
-- [live-theme](/live-theme/)
 - [localize](/localize/)
 - [makeSorter](/make-sorter/)
 - [naturalCompare](/natural-compare/)
@@ -11505,153 +11562,6 @@ rows.set('editing', id, { push: true })
 - `.stop()` — detach from the URL entirely
 
 Source: https://ui.tosijs.net/hash-state/
-
----
-
-# live-theme
-
-**Deprecated in 1.20.0; 1.21.0 removes `liveTheme`, `enableLiveTheme` and
-`disableLiveTheme`.** Build a theme from your colours and apply it instead, which is what this
-did underneath:
-
-```js:static
-import { Color } from 'tosijs'
-import { applyTheme, createTheme, createDarkTheme } from 'tosijs-ui'
-
-const colors = {
-  accent: Color.fromCss('#0064d2'),
-  background: Color.fromCss('#ffffff'),
-  text: Color.fromCss('#1a1a1a'),
-}
-const dark = matchMedia('(prefers-color-scheme: dark)').matches
-applyTheme(dark ? createDarkTheme(colors) : createTheme(colors))
-```
-
-To edit a whole theme as you look at it, use [`<tosi-theme-editor>`](/theme-editor/).
-
-The `liveTheme` observable held three colours (accent, background, text) and a dark flag, applied
-to the page as they changed.
-
-The editor that used to live here is now [`<tosi-theme-editor>`](/theme-editor/), on
-`tosijs-ui/theme-editor`, and edits a whole theme as [data](/theme-data/). It no longer drives
-`liveTheme`. As of 1.19.0 it is no longer exported from `tosijs-ui`: import it from
-`tosijs-ui/theme-editor`.
-
-## Programmatic control (deprecated)
-
-The `liveTheme` observable read and wrote theme values from code, once `enableLiveTheme()` had
-been called:
-
-```js:static
-import { liveTheme } from 'tosijs-ui'
-
-// Read current values
-// liveTheme.accent.value   // '#d92270'
-// liveTheme.dark.value     // false
-
-// Set values programmatically (triggers immediate theme update)
-// liveTheme.accent.value = '#0064d2'
-```
-
-## CSS canary
-
-A smoke test for the whole styling chain — `StyleSheet()` injection → the `vars`
-proxy → scaled-var math → `createTheme`/`applyTheme` → the cascade → real
-`getComputedStyle`. Each link is **silent when it breaks** (no throw, no unit-test
-failure — happy-dom can't resolve `var()` or the cascade), so it needs a real
-browser, which is exactly where this inline test runs. Green here means "styling is
-fundamentally working"; a red means a **system-level** CSS break, not a component
-quirk — the signal that keeps a debugging session out of a blind alley.
-
-```test
-import { StyleSheet, vars, Color } from 'tosijs'
-import { createTheme, createDarkTheme } from 'tosijs-ui'
-
-// Let the style/layout system apply an injected StyleSheet before we measure.
-const raf = () => new Promise((r) => requestAnimationFrame(() => r(null)))
-
-test('css canary: StyleSheet injects and vars (incl. scaled) resolve to computed px', async () => {
-  // Define our OWN var so the check is deterministic, not hostage to the page theme.
-  StyleSheet('css-canary-vars', {
-    '.css-canary-vars': {
-      _canarySpace: '20px', // → --canary-space: 20px
-      padding: vars.canarySpace, // var(--canary-space) → 20px
-      marginLeft: vars.canarySpace50, // calc(var(--canary-space) * 0.5) → 10px
-    },
-  })
-  const box = document.createElement('div')
-  box.className = 'css-canary-vars'
-  preview.append(box)
-  await raf()
-  const cs = getComputedStyle(box)
-  expect(cs.paddingTop).toBe('20px') // StyleSheet injected + vars proxy resolved
-  expect(cs.marginLeft).toBe('10px') // scaled-var calc() machinery works
-})
-
-test('css canary: a theme color change reaches computed style', async () => {
-  const scope = document.createElement('div')
-  scope.className = 'css-canary-scope'
-  const swatch = document.createElement('div')
-  swatch.className = 'css-canary-swatch'
-  scope.append(swatch)
-  preview.append(scope)
-  StyleSheet('css-canary-swatch', {
-    '.css-canary-swatch': { color: vars.tosiAccent }, // var(--tosi-accent)
-  })
-  // Scope each theme's :root vars onto our container (not the whole page); the later
-  // sheet wins by cascade order, so this is robust to StyleSheet's dedup behavior.
-  const applyAccent = (hex, id) => {
-    const theme = createTheme({
-      accent: Color.fromCss(hex),
-      background: Color.fromCss('#ffffff'),
-      text: Color.fromCss('#000000'),
-    })
-    StyleSheet(id, { '.css-canary-scope': theme[':root'] })
-  }
-  applyAccent('#ff0000', 'css-canary-theme-1')
-  await raf()
-  const red = getComputedStyle(swatch).color
-  applyAccent('#0000ff', 'css-canary-theme-2')
-  await raf()
-  const blue = getComputedStyle(swatch).color
-  expect(red).toMatch(/^rgb/) // resolved to a real color, not an unresolved var()
-  expect(red).not.toBe(blue) // the bound color change propagated to computed style
-})
-
-test('css canary: dark mode recomputes the background', async () => {
-  const el = document.createElement('div')
-  el.className = 'css-canary-dark'
-  preview.append(el)
-  StyleSheet('css-canary-dark-bg', {
-    '.css-canary-dark': { background: vars.tosiBg }, // var(--tosi-bg)
-  })
-  const colors = {
-    accent: Color.fromCss('#d92270'),
-    background: Color.fromCss('#ffffff'),
-    text: Color.fromCss('#111111'),
-  }
-  StyleSheet('css-canary-light-theme', {
-    '.css-canary-dark': createTheme(colors)[':root'],
-  })
-  await raf()
-  const light = getComputedStyle(el).backgroundColor
-  StyleSheet('css-canary-dark-theme', {
-    '.css-canary-dark': createDarkTheme(colors)[':root'],
-  })
-  await raf()
-  const dark = getComputedStyle(el).backgroundColor
-  expect(light).not.toBe(dark) // luminance inversion actually recomputed the value
-})
-
-test('css canary: Color math (inverseLuminance) yields a distinct valid color', () => {
-  const white = Color.fromCss('#ffffff')
-  const inv = white.inverseLuminance
-  expect(inv).toBeInstanceOf(Color)
-  expect(String(inv)).not.toBe(String(white)) // the color polyfill computed something
-})
-```
-
-Source: https://ui.tosijs.net/live-theme/
 
 ---
 
@@ -12827,6 +12737,104 @@ Each component reads variables of its own, defaulting to the base ones. The gap 
 
 so setting `--tosi-select-gap` on `:root`, on any element around the select, or on the select
 itself changes it, and leaving it unset keeps the select in step with the theme's spacing.
+
+## CSS canary
+
+A smoke test for the whole styling chain — `StyleSheet()` injection → the `vars`
+proxy → scaled-var math → `createTheme`/`applyTheme` → the cascade → real
+`getComputedStyle`. Each link is **silent when it breaks** (no throw, no unit-test
+failure — happy-dom can't resolve `var()` or the cascade), so it needs a real
+browser, which is exactly where this inline test runs. Green here means "styling is
+fundamentally working"; a red means a **system-level** CSS break, not a component
+quirk — the signal that keeps a debugging session out of a blind alley.
+
+```test
+import { StyleSheet, vars, Color } from 'tosijs'
+import { createTheme, createDarkTheme } from 'tosijs-ui'
+
+// Let the style/layout system apply an injected StyleSheet before we measure.
+const raf = () => new Promise((r) => requestAnimationFrame(() => r(null)))
+
+test('css canary: StyleSheet injects and vars (incl. scaled) resolve to computed px', async () => {
+  // Define our OWN var so the check is deterministic, not hostage to the page theme.
+  StyleSheet('css-canary-vars', {
+    '.css-canary-vars': {
+      _canarySpace: '20px', // → --canary-space: 20px
+      padding: vars.canarySpace, // var(--canary-space) → 20px
+      marginLeft: vars.canarySpace50, // calc(var(--canary-space) * 0.5) → 10px
+    },
+  })
+  const box = document.createElement('div')
+  box.className = 'css-canary-vars'
+  preview.append(box)
+  await raf()
+  const cs = getComputedStyle(box)
+  expect(cs.paddingTop).toBe('20px') // StyleSheet injected + vars proxy resolved
+  expect(cs.marginLeft).toBe('10px') // scaled-var calc() machinery works
+})
+
+test('css canary: a theme color change reaches computed style', async () => {
+  const scope = document.createElement('div')
+  scope.className = 'css-canary-scope'
+  const swatch = document.createElement('div')
+  swatch.className = 'css-canary-swatch'
+  scope.append(swatch)
+  preview.append(scope)
+  StyleSheet('css-canary-swatch', {
+    '.css-canary-swatch': { color: vars.tosiAccent }, // var(--tosi-accent)
+  })
+  // Scope each theme's :root vars onto our container (not the whole page); the later
+  // sheet wins by cascade order, so this is robust to StyleSheet's dedup behavior.
+  const applyAccent = (hex, id) => {
+    const theme = createTheme({
+      accent: Color.fromCss(hex),
+      background: Color.fromCss('#ffffff'),
+      text: Color.fromCss('#000000'),
+    })
+    StyleSheet(id, { '.css-canary-scope': theme[':root'] })
+  }
+  applyAccent('#ff0000', 'css-canary-theme-1')
+  await raf()
+  const red = getComputedStyle(swatch).color
+  applyAccent('#0000ff', 'css-canary-theme-2')
+  await raf()
+  const blue = getComputedStyle(swatch).color
+  expect(red).toMatch(/^rgb/) // resolved to a real color, not an unresolved var()
+  expect(red).not.toBe(blue) // the bound color change propagated to computed style
+})
+
+test('css canary: dark mode recomputes the background', async () => {
+  const el = document.createElement('div')
+  el.className = 'css-canary-dark'
+  preview.append(el)
+  StyleSheet('css-canary-dark-bg', {
+    '.css-canary-dark': { background: vars.tosiBg }, // var(--tosi-bg)
+  })
+  const colors = {
+    accent: Color.fromCss('#d92270'),
+    background: Color.fromCss('#ffffff'),
+    text: Color.fromCss('#111111'),
+  }
+  StyleSheet('css-canary-light-theme', {
+    '.css-canary-dark': createTheme(colors)[':root'],
+  })
+  await raf()
+  const light = getComputedStyle(el).backgroundColor
+  StyleSheet('css-canary-dark-theme', {
+    '.css-canary-dark': createDarkTheme(colors)[':root'],
+  })
+  await raf()
+  const dark = getComputedStyle(el).backgroundColor
+  expect(light).not.toBe(dark) // luminance inversion actually recomputed the value
+})
+
+test('css canary: Color math (inverseLuminance) yields a distinct valid color', () => {
+  const white = Color.fromCss('#ffffff')
+  const inv = white.inverseLuminance
+  expect(inv).toBeInstanceOf(Color)
+  expect(String(inv)).not.toBe(String(white)) // the color polyfill computed something
+})
+```
 
 Source: https://ui.tosijs.net/theme/
 
@@ -15161,7 +15169,9 @@ this endpoint answers with the SPA shell, which the caller detects and reports a
 dev server" rather than as a failed build.
 
 The lock is unchanged otherwise: two builders racing `rm -rf` on one output tree is still
-refused, and a stale lock still names its holder.
+refused, with a message naming the holder. A lock whose process is gone is taken over, also when
+the system has since given that process's pid to another one: the lock records which run of the
+pid took it.
 
 **`devServer(config, { test: true })` now defaults to port 8798** (Playwright's lane uses 8799),
 so a test run no longer reclaims 8787 by killing the dev server you are looking at. An explicit
@@ -15215,6 +15225,8 @@ the haltija widget in it, which your deployed site never has. Set it where the s
 webServer: {
   command: 'bun bin/site.ts', // however you start your dev server
   env: { HALTIJA_DEV: '0' },
+  // Without this Playwright kills the server outright, and it leaves its build lock behind.
+  gracefulShutdown: { signal: 'SIGTERM', timeout: 5000 },
 },
 ```
 
@@ -17252,6 +17264,25 @@ this applies — go to the [Quick Start](/) instead.
 
 Current releases are described in [CHANGELOG.md](https://github.com/tonioloewald/tosijs-ui/blob/main/CHANGELOG.md).
 
+## 1.21.0
+
+- **The `xin*` and `Xin*` names are gone.** All 33 warned in 1.20.0. Write `tosi` for `xin` and
+  `Tosi` for `Xin`: `xinSelect` is `tosiSelect`, `XinMenu` is `TosiMenu`. One is different:
+  `XinWord` is `RichText`. To find them, search your code for `xin[A-Z]` and `Xin[A-Z]`. Names
+  tosijs exports, such as `XinStyleSheet`, are tosijs's own and still work, and so do the CDN
+  globals `xinjs` and `xinjsui`.
+- **`liveTheme`, `enableLiveTheme` and `disableLiveTheme` are gone.** Build a theme from your
+  colours and apply it, again whenever one changes: `applyTheme(createTheme(colors))`, or
+  `createDarkTheme(colors)` in dark mode. See [theme](/theme/).
+- **`<tosi-crud>` doesn't save a record that doesn't fit your `schema`**, from the button or from
+  `save()`, which rejects. If your store fills in a key the schema lists as `required` (other than
+  the id), take it out of `required`, or nobody can save a new record. With no `schema`, or no
+  validator registered, nothing is refused.
+- **`<tosi-crud>` asks before it drops unsaved edits**, and its Close button says Discard while
+  there are some. If your app hides that button, set `no-unsaved-prompt`.
+- **A `--tosi-icon-*` size or stroke set on `:root` or a container reaches `<tosi-icon>`** as well
+  as bare icons. Check any page that set one meaning only the bare icons.
+
 ## 1.20.0
 
 1.20.0 removes and renames a few things, and starts the countdown on the old names. In order of
@@ -17261,11 +17292,8 @@ how likely they are to reach you:
   and the other 30 log one line the first time they are used, naming the `tosi*` replacement,
   and keep working: call them, construct them, extend them, test `instanceof` against them. One
   thing changed: a class alias is no longer `===` its replacement (`XinForm !== TosiForm`), since
-  it is now a wrapper that warns. **1.21.0 removes them.** Search your code for `xin[A-Z]` and
-  `Xin[A-Z]` and switch each to the name the warning gives; tosijs's own `Xin*` types, such as
-  `XinStyleSheet`, are not affected. (The `<xin-*>` tags went in 1.3.0; see below.)
-- **`liveTheme`, `enableLiveTheme` and `disableLiveTheme` warn too**, and 1.21.0 removes them.
-  Build a theme and apply it: `applyTheme(createTheme(colors))`. See [live-theme](/live-theme/).
+  it is now a wrapper that warns. **1.21.0 removed them** (see above). (The `<xin-*>` tags went in 1.3.0; see below.)
+- **`liveTheme`, `enableLiveTheme` and `disableLiveTheme` warn too**, and 1.21.0 removed them.
 - **`<tosi-tabs>`: `onCloseTab` is gone.** Set `handleCloseTab`, which it forwarded to. Code that
   still sets `tabs.onCloseTab = fn` is no longer called when a tab closes, so a close confirmation
   written that way stops working, with no warning.
@@ -17493,12 +17521,10 @@ tags now use the `tosi-` prefix and all exports use `Tosi*`/`tosi*` names.
 - **CSS custom properties** in component `styleSpec` objects retain `--xin-*`
   fallbacks for backward compatibility, but new code should use `--tosi-*`.
 
-### Deprecated exports still work, until 1.21.0
+### The old exports went in 1.21.0
 
-The old `xin*` / `Xin*` JavaScript exports (`xinSelect`, `xinTabs`, `xinTable`, etc.) still
-work. Until 1.20.0 only five of them said so (`xinRating`, `xinSegmented`, `xinSelect`, `xinTag`
-and `xinTagList`); the rest were silent aliases marked `@deprecated`. Since 1.20.0 every one of
-them logs one warning naming its replacement, and **1.21.0 removes them** (see 1.20.0 above).
+The `xin*` / `Xin*` JavaScript exports (`xinSelect`, `xinTabs`, `xinTable`, etc.) worked through
+1.20, warning from 1.20.0. **1.21.0 removed them** (see 1.21.0 above).
 
 ### Migration checklist
 

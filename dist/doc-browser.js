@@ -2177,6 +2177,14 @@ export function createDocBrowser(options) {
     const searchParams = new URLSearchParams(window.location.search);
     const isTestFrame = !memoryRouting && searchParams.get('_testMode') === '1';
     const testFrameFilename = isTestFrame ? filenameFromLocation() : null;
+    /*
+    A frame's history is part of the reader's Back button, so an example that pushes an entry (crud
+    opening a record) gave them a step that moves nothing they can see. In a test frame a push
+    replaces instead. A doc test there can't step back through its own pushes.
+    */
+    if (isTestFrame && window.parent !== window) {
+        window.history.pushState = (...entry) => window.history.replaceState(...entry);
+    }
     // Listen for test completion events
     container.addEventListener('testcomplete', ((event) => {
         handleTestComplete(event);
@@ -2300,15 +2308,28 @@ export function createDocBrowser(options) {
         const vp = globalThis.__tosiTestViewport;
         const vpWidth = Number(vp?.width) > 0 ? Number(vp?.width) : 800;
         const vpHeight = Number(vp?.height) > 0 ? Number(vp?.height) : 600;
-        const testFrame = document.createElement('iframe');
-        testFrame.style.cssText = `position: fixed; left: 0; top: 0; z-index: -1; clip-path: inset(100%); width: ${vpWidth}px; height: ${vpHeight}px; opacity: 0; pointer-events: none;`;
-        document.body.appendChild(testFrame);
+        /*
+        A new frame for each page. Navigating one frame from page to page added a step to the
+        reader's Back button every time, so after a minute on a page Back did nothing they could
+        see, dozens of times over (#5602's checklist: "I need to go back twice"). A frame that
+        goes in with its `src` set adds none.
+        */
+        const frameStyle = `position: fixed; left: 0; top: 0; z-index: -1; clip-path: inset(100%); width: ${vpWidth}px; height: ${vpHeight}px; opacity: 0; pointer-events: none;`;
+        let testFrame = null;
+        const dropFrame = () => testFrame?.remove();
+        const loadFrame = (src) => {
+            dropFrame();
+            testFrame = document.createElement('iframe');
+            testFrame.style.cssText = frameStyle;
+            testFrame.src = src;
+            document.body.appendChild(testFrame);
+        };
         // Listen for test results posted from the iframe
         const messageHandler = (event) => {
             if (event.data?.type !== 'tosi-test-results')
                 return;
             // Only from OUR test frame: any other window on the page could otherwise post results.
-            if (event.source !== testFrame.contentWindow)
+            if (!testFrame || event.source !== testFrame.contentWindow)
                 return;
             const { filename, results } = event.data;
             if (!pageTestResults[filename]) {
@@ -2340,7 +2361,7 @@ export function createDocBrowser(options) {
                 await readerIdle();
                 // A run abandoned for the reader starts again from nothing.
                 delete pageTestResults[doc.filename];
-                testFrame.src = src;
+                loadFrame(src);
                 // Wait for the iframe to signal it's done. LONGER than the frame's own 30s stall
                 // timeout, so a frame that gives up on a hung example gets to say so: at the same 30s
                 // the two raced, and the parent could move on a moment before the stall report landed.
@@ -2352,7 +2373,7 @@ export function createDocBrowser(options) {
                         resolve(how);
                     };
                     const onDone = (event) => {
-                        if (event.source === testFrame.contentWindow &&
+                        if (event.source === testFrame?.contentWindow &&
                             event.data?.type === 'tosi-tests-done' &&
                             event.data.filename === doc.filename) {
                             settle('done');
@@ -2368,7 +2389,7 @@ export function createDocBrowser(options) {
                 });
                 // Stop its scripts now, before one of them takes the reader's field.
                 if (outcome === 'interrupted')
-                    testFrame.src = 'about:blank';
+                    dropFrame();
             } while (outcome === 'interrupted');
             const timedOut = outcome === 'timeout';
             // A page that timed out fails even if some of its examples had reported (closePage).
@@ -2381,7 +2402,7 @@ export function createDocBrowser(options) {
         }
         // Clean up
         window.removeEventListener('message', messageHandler);
-        testFrame.remove();
+        dropFrame();
         // The page the reader is on ran its tests in place; wait for them and close its entry.
         if (docsWithTests.some((d) => d.filename === currentFilename)) {
             void settleCurrentPage(currentFilename);

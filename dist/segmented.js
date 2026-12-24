@@ -143,7 +143,6 @@ import { icons } from './icon-core.js';
 import { chainPressable, chainPressed, chainRadius, enablePressFeedback, chainText, } from './theme-chain.js';
 import { tosiLocalized } from './localize.js';
 import { splitCaptionIcon } from './caption-icon.js';
-import { deprecatedClass, deprecatedCreator } from './deprecated-alias.js';
 const { div, slot, label, span, input } = elements;
 /*
 The colours fall back to the theme's (`--tosi-*`, which `createTheme` and the presets set), then
@@ -441,8 +440,4 @@ export class TosiSegmented extends withAttributes({
         this.syncCurrent();
     }
 }
-/** @deprecated Use TosiSegmented instead */
-export const XinSegmented = deprecatedClass(TosiSegmented, 'XinSegmented', 'TosiSegmented');
 export const tosiSegmented = TosiSegmented.elementCreator();
-/** @deprecated Use tosiSegmented instead (tag is now tosi-segmented) */
-export const xinSegmented = deprecatedCreator(tosiSegmented, 'xinSegmented', 'tosiSegmented');

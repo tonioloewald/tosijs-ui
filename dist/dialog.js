@@ -259,6 +259,10 @@ export class TosiDialog extends Component {
             gap: 10,
             paddingBottom: 20,
         },
+        // The footer's own buttons are its flex items, so two of them get the gap too.
+        ':host > dialog > footer > tosi-slot': {
+            display: 'contents',
+        },
         ':host > dialog > footer > button.danger': {
             background: varDefault.dialogDangerBg(varDefault.tosiError('#c00')),
             color: varDefault.dialogDangerColor('#fff'),

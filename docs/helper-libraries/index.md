@@ -10,7 +10,6 @@ General purpose utilities and behaviors — routing, theming, localization, sort
 - [css value](/css-value/)
 - [drag & drop](/drag-and-drop/)
 - [hash-state](/hash-state/)
-- [live-theme](/live-theme/)
 - [localize](/localize/)
 - [makeSorter](/make-sorter/)
 - [naturalCompare](/natural-compare/)

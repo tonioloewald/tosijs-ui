@@ -1,4 +1,4 @@
-import { Component as WebComponent, ElementCreator, PartsMap } from 'tosijs';
+import { Component as WebComponent, ElementCreator, PartsMap, type XinStyleSheet } from 'tosijs';
 import { TosiSelect } from './select.js';
 type ObjectTest = (obj: any) => boolean;
 type ArrayFilter = (array: any[]) => any[];
@@ -37,26 +37,7 @@ declare const FilterPart_base: import("tosijs").WithAttributes<{
 }>;
 export declare class FilterPart extends FilterPart_base<FilterPartParts> {
     static preferredTagName: string;
-    static lightStyleSpec: {
-        ':host': {
-            display: string;
-        };
-        ':host .tosi-icon:': {
-            verticalAlign: string;
-            pointerEvents: string;
-        };
-        ':host [part="haystack"], :host [part="condition"]': {
-            flex: string;
-        };
-        ':host [part="needle"]': {
-            flex: number;
-        };
-        ':host [hidden]+[part="padding"]': {
-            display: string;
-            content: string;
-            flex: string;
-        };
-    };
+    static lightStyleSpec: XinStyleSheet;
     fields: Fields;
     filters: {
         [key: string]: FilterMaker;
@@ -89,15 +70,6 @@ export declare class FilterBuilder extends WebComponent<FilterBuilderParts> {
             flexDirection: string;
             alignItems: string;
             flex: string;
-        };
-        ':host [part="haystack"]': {
-            _fieldWidth: string;
-        };
-        ':host [part="condition"]': {
-            _fieldWidth: string;
-        };
-        ':host [part="needle"]': {
-            _fieldWidth: string;
         };
         ':host [part="add"], :host [part="reset"]': {
             '--button-size': string;

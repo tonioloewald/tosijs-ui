@@ -121,11 +121,5 @@ export declare class TosiLocalized extends TosiLocalized_base {
     localeChanged(): void;
     render(): void;
 }
-/** @deprecated Use TosiLocalized instead */
-export type XinLocalized = TosiLocalized;
-/** @deprecated Use TosiLocalized instead */
-export declare const XinLocalized: typeof TosiLocalized;
 /** Creates a `<tosi-localized>`, e.g. `tosiLocalized('Cancel')` or `tosiLocalized({ refString, values })`. */
 export declare const tosiLocalized: import("tosijs").ElementCreator<TosiLocalized>;
-/** @deprecated Use tosiLocalized instead */
-export declare const xinLocalized: import("tosijs").ElementCreator<TosiLocalized>;

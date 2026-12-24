@@ -64,11 +64,5 @@ export declare class TosiRating extends TosiRating_base {
     private _renderedIcon;
     render(): void;
 }
-/** @deprecated Use TosiRating instead */
-export type XinRating = TosiRating;
-/** @deprecated Use TosiRating instead */
-export declare const XinRating: typeof TosiRating;
 export declare const tosiRating: ElementCreator<TosiRating>;
-/** @deprecated Use tosiRating instead (tag is now tosi-rating) */
-export declare const xinRating: ElementCreator<TosiRating>;
 export {};

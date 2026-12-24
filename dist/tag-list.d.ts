@@ -1,5 +1,5 @@
 import { ElementCreator, XinStyleSheet } from 'tosijs';
-export { TosiTag, tosiTag, XinTag, xinTag } from './tag.js';
+export { TosiTag, tosiTag } from './tag.js';
 interface Tag {
     value: string;
     caption?: string;
@@ -39,10 +39,4 @@ export declare class TosiTagList extends TosiTagList_base {
     removeTag: (event: Event) => void;
     render(): void;
 }
-/** @deprecated Use TosiTagList instead */
-export type XinTagList = TosiTagList;
-/** @deprecated Use TosiTagList instead */
-export declare const XinTagList: typeof TosiTagList;
 export declare const tosiTagList: ElementCreator<TosiTagList>;
-/** @deprecated Use tosiTagList instead */
-export declare const xinTagList: ElementCreator<TosiTagList>;

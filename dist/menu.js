@@ -817,7 +817,6 @@ import { localize } from './localize.js';
 import { scopedLocale } from './locale-scope.js';
 import { matchShortcut, displayShortcut } from './match-shortcut.js';
 import { isTypeAllowed, stringToTypes } from './drag-and-drop.js';
-import { deprecatedClass, deprecatedCreator } from './deprecated-alias.js';
 export const resolveMenuItems = (provider) => typeof provider === 'function' ? provider() : provider;
 const { div, button, span, a, tosiSlot } = elements;
 const cleanSeparators = (items) => {
@@ -1529,7 +1528,9 @@ export const popMenu = (options) => {
         target,
         position,
     });
-    float.remainOnScroll = options._dropMode ? 'remain' : 'remove';
+    float.remainOnScroll = options._dropMode
+        ? 'remain'
+        : (options.remainOnScroll ?? 'remove');
     // A menu takes focus, so a keyboard or screen reader user is in it rather than left on the
     // button with the menu at the end of the document (#4808). Not a drop menu (a drag is in
     // progress), and not over someone typing: an editable select filters as you type.
@@ -1827,7 +1828,3 @@ export class TosiMenu extends withAttributes({
     }
 }
 export const tosiMenu = TosiMenu.elementCreator();
-/** @deprecated Use tosiMenu instead */
-export const xinMenu = deprecatedCreator(tosiMenu, 'xinMenu', 'tosiMenu');
-/** @deprecated Use TosiMenu instead */
-export const XinMenu = deprecatedClass(TosiMenu, 'XinMenu', 'TosiMenu');

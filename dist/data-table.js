@@ -1325,7 +1325,6 @@ import { popMenu } from './menu.js';
 import * as dragAndDrop from './drag-and-drop.js';
 import { tosiLocalized, localizePhrase } from './localize.js';
 import { localizeAt, scopedLocale } from './locale-scope.js';
-import { deprecatedCreator } from './deprecated-alias.js';
 function defaultWidth(array, prop, charWidth) {
     const example = array.find((item) => item[prop] !== undefined && item[prop] !== null);
     if (example !== undefined) {
@@ -4280,5 +4279,3 @@ export const DataTable = TosiTable;
 export const tosiTable = TosiTable.elementCreator();
 /** @deprecated Use tosiTable instead */
 export const dataTable = tosiTable;
-/** @deprecated Use tosiTable instead */
-export const xinTable = deprecatedCreator(tosiTable, 'xinTable', 'tosiTable');

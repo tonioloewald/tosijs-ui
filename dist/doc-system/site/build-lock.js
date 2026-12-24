@@ -23,6 +23,7 @@ other processes.
 */
 import * as path from 'path';
 import { tmpdir } from 'os';
+import { spawnSync } from 'child_process';
 import { existsSync, readFileSync, writeFileSync, unlinkSync } from 'fs';
 /** A stable per-project lock path. Two checkouts of one project lock independently. */
 export function lockPathFor(root, dir = tmpdir()) {
@@ -46,13 +47,14 @@ export function lockPathFor(root, dir = tmpdir()) {
 export function lockDecision(existing, self, isAlive) {
     if (!existing)
         return { action: 'take' };
+    // A lock whose owner is gone is debris, not a claim, even when its pid is now ours. Staleness
+    // is liveness, never age: a legitimate build can take minutes, and a timeout would eventually
+    // be wrong for both.
+    if (!isAlive(existing.pid, existing))
+        return { action: 'take' };
     // Our own lock — the dev server calls buildSite() on every rebuild while holding it.
     if (existing.pid === self.pid)
         return { action: 'reenter' };
-    // A lock whose owner is gone is debris, not a claim. Staleness is liveness, never age:
-    // a legitimate build can take minutes, and a timeout would eventually be wrong for both.
-    if (!isAlive(existing.pid))
-        return { action: 'take' };
     return { action: 'refuse', holder: existing };
 }
 /**
@@ -90,6 +92,54 @@ export function isProcessAlive(pid) {
     }
 }
 /**
+ * When the process now at `pid` started: `id` names that run and can only be compared for
+ * equality, `at` is epoch ms to the second. Null when the system won't say (no `ps`, a sandbox).
+ *
+ * On Linux `at` moves with the clock, which a virtual machine sets forward after a sleep, so a
+ * server then looks younger than its own lock. `id` there is the kernel's count of ticks since
+ * boot, which doesn't move.
+ */
+export function processStart(pid) {
+    let ticks;
+    try {
+        // "pid (name) state …": the name may hold spaces and brackets, so count from its last one.
+        const stat = readFileSync(`/proc/${pid}/stat`, 'utf8');
+        ticks = stat.slice(stat.lastIndexOf(')') + 2).split(' ')[19];
+    }
+    catch {
+        /* not Linux */
+    }
+    const { stdout } = spawnSync('ps', ['-o', 'lstart=', '-p', String(pid)], {
+        encoding: 'utf8',
+        env: { ...process.env, LC_ALL: 'C', TZ: 'UTC' },
+    });
+    const time = Date.parse(`${(stdout ?? '').trim()} UTC`);
+    const at = Number.isNaN(time) ? null : time;
+    const id = ticks ?? (at === null ? undefined : String(at));
+    return id === undefined ? null : { id, at };
+}
+// Our own run, read once: a dev server asks on every rebuild.
+let ownStart;
+const startOf = (pid) => pid === process.pid ? (ownStart ??= processStart(pid)) : processStart(pid);
+/**
+ * The process that took the lock is still running, and it isn't another that got its pid.
+ *
+ * Alive wasn't enough (#5861): a test lane's server was killed and left its lock, a git helper
+ * got its pid three days later, and every build was refused, with advice to stop the helper.
+ * `--stop` would have done it.
+ */
+export function isHolderRunning(pid, holder, start = startOf) {
+    if (!isProcessAlive(pid))
+        return false;
+    const now = start(pid);
+    if (!now)
+        return true;
+    if (holder.processStart)
+        return holder.processStart === now.id;
+    // A lock from before 1.21.0: its holder started before taking it. `ps` rounds to a second.
+    return now.at === null || now.at <= holder.startedAt + 2000;
+}
+/**
  * Who, if anyone, holds this project's lock right now — or `null` if nobody live does.
  *
  * Exported so a `--stop` can target THIS project's dev server by pid instead of by argv
@@ -105,9 +155,9 @@ export function currentHolder(root = '.', opts = {}) {
     const holder = readLock(lockPathFor(root, opts.dir));
     if (!holder)
         return null;
-    const alive = opts.isAlive ?? isProcessAlive;
+    const alive = opts.isAlive ?? isHolderRunning;
     // Staleness is decided by liveness, never by age — a crashed server must not wedge a project.
-    return alive(holder.pid) ? holder : null;
+    return alive(holder.pid, holder) ? holder : null;
 }
 function readLock(file) {
     try {
@@ -149,17 +199,19 @@ export function recordInLock(root, facts, opts = {}) {
 export function acquireBuildLock(root, role, opts = {}) {
     const file = lockPathFor(root, opts.dir);
     const pid = opts.pid ?? process.pid;
-    const decision = lockDecision(readLock(file), { pid }, opts.isAlive ?? isProcessAlive);
+    const decision = lockDecision(readLock(file), { pid }, opts.isAlive ?? isHolderRunning);
     if (decision.action === 'refuse') {
         return { ok: false, holder: decision.holder, release: () => { } };
     }
     if (decision.action === 'reenter') {
         return { ok: true, release: () => { } };
     }
+    const run = startOf(pid)?.id;
     const holder = {
         pid,
         role,
         startedAt: Date.now(),
+        ...(run === undefined ? {} : { processStart: run }),
         root: path.resolve(root),
         ...(opts.port === undefined ? {} : { port: opts.port }),
     };

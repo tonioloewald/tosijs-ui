@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="../doc-system.css?v=6b2432ff2eaa" data-tosi-doc-system />
+  <link rel="stylesheet" href="../doc-system.css?v=94f65d2108b6" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>&lt;tosi-select&gt; styleable select menu — tosijs-ui</title>
   <meta name="description" content="&lt;tosi-select&gt; replaces &lt;select&gt; with a styleable menu that supports icons, separators, submenus, editable values and missing options." />
@@ -43,13 +43,13 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://ui.tosijs.net/og/select.webp" />
   <meta name="twitter:image:alt" content="&lt;tosi-select&gt; styleable select menu — tosijs-ui" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"\u003ctosi-select> styleable select menu","description":"\u003ctosi-select> replaces \u003cselect> with a styleable menu that supports icons, separators, submenus, editable values and missing options.","url":"https://ui.tosijs.net/select/","inLanguage":"en","image":"https://ui.tosijs.net/og/select.webp","dateModified":"2026-12-21T09:59:57+02:00","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"\u003ctosi-select> styleable select menu","description":"\u003ctosi-select> replaces \u003cselect> with a styleable menu that supports icons, separators, submenus, editable values and missing options.","url":"https://ui.tosijs.net/select/","inLanguage":"en","image":"https://ui.tosijs.net/og/select.webp","dateModified":"2026-12-24T12:37:26.743Z","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Form Components","item":"https://ui.tosijs.net/form-components/"},{"@type":"ListItem","position":2,"name":"select","item":"https://ui.tosijs.net/select/"}]}</script>
   <link rel="icon" href="../favicon.svg" />
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="../docs.json?v=3b1aa3426bdc" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
+  <tosi-doc-system docs="../docs.json?v=889d85826575" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
   <article class="doc-content" data-doc="select.ts">
 <h1 id="select">select</h1>
 <p><code>&lt;tosi-select&gt;</code> (<code>tosiSelect</code> is the <code>ElementCreator</code>) is a replacement for the lamentable
@@ -188,6 +188,17 @@ test(&#39;captions select has value&#39;, () =&gt; {
   &lt;button type=&quot;submit&quot;&gt;Submit&lt;/button&gt;
 &lt;/form&gt;
 </code></pre>
+<h2 id="naming-a-select">Naming a select</h2>
+<p>A screen reader takes a combobox&#39;s name only from what names it, never from its caption (the
+caption is read as its value). So give every select a name, in any of these ways, in this order
+of precedence:</p>
+<ul>
+<li><code>aria-labelledby</code>, the ids of elements whose text names it</li>
+<li><code>aria-label</code> or <code>title</code></li>
+<li>a <code>&lt;label&gt;</code> around it, or one whose <code>for</code> is its <code>id</code></li>
+<li><code>placeholder</code>, as a last resort</li>
+</ul>
+<p>A select with none of them is announced as a pop-up button with no name.</p>
 <h2 id="options"><code>options</code></h2>
 <pre><code>type OptionRequest = () =&gt; Promise&lt;string | undefined&gt;
 
@@ -320,7 +331,6 @@ preview.append(
       <li><a class="doc-link" href="../css-value/">css value</a></li>
       <li><a class="doc-link" href="../drag-and-drop/">drag &amp; drop</a></li>
       <li><a class="doc-link" href="../hash-state/">hash-state</a></li>
-      <li><a class="doc-link" href="../live-theme/">live-theme</a></li>
       <li><a class="doc-link" href="../localize/">localize</a></li>
       <li><a class="doc-link" href="../make-sorter/">makeSorter</a></li>
       <li><a class="doc-link" href="../natural-compare/">naturalCompare</a></li>
@@ -364,6 +374,6 @@ preview.append(
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="../hydrate-7716364a.js"></script>
+  <script type="module" src="../hydrate-bn9m49kq.js"></script>
 </body>
 </html>

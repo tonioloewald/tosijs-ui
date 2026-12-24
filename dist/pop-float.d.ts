@@ -1,17 +1,17 @@
 import { ElementPart } from 'tosijs';
-import { TosiFloat } from './float.js';
+import { TosiFloat, type RemainOnScroll } from './float.js';
 export type FloatPosition = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw' | 'en' | 'wn' | 'es' | 'ws' | 'side' | 'auto';
 export interface PopFloatOptions {
     class?: string;
     content: HTMLElement | ElementPart[];
     target: HTMLElement;
     position?: FloatPosition;
-    remainOnScroll?: 'hide' | 'remove' | 'remain';
+    remainOnScroll?: RemainOnScroll;
     remainOnResize?: 'hide' | 'remove' | 'remain';
     draggable?: boolean;
 }
 export declare const popFloat: (options: PopFloatOptions) => TosiFloat;
-export declare const positionFloat: (element: HTMLElement, target: HTMLElement, position?: FloatPosition, remainOnScroll?: "hide" | "remove" | "remain", remainOnResize?: "hide" | "remove" | "remain", draggable?: boolean) => void;
+export declare const positionFloat: (element: HTMLElement, target: HTMLElement, position?: FloatPosition, remainOnScroll?: RemainOnScroll, remainOnResize?: "hide" | "remove" | "remain", draggable?: boolean) => void;
 /**
  * @internal Re-position every open float against its anchor (what the visual-viewport
  * listener calls; exported for tests).

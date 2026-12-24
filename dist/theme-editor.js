@@ -167,6 +167,7 @@ import { Color, elements, withAttributes, } from 'tosijs';
 import { THEME_MODE_SPECS, applyThemeData, componentThemeGenerator, deriveTheme, fontFamilies, parseFontImport, } from './theme-data.js';
 import { declaredValues, discoverThemeVariables, groupVariables, isDerived, resolveColor, resolveLength, } from './theme-discovery.js';
 import { lengthStep, tosiCssValue } from './css-value.js';
+import { selectOnFocus } from './select-on-focus.js';
 // The kinds a value element edits; the rest (fonts, shadows, menus) keep plain controls.
 const VALUE_KINDS = [
     'color',
@@ -960,6 +961,7 @@ export class TosiThemeEditor extends withAttributes({
         fields.addEventListener('change', this.handleInput);
         fields.addEventListener('input', this.handleLiveInput);
         fields.addEventListener('click', this.handleClick);
+        selectOnFocus(fields);
         this.parts.reset.addEventListener('click', this.resetAll);
         this.parts.presets.addEventListener('change', this.handlePreset);
         this.parts.fontInput.addEventListener('keydown', this.handleFontKey);

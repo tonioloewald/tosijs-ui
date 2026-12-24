@@ -212,12 +212,6 @@ export declare class TosiNotification extends Component {
     static post(spec: NotificationSpec | string): callback;
     content: null;
 }
-/** @deprecated Use TosiNotification instead */
-export type XinNotification = TosiNotification;
-/** @deprecated Use TosiNotification instead */
-export declare const XinNotification: typeof TosiNotification;
 export declare const tosiNotification: import("tosijs").ElementCreator<TosiNotification>;
-/** @deprecated Use tosiNotification instead */
-export declare const xinNotification: import("tosijs").ElementCreator<TosiNotification>;
 export declare function postNotification(spec: NotificationSpec | string): callback;
 export {};

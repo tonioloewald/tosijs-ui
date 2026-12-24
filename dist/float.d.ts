@@ -1,9 +1,11 @@
 import { ElementCreator } from 'tosijs';
 import type { FloatPosition } from './pop-float.js';
+/** What a scroll that moves a float's anchor does to it. `follow` re-positions it beside the anchor. */
+export type RemainOnScroll = 'hide' | 'remove' | 'remain' | 'follow';
 declare const TosiFloat_base: import("tosijs").WithAttributes<{
     drag: boolean;
     remainOnResize: "hide" | "remove" | "remain";
-    remainOnScroll: "hide" | "remove" | "remain";
+    remainOnScroll: RemainOnScroll;
 }>;
 export declare class TosiFloat extends TosiFloat_base {
     static preferredTagName: string;
@@ -28,11 +30,7 @@ export declare class TosiFloat extends TosiFloat_base {
     connectedCallback(): void;
     disconnectedCallback(): void;
 }
-/** @deprecated Use TosiFloat instead */
-export type XinFloat = TosiFloat;
-/** @deprecated Use TosiFloat instead */
-export declare const XinFloat: typeof TosiFloat;
 export declare const tosiFloat: ElementCreator<TosiFloat>;
-/** @deprecated Use tosiFloat instead */
-export declare const xinFloat: ElementCreator<TosiFloat>;
+/** @internal Exported for pop-float's `follow`; not supported API. */
+export declare function scrollMovesAnchor(scrolled: EventTarget | null, anchor: Element | null): boolean;
 export {};

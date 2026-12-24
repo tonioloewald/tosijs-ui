@@ -177,9 +177,8 @@ const joinTags = (tags) => tags.map((tag) => tag.replace(/,/g, '\\,')).join(',')
 `<tosi-tag>` lives in tag.ts so a component that only needs chips (`<tosi-search-field>`) does
 not import the menu system with them. Re-exported here, where it has always been importable.
 */
-export { TosiTag, tosiTag, XinTag, xinTag } from './tag.js';
+export { TosiTag, tosiTag } from './tag.js';
 import { TosiTag, tosiTag } from './tag.js';
-import { deprecatedClass, deprecatedCreator } from './deprecated-alias.js';
 /*
 The pick menu lives outside the tag list (menus float in <body>), so its lozenge style is a
 global sheet, injected on first use. A coloured row's CAPTION becomes a lozenge in the tag's
@@ -487,8 +486,4 @@ export class TosiTagList extends withAttributes({
         }
     }
 }
-/** @deprecated Use TosiTagList instead */
-export const XinTagList = deprecatedClass(TosiTagList, 'XinTagList', 'TosiTagList');
 export const tosiTagList = TosiTagList.elementCreator();
-/** @deprecated Use tosiTagList instead */
-export const xinTagList = deprecatedCreator(tosiTagList, 'xinTagList', 'tosiTagList');

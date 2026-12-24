@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="../doc-system.css?v=6b2432ff2eaa" data-tosi-doc-system />
+  <link rel="stylesheet" href="../doc-system.css?v=94f65d2108b6" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>Theme, CSS variables and dark mode — tosijs-ui</title>
   <meta name="description" content="The tosijs-ui theme: CSS variables for spacing, colour and type shared by every component, with dark mode computed from your colours." />
@@ -43,13 +43,13 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://ui.tosijs.net/og/theme.webp" />
   <meta name="twitter:image:alt" content="Theme, CSS variables and dark mode — tosijs-ui" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Theme, CSS variables and dark mode","description":"The tosijs-ui theme: CSS variables for spacing, colour and type shared by every component, with dark mode computed from your colours.","url":"https://ui.tosijs.net/theme/","inLanguage":"en","image":"https://ui.tosijs.net/og/theme.webp","dateModified":"2026-12-21T06:33:07+02:00","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Theme, CSS variables and dark mode","description":"The tosijs-ui theme: CSS variables for spacing, colour and type shared by every component, with dark mode computed from your colours.","url":"https://ui.tosijs.net/theme/","inLanguage":"en","image":"https://ui.tosijs.net/og/theme.webp","dateModified":"2026-12-24T12:37:43.227Z","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Helper Libraries","item":"https://ui.tosijs.net/helper-libraries/"},{"@type":"ListItem","position":2,"name":"theme","item":"https://ui.tosijs.net/theme/"}]}</script>
   <link rel="icon" href="../favicon.svg" />
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="../docs.json?v=3b1aa3426bdc" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
+  <tosi-doc-system docs="../docs.json?v=889d85826575" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
   <article class="doc-content" data-doc="theme.ts">
 <h1 id="theme">theme</h1>
 <p>The theme system provides consistent CSS variables across all tosijs-ui components,
@@ -211,6 +211,100 @@ preview.querySelector(&#39;.dark-toggle&#39;).addEventListener(&#39;change&#39;,
 </code></pre>
 <p>so setting <code>--tosi-select-gap</code> on <code>:root</code>, on any element around the select, or on the select
 itself changes it, and leaving it unset keeps the select in step with the theme&#39;s spacing.</p>
+<h2 id="css-canary">CSS canary</h2>
+<p>A smoke test for the whole styling chain — <code>StyleSheet()</code> injection → the <code>vars</code>
+proxy → scaled-var math → <code>createTheme</code>/<code>applyTheme</code> → the cascade → real
+<code>getComputedStyle</code>. Each link is <strong>silent when it breaks</strong> (no throw, no unit-test
+failure — happy-dom can&#39;t resolve <code>var()</code> or the cascade), so it needs a real
+browser, which is exactly where this inline test runs. Green here means &quot;styling is
+fundamentally working&quot;; a red means a <strong>system-level</strong> CSS break, not a component
+quirk — the signal that keeps a debugging session out of a blind alley.</p>
+<pre><code class="language-test">import { StyleSheet, vars, Color } from &#39;tosijs&#39;
+import { createTheme, createDarkTheme } from &#39;tosijs-ui&#39;
+
+// Let the style/layout system apply an injected StyleSheet before we measure.
+const raf = () =&gt; new Promise((r) =&gt; requestAnimationFrame(() =&gt; r(null)))
+
+test(&#39;css canary: StyleSheet injects and vars (incl. scaled) resolve to computed px&#39;, async () =&gt; {
+  // Define our OWN var so the check is deterministic, not hostage to the page theme.
+  StyleSheet(&#39;css-canary-vars&#39;, {
+    &#39;.css-canary-vars&#39;: {
+      _canarySpace: &#39;20px&#39;, // → --canary-space: 20px
+      padding: vars.canarySpace, // var(--canary-space) → 20px
+      marginLeft: vars.canarySpace50, // calc(var(--canary-space) * 0.5) → 10px
+    },
+  })
+  const box = document.createElement(&#39;div&#39;)
+  box.className = &#39;css-canary-vars&#39;
+  preview.append(box)
+  await raf()
+  const cs = getComputedStyle(box)
+  expect(cs.paddingTop).toBe(&#39;20px&#39;) // StyleSheet injected + vars proxy resolved
+  expect(cs.marginLeft).toBe(&#39;10px&#39;) // scaled-var calc() machinery works
+})
+
+test(&#39;css canary: a theme color change reaches computed style&#39;, async () =&gt; {
+  const scope = document.createElement(&#39;div&#39;)
+  scope.className = &#39;css-canary-scope&#39;
+  const swatch = document.createElement(&#39;div&#39;)
+  swatch.className = &#39;css-canary-swatch&#39;
+  scope.append(swatch)
+  preview.append(scope)
+  StyleSheet(&#39;css-canary-swatch&#39;, {
+    &#39;.css-canary-swatch&#39;: { color: vars.tosiAccent }, // var(--tosi-accent)
+  })
+  // Scope each theme&#39;s :root vars onto our container (not the whole page); the later
+  // sheet wins by cascade order, so this is robust to StyleSheet&#39;s dedup behavior.
+  const applyAccent = (hex, id) =&gt; {
+    const theme = createTheme({
+      accent: Color.fromCss(hex),
+      background: Color.fromCss(&#39;#ffffff&#39;),
+      text: Color.fromCss(&#39;#000000&#39;),
+    })
+    StyleSheet(id, { &#39;.css-canary-scope&#39;: theme[&#39;:root&#39;] })
+  }
+  applyAccent(&#39;#ff0000&#39;, &#39;css-canary-theme-1&#39;)
+  await raf()
+  const red = getComputedStyle(swatch).color
+  applyAccent(&#39;#0000ff&#39;, &#39;css-canary-theme-2&#39;)
+  await raf()
+  const blue = getComputedStyle(swatch).color
+  expect(red).toMatch(/^rgb/) // resolved to a real color, not an unresolved var()
+  expect(red).not.toBe(blue) // the bound color change propagated to computed style
+})
+
+test(&#39;css canary: dark mode recomputes the background&#39;, async () =&gt; {
+  const el = document.createElement(&#39;div&#39;)
+  el.className = &#39;css-canary-dark&#39;
+  preview.append(el)
+  StyleSheet(&#39;css-canary-dark-bg&#39;, {
+    &#39;.css-canary-dark&#39;: { background: vars.tosiBg }, // var(--tosi-bg)
+  })
+  const colors = {
+    accent: Color.fromCss(&#39;#d92270&#39;),
+    background: Color.fromCss(&#39;#ffffff&#39;),
+    text: Color.fromCss(&#39;#111111&#39;),
+  }
+  StyleSheet(&#39;css-canary-light-theme&#39;, {
+    &#39;.css-canary-dark&#39;: createTheme(colors)[&#39;:root&#39;],
+  })
+  await raf()
+  const light = getComputedStyle(el).backgroundColor
+  StyleSheet(&#39;css-canary-dark-theme&#39;, {
+    &#39;.css-canary-dark&#39;: createDarkTheme(colors)[&#39;:root&#39;],
+  })
+  await raf()
+  const dark = getComputedStyle(el).backgroundColor
+  expect(light).not.toBe(dark) // luminance inversion actually recomputed the value
+})
+
+test(&#39;css canary: Color math (inverseLuminance) yields a distinct valid color&#39;, () =&gt; {
+  const white = Color.fromCss(&#39;#ffffff&#39;)
+  const inv = white.inverseLuminance
+  expect(inv).toBeInstanceOf(Color)
+  expect(String(inv)).not.toBe(String(white)) // the color polyfill computed something
+})
+</code></pre>
 
   </article>
   <nav class="doc-nav" aria-label="Documentation">
@@ -278,7 +372,6 @@ itself changes it, and leaving it unset keeps the select in step with the theme&
       <li><a class="doc-link" href="../css-value/">css value</a></li>
       <li><a class="doc-link" href="../drag-and-drop/">drag &amp; drop</a></li>
       <li><a class="doc-link" href="../hash-state/">hash-state</a></li>
-      <li><a class="doc-link" href="../live-theme/">live-theme</a></li>
       <li><a class="doc-link" href="../localize/">localize</a></li>
       <li><a class="doc-link" href="../make-sorter/">makeSorter</a></li>
       <li><a class="doc-link" href="../natural-compare/">naturalCompare</a></li>
@@ -322,6 +415,6 @@ itself changes it, and leaving it unset keeps the select in step with the theme&
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="../hydrate-7716364a.js"></script>
+  <script type="module" src="../hydrate-bn9m49kq.js"></script>
 </body>
 </html>

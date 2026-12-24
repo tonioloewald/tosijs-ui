@@ -44,10 +44,6 @@ export declare class RichText extends RichText_base<EditorParts> {
     connectedCallback(): void;
     render(): void;
 }
-/** @deprecated Use RichText instead */
-export type XinWord = RichText;
-/** @deprecated Use RichText instead */
-export declare const XinWord: typeof RichText;
 export declare const tosiRichText: ElementCreator<RichText>;
 /** @deprecated Use tosiRichText instead (tag is now <tosi-rich-text>) */
 export declare const richText: ElementCreator<RichText>;

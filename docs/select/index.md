@@ -143,6 +143,19 @@ test('captions select has value', () => {
 </form>
 ```
 
+## Naming a select
+
+A screen reader takes a combobox's name only from what names it, never from its caption (the
+caption is read as its value). So give every select a name, in any of these ways, in this order
+of precedence:
+
+- `aria-labelledby`, the ids of elements whose text names it
+- `aria-label` or `title`
+- a `<label>` around it, or one whose `for` is its `id`
+- `placeholder`, as a last resort
+
+A select with none of them is announced as a pop-up button with no name.
+
 ## `options`
 
     type OptionRequest = () => Promise<string | undefined>

@@ -694,7 +694,6 @@ class MyLocalizedComponent extends Component {
 import { tosi, tosiValue, elements, bindings, withAttributes } from 'tosijs';
 import { makeSorter } from './make-sorter.js';
 import { tosiSelect, TosiSelect } from './select.js';
-import { deprecatedClass, deprecatedCreator } from './deprecated-alias.js';
 import { isWithin, scopedLocale } from './locale-scope.js';
 import { localize, localizeOptional, localizationSnapshot, setLocalizationStore, } from './localize-core.js';
 // The DOM-free half (#4904): `tosijs-ui/localize-core` has these without the elements.
@@ -994,9 +993,5 @@ export class TosiLocalized extends withAttributes({
         this.localeChanged();
     }
 }
-/** @deprecated Use TosiLocalized instead */
-export const XinLocalized = deprecatedClass(TosiLocalized, 'XinLocalized', 'TosiLocalized');
 /** Creates a `<tosi-localized>`, e.g. `tosiLocalized('Cancel')` or `tosiLocalized({ refString, values })`. */
 export const tosiLocalized = TosiLocalized.elementCreator();
-/** @deprecated Use tosiLocalized instead */
-export const xinLocalized = deprecatedCreator(tosiLocalized, 'xinLocalized', 'tosiLocalized');

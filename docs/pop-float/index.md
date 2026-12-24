@@ -90,7 +90,7 @@ export interface PopFloatOptions {
   target: HTMLElement
   position?: FloatPosition
   remainOnResize?: 'hide' | 'remove' | 'remain' // default is 'remove',
-  remainOnScroll?: 'hide' | 'remove' | 'remain' // default is 'remain',
+  remainOnScroll?: 'hide' | 'remove' | 'remain' | 'follow' // default is 'remain',
   draggable?: boolean
 }
 
@@ -106,7 +106,7 @@ export const positionFloat = (
   element: HTMLElement,
   target: HTMLElement,
   position?: FloatPosition,
-  remainOnScroll: 'hide' | 'remove' | 'remain' = 'remain',
+  remainOnScroll: 'hide' | 'remove' | 'remain' | 'follow' = 'remain',
   remainOnResize: 'hide' | 'remove' | 'remain' = 'remove',
   draggable = false
 ): void
