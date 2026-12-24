@@ -1034,6 +1034,11 @@ controls in the inline views (the toolbar column removed; maximize and the new-w
 the code panel's tab bar) ships in a patch. Same ground as 1.16.4: a developer-facing component,
 no API removed.
 
+**Ruled for 1.21.1 (the maintainer's call, "Yes."):** correcting what assistive technology is told
+ships in a patch, though it changes roles, names, and Tab stops. What changed was wrong or missing,
+no API was removed, and nothing looks different; the notes open with the tests and CSS an adopter
+may have to adjust (roles, `[aria-selected]`, `:focus`).
+
 **Ruled 2026-10-13 (the maintainer's call):** `llms.txt` is about CONSUMING the library, never
 about building or developing it. The `haltijaDev` paragraph (`bun start`, the `hj` CLI) was
 removed on that ground after tosijs objected to carrying it (board #3248); it belongs in a

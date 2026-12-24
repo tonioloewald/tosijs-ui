@@ -53,6 +53,9 @@ tosi-rich-text [part="doc"] {
 By default, `<tosi-rich-text>` treats its initial contents as its document, but you can also set (and get)
 its `value`.
 
+> `value` is HTML, and is not sanitized: scripts in it, such as an `<img onerror>`, run. Sanitize what
+> you didn't write before you set it, and what someone submits before you show it to anyone else.
+
 ## toolbar
 
 `<tosi-rich-text>` elements have a `toolbar` slot (actually a tosi-slot because it doesn't use
@@ -151,7 +154,7 @@ import type { IconElement } from './icon-types.js'
 
 import { tosiSelect, TosiSelect } from './select.js'
 import { spacer as layoutSpacer } from './layout.js'
-import { accessibleName, passFocusIn, setAttr } from './a11y.js'
+import { accessibleName, keepNamed, passFocusIn, setAttr } from './a11y.js'
 import { localizeAt } from './locale-scope.js'
 
 const { tosiSlot, div, button } = elements
@@ -530,6 +533,17 @@ export class RichText extends withAttributes({
     this.updateValidity()
 
     document.addEventListener('selectionchange', this.handleSelectionChange)
+    keepNamed(this, this.#nameParts)
+  }
+
+  #nameParts = () => {
+    const { toolbar, doc } = this.parts
+    setAttr(
+      doc,
+      'aria-label',
+      accessibleName(this) || localizeAt(this, 'Rich text')
+    )
+    setAttr(toolbar, 'aria-label', localizeAt(this, 'Formatting'))
   }
 
   disconnectedCallback(): void {
@@ -548,13 +562,8 @@ export class RichText extends withAttributes({
 
     super.render()
 
-    setAttr(
-      doc,
-      'aria-label',
-      accessibleName(this) || localizeAt(this, 'Rich text')
-    )
+    this.#nameParts()
     setAttr(doc, 'aria-required', this.required ? 'true' : null)
-    setAttr(toolbar, 'aria-label', localizeAt(this, 'Formatting'))
 
     if (toolbar.children.length === 0) {
       switch (this.widgets) {

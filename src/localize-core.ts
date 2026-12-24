@@ -75,6 +75,28 @@ export const currentLocale = (): string | undefined =>
   store.locale() || undefined
 
 /**
+ * The first of `tags` that `Intl` will take, or `undefined` for the device's own. `Intl` throws at
+ * a tag it can't read, and the usual one is a system's name for a language: `en_US` is `en-US`.
+ *
+ * @internal
+ */
+export function intlLocale(
+  ...tags: Array<string | undefined>
+): string | undefined {
+  for (const tag of tags) {
+    if (!tag) continue
+    for (const spelling of [tag, tag.replace(/_/g, '-')]) {
+      try {
+        return Intl.getCanonicalLocales(spelling)[0]
+      } catch {
+        // Not one it can read: try the next.
+      }
+    }
+  }
+  return undefined
+}
+
+/**
  * The state as it stands, for a store taking over from the plain one.
  *
  * @internal used by `tosijs-ui/localize`.

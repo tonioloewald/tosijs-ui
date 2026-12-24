@@ -694,7 +694,7 @@ class MyLocalizedComponent extends Component {
 import { tosi, tosiValue, elements, bindings, withAttributes } from 'tosijs';
 import { makeSorter } from './make-sorter.js';
 import { tosiSelect, TosiSelect } from './select.js';
-import { isWithin, scopedLocale } from './locale-scope.js';
+import { isWithin, onLanguageChange, scopedLocale } from './locale-scope.js';
 import { localize, localizeOptional, localizationSnapshot, setLocalizationStore, } from './localize-core.js';
 // The DOM-free half (#4904): `tosijs-ui/localize-core` has these without the elements.
 export { bestLocale, initLocalization, localize, localizeOptional, localizePhrase, setLocale, setLocalizationLayers, setMissingLocalizationHandler, warnMissingLocalization, } from './localize-core.js';
@@ -809,14 +809,17 @@ export function applyLocalized(el) {
     }
 }
 const shadowOf = (el) => el.shadowRoot ?? null;
-function* walkLocalizedRoots(root) {
+/** Re-localize everything under `root`, in open shadow roots too. */
+function relocalizeUnder(root) {
+    // The attributes first: one may be the name of a component handled next.
     for (const el of Array.from(root.querySelectorAll(`[${LOCALIZED_ATTR}]`))) {
-        yield el;
+        applyLocalized(el);
     }
     for (const el of Array.from(root.querySelectorAll('*'))) {
+        onLanguageChange.get(el)?.();
         const shadow = shadowOf(el);
         if (shadow)
-            yield* walkLocalizedRoots(shadow);
+            relocalizeUnder(shadow);
     }
 }
 /*
@@ -831,19 +834,16 @@ function relocalizeWithin(root) {
     }
     if (root.hasAttribute(LOCALIZED_ATTR))
         applyLocalized(root);
-    for (const el of walkLocalizedRoots(root))
-        applyLocalized(el);
+    onLanguageChange.get(root)?.();
+    relocalizeUnder(root);
     const shadow = shadowOf(root);
     if (shadow)
-        for (const el of walkLocalizedRoots(shadow))
-            applyLocalized(el);
+        relocalizeUnder(shadow);
 }
 function applyLocalizedEverywhere() {
     if (typeof document === 'undefined')
         return;
-    for (const el of walkLocalizedRoots(document)) {
-        applyLocalized(el);
-    }
+    relocalizeUnder(document);
 }
 // Module-level reference keeps the observer (and its callback) alive. happy-dom
 // holds mutation listeners via WeakRef, so a locally-scoped instance can get GC'd

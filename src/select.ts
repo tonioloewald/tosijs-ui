@@ -259,7 +259,7 @@ import {
 import { TosiLocalized } from './localize.js'
 import { localizeAt } from './locale-scope.js'
 import { splitCaptionIcon } from './caption-icon.js'
-import { accessibleName, passFocusIn, setAttr } from './a11y.js'
+import { accessibleName, keepNamed, passFocusIn, setAttr } from './a11y.js'
 
 const { button, div, span, input } = elements
 
@@ -653,6 +653,17 @@ export class TosiSelect extends withAttributes({
     )
   }
 
+  // The select is light DOM, so the ids it names resolve from the control too (#5789).
+  #nameControls = () => {
+    const { value, button } = this.parts
+    const labelledBy = this.getAttribute('aria-labelledby')
+    const name = labelledBy ? '' : this.controlName()
+    for (const control of [button, value]) {
+      setAttr(control, 'aria-labelledby', labelledBy)
+      setAttr(control, 'aria-label', name)
+    }
+  }
+
   filterMenu = throttle(() => {
     this.filter = (
       this.parts.value as HTMLInputElement
@@ -804,6 +815,7 @@ export class TosiSelect extends withAttributes({
       this.editable ? this.parts.value : this.parts.button
     )
     super.connectedCallback()
+    keepNamed(this, this.#nameControls)
     document.addEventListener('keydown', this.handleShortcut, true)
     // The same functions each time, so a reconnect adds nothing.
     const { field } = this.parts
@@ -839,13 +851,7 @@ export class TosiSelect extends withAttributes({
     value.disabled = this.disabled
     button.hidden = this.editable
     field.hidden = !this.editable
-    // The select is light DOM, so the ids it names resolve from the control too (#5789).
-    const labelledBy = this.getAttribute('aria-labelledby')
-    const name = labelledBy ? '' : this.controlName()
-    for (const control of [button, value]) {
-      setAttr(control, 'aria-labelledby', labelledBy)
-      setAttr(control, 'aria-label', name)
-    }
+    this.#nameControls()
     const icon = button.firstElementChild as HTMLElement
 
     const option = this.findOption()

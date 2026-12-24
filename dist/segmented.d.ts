@@ -25,7 +25,7 @@ export declare class TosiSegmented extends TosiSegmented_base {
     formDisabledCallback(disabled: boolean): void;
     formResetCallback(): void;
     get values(): string[];
-    content: () => (HTMLSlotElement | HTMLDivElement)[];
+    content: () => (HTMLDivElement | HTMLSlotElement)[];
     static shadowStyleSpec: {
         ':host': {
             display: string;
@@ -98,6 +98,7 @@ export declare class TosiSegmented extends TosiSegmented_base {
     handleChange: (event?: Event) => void;
     handleClick: (event: Event) => void;
     handleKey: (event: KeyboardEvent) => void;
+    focusChosen: (event: Event) => void;
     attachShadow(init: ShadowRootInit): ShadowRoot;
     focus(options?: FocusOptions): void;
     connectedCallback(): void;

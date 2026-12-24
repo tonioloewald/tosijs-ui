@@ -241,7 +241,7 @@ import { popMenu, removeLastMenu, resolveMenuItems, findShortcutAction, } from '
 import { TosiLocalized } from './localize.js';
 import { localizeAt } from './locale-scope.js';
 import { splitCaptionIcon } from './caption-icon.js';
-import { accessibleName, passFocusIn, setAttr } from './a11y.js';
+import { accessibleName, keepNamed, passFocusIn, setAttr } from './a11y.js';
 const { button, div, span, input } = elements;
 /*
 The select's variables are read with a default, never declared on the element (#5667). A
@@ -573,6 +573,16 @@ export class TosiSelect extends withAttributes({
         return (accessibleName(this) ||
             (this.localized ? localizeAt(this, this.placeholder) : this.placeholder));
     }
+    // The select is light DOM, so the ids it names resolve from the control too (#5789).
+    #nameControls = () => {
+        const { value, button } = this.parts;
+        const labelledBy = this.getAttribute('aria-labelledby');
+        const name = labelledBy ? '' : this.controlName();
+        for (const control of [button, value]) {
+            setAttr(control, 'aria-labelledby', labelledBy);
+            setAttr(control, 'aria-label', name);
+        }
+    };
     filterMenu = throttle(() => {
         this.filter = this.parts.value.value.toLocaleLowerCase();
         removeLastMenu(0);
@@ -700,6 +710,7 @@ export class TosiSelect extends withAttributes({
     connectedCallback() {
         passFocusIn(this, () => this.editable ? this.parts.value : this.parts.button);
         super.connectedCallback();
+        keepNamed(this, this.#nameControls);
         document.addEventListener('keydown', this.handleShortcut, true);
         // The same functions each time, so a reconnect adds nothing.
         const { field } = this.parts;
@@ -729,13 +740,7 @@ export class TosiSelect extends withAttributes({
         value.disabled = this.disabled;
         button.hidden = this.editable;
         field.hidden = !this.editable;
-        // The select is light DOM, so the ids it names resolve from the control too (#5789).
-        const labelledBy = this.getAttribute('aria-labelledby');
-        const name = labelledBy ? '' : this.controlName();
-        for (const control of [button, value]) {
-            setAttr(control, 'aria-labelledby', labelledBy);
-            setAttr(control, 'aria-label', name);
-        }
+        this.#nameControls();
         const icon = button.firstElementChild;
         const option = this.findOption();
         let newIcon = span();

@@ -250,7 +250,8 @@ editor leaves focus there, so an editable `<tosi-select>` keeps filtering as you
 A screen reader hears the menu's name (the button's, unless you give a `label`), which items are
 checked, and which open another menu. An item with a `checked` function has the role
 `menuitemcheckbox`, whether or not it is checked now, so a test that looks items up by role finds
-it by that. If your target has `aria-expanded`, it is kept in step with the menu.
+it by that. If your target says it opens a menu (`aria-haspopup`) and has `aria-expanded`, that is
+kept in step with the menu. An `aria-expanded` alone is about something else, and is left alone.
 
 ## MenuItem
 
@@ -1504,6 +1505,9 @@ const focusItem = (item) => {
     item.focus({ preventScroll: true });
     item.scrollIntoView?.({ block: 'nearest' });
 };
+// What a menu keeps in step: `aria-expanded` where it is about a menu. On a tree row with a context
+// menu it is about the row, and closing the menu said the row had closed.
+const SAYS_IT_IS_OPEN = '[aria-haspopup]:not([aria-haspopup="false"])[aria-expanded]';
 let lastPopped;
 const poppedMenus = [];
 let dropGraceTimer = null;
@@ -1534,7 +1538,7 @@ export const removeLastMenu = (depth = 0) => {
     const focusWasInside = toBeRemoved.some((popped) => popped.menu.contains(active));
     for (const popped of toBeRemoved) {
         popped.menu.remove();
-        if (popped.target.hasAttribute('aria-expanded')) {
+        if (popped.target.matches(SAYS_IT_IS_OPEN)) {
             popped.target.setAttribute('aria-expanded', 'false');
         }
         if (popped.onClose) {
@@ -1600,7 +1604,7 @@ export const popMenu = (options) => {
             removeLastMenu(depth);
     };
     // A button that says it is closed now says it is open; removeLastMenu puts it back.
-    if (target.hasAttribute('aria-expanded')) {
+    if (target.matches(SAYS_IT_IS_OPEN)) {
         target.setAttribute('aria-expanded', 'true');
     }
     // A menu takes focus, so a keyboard or screen reader user is in it rather than left on the

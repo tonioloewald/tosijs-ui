@@ -30,6 +30,13 @@ export interface LocalizationStore {
  */
 export declare const currentLocale: () => string | undefined;
 /**
+ * The first of `tags` that `Intl` will take, or `undefined` for the device's own. `Intl` throws at
+ * a tag it can't read, and the usual one is a system's name for a language: `en_US` is `en-US`.
+ *
+ * @internal
+ */
+export declare function intlLocale(...tags: Array<string | undefined>): string | undefined;
+/**
  * The state as it stands, for a store taking over from the plain one.
  *
  * @internal used by `tosijs-ui/localize`.

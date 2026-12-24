@@ -9,9 +9,15 @@ import { sanitizeInPlace, isSafeNavigationUrl } from 'tosijs-kilpi'
 /*
 Components that render raw HTML or run code of their own. Unwrapped from sanitized markup even
 when listed in `allowedElements`: allowing `tosi-md` would reopen B1 through `sanitize="off"`, and
-`tosi-example` runs its code. Fail closed rather than trust the allow-list to be written carefully.
+`tosi-example` runs its code, and `tosi-rich-text` edits its `value` as HTML. Fail closed rather
+than trust the allow-list to be written carefully. `tests/screen-reader.pw.ts` tries every element.
 */
-const ALWAYS_UNWRAPPED = new Set(['tosi-md', 'tosi-example', 'tosi-doc-system'])
+const ALWAYS_UNWRAPPED = new Set([
+  'tosi-md',
+  'tosi-example',
+  'tosi-doc-system',
+  'tosi-rich-text',
+])
 
 /**
  * Parse `html` into an inert fragment with executable content removed.

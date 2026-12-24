@@ -92,7 +92,7 @@ export declare class TosiTabs extends TosiTabs_base {
         };
     };
     handleCloseTab: TabCloseHandler | null;
-    content: (HTMLSlotElement | HTMLDivElement)[];
+    content: (HTMLDivElement | HTMLSlotElement)[];
     addTabBody(body: HTMLElement, selectTab?: boolean): void;
     removeTabBody(body: HTMLElement): void;
     keyTab: (event: Event) => void;

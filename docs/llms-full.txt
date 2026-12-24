@@ -3966,7 +3966,8 @@ because a component is code: some render raw HTML or run code of their own. Allo
 trust by name with the `allowed-elements` attribute (space- or comma-separated), e.g.
 `<tosi-md allowed-elements="tosi-icon tosi-tag">`, or the `allowedElements` property. An allowed
 element keeps whatever attributes the markdown's author gave it, so allow only display components.
-`tosi-md`, `tosi-example` and `tosi-doc-system` are never allowed: they render raw HTML or run code.
+`tosi-md`, `tosi-rich-text`, `tosi-example`, and `tosi-doc-system` are never allowed: they render
+raw HTML or run code.
 
 `sanitize="off"` renders the HTML as-is. Use it only for markdown you control, for example
 markup that embeds a `<form>` (see `elements` below).
@@ -4302,7 +4303,8 @@ editor leaves focus there, so an editable `<tosi-select>` keeps filtering as you
 A screen reader hears the menu's name (the button's, unless you give a `label`), which items are
 checked, and which open another menu. An item with a `checked` function has the role
 `menuitemcheckbox`, whether or not it is checked now, so a test that looks items up by role finds
-it by that. If your target has `aria-expanded`, it is kept in step with the menu.
+it by that. If your target says it opens a menu (`aria-haspopup`) and has `aria-expanded`, that is
+kept in step with the menu. An `aria-expanded` alone is about something else, and is left alone.
 
 ## MenuItem
 
@@ -8818,12 +8820,14 @@ Source: https://ui.tosijs.net/tab-selector/
 # tooltip
 
 Automatic tooltips for any element with `data-tooltip` or `title` attributes.
-Call `initTooltips()` once to activate. By default, `title` attributes are
-converted to `data-tooltip` so the browser's native tooltip is replaced.
+Call `initTooltips()` once to activate. By default, a `title` is shown this way too, in place
+of the browser's own tooltip.
 
 A tooltip shows under the pointer, and for an element the keyboard has moved the focus to. A
-screen reader gets its text as the element's description, and a converted `title` goes on
-naming an element that has no other name. Escape, or any other key, hides it.
+screen reader gets its text as the element's description while it has the focus. A `title` stays
+what it is in HTML, the element's name if it has no other and its description if it does: it is
+only empty (`title=""`) while the pointer is on the element, so that the browser doesn't draw its
+own. Escape, or any other key, hides a tooltip.
 
 Calling `initTooltips()` again changes the options.
 
@@ -8852,7 +8856,7 @@ preview.append(
 
 ```
 initTooltips({
-  convertTitles: true,  // convert title attrs to data-tooltip (default true)
+  convertTitles: true,  // show title attributes as tooltips too (default true)
   delay: 250,           // ms before showing (default 250)
   localize: false,      // pass tooltip text through localize() (default false)
 })
@@ -8884,7 +8888,8 @@ caption, a colour, some stars) is its value, not its name. Name every one, as yo
 
 The control takes the name inside, to the element that has the focus. The same goes for
 [tables](/data-table/), [tabs](/tab-selector/), and [dialogs](/dialog/), and a
-`<tosi-segmented>` takes its name from the text inside it if nothing else names it.
+`<tosi-segmented>` takes its name from the text inside it if nothing else names it. A
+`<tosi-otp>` takes only an `aria-label`, its own `label`, or a `<label>`.
 
 <!-- toc -->
 - [color input field](/color-input/)
@@ -10075,6 +10080,9 @@ tosi-rich-text [part="doc"] {
 
 By default, `<tosi-rich-text>` treats its initial contents as its document, but you can also set (and get)
 its `value`.
+
+> `value` is HTML, and is not sanitized: scripts in it, such as an `<img onerror>`, run. Sanitize what
+> you didn't write before you set it, and what someone submits before you show it to anyone else.
 
 ## toolbar
 

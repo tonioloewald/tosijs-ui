@@ -9,7 +9,13 @@ A component's focus is on an element inside it, which none of the page's own way
 component reach: a <label> names the custom element, an `aria-label` on it stays on it, and ids
 don't cross into a shadow root. So a component works its name out here and puts it on the
 element that has the focus. This was <tosi-select>'s (#5789); every control needs it.
+
+Two rules, for any name we write. An element of the page's that has a name keeps it: the browser
+knows more ways to name one (`alt`, a legend, a label) than we do, and ours would beat them all.
+And a name taken from the page's words is worked out again when they may have changed: a copy
+made once went on saying "Mute" on a button that had become "Unmute".
 */
+import { onLanguageChange } from './locale-scope.js';
 const CONTROLS = 'input, select, textarea, button, [hidden], [aria-hidden="true"]';
 const isControl = (el) => el.matches(CONTROLS) ||
     !!el.constructor.formAssociated;
@@ -26,6 +32,13 @@ function ownText(el, skip) {
     }
     return text;
 }
+/*
+A `title` the tooltips are holding back, while the pointer is on its element (tooltip.ts): the
+attribute is empty then, and still says what it said.
+*/
+export const heldTitles = new WeakMap();
+/** An element's `title`, held back or not. */
+export const titleOf = (el) => heldTitles.get(el) ?? el.getAttribute('title') ?? '';
 const tidy = (text) => (text ?? '').replace(/\s+/g, ' ').trim();
 /**
  * The name the page gives `host`: what its `aria-labelledby` points at, its `aria-label`, its
@@ -34,30 +47,115 @@ const tidy = (text) => (text ?? '').replace(/\s+/g, ' ').trim();
  * `<label>`, which in a form is often the shorter key beside it.
  */
 export function accessibleName(host, content = '') {
-    const root = host.getRootNode();
-    const byId = (host.getAttribute('aria-labelledby') ?? '')
+    return (nameByReference(host) ||
+        tidy(host.getAttribute('aria-label')) ||
+        tidy(titleOf(host)) ||
+        tidy(content) ||
+        nameByLabel(host));
+}
+/** What an element's `aria-labelledby` points at, in words. */
+function nameByReference(el) {
+    const root = el.getRootNode();
+    return (el.getAttribute('aria-labelledby') ?? '')
         .split(/\s+/)
         .filter(Boolean)
         .map((id) => tidy(root.getElementById?.(id)?.textContent))
         .filter(Boolean)
         .join(' ');
-    const own = byId ||
-        tidy(host.getAttribute('aria-label')) ||
-        tidy(host.title) ||
-        tidy(content);
-    if (own)
-        return own;
+}
+/** The words of an element's `<label>`s: the one around it, and those that name it by `for`. */
+function nameByLabel(el) {
+    const root = el.getRootNode();
     const labels = [];
-    const wrapping = host.closest('label');
-    if (wrapping)
+    const wrapping = el.closest('label');
+    if (wrapping && wrapping !== el)
         labels.push(wrapping);
-    if (host.id && root.querySelectorAll) {
-        labels.push(...Array.from(root.querySelectorAll(`label[for="${CSS.escape(host.id)}"]`)).filter((label) => label !== wrapping));
+    if (el.id && root.querySelectorAll) {
+        labels.push(...Array.from(root.querySelectorAll(`label[for="${CSS.escape(el.id)}"]`)).filter((label) => label !== wrapping));
     }
     return labels
-        .map((label) => tidy(ownText(label, host)))
+        .map((label) => tidy(ownText(label, el)))
         .filter(Boolean)
         .join(' ');
+}
+// Roles, and the elements that have them, that are named by what is inside them.
+const NAMED_BY_CONTENT = 'button, a, summary, label, td, th, li, option, h1, h2, h3, h4, h5, h6, ' +
+    '[role=button], [role=link], [role^=menuitem], [role=option], [role=tab], ' +
+    '[role=checkbox], [role=radio], [role=switch], [role=gridcell], [role=row]';
+/** Whether there is anything in `el` to name it by: words, or a picture that has some. */
+function saysSomething(el) {
+    if (!el)
+        return false;
+    const inside = [
+        ...Array.from(el.childNodes),
+        ...Array.from(el.shadowRoot?.childNodes ?? []),
+    ];
+    return inside.some((node) => {
+        if (node.nodeType === 3)
+            return tidy(node.textContent) !== '';
+        if (!(node instanceof Element))
+            return false;
+        // A drawing's words are in its <title>, which is never displayed.
+        if (node.localName === 'title')
+            return tidy(node.textContent) !== '';
+        if (node.matches('[hidden], [aria-hidden="true"], style, script') ||
+            getComputedStyle(node).display === 'none')
+            return false;
+        return (tidy(node.getAttribute('aria-label')) !== '' ||
+            tidy(node.getAttribute('alt')) !== '' ||
+            saysSomething(node));
+    });
+}
+/** Whether something other than its `title` names an element, as the browser reckons it. */
+export function namedWithoutTitle(el) {
+    const type = el instanceof HTMLInputElement ? el.type : '';
+    return !!(tidy(el.getAttribute('aria-label')) ||
+        nameByReference(el) ||
+        tidy(el.getAttribute('alt')) ||
+        // A submit button with no `value` is still "Submit".
+        type === 'submit' ||
+        type === 'reset' ||
+        (type === 'button' && el.value) ||
+        nameByLabel(el) ||
+        saysSomething(el.querySelector(':scope > legend, :scope > caption')) ||
+        (el.matches(NAMED_BY_CONTENT) && saysSomething(el)));
+}
+/** The names we have given elements of the page's. */
+const given = new WeakMap();
+/**
+ * Name an element of the page's, if it has no name: what its author calls it stays, whether that
+ * was there first or came later.
+ */
+export function nameIfUnnamed(el, name) {
+    const label = el.getAttribute('aria-label');
+    if (label !== null && label !== given.get(el))
+        return;
+    if (el.hasAttribute('aria-labelledby') ||
+        tidy(el.getAttribute('alt')) ||
+        tidy(titleOf(el))) {
+        if (label !== null)
+            el.removeAttribute('aria-label');
+        return;
+    }
+    given.set(el, name);
+    setAttr(el, 'aria-label', name);
+}
+const keepsNamed = new WeakSet();
+/**
+ * Keep a component's name, and whatever else it says, right between renders. `nameIt` runs as the
+ * focus comes in, because a `<label>`'s words can change (or only arrive) and nothing tells the
+ * component; and on a change of language, or `respeak` does. Call it in `connectedCallback`.
+ */
+export function keepNamed(host, nameIt, respeak = nameIt) {
+    if (keepsNamed.has(host))
+        return;
+    keepsNamed.add(host);
+    const whenDrawn = (act) => () => {
+        if (host.hydrated !== false)
+            act();
+    };
+    host.addEventListener('focusin', whenDrawn(nameIt));
+    onLanguageChange.set(host, whenDrawn(respeak));
 }
 /** Set an attribute, only if it changes, or take it away when there is no value. */
 export function setAttr(el, attribute, value) {

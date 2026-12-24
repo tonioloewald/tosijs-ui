@@ -37,6 +37,7 @@ declare const TosiSelect_base: import("tosijs").WithAttributes<{
     placeholderIcon: string;
 }>;
 export declare class TosiSelect extends TosiSelect_base<SelectParts> {
+    #private;
     static preferredTagName: string;
     static formAssociated: boolean;
     static lightStyleSpec: {
@@ -154,7 +155,7 @@ export declare class TosiSelect extends TosiSelect_base<SelectParts> {
     private keepFieldFocus;
     private get listId();
     private updateAriaExpanded;
-    content: () => (HTMLDivElement | HTMLButtonElement)[];
+    content: () => (HTMLButtonElement | HTMLDivElement)[];
     get allOptions(): SelectOption[];
     findOption(): SelectOption;
     localeChanged: () => void;

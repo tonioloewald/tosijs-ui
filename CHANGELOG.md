@@ -19,8 +19,8 @@
 >   `slider` is inside the element, not the element.
 > - **Tab stops.** A segmented control, a month's days, and a row of tabs are one each, as native
 >   radio buttons are. The arrow keys move within them, and in a segmented control they choose. And
->   no form control has a stop of its own before the real one. A rule like `tosi-select:focus` drew
->   on that one: say `:focus-within`.
+>   the form controls listed below have no stop of their own before the real one. A rule like
+>   `tosi-select:focus` drew on that one: say `:focus-within`.
 > - **An icon is hidden from screen readers unless you name it**, with `aria-label` or `title`,
 >   when you make it.
 
@@ -32,9 +32,10 @@
   its label replaced the one you gave it. It is named as you name it, says "3 out of 5" or "No
   rating", and Home and End work. A `readonly` one is a picture, and not a Tab stop.
 - **`<tosi-segmented>` is a named group of radio buttons, or checkboxes** (#5921). It was plain
-  text. A choice whose caption or icon changes shows the new one and keeps the focus. In the field
-  for "other", the arrow keys threw an error, a re-render took back what you had typed, and leaving
-  the field pulled you back in.
+  text. A choice whose caption or icon changes shows the new one and keeps the focus, and an icon
+  given by name in an array of choices is drawn, where its name was shown. In the field for "other",
+  the arrow keys threw an error, a re-render took back what you had typed, and leaving the field
+  pulled you back in.
 - **Every form control was two Tab stops**, the first with no name, where no key did anything. Now
   there is one, and `focus()`, a click on the `<label>`, and a failed validation all go to the
   control inside. For `<tosi-select>`, `<tosi-segmented>`, `<tosi-rating>`, `<tosi-month>`,
@@ -46,25 +47,34 @@
   with a `checked` that is true is drawn as checked, icon or not (#3968).
 - **`<tosi-month>` is a calendar grid.** Its days were loose numbers and forty-odd Tab stops. Each is
   read as its full date, the arrow keys, Home, End, Page Up, and Page Down move among them, and a
-  change of month is announced. Once you had picked a day, any re-render took the focus back from
-  wherever you had gone; and on a page with `initTooltips()`, clicking a day picked nothing.
+  change of month is announced. A `value` that isn't a date no longer leaves it empty. Once you had
+  picked a day, any re-render took the focus back from wherever you had gone; and on a page with
+  `initTooltips()`, clicking a day picked nothing.
 - **`<tosi-table>`'s headers are named by their columns.** Chrome called every one "Column Options",
   because it leaves out text that can be dragged. True and false are read as "Yes" and "No", not as
   a nameless image. An editable cell is heard as the control it is: a checkbox didn't say whether it
   was checked. The table takes the name you give it.
 - **`<tosi-rich-text>` is announced as a text field**, its toolbar has a name, and its buttons say
   whether they are on. Outdent was called "indent". A `value` set before the element was on the page
-  was dropped.
+  was dropped. **It is HTML and is not sanitized**, so sanitize any you didn't write; and
+  `<tosi-md>` now never allows a `<tosi-rich-text>`, whatever its `allowed-elements` says.
 - **Dialogs are named by their heading**, and `alert` and `confirm` have their message read out.
-- **Tooltips** no longer take away an icon button's name when the pointer passes over it (#4363),
-  show for the keyboard as well as the pointer, and are read as descriptions. `initTooltips()` called
-  again added its listeners again.
+- **Tooltips leave a `title` where it is** (#4363). `initTooltips()` used to turn each into a
+  `data-tooltip` for good, as the pointer passed over it: an icon button had no name after that, and
+  a title that changed showed twice. Now it is held back only while the pointer is there. Tooltips
+  also show for the keyboard, and are read as descriptions. One over 1,000 characters is shown as
+  plain text, because a hostile one could stop the page for seconds. `initTooltips()` called again
+  added its listeners again.
 - **`<tosi-tag-list>`** says which list it is, and removing a tag with the keyboard moves you to the
   next one instead of the top of the page.
 - **`<tosi-color>`** says which colour its three controls are for; a password's strength is read with
   its field and announced when it changes; a tab's panel takes the tab's name; a carousel numbers its
-  slides and says which dot is current; `<tosi-schema-form>` ties each error and help text to its
-  field; `<tosi-field>` no longer has a second, nameless field beside a control of its own.
+  slides (but not one with a name, a `title`, or an `alt`) and says which dot is current;
+  `<tosi-schema-form>` ties each error and help text to its field; `<tosi-field>` no longer has a
+  second, nameless field beside a control of its own.
+- **What a control says follows a change of language**, and of the words in its `<label>`.
+- **A `lang` with an underscore**, such as `en_US`, no longer throws in a `<tosi-table>` with
+  numbers.
 
 ### New
 

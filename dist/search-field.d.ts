@@ -57,7 +57,7 @@ export declare class TosiSearchField extends TosiSearchField_base {
     private handleHintClick;
     private removeTag;
     private focusInput;
-    content: () => (HTMLDivElement | HTMLButtonElement)[];
+    content: () => (HTMLButtonElement | HTMLDivElement)[];
     constructor();
     private tagsChanged;
     private updateHints;

@@ -161,9 +161,9 @@ import { chevronLeft as chevronLeftIcon } from './icons/chevronLeft.js'
 import { calendar as calendarIcon } from './icons/calendar.js'
 import { chevronRight as chevronRightIcon } from './icons/chevronRight.js'
 import { popMenu, MenuItem } from './menu.js'
-import { accessibleName, passFocusIn, setAttr } from './a11y.js'
+import { accessibleName, keepNamed, passFocusIn, setAttr } from './a11y.js'
 import { scopedLocale } from './locale-scope.js'
-import { currentLocale } from './localize-core.js'
+import { currentLocale, intlLocale } from './localize-core.js'
 
 const { div, span, button } = elements
 
@@ -448,10 +448,12 @@ export class TosiMonth extends withAttributes({
   #focusDate = ''
 
   private focusDay(dateString: string): void {
-    this.#focusDate = dateString
     const day = this.parts.days.querySelector<HTMLElement>(
       `.in-month[data-date="${dateString}"]`
     )
+    // The buttons that turn the page are off then too.
+    if (!day && (this.disabled || this.readonly)) return
+    this.#focusDate = dateString
     if (day) {
       this.placeTabStop()
       day.focus()
@@ -615,6 +617,15 @@ export class TosiMonth extends withAttributes({
     div({ part: 'spoken', ariaLive: 'polite' }),
   ]
 
+  #shownMonth = ''
+  #nameGrid = () => {
+    const name = accessibleName(this)
+    this.parts.calendar.setAttribute(
+      'aria-label',
+      name ? `${name}, ${this.#shownMonth}` : this.#shownMonth
+    )
+  }
+
   gotoDate(dateString: string) {
     const date = parseYMD(dateString)
     this.gotoMonth(date.getFullYear(), date.getMonth() + 1)
@@ -625,8 +636,11 @@ export class TosiMonth extends withAttributes({
       this.parts.days.querySelector<HTMLElement>('.date[tabindex="0"]')
     )
     super.connectedCallback()
+    keepNamed(this, this.#nameGrid, () => this.queueRender())
     const last = this.value.split(',').pop()
-    const date = last ? parseYMD(last) : new Date()
+    let date = last ? parseYMD(last) : new Date()
+    // A value that isn't a date opens on today, as none does.
+    if (isNaN(date.getTime())) date = new Date()
     if (isNaN(this.month)) {
       this.month = date.getMonth() + 1
     }
@@ -648,7 +662,7 @@ export class TosiMonth extends withAttributes({
     const { calendar, week, days, spoken, jump, month, year, previous, next } =
       this.parts
     // In words, in the language of this part of the page.
-    const locale = scopedLocale(this) ?? currentLocale()
+    const locale = intlLocale(scopedLocale(this), currentLocale())
     const say = (options: Intl.DateTimeFormatOptions) => {
       const format = new Intl.DateTimeFormat(locale, options)
       return (date: Date) => format.format(date)
@@ -711,11 +725,8 @@ export class TosiMonth extends withAttributes({
       )
     )
     const shownMonth = say({ month: 'long', year: 'numeric' })(firstOfMonth)
-    const name = accessibleName(this)
-    calendar.setAttribute(
-      'aria-label',
-      name ? `${name}, ${shownMonth}` : shownMonth
-    )
+    this.#shownMonth = shownMonth
+    this.#nameGrid()
     if (spoken.textContent !== shownMonth) spoken.textContent = shownMonth
     const picks = this.selectable || this.multiple || this.range
     const flag = (on: boolean) => (on ? 'true' : null)

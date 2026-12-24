@@ -22,7 +22,8 @@ caption, a colour, some stars) is its value, not its name. Name every one, as yo
 
 The control takes the name inside, to the element that has the focus. The same goes for
 [tables](/data-table/), [tabs](/tab-selector/), and [dialogs](/dialog/), and a
-`<tosi-segmented>` takes its name from the text inside it if nothing else names it.
+`<tosi-segmented>` takes its name from the text inside it if nothing else names it. A
+`<tosi-otp>` takes only an `aria-label`, its own `label`, or a `<label>`.
 
 <!-- toc -->
 <!-- /toc -->

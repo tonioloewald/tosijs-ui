@@ -79,7 +79,7 @@ import { ElementCreator, elements, vars, withAttributes } from 'tosijs'
 import { chevronLeft as chevronLeftIcon } from './icons/chevronLeft.js'
 import { chevronRight as chevronRightIcon } from './icons/chevronRight.js'
 import { prefersReducedMotion } from './reduced-motion.js'
-import { setAttr } from './a11y.js'
+import { keepNamed, nameIfUnnamed, setAttr } from './a11y.js'
 import { localizeAt } from './locale-scope.js'
 
 const { button, slot, div } = elements
@@ -383,8 +383,19 @@ export class TosiCarousel extends withAttributes({
     }
   }
 
-  /** The slides numbered here, which are renumbered when some come or go. */
-  #numbered = new WeakSet<Element>()
+  // Which slide of how many, for a slide its author gave no name (an image's is its `alt`).
+  #numberSlides = () => {
+    const { visibleItems } = this
+    visibleItems.forEach((item, index) =>
+      nameIfUnnamed(
+        item,
+        localizeAt(this, '{value} out of {max}', {
+          value: index + 1,
+          max: visibleItems.length,
+        })
+      )
+    )
+  }
 
   private snapTimer: ReturnType<typeof setTimeout> | undefined
   private animationFrame: number | null = null
@@ -461,6 +472,8 @@ export class TosiCarousel extends withAttributes({
       this.resizeObserver.observe(scroller)
     }
 
+    keepNamed(this, this.#numberSlides)
+
     this.lastAutoAdvance = Date.now()
     clearInterval(this.interval)
     this.interval = setInterval(this.autoAdvance, 100)
@@ -479,27 +492,11 @@ export class TosiCarousel extends withAttributes({
     const { dots, arrows, visibleItems, lastPage } = this
     const { progress, back, forward, grid } = this.parts as CarouselParts
 
-    // Which slide of how many, for a slide whose author gave it no name of its own.
-    visibleItems.forEach((item, index) => {
+    visibleItems.forEach((item) => {
       item.role = 'group'
       item.ariaRoleDescription ??= 'slide'
-      if (
-        this.#numbered.has(item) ||
-        !(
-          item.hasAttribute('aria-label') ||
-          item.hasAttribute('aria-labelledby')
-        )
-      ) {
-        this.#numbered.add(item)
-        item.setAttribute(
-          'aria-label',
-          localizeAt(this, '{value} out of {max}', {
-            value: index + 1,
-            max: visibleItems.length,
-          })
-        )
-      }
     })
+    this.#numberSlides()
     grid.style.gridTemplateColumns = `${
       100 / this.maxVisibleItems / (1 + this.lastPage)
     }% `

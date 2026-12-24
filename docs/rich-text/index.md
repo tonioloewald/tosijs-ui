@@ -52,6 +52,9 @@ tosi-rich-text [part="doc"] {
 By default, `<tosi-rich-text>` treats its initial contents as its document, but you can also set (and get)
 its `value`.
 
+> `value` is HTML, and is not sanitized: scripts in it, such as an `<img onerror>`, run. Sanitize what
+> you didn't write before you set it, and what someone submits before you show it to anyone else.
+
 ## toolbar
 
 `<tosi-rich-text>` elements have a `toolbar` slot (actually a tosi-slot because it doesn't use

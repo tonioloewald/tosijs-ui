@@ -29,13 +29,14 @@ export declare class TosiTagList extends TosiTagList_base {
     set availableTags(v: TagList | string);
     private static parseAvailableTagsString;
     connectedCallback(): void;
+    pressTag: (event: Event) => void;
     formDisabledCallback(disabled: boolean): void;
     formResetCallback(): void;
     addTag: (tag: string) => void;
     toggleTag: (toggled: string) => void;
     enterTag: (event: KeyboardEvent) => void;
     popSelectMenu: () => void;
-    content: () => (HTMLDivElement | HTMLButtonElement)[];
+    content: () => (HTMLButtonElement | HTMLDivElement)[];
     removeTag: (event: Event) => void;
     render(): void;
 }

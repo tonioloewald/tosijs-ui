@@ -83,7 +83,7 @@ and (in my opinion) common sense, but  not like [MUI's rating widget](https://mu
 import { elements, ElementCreator, PartsMap, withAttributes } from 'tosijs'
 import { icons } from './icon-core.js'
 import { chainDuration, chainTransition } from './theme-chain.js'
-import { DELEGATES_FOCUS, accessibleName, setAttr } from './a11y.js'
+import { DELEGATES_FOCUS, accessibleName, keepNamed, setAttr } from './a11y.js'
 import { localizeAt } from './locale-scope.js'
 // The default icon, drawn by name.
 import './icons/star.js'
@@ -253,23 +253,16 @@ export class TosiRating extends withAttributes({
     container.addEventListener('click', this.update)
 
     container.addEventListener('keydown', this.handleKey)
+    keepNamed(this, this.#speak)
   }
 
-  private _renderedIcon = ''
-
-  render() {
-    super.render()
-
-    const height = this.iconSize + 'px'
-    this.style.setProperty('--tosi-icon-size', height)
-
-    const { container, empty, filled } = this.parts as RatingParts
-
-    /*
-    The slider is the element that takes the focus. The role was on the host, whose focus is on
-    the box inside it, so landing on a rating said nothing; and a name built from the value
-    replaced whatever the page called it.
-    */
+  /*
+  The slider is the element that takes the focus. The role was on the host, whose focus is on
+  the box inside it, so landing on a rating said nothing; and a name built from the value
+  replaced whatever the page called it.
+  */
+  #speak = () => {
+    const { container } = this.parts as RatingParts
     const rated = this.value !== '' && this.value != null
     const name = accessibleName(this) || localizeAt(this, 'Rating')
     const said = rated
@@ -283,9 +276,6 @@ export class TosiRating extends withAttributes({
       'aria-label',
       this.readonly ? `${name}: ${said}` : name
     )
-    // A picture of a rating is nothing to tab to.
-    if (this.readonly) container.removeAttribute('tabindex')
-    else container.tabIndex = 0
     const slider: Record<string, string> = {
       'aria-valuemin': String(this.min),
       'aria-valuemax': String(this.max),
@@ -295,6 +285,22 @@ export class TosiRating extends withAttributes({
     }
     for (const [attribute, value] of Object.entries(slider))
       setAttr(container, attribute, this.readonly ? null : value)
+  }
+
+  private _renderedIcon = ''
+
+  render() {
+    super.render()
+
+    const height = this.iconSize + 'px'
+    this.style.setProperty('--tosi-icon-size', height)
+
+    const { container, empty, filled } = this.parts as RatingParts
+
+    this.#speak()
+    // A picture of a rating is nothing to tab to.
+    if (this.readonly) container.removeAttribute('tabindex')
+    else container.tabIndex = 0
 
     // Icons are single fill+stroke SVGs now: empty stars are gray (outlined when
     // `hollow`, solid otherwise), active stars are solid. Colors cascade to the

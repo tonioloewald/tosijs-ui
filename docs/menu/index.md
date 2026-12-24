@@ -249,7 +249,8 @@ editor leaves focus there, so an editable `<tosi-select>` keeps filtering as you
 A screen reader hears the menu's name (the button's, unless you give a `label`), which items are
 checked, and which open another menu. An item with a `checked` function has the role
 `menuitemcheckbox`, whether or not it is checked now, so a test that looks items up by role finds
-it by that. If your target has `aria-expanded`, it is kept in step with the menu.
+it by that. If your target says it opens a menu (`aria-haspopup`) and has `aria-expanded`, that is
+kept in step with the menu. An `aria-expanded` alone is about something else, and is left alone.
 
 ## MenuItem
 

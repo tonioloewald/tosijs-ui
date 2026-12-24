@@ -49,6 +49,13 @@ export const localizeAt = (
   values?: Record<string, unknown> | null
 ): string => localize(ref, values, { locale: scopedLocale(node) })
 
+/*
+What an element does when its language changes, whether the app's or that of its part of the page:
+`localize.ts` finds the elements in the document and calls these. A map keyed by the element,
+not a list of them: an element that has gone needs no taking off it.
+*/
+export const onLanguageChange = new WeakMap<Element, () => void>()
+
 /** Whether `node` is `root` or inside it, looking through shadow roots to their hosts. */
 export function isWithin(node: Node, root: Node): boolean {
   let at: Node | null = node

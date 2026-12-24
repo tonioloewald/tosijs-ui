@@ -195,3 +195,120 @@ test('the theme’s --tosi-* colours reach it', async ({ page }) => {
     optionsColor: 'rgb(10, 11, 12)',
   })
 })
+
+/*
+Where a click puts the focus (1.21.1's review). `delegatesFocus` sends a click on the <label> to
+the FIRST choice, so the next arrow key moved from there and changed the answer.
+*/
+const focusFixture = async (
+  page: import('@playwright/test').Page,
+  code: string
+) => {
+  await page.goto('/migrating/')
+  await page.waitForFunction(() => !!(window as any).xinjsui?.tosiSegmented)
+  await page.evaluate((source) => {
+    const host = document.createElement('div')
+    host.style.cssText =
+      'position:fixed;inset:0;z-index:5000;background:#fff;padding:20px'
+    document.body.append(host)
+    new Function('ui', 'elements', 'host', source)(
+      (window as any).xinjsui,
+      (window as any).xinjs.elements,
+      host
+    )
+  }, code)
+  await page.waitForTimeout(200)
+}
+
+test('a click on the label goes to the choice that is made', async ({
+  page,
+}) => {
+  await focusFixture(
+    page,
+    `const { label, span } = elements
+     host.append(
+       label(span({ id: 'size' }, 'Size '), ui.tosiSegmented({ id: 's', choices: 's=Small,m=Medium,l=Large', value: 'l' })),
+       ui.tosiSegmented({ id: 'own', choices: 's=Small,m=Medium,l=Large', value: 'l' }, span({ id: 'caption' }, 'Pick a size'))
+     )`
+  )
+  const focused = (id: string) =>
+    page.evaluate(
+      (id) =>
+        document.getElementById(id)!.shadowRoot!.activeElement?.textContent,
+      id
+    )
+  const value = (id: string) =>
+    page.evaluate((id) => (document.getElementById(id) as any).value, id)
+  for (const [words, id] of [
+    ['size', 's'],
+    ['caption', 'own'],
+  ]) {
+    await page.locator(`#${words}`).click()
+    expect(await value(id)).toBe('l')
+    // A click on the text inside it need not focus anything; if it does, it's the choice.
+    if (id === 's' || (await focused(id))) {
+      expect(await focused(id)).toBe('Large')
+      await page.keyboard.press('ArrowLeft')
+      expect(await value(id)).toBe('m')
+    }
+  }
+})
+
+test('an icon that is a character is drawn as one', async ({ page }) => {
+  await focusFixture(
+    page,
+    `host.append(ui.tosiSegmented({ id: 's', choices: [
+       { value: 'a', caption: 'Fish', icon: '🐟' }, { value: 'b', caption: 'Star', icon: 'star' }
+     ] }))`
+  )
+  const drawn = await page.evaluate(() =>
+    [
+      ...document.getElementById('s')!.shadowRoot!.querySelectorAll('.option'),
+    ].map((option) => ({
+      text: option.textContent,
+      svg: !!option.querySelector('svg'),
+    }))
+  )
+  expect(drawn).toEqual([
+    { text: '🐟Fish', svg: false },
+    { text: 'Star', svg: true },
+  ])
+})
+
+test('“other” is emptied by the app even while it has the focus', async ({
+  page,
+}) => {
+  await focusFixture(
+    page,
+    `host.append(ui.tosiSegmented({ id: 's', choices: 'a,b', other: 'Other', value: 'mine' }))`
+  )
+  const field = page.locator('#s input[part="custom"]')
+  await field.click()
+  await expect(field).toHaveValue('mine')
+  await page.evaluate(() => {
+    ;(document.getElementById('s') as any).value = ''
+  })
+  await expect(field).toHaveValue('')
+  // Typing isn't taken back by a render.
+  await field.pressSequentially('new')
+  await page.evaluate(() => (document.getElementById('s') as any).queueRender())
+  await page.waitForTimeout(100)
+  await expect(field).toHaveValue('new')
+})
+
+test('a press on a tag doesn’t start typing one', async ({ page }) => {
+  await focusFixture(
+    page,
+    `host.append(ui.tosiTagList({ id: 't', editable: true, textEntry: true, value: 'red,green,blue', availableTags: 'red,green,blue' }))`
+  )
+  const typing = () =>
+    page.evaluate(() => document.activeElement?.matches('input') ?? false)
+  await page
+    .locator('#t tosi-tag')
+    .first()
+    .click({ position: { x: 5, y: 5 } })
+  expect(await typing()).toBe(false)
+  await page.locator('#t tosi-tag [part="remove"]').nth(1).click()
+  await expect(page.locator('#t tosi-tag')).toHaveCount(2)
+  expect(await typing()).toBe(false)
+})

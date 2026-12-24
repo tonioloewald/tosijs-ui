@@ -2,12 +2,14 @@
 # tooltip
 
 Automatic tooltips for any element with `data-tooltip` or `title` attributes.
-Call `initTooltips()` once to activate. By default, `title` attributes are
-converted to `data-tooltip` so the browser's native tooltip is replaced.
+Call `initTooltips()` once to activate. By default, a `title` is shown this way too, in place
+of the browser's own tooltip.
 
 A tooltip shows under the pointer, and for an element the keyboard has moved the focus to. A
-screen reader gets its text as the element's description, and a converted `title` goes on
-naming an element that has no other name. Escape, or any other key, hides it.
+screen reader gets its text as the element's description while it has the focus. A `title` stays
+what it is in HTML, the element's name if it has no other and its description if it does: it is
+only empty (`title=""`) while the pointer is on the element, so that the browser doesn't draw its
+own. Escape, or any other key, hides a tooltip.
 
 Calling `initTooltips()` again changes the options.
 
@@ -36,7 +38,7 @@ preview.append(
 
 ```
 initTooltips({
-  convertTitles: true,  // convert title attrs to data-tooltip (default true)
+  convertTitles: true,  // show title attributes as tooltips too (default true)
   delay: 250,           // ms before showing (default 250)
   localize: false,      // pass tooltip text through localize() (default false)
 })
@@ -51,7 +53,8 @@ import { popFloat, FloatPosition } from './pop-float.js'
 import { TosiFloat } from './float.js'
 import { localizeAt } from './locale-scope.js'
 import { chainRadius } from './theme-chain.js'
-import { setSanitizedHtml } from './sanitize-html.js'
+import { sanitizedFragment } from './sanitize-html.js'
+import { heldTitles, namedWithoutTitle, titleOf } from './a11y.js'
 
 const { span } = elements
 
@@ -173,20 +176,40 @@ function positionArrow(
   tooltipEl.style.setProperty('--tosi-tooltip-arrow', offset + 'px')
 }
 
+/*
+A tooltip is usually a `title`, and a title often holds text the page did not write (a user or
+file name). So the markdown it renders is sanitized (#4342), and text too long to be a tooltip
+isn't read as markdown at all: 8,000 characters of `[a](` stopped the page for seven seconds.
+*/
+const LONGEST_MARKDOWN = 1000
+
+function tooltipHtml(
+  text: string,
+  useLocalize: boolean,
+  target: Element
+): DocumentFragment {
+  if (useLocalize) text = localizeAt(target, text)
+  if (text.length <= LONGEST_MARKDOWN)
+    return sanitizedFragment(marked.parseInline(text) as string)
+  const plain = document.createDocumentFragment()
+  plain.append(text)
+  return plain
+}
+
+const words = (text: string | null | undefined): string =>
+  (text ?? '').replace(/\s+/g, ' ').trim()
+
+/** A tooltip in words. The fragment is inert, so a picture in it is not loaded to read them. */
+const plainText = (text: string, target: Element): string =>
+  words(tooltipHtml(text, settings!.localize, target).textContent)
+
 function renderText(
   text: string,
   useLocalize: boolean,
   target: Element
 ): HTMLElement {
-  if (useLocalize) {
-    text = localizeAt(target, text)
-  }
   const el = span({ class: TOOLTIP_CLASS, role: 'tooltip' })
-  /*
-  A tooltip is usually a converted `title`, and a title often holds text the page did not write
-  (a user or file name), so the markdown it renders is sanitized (#4342).
-  */
-  setSanitizedHtml(el, marked.parseInline(text) as string)
+  el.append(tooltipHtml(text, useLocalize, target))
   return el
 }
 
@@ -224,14 +247,11 @@ function showTooltip(
   })
 }
 
-function findTooltipTarget(event: Event): HTMLElement | null {
-  for (const node of event.composedPath()) {
-    if (node instanceof HTMLElement && node.dataset.tooltip) {
-      return node
-    }
-  }
-  return null
-}
+/** An element's tooltip: its own, or its `title` if we are showing those. '' when it has none. */
+const tooltipOf = (node: EventTarget): string =>
+  node instanceof HTMLElement
+    ? node.dataset.tooltip || (settings!.convertTitles ? titleOf(node) : '')
+    : ''
 
 /*
 The tooltip of the element that took the focus: its own, or its component's (the button inside a
@@ -239,58 +259,103 @@ The tooltip of the element that took the focus: its own, or its component's (the
 about each button in it.
 */
 function tooltipOfFocused(event: Event): HTMLElement | null {
-  for (const node of event.composedPath()) {
-    if (!(node instanceof HTMLElement)) continue
-    if (node.dataset.tooltip || node.title) return node
-    if (node.localName.includes('-')) return null
-  }
+  const [control, ...around] = event.composedPath()
+  const component = around.find(
+    (node) => node instanceof HTMLElement && node.localName.includes('-')
+  )
+  for (const node of [control, component])
+    if (node && tooltipOf(node)) return node as HTMLElement
   return null
 }
 
-// Roles, and the elements that have them, that are named by the text inside them.
-const NAMED_BY_TEXT =
-  'button, a, summary, label, td, th, li, option, h1, h2, h3, h4, h5, h6, ' +
-  '[role=button], [role=link], [role^=menuitem], [role=option], [role=tab], ' +
-  '[role=checkbox], [role=radio], [role=switch], [role=gridcell], [role=row]'
-
-const words = (text: string | null | undefined): string =>
-  (text ?? '').replace(/\s+/g, ' ').trim()
-
 /*
-A `title` is an element's name when nothing else is, and its description otherwise. Taking the
-attribute away to draw our own tooltip took that away too: an icon button had no name once the
-pointer had been over it (#4363). So the words stay, where only a screen reader reads them.
+The browser draws a tooltip of its own for a `title` under the pointer, so while the pointer is on
+an element its title is held back: the attribute is emptied, and says what it said again when the
+pointer leaves.
+
+It used to be taken away for good, and `data-tooltip` put in its place. But a `title` is more than
+a tooltip. It is an element's name when nothing else is, and its description otherwise, and the
+browser is the one that knows which: it knows about labels, `alt`, legends and the rest. An icon
+button had no name once the pointer had been over it (#4363), and a button that changed its title
+from "Mute" to "Unmute" had both. So the title stays where it is but for that moment, and for
+that moment something stands in for it.
 */
-function keepTitle(node: HTMLElement, text: string): void {
-  const named =
-    node.hasAttribute('aria-label') ||
-    (node.matches(NAMED_BY_TEXT) && words(node.textContent) !== '')
-  // Plain boxes take no name, and a component passes its own on (a11y.ts).
+let held: { node: HTMLElement; title: string; standIn: string } | null = null
+
+// Emptied by the app or by us, a title looks the same, so what the app does to it is watched.
+let titleWatcher: MutationObserver | null = null
+
+function holdTitle(node: HTMLElement, title: string): void {
+  // A plain box takes no name.
   const plain =
     /^(DIV|SPAN|P)$/.test(node.tagName) && !node.hasAttribute('role')
-  if (!named && !plain) node.setAttribute('aria-label', text)
-  else if (!node.hasAttribute('aria-describedby'))
-    node.setAttribute('aria-description', text)
+  let standIn =
+    plain || namedWithoutTitle(node) ? 'aria-description' : 'aria-label'
+  if (
+    standIn === 'aria-description' &&
+    (node.hasAttribute('aria-description') ||
+      node.hasAttribute('aria-describedby'))
+  )
+    standIn = ''
+  held = { node, title, standIn }
+  heldTitles.set(node, title)
+  node.setAttribute('title', '')
+  if (standIn) node.setAttribute(standIn, title)
+  titleWatcher ??= new MutationObserver(titleChanged)
+  titleWatcher.observe(node, {
+    attributes: true,
+    attributeFilter: ['title'],
+  })
 }
 
-/** Elements whose `aria-description` is their tooltip's, so it can be brought up to date. */
-const described = new WeakSet<Element>()
+/** Give the title back, unless the app has done something else with it. */
+function releaseTitle(changed = false): void {
+  if (!held) return
+  const { node, title, standIn } = held
+  held = null
+  changed ||= titleWatcher!.takeRecords().length > 0
+  titleWatcher!.disconnect()
+  heldTitles.delete(node)
+  if (standIn && node.getAttribute(standIn) === title)
+    node.removeAttribute(standIn)
+  if (!changed) node.setAttribute('title', title)
+}
 
-function describe(element: Element, text: string): void {
-  const own = described.has(element)
+// Changed while the pointer is on it, as by the click that turned "Mute" into "Unmute".
+function titleChanged(): void {
+  if (!held) return
+  const { node } = held
+  releaseTitle(true)
+  const title = node.getAttribute('title')
+  if (title) holdTitle(node, title)
+  if (currentTarget !== node || !tooltipFloat) return
+  const forFocus = shownForFocus
+  if (title) showTooltip(node, title, settings!.localize)
+  else hideTooltip()
+  shownForFocus = forFocus && currentTarget === node
+}
+
+/** The control with the focus and the description its tooltip gave it, which leaves with it. */
+let described: { control: Element; text: string } | null = null
+
+function describe(control: Element, text: string): void {
   if (
-    !own &&
-    (element.hasAttribute('aria-description') ||
-      element.hasAttribute('aria-describedby'))
+    control.hasAttribute('aria-description') ||
+    control.hasAttribute('aria-describedby')
   )
     return
-  const name = words(element.getAttribute('aria-label') || element.textContent)
-  if (!text || text === name) {
-    if (own) element.removeAttribute('aria-description')
-    return
-  }
-  described.add(element)
-  element.setAttribute('aria-description', text)
+  const name = words(control.getAttribute('aria-label') || control.textContent)
+  if (!text || text === name) return
+  described = { control, text }
+  control.setAttribute('aria-description', text)
+}
+
+function undescribe(): void {
+  if (!described) return
+  const { control, text } = described
+  described = null
+  if (control.getAttribute('aria-description') === text)
+    control.removeAttribute('aria-description')
 }
 
 let settings: Required<TooltipOptions> | null = null
@@ -298,40 +363,49 @@ let settings: Required<TooltipOptions> | null = null
 /**
  * Show tooltips on this page. Call it once; calling it again changes the options.
  */
-export function initTooltips(options: TooltipOptions = {}): void {
+export function initTooltips({
+  convertTitles = true,
+  delay = 250,
+  localize = false,
+}: TooltipOptions = {}): void {
   ensureTooltipStyles()
   // It used to add another six listeners at each call, never to be removed (#4363).
   const listening = settings !== null
-  settings = { convertTitles: true, delay: 250, localize: false, ...options }
+  settings = { convertTitles, delay, localize }
   if (listening) return
 
-  const convert = (node: HTMLElement): void => {
-    if (!settings!.convertTitles || !node.title || node.dataset.tooltip) return
-    const { title } = node
-    node.dataset.tooltip = title
-    node.removeAttribute('title')
-    keepTitle(node, settings!.localize ? localizeAt(node, title) : title)
-  }
-
   const showSoon = (target: HTMLElement, forFocus: boolean): void => {
-    const text = target.dataset.tooltip
-    if (!text) return
     shownForFocus = forFocus
     showTimeout = setTimeout(() => {
-      showTooltip(target, text, settings!.localize)
+      // Asked now: it may have changed since.
+      const text = tooltipOf(target)
+      if (text) showTooltip(target, text, settings!.localize)
       shownForFocus = forFocus
     }, settings!.delay)
   }
 
   document.addEventListener('pointermove', (event: PointerEvent) => {
-    for (const node of event.composedPath()) {
-      if (node instanceof HTMLElement && node.title && !node.dataset.tooltip) {
-        convert(node)
-        break
-      }
+    const path = event.composedPath()
+
+    /*
+    The nearest title is the one the browser would show. Not for a finger, which gets no tooltip
+    from the browser, and no pointermove as it leaves.
+    */
+    const titled =
+      settings!.convertTitles && event.pointerType !== 'touch'
+        ? path.find(
+            (node) =>
+              node instanceof HTMLElement &&
+              titleOf(node) !== '' &&
+              !node.dataset.tooltip
+          )
+        : undefined
+    if (titled !== held?.node) {
+      releaseTitle()
+      if (titled) holdTitle(titled as HTMLElement, titleOf(titled as Element))
     }
 
-    const target = findTooltipTarget(event)
+    const target = (path.find(tooltipOf) as HTMLElement | undefined) ?? null
 
     if (target === currentTarget || (!target && shownForFocus)) return
 
@@ -346,27 +420,30 @@ export function initTooltips(options: TooltipOptions = {}): void {
   */
   let byKeyboard = false
   document.addEventListener('focusin', (event: FocusEvent) => {
+    undescribe()
     const target = tooltipOfFocused(event)
     if (!target) return
-    convert(target)
-    const text = target.dataset.tooltip
-    if (!text) return
     const [control] = event.composedPath()
-    if (control instanceof Element) {
-      describe(
-        control,
-        words(renderText(text, settings!.localize, target).textContent)
-      )
-    }
+    // An element's own `title` describes it already.
+    if (
+      control instanceof Element &&
+      (target !== control || target.dataset.tooltip)
+    )
+      describe(control, plainText(tooltipOf(target), target))
     if (!byKeyboard) return
     hideTooltip()
     showSoon(target, true)
   })
   document.addEventListener('focusout', () => {
+    undescribe()
     if (shownForFocus) hideTooltip()
   })
 
   document.addEventListener('pointerleave', hideTooltip)
+  // To no element at all: out of the window.
+  document.addEventListener('pointerout', (event: PointerEvent) => {
+    if (!event.relatedTarget) releaseTitle()
+  })
 
   document.addEventListener('pointerdown', () => {
     byKeyboard = false

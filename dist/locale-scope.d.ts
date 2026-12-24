@@ -6,5 +6,6 @@
 export declare function scopedLocale(node: Node | null | undefined): string | undefined;
 /** `localize`, in the language of the part of the page `node` is in. */
 export declare const localizeAt: (node: Node, ref: string, values?: Record<string, unknown> | null) => string;
+export declare const onLanguageChange: WeakMap<Element, () => void>;
 /** Whether `node` is `root` or inside it, looking through shadow roots to their hosts. */
 export declare function isWithin(node: Node, root: Node): boolean;

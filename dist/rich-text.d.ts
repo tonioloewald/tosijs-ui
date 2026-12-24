@@ -18,6 +18,7 @@ declare const RichText_base: import("tosijs").WithAttributes<{
     required: boolean;
 }>;
 export declare class RichText extends RichText_base<EditorParts> {
+    #private;
     static preferredTagName: string;
     static lightStyleSpec: XinStyleSheet;
     static formAssociated: boolean;

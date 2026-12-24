@@ -38,7 +38,7 @@ export declare class TosiPocketBar extends TosiPocketBar_base<PocketBarParts> {
     toggle: (event?: Event) => void;
     private handleOutsidePointer;
     private handleScrollResize;
-    content: () => (HTMLDivElement | HTMLButtonElement)[];
+    content: () => (HTMLButtonElement | HTMLDivElement)[];
     static shadowStyleSpec: {
         ':host': {
             display: string;

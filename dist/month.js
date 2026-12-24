@@ -159,9 +159,9 @@ import { chevronLeft as chevronLeftIcon } from './icons/chevronLeft.js';
 import { calendar as calendarIcon } from './icons/calendar.js';
 import { chevronRight as chevronRightIcon } from './icons/chevronRight.js';
 import { popMenu } from './menu.js';
-import { accessibleName, passFocusIn, setAttr } from './a11y.js';
+import { accessibleName, keepNamed, passFocusIn, setAttr } from './a11y.js';
 import { scopedLocale } from './locale-scope.js';
-import { currentLocale } from './localize-core.js';
+import { currentLocale, intlLocale } from './localize-core.js';
 const { div, span, button } = elements;
 const WEEK = [0, 1, 2, 3, 4, 5, 6];
 const MONTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
@@ -405,8 +405,11 @@ export class TosiMonth extends withAttributes({
     /** The day the arrow keys are on, or the last one picked: the grid's Tab stop. */
     #focusDate = '';
     focusDay(dateString) {
-        this.#focusDate = dateString;
         const day = this.parts.days.querySelector(`.in-month[data-date="${dateString}"]`);
+        // The buttons that turn the page are off then too.
+        if (!day && (this.disabled || this.readonly))
+            return;
+        this.#focusDate = dateString;
         if (day) {
             this.placeTabStop();
             day.focus();
@@ -549,6 +552,11 @@ export class TosiMonth extends withAttributes({
         // Says which month it is when it changes: the grid's name isn't read out when it does.
         div({ part: 'spoken', ariaLive: 'polite' }),
     ];
+    #shownMonth = '';
+    #nameGrid = () => {
+        const name = accessibleName(this);
+        this.parts.calendar.setAttribute('aria-label', name ? `${name}, ${this.#shownMonth}` : this.#shownMonth);
+    };
     gotoDate(dateString) {
         const date = parseYMD(dateString);
         this.gotoMonth(date.getFullYear(), date.getMonth() + 1);
@@ -556,8 +564,12 @@ export class TosiMonth extends withAttributes({
     connectedCallback() {
         passFocusIn(this, () => this.parts.days.querySelector('.date[tabindex="0"]'));
         super.connectedCallback();
+        keepNamed(this, this.#nameGrid, () => this.queueRender());
         const last = this.value.split(',').pop();
-        const date = last ? parseYMD(last) : new Date();
+        let date = last ? parseYMD(last) : new Date();
+        // A value that isn't a date opens on today, as none does.
+        if (isNaN(date.getTime()))
+            date = new Date();
         if (isNaN(this.month)) {
             this.month = date.getMonth() + 1;
         }
@@ -570,7 +582,7 @@ export class TosiMonth extends withAttributes({
         super.render();
         const { calendar, week, days, spoken, jump, month, year, previous, next } = this.parts;
         // In words, in the language of this part of the page.
-        const locale = scopedLocale(this) ?? currentLocale();
+        const locale = intlLocale(scopedLocale(this), currentLocale());
         const say = (options) => {
             const format = new Intl.DateTimeFormat(locale, options);
             return (date) => format.format(date);
@@ -618,8 +630,8 @@ export class TosiMonth extends withAttributes({
             'aria-label': sayWeekday(shown(index)),
         }, day)));
         const shownMonth = say({ month: 'long', year: 'numeric' })(firstOfMonth);
-        const name = accessibleName(this);
-        calendar.setAttribute('aria-label', name ? `${name}, ${shownMonth}` : shownMonth);
+        this.#shownMonth = shownMonth;
+        this.#nameGrid();
         if (spoken.textContent !== shownMonth)
             spoken.textContent = shownMonth;
         const picks = this.selectable || this.multiple || this.range;

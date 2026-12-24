@@ -52,7 +52,7 @@ preview.append(
 /*{ "parent": "Helper Libraries", "description": "valueRenderer() turns a short type string into a formatter for numbers, currency, bytes or booleans, each with a default alignment." }*/
 
 import { i18n } from './localize.js'
-import { localize } from './localize-core.js'
+import { intlLocale, localize } from './localize-core.js'
 import { scopedLocale } from './locale-scope.js'
 import { icons } from './icon-core.js'
 // The boolean format's default icons, drawn by name.
@@ -137,7 +137,7 @@ function byLocale(build: (locale: string | undefined) => Intl.NumberFormat) {
     const loc = locale ?? currentLocale()
     let nf = built.get(loc)
     if (!nf) {
-      nf = build(loc)
+      nf = build(intlLocale(loc, currentLocale()))
       built.set(loc, nf)
     }
     return nf

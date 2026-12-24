@@ -49,7 +49,8 @@ because a component is code: some render raw HTML or run code of their own. Allo
 trust by name with the `allowed-elements` attribute (space- or comma-separated), e.g.
 `<tosi-md allowed-elements="tosi-icon tosi-tag">`, or the `allowedElements` property. An allowed
 element keeps whatever attributes the markdown's author gave it, so allow only display components.
-`tosi-md`, `tosi-example` and `tosi-doc-system` are never allowed: they render raw HTML or run code.
+`tosi-md`, `tosi-rich-text`, `tosi-example`, and `tosi-doc-system` are never allowed: they render
+raw HTML or run code.
 
 `sanitize="off"` renders the HTML as-is. Use it only for markdown you control, for example
 markup that embeds a `<form>` (see `elements` below).

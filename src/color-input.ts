@@ -39,7 +39,7 @@ import {
   PartsMap,
 } from 'tosijs'
 
-import { accessibleName, setAttr } from './a11y.js'
+import { accessibleName, keepNamed, setAttr, titleOf } from './a11y.js'
 
 const { input } = elements
 
@@ -117,15 +117,21 @@ class ColorInput extends Component<ColorParts> {
     rgb.addEventListener('input', this.update)
     alpha.addEventListener('input', this.update)
     css.addEventListener('change', this.update)
+    keepNamed(this, this.#nameParts)
+  }
+
+  // Three controls for one colour: each says which colour, and which part of it.
+  #nameParts = () => {
+    const { rgb, alpha, css } = this.parts
+    const name = accessibleName(this)
+    for (const control of [rgb, alpha, css]) {
+      setAttr(control, 'aria-label', name && `${name}, ${titleOf(control)}`)
+    }
   }
 
   render() {
     const { rgb, alpha, css } = this.parts
-    // Three controls for one colour: each says which colour, and which part of it.
-    const name = accessibleName(this)
-    for (const control of [rgb, alpha, css]) {
-      setAttr(control, 'aria-label', name && `${name}, ${control.title}`)
-    }
+    this.#nameParts()
     this.color = Color.fromCss(this.value)
     const rgba = this.color.rgba
     const alphaStr = String(this.color.a)

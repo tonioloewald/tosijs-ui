@@ -511,7 +511,7 @@ test('a dialog is named by its heading, and its message is read with it', async 
 })
 
 test.describe('tooltips', () => {
-  test('converting a title keeps the control’s name or description', async ({
+  test('a title under the pointer is still the control’s name or description', async ({
     page,
   }) => {
     await build(
@@ -526,7 +526,7 @@ test.describe('tooltips', () => {
     )
     for (const id of ['icon', 'text', 'menu']) {
       await page.locator(`#${id}`).hover()
-      await expect(page.locator(`#${id}`)).not.toHaveAttribute('title')
+      await expect(page.locator(`#${id}`)).toHaveAttribute('title', '')
     }
     await page.evaluate(() =>
       (document.querySelector('#menu') as any).queueRender()
@@ -733,7 +733,7 @@ test('a month picks the day clicked when the page has tooltips', async ({
   )
   const day = page.locator('#sr .date.in-month', { hasText: /^12$/ })
   await day.hover()
-  await expect(day).not.toHaveAttribute('title')
+  await expect(day).toHaveAttribute('title', '')
   await day.click()
   expect(
     await page.evaluate(
@@ -842,4 +842,494 @@ test('a required control that is empty takes the focus when its form is submitte
   await page.getByRole('button', { name: 'Send' }).click()
   await expect(page.getByRole('combobox', { name: 'Period' })).toBeFocused()
   expect(errors).toEqual([])
+})
+
+/*
+Names the page gives (1.21.1's review). The page's own words, `alt`, `title` and labels are the
+browser's to work out, and they change: a name we worked out from them once and wrote on the
+element beat the real one, and stayed when the page had moved on.
+*/
+test.describe('names the page gives', () => {
+  /** Every node's role, name and description, as one string each. */
+  const heard = async (page: Page) =>
+    all(await tree(page)).map(
+      ({ role, name, description }) => `${role} "${name}" ${description ?? ''}`
+    )
+
+  const FRENCH = `ui.initLocalization([
+    'en\\tfr', 'English\\tFrench', 'English\\tFrançais', '🇬🇧\\t🇫🇷',
+    'Close\\tFermer', '{value} out of {max}\\t{value} sur {max}', 'No rating\\tPas de note',
+    'Rich text\\tTexte enrichi', 'Formatting\\tMise en forme', 'Service\\tAccueil'
+  ].join('\\n'))
+  ui.setLocale('en')`
+
+  const NAMED = `const { button, div, fieldset, figure, figcaption, img, input, label, legend, option, section, select, span, table, caption, tr, td, textarea, a } = elements
+     const dot = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='
+     const title = 'We never share it'
+     const size = { style: { width: '40px', height: '20px' } }
+     host.append(
+       label('Email ', input({ title })),
+       label({ htmlFor: 'country' }, 'Country'), select({ id: 'country', title }, option('Finland')),
+       label('Notes ', textarea({ title })),
+       label('Agree ', input({ type: 'checkbox', title })),
+       fieldset({ title }, legend('Address'), 'fields'),
+       figure({ title }, 'drawing', figcaption('A chart')),
+       table({ title }, caption('Prices'), tr(td('1'))),
+       img({ alt: 'The beach at dawn', title, src: dot, ...size }),
+       input({ type: 'submit', value: 'Send', title }),
+       input({ type: 'submit', title }),
+       input({ type: 'button', title }),
+       input({ placeholder: 'Phone', title }),
+       input({ 'aria-labelledby': 'words', title }), span({ id: 'words' }, 'By reference'),
+       button({ title }, img({ alt: 'Save', src: dot, ...size })),
+       button({ title }, span({ 'aria-hidden': 'true' }, '×')),
+       button({ title }, span({ style: { display: 'none' } }, 'Hidden'), ui.icons.x()),
+       button({ title }, 'Store'),
+       button({ title }, ui.icons.x()),
+       a({ href: '#', title }, 'Read more'),
+       section({ title }, 'a region'),
+       div({ title, role: 'button', tabIndex: 0 }, 'Custom')
+     )`
+
+  test('a tooltip leaves every name and description as it found them', async ({
+    page,
+  }) => {
+    await build(page, `ui.initTooltips({ delay: 0 }); ${NAMED}`)
+    const before = await heard(page)
+    expect(before.filter((it) => it.includes('We never share it'))).not.toEqual(
+      []
+    )
+    const titled = await page.locator('#sr [title]').elementHandles()
+    expect(titled.length).toBe(21)
+    for (const element of titled) {
+      const box = (await element.boundingBox())!
+      // Twice: the last one's tooltip may be on top of this one, until the pointer moves.
+      await page.mouse.move(box.x + 2, box.y + 2)
+      await page.mouse.move(box.x + 3, box.y + 3)
+      const which = await element.evaluate((el) => el.outerHTML)
+      await expect(page.locator('.tosi-tooltip'), which).toHaveCount(1)
+      expect(await heard(page), which).toEqual(before)
+    }
+    await page.mouse.move(1, 700)
+    await page.mouse.move(2, 700)
+    expect(await heard(page)).toEqual(before)
+    expect(await page.locator('#sr [title="We never share it"]').count()).toBe(
+      21
+    )
+    await page.evaluate(() => (document.activeElement as HTMLElement)?.blur())
+    for (let i = 0; i < 16; i++) {
+      await page.keyboard.press('Tab')
+      expect(await heard(page)).toEqual(before)
+    }
+  })
+
+  test('a button whose title changes is called what it says now', async ({
+    page,
+  }) => {
+    await build(
+      page,
+      `const { button } = elements
+       ui.initTooltips({ delay: 0 })
+       const mute = button({ id: 'mute', title: 'Mute' }, ui.icons.x())
+       mute.addEventListener('click', () => {
+         mute.title = mute.title === 'Mute' || window.muted === undefined ? 'Unmute' : 'Mute'
+         window.muted = true
+       })
+       host.append(button({ id: 'first' }, 'first'), mute)`
+    )
+    const name = async () => names(await tree(page), 'button')[1]
+    const set = (title: string) =>
+      page.evaluate((title) => {
+        document.querySelector<HTMLElement>('#mute')!.title = title
+      }, title)
+    await page.locator('#first').focus()
+    await page.keyboard.press('Tab')
+    expect(await name()).toBe('Mute')
+    await set('Unmute')
+    expect(await name()).toBe('Unmute')
+    await set('Mute')
+
+    // Under the pointer, with a click that changes it: the usual way.
+    await page.locator('#mute').hover()
+    await expect(page.locator('.tosi-tooltip')).toHaveText('Mute')
+    expect(await name()).toBe('Mute')
+    await page.mouse.down()
+    await page.mouse.up()
+    expect(await name()).toBe('Unmute')
+    await page.mouse.move(1, 700)
+    await page.mouse.move(2, 700)
+    expect(await name()).toBe('Unmute')
+    await expect(page.locator('#mute')).toHaveAttribute('title', 'Unmute')
+    await page.locator('#mute').hover()
+    await expect(page.locator('.tosi-tooltip')).toHaveText('Unmute')
+
+    // Taken away while the pointer is there, it stays away.
+    await page.evaluate(() =>
+      document.querySelector('#mute')!.removeAttribute('title')
+    )
+    expect(await name()).toBe('')
+    await page.mouse.move(1, 700)
+    await page.mouse.move(2, 700)
+    await expect(page.locator('#mute')).not.toHaveAttribute('title')
+    expect(await name()).toBe('')
+  })
+
+  test('a colour drawn again under the pointer keeps its three names', async ({
+    page,
+  }) => {
+    await build(
+      page,
+      `ui.initTooltips({ delay: 0, convertTitles: undefined })
+       host.append(ui.colorInput({ id: 'colour', 'aria-label': 'Paint' }))`
+    )
+    const labels = () =>
+      page
+        .locator('#colour input')
+        .evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')))
+    const before = await labels()
+    expect(before).toEqual([
+      'Paint, base color',
+      'Paint, opacity',
+      'Paint, css color spec',
+    ])
+    await page.locator('#colour input').first().hover()
+    // An option left undefined is the default, so the title shows.
+    await expect(page.locator('.tosi-tooltip')).toHaveCount(1)
+    await page.evaluate(() =>
+      (document.querySelector('#colour') as any).queueRender()
+    )
+    await page.waitForTimeout(100)
+    expect(await labels()).toEqual(before)
+  })
+
+  test('a localized title follows the language, hovered or not', async ({
+    page,
+  }) => {
+    await build(
+      page,
+      `const { button } = elements
+       ${FRENCH}
+       ui.initTooltips({ delay: 0 })
+       host.append(button({ id: 'close', dataTosiLocalized: '{"title":"Close"}' }, ui.icons.x()))`
+    )
+    const name = async () => names(await tree(page), 'button')[0]
+    const speak = (locale: string) =>
+      page.evaluate((l) => (window as any).xinjsui.setLocale(l), locale)
+    await expect.poll(name).toBe('Close')
+    await page.locator('#close').hover()
+    await expect(page.locator('.tosi-tooltip')).toHaveText('Close')
+    await speak('fr')
+    await expect.poll(name).toBe('Fermer')
+    await page.mouse.move(1, 700)
+    await page.mouse.move(2, 700)
+    expect(await name()).toBe('Fermer')
+    await speak('en')
+    await expect.poll(name).toBe('Close')
+  })
+
+  test('a tooltip describes what has the focus, and only that', async ({
+    page,
+  }) => {
+    await build(
+      page,
+      `const { button, div, span } = elements
+       ui.initTooltips({ delay: 0 })
+       host.append(
+         button({ id: 'first' }, 'first'),
+         button({ id: 'save', dataTooltip: '**Saves** it' }, 'Save'),
+         div({ title: 'A row' , dataTooltip: 'About the row' }, button({ id: 'in-row' }, 'Delete'))
+       )`
+    )
+    const described = async () =>
+      all(await tree(page), 'button').map((b) => b.description ?? '')
+    await page.locator('#first').focus()
+    await page.keyboard.press('Tab')
+    expect(await described()).toEqual(['', 'Saves it', ''])
+    await page.keyboard.press('Tab')
+    await expect(page.locator('#in-row')).toBeFocused()
+    expect(await described()).toEqual(['', '', ''])
+    await expect(page.locator('.tosi-tooltip')).toHaveCount(0)
+  })
+
+  test('a click that focuses a control loads nothing from its tooltip', async ({
+    page,
+  }) => {
+    const asked: string[] = []
+    page.on('request', (request) => asked.push(request.url()))
+    await build(
+      page,
+      `const { button } = elements
+       ui.initTooltips({ delay: 5000 })
+       host.append(button({ id: 'b', dataTooltip: 'see ![it](https://example.com/seen.png)' }, 'Look'))
+       host.append(button({ id: 'slow', dataTooltip: '[a]('.repeat(4000) }, 'Slow'))`
+    )
+    await page.locator('#b').focus()
+    expect(all(await tree(page), 'button')[0].description).toBe('see')
+    await page.waitForTimeout(200)
+    expect(asked.filter((url) => url.includes('seen.png'))).toEqual([])
+    const took = await page.evaluate(() => {
+      const start = performance.now()
+      document.querySelector<HTMLElement>('#slow')!.focus()
+      return performance.now() - start
+    })
+    expect(took).toBeLessThan(500)
+  })
+
+  test('a slide or a tab panel keeps the name it came with', async ({
+    page,
+  }) => {
+    await build(
+      page,
+      `const { div, img } = elements
+       const src = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='
+       host.append(
+         ui.tosiCarousel({ id: 'c', 'aria-label': 'Photos', style: { width: '300px' } },
+           img({ alt: 'The beach at dawn', src }), div({ title: 'The harbour' }, 'two'), div({ id: 'plain' }, 'three'), img({ alt: '', src })),
+         ui.tosiTabs({ id: 't' }, div({ name: 'One', title: 'The first' }, 'one'), div({ name: 'Two', id: 'two' }, 'two'))
+       )`
+    )
+    const labels = () =>
+      page.evaluate(() =>
+        // Not a locator, which would look in their shadow roots too.
+        [...document.querySelectorAll('#c > *, #t > *')].map((el) =>
+          el.getAttribute('aria-label')
+        )
+      )
+    expect(await labels()).toEqual([
+      null,
+      null,
+      '3 out of 4',
+      '4 out of 4',
+      null,
+      'Two',
+    ])
+    const sr = await tree(page)
+    const said = all(sr).map((n) => n.name)
+    expect(said).toContain('The beach at dawn')
+    expect(said).toContain('The harbour')
+    expect(names(sr, 'tabpanel')).toEqual(['The first'])
+
+    // One its author names later is theirs from then on.
+    await page.evaluate(() => {
+      document.querySelector('#plain')!.setAttribute('aria-label', 'The town')
+      document.querySelector('#two')!.setAttribute('aria-label', 'Second')
+      ;(document.querySelector('#c') as any).queueRender()
+      ;(document.querySelector('#t') as any).queueRender()
+    })
+    await page.waitForTimeout(100)
+    expect((await labels())[2]).toBe('The town')
+    expect((await labels())[5]).toBe('Second')
+  })
+
+  test('what a control says follows the language, and its label', async ({
+    page,
+  }) => {
+    await build(
+      page,
+      `const { div, label, span } = elements
+       ${FRENCH}
+       host.append(
+         ui.tosiRating({ id: 'rating', value: 3 }),
+         ui.tosiRichText({ id: 'rich' }),
+         ui.tosiMonth({ id: 'month', month: 8, year: 2026 }),
+         ui.tosiCarousel({ id: 'slides', style: { width: '300px' } }, div('one'), div('two')),
+         label(ui.tosiLocalized('Service'), ui.tosiSegmented({ id: 'segmented', choices: 'a,b' })),
+         label(ui.tosiLocalized('Service'), ui.tosiSelect({ id: 'select', options: 'a,b' })),
+         label(ui.tosiLocalized('Service'), ui.tosiTagList({ id: 'tags', editable: true })),
+         label(ui.tosiLocalized('Service'), ui.colorInput({ id: 'colour' })),
+         label(span({ id: 'late' }), ui.tosiRating({ id: 'late-rating' }))
+       )`
+    )
+    const read = async () => {
+      const sr = await tree(page)
+      return {
+        rating: await page.evaluate(() =>
+          document
+            .querySelector('#rating')!
+            .shadowRoot!.querySelector('[role=slider]')!
+            .getAttribute('aria-valuetext')
+        ),
+        toolbar: names(sr, 'toolbar'),
+        rich: names(sr, 'textbox').filter((n) => /ich/.test(n)),
+        grid: names(sr, 'grid'),
+        weekday: names(sr, 'columnheader')[0],
+        slide: await page
+          .locator('#slides > div')
+          .first()
+          .getAttribute('aria-label'),
+        segmented: names(sr, 'radiogroup'),
+        select: await page
+          .locator('#select button')
+          .first()
+          .getAttribute('aria-label'),
+        tags: names(sr, 'button').filter((n) => /Select tags/.test(n)),
+        colour: names(sr, 'ColorWell'),
+      }
+    }
+    const english = await read()
+    expect(english).toMatchObject({
+      rating: '3 out of 5',
+      toolbar: ['Formatting'],
+      rich: ['Rich text'],
+      grid: ['August 2026'],
+      slide: '1 out of 2',
+      segmented: ['Service'],
+      select: 'Service',
+      tags: ['Service: Select tags from list'],
+    })
+    expect(english.colour[0]).toContain('Service')
+    await page.evaluate(() => (window as any).xinjsui.setLocale('fr'))
+    await page.waitForTimeout(100)
+    const french = await read()
+    expect(french).toMatchObject({
+      rating: '3 sur 5',
+      toolbar: ['Mise en forme'],
+      rich: ['Texte enrichi'],
+      grid: ['août 2026'],
+      slide: '1 sur 2',
+      segmented: ['Accueil'],
+      select: 'Accueil',
+      tags: ['Accueil: Select tags from list'],
+    })
+    expect(french.weekday).not.toBe(english.weekday)
+    expect(french.colour[0]).toContain('Accueil')
+
+    // A label whose words arrive after the control was drawn.
+    await page.evaluate(() => {
+      document.querySelector('#late')!.textContent = 'Food'
+    })
+    await page.locator('#late-rating').focus()
+    expect(names(await tree(page), 'slider')).toContain('Food')
+  })
+})
+
+test('a menu leaves an aria-expanded that isn’t about it alone', async ({
+  page,
+}) => {
+  await build(
+    page,
+    `const { button, div } = elements
+     host.append(
+       button({ id: 'open', 'aria-expanded': 'true' }, 'Section'),
+       button({ id: 'shut', 'aria-expanded': 'false' }, 'Section'),
+       button({ id: 'button', 'aria-expanded': 'false', 'aria-haspopup': 'menu' }, 'Menu')
+     )
+     window.pop = (id, action) => ui.popMenu({ target: document.getElementById(id), menuItems: [{ caption: 'Do it', action: action ?? (() => {}) }] })`
+  )
+  const states = () =>
+    page
+      .locator('#sr button')
+      .evaluateAll((els) => els.map((el) => el.getAttribute('aria-expanded')))
+  const pop = (id: string) => page.evaluate((id) => (window as any).pop(id), id)
+  for (const id of ['open', 'shut']) {
+    await pop(id)
+    await expect(page.locator('.tosi-menu')).toBeVisible()
+    expect(await states()).toEqual(['true', 'false', 'false'])
+    await page.keyboard.press('Escape')
+    await expect(page.locator('.tosi-menu')).toHaveCount(0)
+    expect(await states()).toEqual(['true', 'false', 'false'])
+  }
+  // An item that opens the section: closing the menu doesn't undo it.
+  await page.evaluate(() =>
+    (window as any).pop('shut', () =>
+      document.getElementById('shut')!.setAttribute('aria-expanded', 'true')
+    )
+  )
+  await page.getByRole('menuitem', { name: 'Do it' }).click()
+  expect(await states()).toEqual(['true', 'true', 'false'])
+  await pop('button')
+  expect(await states()).toEqual(['true', 'true', 'true'])
+  await page.keyboard.press('Escape')
+  expect(await states()).toEqual(['true', 'true', 'false'])
+})
+
+test('tabs added to an empty control can be tabbed to', async ({ page }) => {
+  await build(
+    page,
+    `const { button, div } = elements
+     const tabs = ui.tosiTabs({ id: 'tabs' })
+     host.append(button({ id: 'first' }, 'first'), tabs)
+     setTimeout(() => {
+       tabs.addTabBody(div({ name: 'One' }, 'one'))
+       tabs.addTabBody(div({ name: 'Two' }, 'two'))
+     }, 50)`
+  )
+  await expect(page.locator('#sr').getByRole('tab')).toHaveCount(2)
+  await page.waitForTimeout(100)
+  await page.locator('#first').focus()
+  await page.keyboard.press('Tab')
+  await expect(page.locator('#sr').getByRole('tab').first()).toBeFocused()
+})
+
+test('a month is drawn whatever the page says its language or date is', async ({
+  page,
+}) => {
+  await build(
+    page,
+    `const { div } = elements
+     host.append(
+       div({ lang: 'en_US' }, ui.tosiMonth({ id: 'posix', month: 8, year: 2026 })),
+       div({ lang: 'not a language' }, ui.tosiMonth({ id: 'nonsense', month: 8, year: 2026 })),
+       ui.tosiMonth({ id: 'n-a', value: 'n/a' }),
+       div({ lang: 'de_DE' }, ui.tosiTable({ id: 'prices', style: { height: '100px' }, array: [{ n: 1234.5 }], columns: [{ prop: 'n', type: 'number', width: 100 }] }))
+     )`
+  )
+  for (const id of ['posix', 'nonsense', 'n-a'])
+    expect(await page.locator(`#${id} .date.in-month`).count()).toBeGreaterThan(
+      27
+    )
+  expect(names(await tree(page, '#posix'), 'grid')).toEqual(['August 2026'])
+  await expect(page.locator('#prices .td').first()).toHaveText('1.234,5')
+})
+
+test('a month that is off keeps its page', async ({ page }) => {
+  await build(
+    page,
+    `window.turned = 0
+     const month = ui.tosiMonth({ month: 8, year: 2026, disabled: true })
+     month.monthChanged = () => { window.turned++ }
+     host.append(month)`
+  )
+  await page.locator('#sr .date[tabindex="0"]').focus()
+  await page.keyboard.press('PageDown')
+  await page.waitForTimeout(100)
+  expect(names(await tree(page), 'grid')).toEqual(['August 2026'])
+  expect(await page.evaluate(() => (window as any).turned)).toBe(0)
+})
+
+test('markdown can’t run script through a component it may use', async ({
+  page,
+}) => {
+  /*
+  Every registered element, each allowed by name, with a payload in every attribute it watches:
+  one that writes an attribute as HTML must be on the never-allowed list (sanitize-html.ts).
+  */
+  const ran = await page.evaluate(async () => {
+    const ui = (window as any).xinjsui
+    const tags = new Set<string>()
+    for (const value of Object.values(ui)) {
+      const tag =
+        typeof value === 'function' && (customElements as any).getName(value)
+      if (tag) tags.add(tag)
+      const made = (value as any)?.tagName
+      if (typeof made === 'string') tags.add(made.toLowerCase())
+    }
+    const found: string[] = []
+    ;(window as any).ran = (tag: string) => found.push(tag)
+    for (const tag of tags) {
+      const { observedAttributes = [] } = (customElements.get(tag) ?? {}) as any
+      const payload = `&lt;img src=x onerror=&quot;ran('${tag}')&quot;&gt;`
+      const attributes = [
+        ...new Set(['value', 'title', 'label', ...observedAttributes]),
+      ].map((name) => `${name}="${payload}"`)
+      const md = document.createElement('tosi-md') as any
+      md.allowedElements = tag
+      md.value = `<${tag} ${attributes.join(' ')}>text</${tag}>`
+      document.body.append(md)
+    }
+    await new Promise((done) => setTimeout(done, 1500))
+    return { tags: tags.size, found: [...new Set(found)] }
+  })
+  expect(ran.tags).toBeGreaterThan(40)
+  expect(ran.found).toEqual([])
 })

@@ -158,7 +158,7 @@ import {
 import type { IconElement } from './icon-types.js'
 import { tosiLocalized } from './localize.js'
 import { splitCaptionIcon } from './caption-icon.js'
-import { DELEGATES_FOCUS, accessibleName, setAttr } from './a11y.js'
+import { DELEGATES_FOCUS, accessibleName, keepNamed, setAttr } from './a11y.js'
 
 const { div, slot, span, input } = elements
 
@@ -439,6 +439,32 @@ export class TosiSegmented extends withAttributes({
     next.focus()
   }
 
+  /*
+  A click on the <label>, or beside the choices, is the platform's to answer, and it takes the
+  focus to the first choice (`delegatesFocus`). The next arrow key then moved from there, and
+  changed the answer. The <label>'s click arrives here as one on the element itself, after the
+  focus has moved or, in WebKit, before: with the focus already inside, WebKit leaves it there.
+  */
+  focusChosen = (event: Event) => {
+    if (!event.isTrusted) return
+    const path = event.composedPath()
+    const onChoice = path.some(
+      (node) => node instanceof Element && node.matches('.option, input')
+    )
+    const focused = this.shadowRoot?.activeElement
+    if (!onChoice && (path[0] === this || focused?.matches('.option')))
+      this.focus()
+  }
+
+  // What a screen reader calls the group: how the page names it, else the text inside it.
+  #nameGroup = () => {
+    setAttr(
+      (this.parts as SegmentParts).options,
+      'aria-label',
+      accessibleName(this, this.textContent ?? '')
+    )
+  }
+
   attachShadow(init: ShadowRootInit): ShadowRoot {
     return super.attachShadow({ ...init, ...DELEGATES_FOCUS })
   }
@@ -472,6 +498,8 @@ export class TosiSegmented extends withAttributes({
     options.addEventListener('change', this.handleChange)
     options.addEventListener('keydown', this.handleKey as EventListener)
     options.addEventListener('click', this.handleClick)
+    this.addEventListener('click', this.focusChosen)
+    keepNamed(this, this.#nameGroup)
 
     if (this.other && this.multiple) {
       console.warn(
@@ -505,6 +533,9 @@ export class TosiSegmented extends withAttributes({
     )
   }
 
+  /** The `value` that "other" last showed. */
+  #customShown = ''
+
   /** The choices the options now on show were built from. */
   #shown: { choices: Choice[]; type: string; localized: boolean } | null = null
 
@@ -518,9 +549,8 @@ export class TosiSegmented extends withAttributes({
     const isChecked = (value: string): boolean =>
       values.includes(value) || (value === '' && isOtherValue)
 
-    // What a screen reader calls the group: how the page names it, else the text inside it.
     options.setAttribute('role', multiple ? 'group' : 'radiogroup')
-    setAttr(options, 'aria-label', accessibleName(this, this.textContent ?? ''))
+    this.#nameGroup()
     setAttr(options, 'aria-required', !multiple && this.required ? 'true' : '')
 
     // Idempotent: rebuild the options ONLY when the choices changed; otherwise reconcile
@@ -568,7 +598,8 @@ export class TosiSegmented extends withAttributes({
               // Where a look shows it, it is the option's picture, not a second control.
               inert: true,
             }),
-            typeof choice.icon === 'string' && choice.icon
+            // An icon's name; anything else ('🐟') is the picture itself.
+            typeof choice.icon === 'string' && /^[a-z]/i.test(choice.icon)
               ? icons[choice.icon]()
               : choice.icon || { class: 'option no-icon' },
             localized ? tosiLocalized(choice.caption) : span(choice.caption)
@@ -581,12 +612,14 @@ export class TosiSegmented extends withAttributes({
       custom.hidden = !isOtherValue
       const customValue = isOtherValue ? (this.value as string) : ''
       // Not while it is being typed in: `value` follows on `change`, so a render before that
-      // took back what had been typed.
+      // took back what had been typed. A `value` the app has changed since is another matter.
       if (
         custom.value !== customValue &&
-        this.shadowRoot?.activeElement !== custom
+        (this.shadowRoot?.activeElement !== custom ||
+          customValue !== this.#customShown)
       )
         custom.value = customValue
+      this.#customShown = customValue
       custom.placeholder = this.placeholder
       custom.setAttribute('aria-label', this.placeholder)
     } else {

@@ -696,7 +696,7 @@ class MyLocalizedComponent extends Component {
 import { tosi, tosiValue, elements, bindings, withAttributes } from 'tosijs'
 import { makeSorter } from './make-sorter.js'
 import { tosiSelect, TosiSelect } from './select.js'
-import { isWithin, scopedLocale } from './locale-scope.js'
+import { isWithin, onLanguageChange, scopedLocale } from './locale-scope.js'
 import {
   localize,
   localizeOptional,
@@ -860,13 +860,16 @@ export function applyLocalized(el: Element): void {
 const shadowOf = (el: Element): ShadowRoot | null =>
   (el as Element & { shadowRoot?: ShadowRoot | null }).shadowRoot ?? null
 
-function* walkLocalizedRoots(root: ParentNode): Generator<Element> {
+/** Re-localize everything under `root`, in open shadow roots too. */
+function relocalizeUnder(root: ParentNode): void {
+  // The attributes first: one may be the name of a component handled next.
   for (const el of Array.from(root.querySelectorAll(`[${LOCALIZED_ATTR}]`))) {
-    yield el
+    applyLocalized(el)
   }
   for (const el of Array.from(root.querySelectorAll('*'))) {
+    onLanguageChange.get(el)?.()
     const shadow = shadowOf(el)
-    if (shadow) yield* walkLocalizedRoots(shadow)
+    if (shadow) relocalizeUnder(shadow)
   }
 }
 
@@ -880,16 +883,15 @@ function relocalizeWithin(root: Element): void {
     if (member instanceof Node && isWithin(member, root)) member.localeChanged()
   }
   if (root.hasAttribute(LOCALIZED_ATTR)) applyLocalized(root)
-  for (const el of walkLocalizedRoots(root)) applyLocalized(el)
+  onLanguageChange.get(root)?.()
+  relocalizeUnder(root)
   const shadow = shadowOf(root)
-  if (shadow) for (const el of walkLocalizedRoots(shadow)) applyLocalized(el)
+  if (shadow) relocalizeUnder(shadow)
 }
 
 function applyLocalizedEverywhere(): void {
   if (typeof document === 'undefined') return
-  for (const el of walkLocalizedRoots(document)) {
-    applyLocalized(el)
-  }
+  relocalizeUnder(document)
 }
 
 // Module-level reference keeps the observer (and its callback) alive. happy-dom

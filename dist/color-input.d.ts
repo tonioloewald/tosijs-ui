@@ -5,6 +5,7 @@ interface ColorParts extends PartsMap {
     css: HTMLInputElement;
 }
 declare class ColorInput extends Component<ColorParts> {
+    #private;
     static preferredTagName: string;
     value: string;
     color: Color;

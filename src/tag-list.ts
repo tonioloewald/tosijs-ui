@@ -195,7 +195,7 @@ not import the menu system with them. Re-exported here, where it has always been
 */
 export { TosiTag, tosiTag } from './tag.js'
 import { TosiTag, tosiTag } from './tag.js'
-import { accessibleName, passFocusIn } from './a11y.js'
+import { accessibleName, keepNamed, passFocusIn } from './a11y.js'
 
 interface Tag {
   value: string
@@ -333,14 +333,50 @@ export class TosiTagList extends withAttributes({
 
   connectedCallback(): void {
     passFocusIn(this, () => {
+      // A press on a tag isn't a wish to type one, and would bring up a phone's keyboard.
+      if (this.#tagPressed) return null
       const { tagInput, tagMenu } = this.parts as Record<string, HTMLElement>
       return tagInput.hidden ? tagMenu : tagInput
     })
     super.connectedCallback()
+    this.addEventListener('mousedown', this.pressTag)
+    keepNamed(this, this.#nameParts)
     // Parse available-tags from HTML attribute if present and not already set programmatically
     const tagsAttr = this.getAttribute('available-tags')
     if (tagsAttr && this._availableTags.length === 0) {
       this._availableTags = TosiTagList.parseAvailableTagsString(tagsAttr)
+    }
+  }
+
+  // The focus follows the press at once.
+  #tagPressed = false
+  pressTag = (event: Event) => {
+    this.#tagPressed = !!(event.target as Element).closest('[role="listitem"]')
+    setTimeout(() => {
+      this.#tagPressed = false
+    })
+  }
+
+  #nameParts = () => {
+    const { tagContainer, tagMenu, tagInput } = this.parts as Record<
+      string,
+      HTMLElement
+    >
+    const name = accessibleName(this)
+    const pick = 'Select tags from list'
+    tagMenu.setAttribute('aria-label', name ? `${name}: ${pick}` : pick)
+    tagInput.setAttribute(
+      'aria-label',
+      name ? `${name}: Enter new tag` : 'Enter new tag'
+    )
+    // A list of the chips (#3570): each chip is an item, and with none there is no list.
+    // Its name goes with the role: `aria-label` is not allowed on an element with none.
+    if (this.tags.length) {
+      tagContainer.setAttribute('role', 'list')
+      tagContainer.setAttribute('aria-label', name || 'Selected tags')
+    } else {
+      tagContainer.removeAttribute('role')
+      tagContainer.removeAttribute('aria-label')
     }
   }
 
@@ -532,24 +568,8 @@ export class TosiTagList extends withAttributes({
       tagInput.toggleAttribute('hidden', true)
     }
 
-    const name = accessibleName(this)
-    const pick = 'Select tags from list'
-    tagMenu.setAttribute('aria-label', name ? `${name}: ${pick}` : pick)
-    tagInput.setAttribute(
-      'aria-label',
-      name ? `${name}: Enter new tag` : 'Enter new tag'
-    )
-
+    this.#nameParts()
     tagContainer.textContent = ''
-    // A list of the chips (#3570): each chip is an item, and with none there is no list.
-    // Its name goes with the role: `aria-label` is not allowed on an element with none.
-    if (this.tags.length) {
-      tagContainer.setAttribute('role', 'list')
-      tagContainer.setAttribute('aria-label', name || 'Selected tags')
-    } else {
-      tagContainer.removeAttribute('role')
-      tagContainer.removeAttribute('aria-label')
-    }
     for (const tag of this.tags) {
       // The caption the menu shows for this tag, as the menu does (#5463); the value stays the key.
       const chip = tosiTag({

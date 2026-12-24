@@ -16,6 +16,7 @@ declare const TosiRating_base: import("tosijs").WithAttributes<{
     name: string;
 }>;
 export declare class TosiRating extends TosiRating_base {
+    #private;
     static preferredTagName: string;
     static formAssociated: boolean;
     value: number | string;
