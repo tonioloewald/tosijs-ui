@@ -513,12 +513,14 @@ test('the search has a clear button and Escape clears it', async ({ page }) => {
 })
 
 /*
-#5602: an edited record offers Discard and Save, and leaving it any other way asks with the same
-two (the owner, on an app's Profile: "it's not clear you need to click save. If you tab away with
+#5602: an edited record offers Discard and Save, and leaving it any other way asks Cancel or Save
+(the owner, on an app's Profile: "it's not clear you need to click save. If you tab away with
 unsaved changes perhaps a save / discard is in order. And if you haven't provided the minimum
-info maybe say that too."; then, of Close plus a Cancel / Discard / Save question: "two jobs with
-three buttons"). Save is enabled only once there is something to save. A wide crud of its own, so
-the list and the record sit side by side and a row can be clicked with a record open.
+info maybe say that too."; of Close plus a Cancel / Discard / Save question: "two jobs with three
+buttons"; then: "the options for leaving should be save and cancel. Cancel lets you finish
+editing or discard or delete"). Save is enabled only once there is something to save. A wide crud
+of its own, so the list and the record sit side by side and a row can be clicked with a record
+open.
 */
 async function unsavedCrud(page: any, attrs = '') {
   await page.evaluate((attrs: string) => {
@@ -565,13 +567,14 @@ async function unsavedCrud(page: any, attrs = '') {
 }
 
 const unsavedDialog = (page: any) => page.locator('tosi-dialog.crud-unsaved')
-// Staying is Escape or a click outside: the question's buttons are its two answers.
-const stay = async (page: any, how: 'Escape' | 'outside' = 'Escape') => {
-  await expect(unsavedDialog(page).getByRole('button')).toHaveText([
-    'Discard',
-    'Save',
-  ])
-  if (how === 'Escape') await page.keyboard.press('Escape')
+const stay = async (
+  page: any,
+  how: 'Cancel' | 'Escape' | 'outside' = 'Cancel'
+) => {
+  const buttons = unsavedDialog(page).getByRole('button')
+  await expect(buttons).toHaveText(['Cancel', 'Save'])
+  if (how === 'Cancel') await buttons.first().click()
+  else if (how === 'Escape') await page.keyboard.press('Escape')
   else await page.mouse.click(5, 5)
   await expect(unsavedDialog(page)).toHaveCount(0)
 }
@@ -680,28 +683,45 @@ test('what is typed while a record is saving is kept, and a late reply reopens n
   expect(await page.evaluate(() => location.hash)).toContain('unsaved.id=2')
 })
 
-test('a Close button the app captioned keeps its caption, and asks before it drops edits', async ({
+test('a Close button the app captioned says Discard while there are edits, and gets its caption back', async ({
   page,
 }) => {
   const crud = await unsavedCrud(page)
-  await crud.evaluate((el: any) => {
-    el.parts.closeButton.textContent = 'Back to the list'
-  })
-  await crud.locator('tosi-table').getByText('Ada').click()
-  await crud.locator('tosi-schema-form [data-path="name"]').fill('Ada L')
-  await expect(crud).toHaveClass(/-dirty/)
+  const row = (name: string) => crud.locator('tosi-table').getByText(name)
+  const name = crud.locator('tosi-schema-form [data-path="name"]')
   const close = crud.locator('.crud-close')
-  await expect(close).toHaveText('Back to the list')
+  await crud.evaluate((el: any) => {
+    const mark = document.createElement('b')
+    mark.textContent = '‹'
+    el.parts.closeButton.replaceChildren(mark, ' Back to the list')
+  })
+  await row('Ada').click()
+  await expect(name).toHaveValue('Ada')
+  await expect(close).toHaveText('‹ Back to the list')
+  // The question has no Discard, so without one here these edits could never be dropped.
+  await name.fill('Ada L')
+  await expect(close).toHaveText('Discard')
+  await name.fill('Ada')
+  await expect(close).toHaveText('‹ Back to the list')
+  await expect(close.locator('b')).toHaveCount(1)
+  await name.fill('Ada L')
   await close.click()
-  await stay(page)
-  await expect(crud.locator('.crud-detail')).toBeVisible()
-  // The question's Save saves, then leaves.
-  await close.click()
-  await unsavedDialog(page).getByRole('button', { name: 'Save' }).click()
   await expect(crud.locator('.crud-detail')).toBeHidden()
-  expect(
-    await page.evaluate(() => (window as any).unsavedRecords()[0].name)
-  ).toBe('Ada L')
+  await expect(unsavedDialog(page)).toHaveCount(0)
+  await row('Ada').click()
+  await expect(name).toHaveValue('Ada')
+  await expect(close).toHaveText('‹ Back to the list')
+
+  // Captioned again while it says Discard: the new caption is the one that comes back.
+  await name.fill('Ada L')
+  await expect(close).toHaveText('Discard')
+  await crud.evaluate((el: any) => {
+    el.parts.closeButton.textContent = 'Zurück'
+    el.queueRender()
+  })
+  await expect(close).toHaveText('Discard')
+  await name.fill('Ada')
+  await expect(close).toHaveText('Zurück')
 })
 
 test('another row, New or Back with edits asks; staying keeps the record, the row and the URL', async ({
@@ -723,7 +743,7 @@ test('another row, New or Back with edits asks; staying keeps the record, the ro
   await expect(table.locator('.tr[aria-selected]')).toContainText('Ada')
 
   await crud.locator('.crud-new').click()
-  await stay(page)
+  await stay(page, 'Escape')
   await expect(name).toHaveValue('Ada L')
 
   // Back to the URL before the record was opened. A record opened and closed before this one is
@@ -736,9 +756,13 @@ test('another row, New or Back with edits asks; staying keeps the record, the ro
     .poll(() => page.evaluate(() => location.hash))
     .toContain('unsaved.id=1')
 
+  // Save saves, then goes where you were going.
   await table.getByText('Katherine').click()
-  await dialog.getByRole('button', { name: 'Discard' }).click()
+  await dialog.getByRole('button', { name: 'Save' }).click()
   await expect(name).toHaveValue('Katherine')
+  expect(
+    await page.evaluate(() => (window as any).unsavedRecords()[0].name)
+  ).toBe('Ada L')
 })
 
 test('one Back is one step: staying leaves the history as it was, and the next edit asks again', async ({
@@ -756,9 +780,12 @@ test('one Back is one step: staying leaves the history as it was, and the next e
   await crud.locator('.crud-close').click()
   await expect(crud.locator('.crud-detail')).toBeHidden()
 
-  for (const edit of ['Ada 1', 'Ada 2']) {
+  for (const [stored, edit] of [
+    ['Ada', 'Ada 1'],
+    ['Ada 1', 'Ada 2'],
+  ]) {
     await table.getByText('Ada').click()
-    await expect(name).toHaveValue('Ada')
+    await expect(name).toHaveValue(stored)
     await name.fill(edit)
     const before = await page.evaluate(() => history.length)
     await back()
@@ -775,13 +802,13 @@ test('one Back is one step: staying leaves the history as it was, and the next e
     await expect(name).toHaveValue(edit)
     expect(await page.evaluate(() => history.length)).toBe(before)
     await back()
-    await dialog.getByRole('button', { name: 'Discard' }).click()
+    await dialog.getByRole('button', { name: 'Save' }).click()
     await expect(crud.locator('.crud-detail')).toBeHidden()
     expect(await page.evaluate(() => location.hash)).not.toContain('unsaved.id')
   }
 })
 
-test('an incomplete record says what is missing and offers Discard or Keep editing', async ({
+test('leaving an incomplete record says what is missing, with Save disabled', async ({
   page,
 }) => {
   const crud = await unsavedCrud(page)
@@ -793,75 +820,130 @@ test('an incomplete record says what is missing and offers Discard or Keep editi
   const dialog = unsavedDialog(page)
   await expect(dialog.getByText('This record is incomplete')).toBeVisible()
   await expect(dialog.locator('li')).toHaveText(['name is missing'])
-  // Every button a reader can see, not just the absence of "Save": a hidden OK that the page's
-  // own button style showed saved the nameless record (the owner's 👎).
-  await expect(dialog.getByRole('button')).toHaveText([
-    'Discard',
-    'Keep editing',
-  ])
-  // Enter gives the safe answer.
-  await expect(
-    dialog.getByRole('button', { name: 'Keep editing' })
-  ).toBeFocused()
+  // The same two buttons as any other time.
+  await expect(dialog.getByRole('button')).toHaveText(['Cancel', 'Save'])
+  await expect(dialog.getByRole('button', { name: 'Save' })).toBeDisabled()
+  await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(dialog).toHaveCount(0)
   await expect(name).toHaveValue('')
+  // Cancel leaves you with the record's own way to drop the edits.
+  await crud.getByRole('button', { name: 'Discard' }).click()
+  await expect(crud.locator('.crud-detail')).toBeHidden()
   expect(
     await page.evaluate(() => (window as any).unsavedRecords()[0].name)
   ).toBe('Ada')
 })
 
 /*
-The owner's call: "Save should refuse an invalid record and give a reason." By the schema the app
-gave, and not by one the form inferred from another record; and a new record isn't asked for the
-id its store will assign.
+The owner's calls: "Save should refuse an invalid record and give a reason", then "disable and
+show the reason". By the schema the app gave, and not by one the form inferred from another
+record; and a new record isn't asked for the id its store will assign.
 */
-test('Save refuses an invalid record and says why, until it is fixed', async ({
+test('Save is disabled while the record is invalid, with the reason above it', async ({
   page,
 }) => {
   const crud = await unsavedCrud(page)
+  const row = (name: string) => crud.locator('tosi-table').getByText(name)
   const name = crud.locator('tosi-schema-form [data-path="name"]')
   const save = crud.locator('.crud-save')
-  const reason = crud.getByRole('alert').filter({ hasText: 'Not saved' })
+  const reason = crud.locator('.crud-reason')
+  const missing = "Can't save yet: name is missing"
   const stored = () =>
     page.evaluate(() => (window as any).unsavedRecords()[0].name)
+  // From the form to the buttons: one gap, and none for a reason that isn't there.
+  const formToButtons = () =>
+    crud.evaluate(
+      (el: any) =>
+        el.querySelector('.crud-actions').getBoundingClientRect().top -
+        el.querySelector('tosi-schema-form').getBoundingClientRect().bottom
+    )
   await crud.evaluate((el: any) => {
     ;(window as any).refusals = []
     el.addEventListener('error', (event: any) =>
       (window as any).refusals.push(event.detail.operation)
     )
   })
-  await crud.locator('tosi-table').getByText('Ada').click()
+  await row('Ada').click()
   await expect(name).toHaveValue('Ada')
+  await expect(reason).toHaveText('')
+  expect(await formToButtons()).toBeCloseTo(8, 0)
+
   await name.fill('')
-  await save.click()
-  await expect(reason).toHaveText('Not saved: name is missing')
-  expect(await stored()).toBe('Ada')
-  expect(await page.evaluate(() => (window as any).refusals)).toEqual(['save'])
-  // `save()` from code says the same.
-  expect(
-    await crud.evaluate((el: any) =>
+  await expect(reason).toHaveText(missing)
+  await expect(reason).toBeVisible()
+  await expect(save).toBeDisabled()
+  expect(await formToButtons()).toBeGreaterThan(20)
+
+  // `save()` from code says the same, and the store isn't called.
+  const saveFromCode = () =>
+    crud.evaluate((el: any) =>
       el.save().then(
         () => 'saved',
         (error: Error) => error.message
       )
     )
-  ).toBe('Not saved: name is missing')
+  expect(await saveFromCode()).toBe(missing)
+  expect(await page.evaluate(() => (window as any).refusals)).toEqual(['save'])
   expect(await stored()).toBe('Ada')
+  // Said once: the status line is for what the store says.
+  await expect(crud.locator('.crud-status')).toHaveText('3 records')
 
   // Fixed, the reason goes and the record can be saved.
   await name.fill('Ada L')
-  await expect(reason).toHaveCount(0)
+  await expect(reason).toHaveText('')
+  await expect(save).toBeEnabled()
   await save.click()
-  await expect(save).toBeDisabled()
+  await expect(crud.locator('.crud-close')).toHaveText('Close')
   expect(await stored()).toBe('Ada L')
 
   // The reason doesn't follow you to another record.
   await name.fill('')
-  await save.click()
-  await expect(reason).toHaveCount(1)
+  await expect(reason).toHaveText(missing)
   await crud.locator('.crud-close').click()
-  await expect(reason).toHaveCount(0)
+  await row('Grace').click()
+  await expect(name).toHaveValue('Grace')
+  await expect(reason).toHaveText('')
+
+  // A record stored invalid: nothing to save, so nothing is said until something asks to.
+  await crud.evaluate((el: any) => el.select({ id: 4, name: '' }))
+  await expect(name).toHaveValue('')
+  await expect(crud.locator('.crud-close')).toHaveText('Close')
+  await expect(reason).toHaveText('')
+  expect(await saveFromCode()).toBe(missing)
+  await expect(reason).toHaveText(missing)
+})
+
+/*
+"Why is save disabled for no id then enabled but with an error if you have an id but no name": in
+the page's own example, narrow as it is there and on a phone.
+*/
+test('a new record says at once why it can’t be saved, whatever is filled in first', async ({
+  page,
+}) => {
+  const crud = crudAt(page, 0)
+  const field = (path: string) =>
+    crud.locator(`tosi-schema-form [data-path="${path}"]`)
+  const save = crud.locator('.crud-save')
+  const reason = crud.locator('.crud-reason')
+  await expect(crud).toHaveClass(/-narrow/)
+  await crud.locator('.crud-new').click()
+  await expect(reason).toHaveText("Can't save yet: name is missing")
+  await expect(reason).toBeInViewport()
+  await expect(save).toBeDisabled()
+  await field('id').fill('12')
+  await expect(crud).toHaveClass(/-dirty/)
+  await expect(save).toBeDisabled()
+  await expect(reason).toHaveText("Can't save yet: name is missing")
+  await field('name').fill('Barbara Liskov')
+  await expect(reason).toHaveText('')
+  await expect(save).toBeEnabled()
+  await save.click()
+  await expect(crud.locator('.crud-close')).toHaveText('Close')
+  await crud.locator('.crud-close').click()
+  await expect(
+    crud.locator('tosi-table').getByText('Barbara Liskov')
+  ).toBeVisible()
 })
 
 test('a new record is not asked for its id, and an inferred schema refuses nothing', async ({
@@ -931,7 +1013,7 @@ test('a new record is not asked for its id, and an inferred schema refuses nothi
   expect(outcomes).toEqual({
     noId: 'saved',
     idCleared: 'saved',
-    noName: 'Not saved: name is missing',
+    noName: "Can't save yet: name is missing",
     nested: 'saved',
     inferred: 'saved',
   })

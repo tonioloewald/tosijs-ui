@@ -7,9 +7,10 @@
 > icon size reaches `<tosi-icon>`; an editable select's list no longer closes as a phone's
 > keyboard comes up. **When you upgrade:** a `<tosi-crud>` record's buttons are now Delete, then
 > Close and Save together at the end; Save is disabled until the record is edited, and Close says
-> Discard once it is. Leaving an edited record any other way asks Discard or Save
-> (`no-unsaved-prompt` turns that off). **Breaking, in a patch:** Save, and `save()` from code,
-> refuse a record that doesn't fit the `schema` you gave, where they used to store it. If your
+> Discard once it is. Leaving an edited record any other way asks Cancel or Save
+> (`no-unsaved-prompt` turns that off; set it if your app hides the Close button, which is where
+> edits are discarded). **Breaking, in a patch:** a record that doesn't fit the `schema` you gave
+> can't be saved, by the button or by `save()` from code, where it used to be stored. If your
 > store fills in a key your schema lists as `required` (other than the id), take it out of
 > `required`, or a new record can't be saved. A `--tosi-icon-*` size or stroke you set on `:root` or a
 > container now reaches `<tosi-icon>` elements as well as bare icons, so check any page that set
@@ -19,19 +20,21 @@
 
 - **`<tosi-crud>` doesn't drop unsaved edits without saying so** (#5602). An edited record has two
   buttons, **Discard** and **Save**: Close becomes Discard, and drops the edits. New, another row,
-  and Back or a link that changes the record in the URL ask first, with the same two; Escape or a
-  click outside stays on the record. A record that doesn't conform to its schema can't be saved
-  from there: the question lists what is missing ("name is missing") and offers Discard or Keep
-  editing. If the store refuses the save, the record stays open with its edits. `close()`,
-  `select()` and `createNew()` from code don't ask; await `confirmLeave()` first when it matters.
-  `no-unsaved-prompt` turns the question off. A Close button your app gave its own caption keeps
-  it, and asks.
-- **`<tosi-crud>` doesn't save an invalid record, and says why** (#5602): "Not saved: name is
-  missing", under the record, until it's fixed. `save()` from code rejects with the same message
-  and fires `error`; the store isn't called. It goes by the `schema` you gave: without one, or
-  without a validator, nothing is refused. A new record isn't asked for its id.
+  and Back or a link that changes the record in the URL ask first: **Cancel** or **Save**. Cancel,
+  Escape or a click outside stays on the record, to finish it, discard the edits or delete it. If
+  the record can't be saved as it is, the question lists what is missing ("name is missing") and
+  its Save is disabled. If the store refuses the save, the record stays open with its edits.
+  `close()`, `select()` and `createNew()` from code don't ask; await `confirmLeave()` first when
+  it matters. `no-unsaved-prompt` turns the question off. A Close button your app gave its own
+  caption also says Discard while there are edits, and gets its caption back after.
+- **`<tosi-crud>` doesn't save an invalid record, and says why** (#5602): Save is disabled, with
+  "Can't save yet: name is missing" above it until it's fixed, from the moment you press New.
+  `save()` from code rejects with the same message and fires `error`; the store isn't called. It
+  goes by the `schema` you gave: without one, or without a validator, nothing is refused. A new
+  record isn't asked for its id.
 - **Save shows there is something to save** (#5602): it's enabled once the open record has been
-  edited, and the element has the class `-dirty` while edits are unsaved (`dirty` says so too).
+  edited and can be saved, and the element has the class `-dirty` while edits are unsaved (`dirty`
+  says so too).
 - **The crud search has a clear button** (#5686), shown while there is something to clear, and
   Escape clears it. iOS draws no ✕ in a search field, and Firefox none anywhere.
 - **A menu can follow its target** (#5701): `popMenu({ remainOnScroll: 'follow' })` keeps it beside
