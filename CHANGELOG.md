@@ -40,6 +40,9 @@
 
 ### Security
 
+No advisory is filed and no version is deprecated. Upgrading is the remedy for both; the first reaches
+apps, the second only the machine of someone developing a site.
+
 - **A theme value could still escape its declaration.** `isSafeCssValue` read quotes inside an
   unquoted `url(…)`, which a browser doesn't, so `url(a"b);display:none;x:url(c"d)` passed. An app
   that applies themes it didn't write (a reader's saved theme, one from a URL) could be blanked or
