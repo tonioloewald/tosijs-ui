@@ -1,6 +1,7 @@
 import { test, expect } from 'bun:test'
 import { splitCaptionIcon } from './caption-icon.js'
 import { tosiSegmented } from './segmented.js'
+import { loadAllIcons } from './icon-store.js'
 
 test('caption:icon splits at the first colon, so an icon may hold one', () => {
   expect(splitCaptionIcon('Done')).toEqual(['Done', ''])
@@ -12,7 +13,10 @@ test('caption:icon splits at the first colon, so an icon may hold one', () => {
   expect(splitCaptionIcon(':lock')).toEqual(['', 'lock'])
 })
 
-test('segmented choices and other keep an explicit rule name whole', () => {
+test('segmented choices and other keep an explicit rule name whole', async () => {
+  // An icon nobody has registered is a placeholder until the set loads. This passed only when
+  // another file had loaded it first, which Linux's file order doesn't promise.
+  await loadAllIcons()
   const segmented = tosiSegmented({
     choices: 'done=Done:check:square',
     other: 'Other:un:lock',
