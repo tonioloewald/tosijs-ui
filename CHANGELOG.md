@@ -21,9 +21,10 @@
 - **`<tosi-crud>` doesn't drop unsaved edits without saying so** (#5602). An edited record has two
   buttons, **Discard** and **Save**: Close becomes Discard, and drops the edits. New, another row,
   and Back or a link that changes the record in the URL ask first: **Cancel** or **Save**. Cancel,
-  Escape or a click outside stays on the record, to finish it, discard the edits or delete it. If
-  the record can't be saved as it is, the question lists what is missing ("name is missing") and
-  its Save is disabled. If the store refuses the save, the record stays open with its edits.
+  Escape or a click outside stays on the record, to finish it, discard the edits or delete it.
+  Cancel after Back puts the history back as it was, so the next Back is still one step. The
+  question about an incomplete record lists what is missing ("name is missing"), and its Save is
+  disabled. If the store refuses the save, the record stays open with its edits.
   `close()`, `select()` and `createNew()` from code don't ask; await `confirmLeave()` first when
   it matters. `no-unsaved-prompt` turns the question off. A Close button your app gave its own
   caption also says Discard while there are edits, and gets its caption back after.
@@ -46,7 +47,7 @@
 - **A `<tosi-crud>` record closed with unsaved edits opens as it was stored** (#5602). Opened
   again, it still showed the edits that closing had dropped.
 - **What you type while a record is saving is kept** (#5602), as an unsaved edit. The store's reply
-  overwrote it. Nor does the reply bring back a record you have left.
+  overwrote it. And a late reply no longer brings back a record you have left.
 - **The caret of an editable `<tosi-select>` opens its list** (#5701) where a theme makes icons
   click-through, as a doc site's does: the click landed on the box around the field, which wasn't
   listening. The whole field opens the list now, and the caret does it without focusing the
