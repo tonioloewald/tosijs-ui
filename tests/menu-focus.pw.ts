@@ -150,7 +150,9 @@ test("a select's list takes focus on its chosen option and gives it back", async
   await button.focus()
   await page.keyboard.press('Enter')
   // Not the text alone: the select's own button reads "two" too.
-  const chosen = page.locator('.tosi-menu [role="option"][aria-selected]')
+  const chosen = page.locator(
+    '.tosi-menu [role="option"][aria-selected="true"]'
+  )
   await expect(chosen).toHaveText('two')
   await expect(chosen).toBeFocused()
   await page.keyboard.press('Escape')

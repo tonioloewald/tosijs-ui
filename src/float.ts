@@ -126,6 +126,9 @@ export class TosiFloat extends withAttributes({
   // that a shadowed variable stored there (1.16.5 review B1), and the compiler said nothing
   anchorPosition: FloatPosition | null = null
 
+  /** @internal Called when it leaves the page, by whatever hand; not when it is moved. */
+  whenRemoved: (() => void) | null = null
+
   content = slot()
 
   static shadowStyleSpec = {
@@ -188,6 +191,11 @@ export class TosiFloat extends withAttributes({
     super.disconnectedCallback()
 
     TosiFloat.floats.delete(this)
+    if (this.whenRemoved) {
+      queueMicrotask(() => {
+        if (!this.isConnected) this.whenRemoved?.()
+      })
+    }
   }
 }
 

@@ -1406,6 +1406,7 @@ import {
 } from './schema-form/fields.js'
 import { TosiLocalized } from './localize.js'
 import { localizeAt } from './locale-scope.js'
+import { setAttr } from './a11y.js'
 import { unenforcedNote } from './schema-form/unenforced.js'
 import {
   getSchemaValidator,
@@ -1487,6 +1488,11 @@ const {
   b,
   form: formElement,
 } = elements
+
+/** Can a `<label for>` name it? */
+const labelable = (el: Element): boolean =>
+  /^(INPUT|SELECT|TEXTAREA|BUTTON|METER|OUTPUT|PROGRESS)$/.test(el.tagName) ||
+  !!(el.constructor as { formAssociated?: boolean }).formAssociated
 
 export class TosiSchemaForm extends withAttributes({
   readOnly: false,
@@ -1622,10 +1628,6 @@ export class TosiSchemaForm extends withAttributes({
   private labelFor(text: string, control: HTMLElement): HTMLLabelElement {
     const id = `${this.instanceId}-field-${++this._labelCount}`
     const element = label(text)
-    const labelable = (el: Element) =>
-      /^(INPUT|SELECT|TEXTAREA|BUTTON|METER|OUTPUT|PROGRESS)$/.test(
-        el.tagName
-      ) || !!(el.constructor as { formAssociated?: boolean }).formAssociated
     // A plugin's wrapper is labelled through the first control inside it.
     const target = labelable(control)
       ? control
@@ -2053,9 +2055,11 @@ export class TosiSchemaForm extends withAttributes({
     if (!entry) return el
     if (entry.help) {
       const help = span({ class: 'schema-help' }, String(entry.help))
-      const errorSlot = this._index.get(node.path)?.errorSlot
-      if (errorSlot?.parentElement === el) el.insertBefore(help, errorSlot)
-      else if (el.firstElementChild?.tagName === 'SUMMARY') {
+      const field = this._index.get(node.path)
+      if (field?.errorSlot.parentElement === el) {
+        el.insertBefore(help, field.errorSlot)
+        this.describe(field.control, help)
+      } else if (el.firstElementChild?.tagName === 'SUMMARY') {
         el.firstElementChild.after(help)
       } else el.append(help)
     }
@@ -2664,6 +2668,7 @@ export class TosiSchemaForm extends withAttributes({
       entry.wrapper.classList.toggle('-invalid', Boolean(message))
       entry.errorSlot.textContent = message ?? ''
       entry.errorSlot.hidden = !message
+      this.describeError(entry.control, entry.errorSlot, Boolean(message))
     }
     if (this._watchPanels) {
       /*
@@ -2679,6 +2684,45 @@ export class TosiSchemaForm extends withAttributes({
       }
     }
     this.syncHiddenErrors()
+  }
+
+  /*
+  The error is beside its field for the eye; this puts it with the field for a screen reader,
+  which reads it on landing there and says the field is invalid. A plugin's control may be a box
+  around its own inputs: they get it.
+  */
+  private describeError(
+    control: HTMLElement,
+    slot: HTMLElement,
+    invalid: boolean
+  ): void {
+    if (!invalid && !slot.id) return
+    for (const target of this.describe(control, slot, invalid)) {
+      setAttr(target, 'aria-invalid', invalid ? 'true' : null)
+    }
+  }
+
+  /** Adds `note` to what describes a control (or takes it away), and returns its inputs. */
+  private describe(
+    control: HTMLElement,
+    note: HTMLElement,
+    on = true
+  ): Element[] {
+    note.id ||= `${this.instanceId}-note-${++this._labelCount}`
+    const targets = labelable(control)
+      ? [control]
+      : Array.from(control.querySelectorAll('input, select, textarea'))
+    for (const target of targets) {
+      const others = (target.getAttribute('aria-describedby') ?? '')
+        .split(/\s+/)
+        .filter((id) => id && id !== note.id)
+      setAttr(
+        target,
+        'aria-describedby',
+        (on ? [...others, note.id] : others).join(' ')
+      )
+    }
+    return targets
   }
 
   private _watchPanels = false

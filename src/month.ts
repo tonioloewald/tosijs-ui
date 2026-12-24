@@ -6,7 +6,14 @@ This is a component for displaying a month and selecting days within that month.
 If the user changes the `month` or `year` the component's `monthChanged(year, month)`
 method will be called.
 
-The current date is `[part="today"]` and can easily be targeted for styling.
+The current date has the class `today` and can easily be targeted for styling.
+
+## Keyboard and screen readers
+
+The days are a grid, and one Tab stop. The arrow keys go by day and by week, Home and End to the
+ends of the week, Page Up and Page Down by month (with Shift, by year), and Space or Enter picks
+the day. Going past the end of the month turns the page. Each day is read as its full date, in
+the page's language, with whether it is chosen. `title` or a `<label>` names the calendar.
 
 ```js
 import { tosiMonth, postNotification } from 'tosijs-ui'
@@ -154,6 +161,9 @@ import { chevronLeft as chevronLeftIcon } from './icons/chevronLeft.js'
 import { calendar as calendarIcon } from './icons/calendar.js'
 import { chevronRight as chevronRightIcon } from './icons/chevronRight.js'
 import { popMenu, MenuItem } from './menu.js'
+import { accessibleName, passFocusIn, setAttr } from './a11y.js'
+import { scopedLocale } from './locale-scope.js'
+import { currentLocale } from './localize-core.js'
 
 const { div, span, button } = elements
 
@@ -189,6 +199,10 @@ interface MonthParts extends PartsMap {
   year: TosiSelect
   previous: HTMLButtonElement
   next: HTMLButtonElement
+  calendar: HTMLElement
+  week: HTMLElement
+  days: HTMLElement
+  spoken: HTMLElement
 }
 
 export class TosiMonth extends withAttributes({
@@ -231,6 +245,23 @@ export class TosiMonth extends withAttributes({
       display: 'grid',
       gridTemplateColumns: 'auto auto auto auto auto auto auto',
       justifyItems: 'stretch',
+    },
+    // The weeks are rows to a screen reader (a grid's cells must be in rows) and nothing to the
+    // layout: every day is still an item of the one grid, so its columns line up.
+    ':host [part=days] > [role=row]': {
+      display: 'contents',
+    },
+    ':host [part=days] :focus-visible': {
+      outline: `2px solid ${varDefault.monthFocusColor('currentColor')}`,
+      outlineOffset: '-2px',
+    },
+    ':host [part=spoken]': {
+      position: 'absolute',
+      width: '1px',
+      height: '1px',
+      overflow: 'hidden',
+      clipPath: 'inset(50%)',
+      whiteSpace: 'nowrap',
     },
     ':host .today': {
       background: varDefault.monthTodayBackground('transparent'),
@@ -350,34 +381,103 @@ export class TosiMonth extends withAttributes({
 
   clickDate = (event: Event) => {
     if (this.disabled || this.readonly) return
-    const dateString = (event.target as HTMLElement).getAttribute(
-      'title'
-    ) as string
+    const dateString = (event.target as HTMLElement).dataset.date
+    if (!dateString) return
     this.selectDate(dateString)
   }
 
+  /*
+  The keys of a calendar grid (the ARIA date picker pattern): the arrows go by day and week,
+  Home and End to the ends of the week, Page Up and Page Down by month.
+  */
   keyDate = (event: KeyboardEvent) => {
-    let stopEvent = false
+    const dateString = (event.target as HTMLElement).dataset.date
+    if (!dateString) return
+    const date = parseYMD(dateString)
+    const [y, m, d] = [date.getFullYear(), date.getMonth(), date.getDate()]
+    const weekday = (7 + date.getDay() - this.weekStart) % 7
+    const byDays = (days: number) => new Date(y, m, d + days)
+    // The same day of another month, or its last: Page Down from 31 January is 28 February.
+    const byMonths = (months: number) =>
+      new Date(
+        y,
+        m + months,
+        Math.min(d, new Date(y, m + months + 1, 0).getDate())
+      )
+    let to: Date | undefined
     switch (event.code) {
       case 'Space':
       case 'Enter':
-      case 'NumpadEnter': {
-        if (this.disabled || this.readonly) break
-        const dateString = (event.target as HTMLElement).getAttribute(
-          'title'
-        ) as string
+      case 'NumpadEnter':
+        if (this.disabled || this.readonly) return
         this.selectDate(dateString)
-        stopEvent = true
         break
-      }
+      case 'ArrowLeft':
+        to = byDays(-1)
+        break
+      case 'ArrowRight':
+        to = byDays(1)
+        break
+      case 'ArrowUp':
+        to = byDays(-7)
+        break
+      case 'ArrowDown':
+        to = byDays(7)
+        break
+      case 'Home':
+        to = byDays(-weekday)
+        break
+      case 'End':
+        to = byDays(6 - weekday)
+        break
+      case 'PageUp':
+        to = byMonths(event.shiftKey ? -12 : -1)
+        break
+      case 'PageDown':
+        to = byMonths(event.shiftKey ? 12 : 1)
+        break
+      default:
+        return
     }
-    if (stopEvent) {
-      event.preventDefault()
-      event.stopPropagation()
+    event.preventDefault()
+    event.stopPropagation()
+    if (to) this.focusDay(ymd(to))
+  }
+
+  /** The day the arrow keys are on, or the last one picked: the grid's Tab stop. */
+  #focusDate = ''
+
+  private focusDay(dateString: string): void {
+    this.#focusDate = dateString
+    const day = this.parts.days.querySelector<HTMLElement>(
+      `.in-month[data-date="${dateString}"]`
+    )
+    if (day) {
+      this.placeTabStop()
+      day.focus()
+    } else {
+      // Another month's day: turn the page to it, and render() puts the focus back.
+      this.#takeFocus = true
+      this.gotoDate(dateString)
     }
   }
 
-  #focusDate = ''
+  #takeFocus = false
+
+  // One Tab stop in the grid, not one per day: the day the keys were last on, else a chosen
+  // one, today, or the first of the month.
+  private placeTabStop(): void {
+    const cells = Array.from(
+      this.parts.days.querySelectorAll<HTMLElement>('.date')
+    )
+    const stop =
+      cells.find((cell) => cell.dataset.date === this.#focusDate) ??
+      cells.find((cell) => cell.matches('.in-month.checked')) ??
+      cells.find((cell) => cell.matches('.in-month.today')) ??
+      cells.find((cell) => cell.matches('.in-month'))
+    for (const cell of cells) cell.tabIndex = cell === stop ? 0 : -1
+  }
+
   selectDate = (dateString: string) => {
     this.#focusDate = dateString
     if (this.range) {
@@ -506,8 +606,13 @@ export class TosiMonth extends withAttributes({
         chevronRightIcon()
       )
     ),
-    div({ part: 'week' }),
-    div({ part: 'days' }),
+    div(
+      { part: 'calendar', role: 'grid' },
+      div({ part: 'week', role: 'row' }),
+      div({ part: 'days', role: 'rowgroup' })
+    ),
+    // Says which month it is when it changes: the grid's name isn't read out when it does.
+    div({ part: 'spoken', ariaLive: 'polite' }),
   ]
 
   gotoDate(dateString: string) {
@@ -516,6 +621,9 @@ export class TosiMonth extends withAttributes({
   }
 
   connectedCallback() {
+    passFocusIn(this, () =>
+      this.parts.days.querySelector<HTMLElement>('.date[tabindex="0"]')
+    )
     super.connectedCallback()
     const last = this.value.split(',').pop()
     const date = last ? parseYMD(last) : new Date()
@@ -537,7 +645,14 @@ export class TosiMonth extends withAttributes({
   render() {
     super.render()
 
-    const { week, days, jump, month, year, previous, next } = this.parts
+    const { calendar, week, days, spoken, jump, month, year, previous, next } =
+      this.parts
+    // In words, in the language of this part of the page.
+    const locale = scopedLocale(this) ?? currentLocale()
+    const say = (options: Intl.DateTimeFormatOptions) => {
+      const format = new Intl.DateTimeFormat(locale, options)
+      return (date: Date) => format.format(date)
+    }
     this.selectedDays = this.value ? this.value.split(',') : []
     const firstOfMonth = dateFromYMD(this.year, this.month, 1)
     // Days shown before the 1st, to fill the first week.
@@ -582,49 +697,87 @@ export class TosiMonth extends withAttributes({
         this.disabled || this.readonly
     year.options = this.years
     week.textContent = ''
-    week.append(...weekDays.map((day) => span({ class: 'day' }, day)))
-    days.textContent = ''
-    let focusElement: HTMLElement | null = null
-    const { to, from } = this
-    days.append(
-      ...this.days.map((day) => {
-        const classes = ['date']
-        if (day.inMonth) {
-          classes.push('in-month')
-        }
-        if (day.isToday) {
-          classes.push('today')
-        }
-        const dateString = ymd(day.date)
-        if (this.checkDay(dateString)) {
-          classes.push('checked')
-        }
-        classes.push(day.isWeekend ? 'weekend' : 'weekday')
-        if (this.range) {
-          if (to === dateString) {
-            classes.push('range-end')
-          }
-          if (from === dateString) {
-            classes.push('range-start')
-          }
-        }
-        const element = span(
+    const sayWeekday = say({ weekday: 'long' })
+    week.append(
+      ...weekDays.map((day, index) =>
+        span(
           {
-            class: classes.join(' '),
-            title: dateString,
-            onClick: this.clickDate,
-            onKeydown: this.keyDate,
-            tabindex: '0',
+            class: 'day',
+            role: 'columnheader',
+            'aria-label': sayWeekday(shown(index)),
           },
-          day.date.getDate()
+          day
         )
-        if (dateString === this.#focusDate) {
-          focusElement = element
-        }
-        return element
-      })
+      )
     )
-    ;(focusElement as HTMLElement | null)?.focus()
+    const shownMonth = say({ month: 'long', year: 'numeric' })(firstOfMonth)
+    const name = accessibleName(this)
+    calendar.setAttribute(
+      'aria-label',
+      name ? `${name}, ${shownMonth}` : shownMonth
+    )
+    if (spoken.textContent !== shownMonth) spoken.textContent = shownMonth
+    const picks = this.selectable || this.multiple || this.range
+    const flag = (on: boolean) => (on ? 'true' : null)
+    setAttr(calendar, 'aria-multiselectable', flag(this.multiple || this.range))
+    setAttr(calendar, 'aria-readonly', flag(picks && this.readonly))
+    setAttr(calendar, 'aria-disabled', flag(this.disabled))
+
+    /*
+    The days are new elements each time, so the focus is put back, but only if it was on one of
+    them: a value set from elsewhere pulled the focus out of whatever field you were in.
+    */
+    const hadFocus =
+      this.#takeFocus || days.contains(document.activeElement as Node | null)
+    this.#takeFocus = false
+    const sayDate = say({ dateStyle: 'full' })
+    days.textContent = ''
+    const { to, from } = this
+    const cells = this.days.map((day) => {
+      const classes = ['date']
+      if (day.inMonth) {
+        classes.push('in-month')
+      }
+      if (day.isToday) {
+        classes.push('today')
+      }
+      const dateString = ymd(day.date)
+      const checked = Boolean(this.checkDay(dateString))
+      if (checked) {
+        classes.push('checked')
+      }
+      classes.push(day.isWeekend ? 'weekend' : 'weekday')
+      if (this.range) {
+        if (to === dateString) {
+          classes.push('range-end')
+        }
+        if (from === dateString) {
+          classes.push('range-start')
+        }
+      }
+      return span(
+        {
+          class: classes.join(' '),
+          // `title` is a tooltip, which initTooltips() takes over and removes.
+          title: dateString,
+          dataDate: dateString,
+          role: 'gridcell',
+          'aria-label': sayDate(day.date),
+          ...(picks ? { 'aria-selected': String(checked) } : {}),
+          ...(day.isToday ? { 'aria-current': 'date' } : {}),
+          onClick: this.clickDate,
+          onKeydown: this.keyDate,
+        },
+        day.date.getDate()
+      )
+    })
+    for (let n = 0; n < cells.length; n += 7) {
+      days.append(div({ role: 'row' }, ...cells.slice(n, n + 7)))
+    }
+    this.placeTabStop()
+    if (hadFocus) {
+      days.querySelector<HTMLElement>('.date[tabindex="0"]')?.focus()
+    }
   }
 }
 

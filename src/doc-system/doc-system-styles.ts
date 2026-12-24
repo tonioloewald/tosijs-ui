@@ -724,7 +724,7 @@ export function docSystemStyleSpec(
       fill: 'currentColor',
       pointerEvents: 'none',
     },
-    '[aria-selected]': {
+    '[aria-selected="true"]': {
       background: '#08835820',
     },
     ':disabled': {

@@ -273,7 +273,7 @@ describe('TosiTagList', () => {
       const tagList = tosiTagList({ editable: true })
       container.appendChild(tagList)
       const menuBtn = tagList.querySelector('[part="tagMenu"]')
-      expect(menuBtn?.getAttribute('aria-haspopup')).toBe('listbox')
+      expect(menuBtn?.getAttribute('aria-haspopup')).toBe('menu')
     })
 
     test('menu button has aria-label', () => {
@@ -318,13 +318,13 @@ describe('TosiTagList pick menu with Tag objects (#189)', () => {
     document.body.appendChild(tagList)
     try {
       tagList.popSelectMenu()
-      const captions = [...document.querySelectorAll('[role="menuitem"]')].map(
-        (item) => item.textContent!.trim()
-      )
+      const captions = [
+        ...document.querySelectorAll('[role="menuitemcheckbox"]'),
+      ].map((item) => item.textContent!.trim())
       expect(captions).toEqual(['bug', 'docs'])
     } finally {
       document
-        .querySelectorAll('[role="menuitem"]')
+        .querySelectorAll('[role="menuitemcheckbox"]')
         .forEach((el) => el.closest('body > *')?.remove())
       tagList.remove()
     }
@@ -364,7 +364,7 @@ describe('Tag colours on chips and in the pick menu (#173)', () => {
     try {
       tagList.popSelectMenu()
       const rows = [
-        ...document.querySelectorAll('[role="menuitem"]'),
+        ...document.querySelectorAll('[role="menuitemcheckbox"]'),
       ] as HTMLElement[]
       expect(
         rows.map((r) => [
@@ -380,7 +380,7 @@ describe('Tag colours on chips and in the pick menu (#173)', () => {
       expect(document.getElementById('tosi-tag-menu')).not.toBeNull()
     } finally {
       document
-        .querySelectorAll('[role="menuitem"]')
+        .querySelectorAll('[role="menuitemcheckbox"]')
         .forEach((el) => el.closest('body > *')?.remove())
       tagList.remove()
     }

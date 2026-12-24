@@ -162,6 +162,7 @@ import {
 } from './theme-chain.js'
 
 import { x as xIcon } from './icons/x.js'
+import { accessibleName, setAttr } from './a11y.js'
 
 const { div, slot, span } = elements
 
@@ -467,8 +468,21 @@ export class TosiTabs extends withAttributes({
       // "true" or absent: an empty aria-selected is not a valid value.
       if (isSelected) tab.setAttribute('aria-selected', 'true')
       else tab.removeAttribute('aria-selected')
+      // One Tab stop, the tab that is showing; the arrows go between them.
+      tab.tabIndex = isSelected ? 0 : -1
       tabBody.toggleAttribute('hidden', !isSelected)
+      // The panel is named by its tab, in words: ids don't reach from the page into here. A
+      // name its author gave it stays.
+      if (
+        tabBody.getAttribute('role') === 'tabpanel' &&
+        !tabBody.hasAttribute('aria-labelledby') &&
+        (!tabBody.hasAttribute('aria-label') || this.#named.has(tabBody))
+      ) {
+        this.#named.add(tabBody)
+        setAttr(tabBody, 'aria-label', tab.textContent?.trim())
+      }
     }
+    setAttr(tabs, 'aria-label', accessibleName(this))
     // A newly selected tab that is scrolled out of the strip is brought into it.
     const tab = tabs.children[this.value] as HTMLElement | undefined
     if (tab && this.value !== this.revealed) {
@@ -482,6 +496,9 @@ export class TosiTabs extends withAttributes({
     selected.style.transition = ''
     this.placeUnderline()
   }
+
+  /** The panels whose names came from their tabs, so a renamed tab renames its panel. */
+  #named = new WeakSet<Element>()
 
   private revealed = -1
 

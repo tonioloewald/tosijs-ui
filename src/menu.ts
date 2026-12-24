@@ -229,6 +229,8 @@ export interface PopMenuOptions {
   showChecked?: boolean,  // if true, scroll checked item(s) into view
   hideDisabled?: boolean, // if true, non-applicable items are hidden (default: shown disabled)
   menuClass?: string,     // extra class(es) on the popup — see "Theming ONE component's menus"
+  label?: string // the menu's name for a screen reader (default: the target's own)
+  id?: string // an id for the menu, for an aria-controls that says what opened it
   remainOnScroll?: 'remove' | 'follow' // when a scroll moves the target: close (the default) or keep beside it
 }
 ```
@@ -244,6 +246,11 @@ last, Right opens a submenu and Left closes it. When the menu closes with focus 
 it (Escape, or an item whose action leaves focus alone), focus goes back to where it was
 when the menu opened, or to the target. A menu opened while you type in a field or an
 editor leaves focus there, so an editable `<tosi-select>` keeps filtering as you type.
+
+A screen reader hears the menu's name (the button's, unless you give a `label`), which items are
+checked, and which open another menu. An item with a `checked` function has the role
+`menuitemcheckbox`, whether or not it is checked now, so a test that looks items up by role finds
+it by that. If your target has `aria-expanded`, it is kept in step with the menu.
 
 ## MenuItem
 
@@ -278,6 +285,7 @@ interface MenuAction {
 ```
 interface SubMenu {
   caption: string
+  checked?: () => boolean // the current choice is inside it
   enabled?: () => boolean
   menuItems: MenuItem[]
   icon?: string | Element
@@ -831,6 +839,7 @@ import { icons, SvgIcon } from './icon-core.js'
 import { chevronRight as chevronRightIcon } from './icons/chevronRight.js'
 import { localize } from './localize.js'
 import { scopedLocale } from './locale-scope.js'
+import { accessibleName, setAttr } from './a11y.js'
 import { matchShortcut, displayShortcut } from './match-shortcut.js'
 import { isTypeAllowed, stringToTypes } from './drag-and-drop.js'
 
@@ -1194,7 +1203,13 @@ export const createMenuAction = (
   if (typeof icon === 'string') {
     icon = icons[icon]()
   }
-  const itemRole = options.role === 'listbox' ? 'option' : 'menuitem'
+  // An item that can be checked says whether it is; plain `menuitem` has no way to.
+  const itemRole =
+    options.role === 'listbox'
+      ? 'option'
+      : item.checked
+        ? 'menuitemcheckbox'
+        : 'menuitem'
   let menuItem: HTMLElement
   const props = item.properties || {}
   if (typeof item?.action === 'string') {
@@ -1232,8 +1247,11 @@ export const createMenuAction = (
   if (item.tooltip) {
     menuItem.dataset.tooltip = item.tooltip
   }
+  // "true" or "false": empty is neither, and an option without it can't be chosen (#5919).
   if (options.role === 'listbox') {
-    menuItem.toggleAttribute('aria-selected', checked !== false)
+    menuItem.setAttribute('aria-selected', String(checked !== false))
+  } else if (item.checked) {
+    menuItem.setAttribute('aria-checked', String(checked !== false))
   }
   if (item?.enabled && !item.enabled()) {
     menuItem.setAttribute('disabled', '')
@@ -1256,6 +1274,7 @@ export const createDropMenuItem = (
   const menuItem = button(
     props,
     {
+      role: 'menuitem',
       onDragenter(event: DragEvent) {
         clearDropGraceTimer()
         menuItem.classList.add('xin-drop-over', 'tosi-drop-over')
@@ -1313,12 +1332,13 @@ export const createSubMenu = (
   let disclosureTimer: ReturnType<typeof setTimeout> | null = null
   let disclosed = false
 
+  const isOption = options.role === 'listbox'
   const props = item.properties || {}
   const submenuItem = button(
     props,
     {
-      role: options.role === 'listbox' ? 'option' : 'menuitem',
-      ariaHaspopup: 'menu',
+      role: isOption ? 'option' : 'menuitem',
+      ariaHaspopup: isOption ? 'listbox' : 'menu',
       disabled: !(!item.enabled || item.enabled()),
       onClick(event: Event) {
         if (options._dropMode) return
@@ -1326,6 +1346,8 @@ export const createSubMenu = (
           Object.assign({}, options, {
             menuItems: resolveMenuItems(item.menuItems),
             target: submenuItem,
+            id: undefined,
+            label: captionOf(item, options),
             submenuDepth: (options.submenuDepth || 0) + 1,
             position: 'side',
           })
@@ -1362,6 +1384,8 @@ export const createSubMenu = (
               Object.assign({}, options, {
                 menuItems: filteredItems,
                 target: submenuItem,
+                id: undefined,
+                label: captionOf(item, options),
                 submenuDepth: (options.submenuDepth || 0) + 1,
                 position: 'side',
                 _dropMode: true,
@@ -1415,6 +1439,20 @@ export const createSubMenu = (
     chevronRightIcon({ style: { justifySelf: 'flex-end' } })
   )
   submenuItem.classList.add('xin-menu-item', 'tosi-menu-item')
+  /*
+  Checked as an action row is (#3968): the class, and in words. A row that opens a menu can't
+  also be a checkbox, so a menu says the current choice is inside it with `aria-current`.
+  */
+  if (item.checked) {
+    submenuItem.classList.toggle('xin-menu-item-checked', checked !== false)
+    submenuItem.classList.toggle('tosi-menu-item-checked', checked !== false)
+  }
+  if (isOption) {
+    submenuItem.setAttribute('aria-selected', String(checked !== false))
+  } else {
+    submenuItem.setAttribute('aria-expanded', 'false')
+    if (checked) submenuItem.setAttribute('aria-current', 'true')
+  }
   if (item.tooltip) {
     submenuItem.dataset.tooltip = item.tooltip
   }
@@ -1429,7 +1467,11 @@ export const createMenuItem = (
   options: PopMenuOptions
 ): HTMLElement => {
   if (item === null) {
-    return span({ class: 'xin-menu-separator tosi-menu-separator' })
+    return span({
+      class: 'xin-menu-separator tosi-menu-separator',
+      // A list of options may hold no separator.
+      ...(options.role === 'listbox' ? {} : { role: 'separator' }),
+    })
   } else if (typeof item === 'function') {
     const el = item()
     el.classList.add('xin-menu-element', 'tosi-menu-element')
@@ -1452,6 +1494,7 @@ export const createMenuItem = (
       return button(
         {
           class: 'xin-menu-item tosi-menu-item',
+          role: 'menuitem',
           disabled: true,
         },
         icon,
@@ -1472,6 +1515,17 @@ export const createMenuItem = (
   }
 }
 
+/*
+A menu is at the end of the document, away from what opened it, so it carries that control's
+name: a list of options with none is announced as "list box" and nothing else (#5919). Only a
+control's own words are its name; a row or a canvas with a context menu is not read out whole.
+*/
+const nameOfTarget = (target: HTMLElement): string =>
+  accessibleName(target) ||
+  (target.matches('button, a, summary, [role="button"], [role^="menuitem"]')
+    ? (target.textContent ?? '').replace(/\s+/g, ' ').trim()
+    : '')
+
 export const menu = (options: PopMenuOptions): HTMLDivElement => {
   const { target, width, menuItems, role = 'menu' } = options
   const hasIcons = menuItems.find(
@@ -1482,6 +1536,7 @@ export const menu = (options: PopMenuOptions): HTMLDivElement => {
   )
 
   const menuDepth = options.submenuDepth || 0
+  const label = options.label ?? nameOfTarget(target)
 
   const menuDiv = div(
     {
@@ -1496,6 +1551,8 @@ export const menu = (options: PopMenuOptions): HTMLDivElement => {
         .filter(Boolean)
         .join(' '),
       role,
+      ...(options.id ? { id: options.id } : {}),
+      ...(label ? { 'aria-label': label } : {}),
       onClick() {
         if (!options._dropMode) {
           removeLastMenu(0)
@@ -1653,6 +1710,9 @@ export const removeLastMenu = (depth = 0): PoppedMenu | undefined => {
   )
   for (const popped of toBeRemoved) {
     popped.menu.remove()
+    if (popped.target.hasAttribute('aria-expanded')) {
+      popped.target.setAttribute('aria-expanded', 'false')
+    }
     if (popped.onClose) {
       popped.onClose()
     }
@@ -1680,6 +1740,10 @@ export interface PopMenuOptions {
   hideDisabled?: boolean
   onClose?: () => void
   role?: 'menu' | 'listbox'
+  /** The menu's name for a screen reader; by default, the target's own. */
+  label?: string
+  /** An id for the menu, for an `aria-controls` that says what opened it. */
+  id?: string
   /**
    * What a scroll that moves the target does to the menu: `'remove'` closes it (the default),
    * `'follow'` keeps it beside the target. A menu under a field someone is typing in follows:
@@ -1764,6 +1828,16 @@ export const popMenu = (options: PopMenuOptions): void => {
   float.remainOnScroll = options._dropMode
     ? 'remain'
     : (options.remainOnScroll ?? 'remove')
+  // A scroll or a resize takes the float away itself. The menu is closed all the same: a select
+  // that wasn't told went on saying it was expanded, and ↓ no longer opened it.
+  float.whenRemoved = () => {
+    const depth = poppedMenus.findIndex((popped) => popped.menu === float)
+    if (depth > -1) removeLastMenu(depth)
+  }
+  // A button that says it is closed now says it is open; removeLastMenu puts it back.
+  if (target.hasAttribute('aria-expanded')) {
+    target.setAttribute('aria-expanded', 'true')
+  }
   // A menu takes focus, so a keyboard or screen reader user is in it rather than left on the
   // button with the menu at the end of the document (#4808). Not a drop menu (a drag is in
   // progress), and not over someone typing: an editable select filters as you type.
@@ -1786,7 +1860,7 @@ export const popMenu = (options: PopMenuOptions): void => {
     const items = enabledItems(content)
     focusItem(
       (options.role === 'listbox' &&
-        items.find((item) => item.hasAttribute('aria-selected'))) ||
+        items.find((item) => item.getAttribute('aria-selected') === 'true')) ||
         items[0]
     )
   }
@@ -1978,6 +2052,7 @@ export class TosiMenu extends withAttributes({
         tabindex: 0,
         part: 'trigger',
         ariaHaspopup: 'menu',
+        ariaExpanded: 'false',
         onClick: this.showMenu,
       },
       tosiSlot()
@@ -1987,12 +2062,13 @@ export class TosiMenu extends withAttributes({
     super.render()
     /*
     The trigger is the control a screen reader reaches, and a menu shown as an icon alone has
-    no text to name it (#3572). The host's own name carries over: `aria-label`, else `title`.
+    no text to name it (#3572). The host's own name carries over (a11y.ts).
     */
-    const name = this.getAttribute('aria-label') || this.title
-    const { trigger } = this.parts as TosiMenuParts
-    if (name) trigger.setAttribute('aria-label', name)
-    else trigger.removeAttribute('aria-label')
+    setAttr(
+      (this.parts as TosiMenuParts).trigger,
+      'aria-label',
+      accessibleName(this)
+    )
   }
 
   handleShortcut = async (event: KeyboardEvent) => {

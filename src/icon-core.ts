@@ -116,6 +116,8 @@ export const svg2DataUrl = (
   */
   const styled = svg.querySelectorAll('[style]')
   svg.removeAttribute('style')
+  // About the page it was drawn for, not the picture.
+  svg.removeAttribute('aria-hidden')
   // The root's round ends and corners were variables, which resolve to nothing in here.
   for (const name of ['stroke-linecap', 'stroke-linejoin']) {
     if (!svg.hasAttribute(name)) svg.setAttribute(name, 'round')
@@ -238,6 +240,22 @@ spinRule.apply = (baseName, match, parts) => {
   return wrapIcon(baseName, parts, spun)
 }
 
+/*
+An icon is a picture beside a caption, or in a control that has a name of its own, so a screen
+reader passes over it. Unnamed, Chrome and Safari announce it as "image" (a rating read out ten
+of them). Give it an `aria-label` (or a `title`) where it says something nothing else does.
+*/
+function describeIcon(icon: Element): void {
+  const name = icon.getAttribute('aria-label') || icon.getAttribute('title')
+  if (name || icon.hasAttribute('aria-labelledby')) {
+    if (name && !icon.hasAttribute('aria-label'))
+      icon.setAttribute('aria-label', name)
+    if (!icon.hasAttribute('role')) icon.setAttribute('role', 'img')
+  } else if (!icon.hasAttribute('role') && !icon.querySelector('title')) {
+    icon.setAttribute('aria-hidden', 'true')
+  }
+}
+
 let iconIdCounter = 0
 
 // The theme's icon variables, then <tosi-icon>'s private ones (see SvgIcon), then the default.
@@ -334,6 +352,7 @@ function makeIcon(spec: string, parts: ElementPart[]): SVGElement {
     style('fill', iconFill('currentColor'))
   }
   style('height', iconSize)
+  describeIcon(svg)
   return svg
 }
 
@@ -365,8 +384,16 @@ export function wrapIcon(
       if (props.class) {
         wrapper.classList.add(...String(props.class).split(' '))
       }
+      for (const [key, attribute] of [
+        ['aria-label', 'aria-label'],
+        ['ariaLabel', 'aria-label'],
+        ['title', 'title'],
+      ]) {
+        if (props[key]) wrapper.setAttribute(attribute, String(props[key]))
+      }
     }
   }
+  describeIcon(wrapper)
   return wrapper
 }
 
@@ -630,6 +657,9 @@ export class SvgIcon extends withAttributes({
     if (this.fill) {
       style.fill = this.fill
     }
+    // A named <tosi-icon> is a picture with that name; the drawing in it says nothing.
+    const name = this.getAttribute('aria-label') || this.title
+    if (name && !this.hasAttribute('role')) this.setAttribute('role', 'img')
     this.append(icons[this.icon]({ style }))
   }
 }

@@ -304,7 +304,9 @@ export class TosiPasswordStrength extends withAttributes({
     level.style.width = `${(strength + 1) * 16.67}%`
     this.style.setProperty('--indicator-color', colors[strength])
     this.style.setProperty('--description-color', descriptionColors[strength])
-    description.textContent = this.strengthDescriptions[strength]
+    // Only when it changes, or a screen reader says it again at every letter typed.
+    const said = this.strengthDescriptions[strength]
+    if (description.textContent !== said) description.textContent = said
   }
 
   update = (event: Event) => {
@@ -318,7 +320,7 @@ export class TosiPasswordStrength extends withAttributes({
     span(
       { part: 'meter' },
       span({ part: 'level' }),
-      span({ part: 'description' })
+      span({ part: 'description', role: 'status' })
     ),
   ]
 
@@ -327,6 +329,12 @@ export class TosiPasswordStrength extends withAttributes({
 
     const input = this.querySelector('input') as HTMLInputElement
     this.updateIndicator(input?.value)
+    // The strength is read with the field it is about, unless its author described the field.
+    if (input && !input.hasAttribute('aria-describedby')) {
+      const { description } = this.parts
+      description.id ||= `${this.instanceId}-strength`
+      input.setAttribute('aria-describedby', description.id)
+    }
   }
 }
 

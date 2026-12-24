@@ -1,5 +1,80 @@
 # Changelog
 
+## 1.21.1
+
+> **What a screen reader hears, control by control.** We read Chrome's own accessibility tree for
+> every control, open and closed, instead of trusting a checker: axe passed a `<tosi-segmented>`
+> that was plain text, and tables whose every column was called "Column Options".
+>
+> **If you use `<tosi-rating>` in a form, upgrade, and doubt the 3s you have collected.** Pressing
+> Tab to go past an unrated rating rated it 3 (or the middle of your range).
+>
+> **Look at these when you upgrade:**
+> - **CSS that says `[aria-selected]`** now also matches `aria-selected="false"`, which a select's
+>   other options and a month's other days have. Say `[aria-selected="true"]`. A table's rows have
+>   it only when selected, as before.
+> - **Tests that find things by role.** A menu item with a `checked` function is a
+>   `menuitemcheckbox`; a segmented choice is a `radio` or a `checkbox`, and no longer a `<label>`;
+>   an editable cell is a `textbox`, `checkbox`, or `combobox` inside a `gridcell`; a rating's
+>   `slider` is inside the element, not the element.
+> - **Tab stops.** A segmented control, a month's days, and a row of tabs are one each, as native
+>   radio buttons are. The arrow keys move within them, and in a segmented control they choose. And
+>   no form control has a stop of its own before the real one. A rule like `tosi-select:focus` drew
+>   on that one: say `:focus-within`.
+> - **An icon is hidden from screen readers unless you name it**, with `aria-label` or `title`,
+>   when you make it.
+
+### Fixed
+
+- **`<tosi-rating>` rated itself 3 as you tabbed past it.** Any key set the value, not only the
+  arrows. It also took the arrow keys when `readonly`.
+- **`<tosi-rating>` is announced.** Its slider role was on an element that never has the focus, and
+  its label replaced the one you gave it. It is named as you name it, says "3 out of 5" or "No
+  rating", and Home and End work. A `readonly` one is a picture, and not a Tab stop.
+- **`<tosi-segmented>` is a named group of radio buttons, or checkboxes** (#5921). It was plain
+  text. A choice whose caption or icon changes shows the new one and keeps the focus. In the field
+  for "other", the arrow keys threw an error, a re-render took back what you had typed, and leaving
+  the field pulled you back in.
+- **Every form control was two Tab stops**, the first with no name, where no key did anything. Now
+  there is one, and `focus()`, a click on the `<label>`, and a failed validation all go to the
+  control inside. For `<tosi-select>`, `<tosi-segmented>`, `<tosi-rating>`, `<tosi-month>`,
+  `<tosi-tag-list>`, `<tosi-rich-text>`, and `<tosi-otp>`.
+- **An open `<tosi-select>` says what it is a list of and which option is chosen** (#5919), and its
+  button points to it. Closed by a scroll or a resize, it went on saying it was expanded, and the
+  down arrow no longer opened it.
+- **Menus have names**, and say which items are checked and whether a submenu is open. A submenu
+  with a `checked` that is true is drawn as checked, icon or not (#3968).
+- **`<tosi-month>` is a calendar grid.** Its days were loose numbers and forty-odd Tab stops. Each is
+  read as its full date, the arrow keys, Home, End, Page Up, and Page Down move among them, and a
+  change of month is announced. Once you had picked a day, any re-render took the focus back from
+  wherever you had gone; and on a page with `initTooltips()`, clicking a day picked nothing.
+- **`<tosi-table>`'s headers are named by their columns.** Chrome called every one "Column Options",
+  because it leaves out text that can be dragged. True and false are read as "Yes" and "No", not as
+  a nameless image. An editable cell is heard as the control it is: a checkbox didn't say whether it
+  was checked. The table takes the name you give it.
+- **`<tosi-rich-text>` is announced as a text field**, its toolbar has a name, and its buttons say
+  whether they are on. Outdent was called "indent". A `value` set before the element was on the page
+  was dropped.
+- **Dialogs are named by their heading**, and `alert` and `confirm` have their message read out.
+- **Tooltips** no longer take away an icon button's name when the pointer passes over it (#4363),
+  show for the keyboard as well as the pointer, and are read as descriptions. `initTooltips()` called
+  again added its listeners again.
+- **`<tosi-tag-list>`** says which list it is, and removing a tag with the keyboard moves you to the
+  next one instead of the top of the page.
+- **`<tosi-color>`** says which colour its three controls are for; a password's strength is read with
+  its field and announced when it changes; a tab's panel takes the tab's name; a carousel numbers its
+  slides and says which dot is current; `<tosi-schema-form>` ties each error and help text to its
+  field; `<tosi-field>` no longer has a second, nameless field beside a control of its own.
+
+### New
+
+- `popMenu({ label, id })`: the menu's name, when the target's isn't right, and an id for
+  `aria-controls`.
+- `TosiDialog.describedBy`: the element whose text is read as the dialog opens.
+- Five strings to translate, if you have a localization table: `Rating`, `No rating`,
+  `{value} out of {max}`, `Formatting`, and `Rich text`. `Yes` and `No` are now read out for a
+  table's true and false, so they need a row too.
+
 ## 1.21.0
 
 > **The end of the `xin*` names, a `<tosi-crud>` that looks after your edits, and the milestone

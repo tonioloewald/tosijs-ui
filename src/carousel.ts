@@ -55,6 +55,8 @@ This is a minimalist carousel component that supports the usual stuff.
 
 ## Behaviour
 
+- **Name it, and its slides:** `aria-label` on the carousel, and on each slide. A slide without
+  one is read as "1 out of 8".
 - **`auto` holds still while someone is looking:** while a mouse hovers over it, while keyboard
   focus is inside it, and always when the reader asks for reduced motion
   (`prefers-reduced-motion: reduce`, which also makes paging jump instead of animating). A swipe
@@ -77,6 +79,8 @@ import { ElementCreator, elements, vars, withAttributes } from 'tosijs'
 import { chevronLeft as chevronLeftIcon } from './icons/chevronLeft.js'
 import { chevronRight as chevronRightIcon } from './icons/chevronRight.js'
 import { prefersReducedMotion } from './reduced-motion.js'
+import { setAttr } from './a11y.js'
+import { localizeAt } from './locale-scope.js'
 
 const { button, slot, div } = elements
 
@@ -331,10 +335,9 @@ export class TosiCarousel extends withAttributes({
     const { scroller, progress } = this.parts as CarouselParts
     const page = scroller.scrollLeft / scroller.offsetWidth
     ;[...progress.children].forEach((dot, index) => {
-      dot.classList.toggle(
-        'current',
-        Math.floor(index / this.maxVisibleItems - page) === 0
-      )
+      const current = Math.floor(index / this.maxVisibleItems - page) === 0
+      dot.classList.toggle('current', current)
+      setAttr(dot, 'aria-current', current ? 'true' : null)
     })
     this.lastAutoAdvance = Date.now()
     clearTimeout(this.snapTimer)
@@ -379,6 +382,9 @@ export class TosiCarousel extends withAttributes({
       this.page = Math.floor(index / this.maxVisibleItems)
     }
   }
+
+  /** The slides numbered here, which are renumbered when some come or go. */
+  #numbered = new WeakSet<Element>()
 
   private snapTimer: ReturnType<typeof setTimeout> | undefined
   private animationFrame: number | null = null
@@ -435,9 +441,9 @@ export class TosiCarousel extends withAttributes({
   connectedCallback() {
     super.connectedCallback()
 
+    // A role description says nothing without a role, and neither did the rest.
+    if (!this.hasAttribute('role')) this.setAttribute('role', 'group')
     this.ariaRoleDescription = 'carousel'
-    this.ariaOrientation = 'horizontal'
-    this.ariaReadOnly = 'true'
 
     const { back, forward, scroller, progress } = this.parts
     back.addEventListener('click', this.back)
@@ -473,8 +479,26 @@ export class TosiCarousel extends withAttributes({
     const { dots, arrows, visibleItems, lastPage } = this
     const { progress, back, forward, grid } = this.parts as CarouselParts
 
-    visibleItems.forEach((item) => {
+    // Which slide of how many, for a slide whose author gave it no name of its own.
+    visibleItems.forEach((item, index) => {
       item.role = 'group'
+      item.ariaRoleDescription ??= 'slide'
+      if (
+        this.#numbered.has(item) ||
+        !(
+          item.hasAttribute('aria-label') ||
+          item.hasAttribute('aria-labelledby')
+        )
+      ) {
+        this.#numbered.add(item)
+        item.setAttribute(
+          'aria-label',
+          localizeAt(this, '{value} out of {max}', {
+            value: index + 1,
+            max: visibleItems.length,
+          })
+        )
+      }
     })
     grid.style.gridTemplateColumns = `${
       100 / this.maxVisibleItems / (1 + this.lastPage)

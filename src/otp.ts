@@ -139,6 +139,7 @@ import {
   withAttributes,
 } from 'tosijs'
 import { chainRadius, chainTransition } from './theme-chain.js'
+import { DELEGATES_FOCUS } from './a11y.js'
 
 const { div, input, span } = elements
 
@@ -657,6 +658,10 @@ export class TosiOtp extends withAttributes({
   private stopListeningForSms(): void {
     this.smsAbort?.abort()
     this.smsAbort = undefined
+  }
+
+  attachShadow(init: ShadowRootInit): ShadowRoot {
+    return super.attachShadow({ ...init, ...DELEGATES_FOCUS })
   }
 
   disconnectedCallback(): void {

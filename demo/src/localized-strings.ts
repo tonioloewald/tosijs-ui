@@ -3,6 +3,7 @@ English	French	Finnish	Swedish	Chinese	Japanese	Korean	Spanish	German	Italian
 English	Français	suomi	Svenska	简体中文	日本語	한국어	Español	Deutsch	Italiano
 🇺🇸	🇫🇷	🇫🇮	🇸🇪	🇨🇳	🇯🇵	🇰🇷	🇪🇸	🇩🇪	🇮🇹
 {count} records	{count} enregistrements	{count} tietuetta	{count} poster	{count} 条记录	{count} 件のレコード	레코드 {count}개	{count} registros	{count} Datensätze	{count} record
+{value} out of {max}	{value} sur {max}	{value}/{max}	{value} av {max}	{value}/{max}	{max}中{value}	{max} 중 {value}	{value} de {max}	{value} von {max}	{value} su {max}
 Accept	Accepter	Hyväksy	Godkänn	接受	承認	수락	Aceptar	Übernehmen	Accetta
 Add {item}	Ajouter {item}	Lisää {item}	Lägg till {item}	添加{item}	{item}を追加	{item} 추가	Añadir {item}	{item} hinzufügen	Aggiungi {item}
 Alert	Alerte	Huomautus	Meddelande	提示	お知らせ	알림	Aviso	Hinweis	Avviso
@@ -36,6 +37,7 @@ Exit	Sortir	Poistu	Lämna	退出	終了	나가기	Salir	Verlassen	Esci
 File	Fichier	Tiedosto	Fil	文件	ファイル	파일	Archivo	Datei	File
 Filter	Filtre	Suodatin	Filter	筛选	フィルター	필터	Filtro	Filter	Filtro
 Float	Flottant	Kelluva	Flytande	浮动	フロート	플로팅	Flotante	Schwebend	Galleggiante
+Formatting	Mise en forme	Muotoilu	Formatering	格式	書式	서식	Formato	Formatierung	Formattazione
 Forms	Formulaires	Lomakkeet	Formulär	表单	フォーム	양식	Formularios	Formulare	Moduli
 Heading	Titre	Otsikko	Rubrik	标题	見出し	제목	Título	Überschrift	Intestazione
 Hide Column	Masquer la colonne	Piilota sarake	Dölj kolumn	隐藏列	列を非表示	열 숨기기	Ocultar columna	Spalte ausblenden	Nascondi colonna
@@ -62,6 +64,7 @@ Name	Nom	Nimi	Namn	姓名	名前	이름	Nombre	Name	Nome
 Navigate	Naviguer	Siirry	Navigera	导航	移動	이동	Navegar	Navigieren	Naviga
 New	Nouveau	Uusi	Ny	新建	新規	새로 만들기	Nuevo	Neu	Nuovo
 No	Non	Ei	Nej	否	いいえ	아니요	No	Nein	No
+No rating	Aucune note	Ei arvosanaa	Inget betyg	未评分	未評価	평가 없음	Sin valoración	Keine Bewertung	Nessuna valutazione
 No schema, and nothing to infer one from.	Aucun schéma, et rien à partir de quoi en déduire un.	Ei skeemaa, eikä mitään, mistä sellaisen voisi päätellä.	Inget schema, och inget att härleda ett från.	没有模式，也没有可从中推断模式的数据。	スキーマがなく、推論の元になるデータもありません。	스키마가 없고, 스키마를 추론할 데이터도 없습니다.	No hay esquema, ni nada de lo que inferir uno.	Kein Schema, und nichts, woraus sich eines ableiten ließe.	Nessuno schema, e niente da cui dedurne uno.
 Notifications	Notifications	Ilmoitukset	Aviseringar	通知	通知	알림	Notificaciones	Benachrichtigungen	Notifiche
 OK	OK	OK	OK	确定	OK	확인	Aceptar	OK	OK
@@ -79,6 +82,7 @@ Rating	Notation	Arvosana	Betyg	评分	評価	평가	Valoración	Bewertung	Valuta
 Redo	Refaire	Tee uudelleen	Gör om	重做	やり直す	다시 실행	Rehacer	Wiederholen	Ripeti
 Reject	Rejeter	Hylkää	Avvisa	拒绝	却下	거부	Rechazar	Ablehnen	Rifiuta
 Remove	Supprimer	Poista	Ta bort	移除	削除	제거	Quitar	Entfernen	Rimuovi
+Rich text	Texte enrichi	Muotoiltu teksti	Formaterad text	富文本	リッチテキスト	서식 있는 텍스트	Texto enriquecido	Formatierter Text	Testo formattato
 Right#direction	Droite	Oikea	Höger	右	右	오른쪽	Derecha	Rechts	Destra
 Save	Sauvegarder	Tallenna	Spara	保存	保存	저장	Guardar	Speichern	Salva
 Search	Rechercher	Haku	Sök	搜索	検索	검색	Buscar	Suchen	Cerca

@@ -47,6 +47,12 @@ The dialog always supplies its own **OK** button (`part="ok"`, which closes with
 `'confirm'`). Buttons you put in the `footer` slot appear **beside** it, not instead of it, so
 add a Cancel button there, not a second OK.
 
+## Its name
+
+A screen reader announces a dialog by its heading (the `header` slot), or by an `aria-label` on
+the `<tosi-dialog>`. `alert` and `confirm` have their message read with it. For a dialog of your
+own whose focus starts past the text that matters, set `describedBy` to the element holding it.
+
 ## Closing
 
 Every way a dialog closes — the OK button, `close(reason)`, a background click when
@@ -198,6 +204,7 @@ import { findHighestZ } from './track-drag.js'
 // localize-core, not localize: the same table, without pulling select and menu into a dialog
 import { localize } from './localize-core.js'
 import { localizeAt } from './locale-scope.js'
+import { accessibleName, setAttr } from './a11y.js'
 import {
   chainElevation,
   chainRadius,
@@ -327,18 +334,20 @@ export class TosiDialog extends Component<DialogParts> {
     const say = wording(o)
     const text = say(message)
     return new Promise((resolve) => {
+      const said = text.includes('\n')
+        ? elements.pre({ style: { whiteSpace: 'pre-wrap', margin: 0 } }, text)
+        : p(text)
       const alertDialog = tosiDialog(
         {
           removeOnClose: true,
+          describedBy: said,
           closeOnBackgroundClick: true,
           dialogWillClose() {
             resolve()
           },
         },
         h3({ slot: 'header' }, say(o.title, 'Alert')),
-        text.includes('\n')
-          ? elements.pre({ style: { whiteSpace: 'pre-wrap', margin: 0 } }, text)
-          : p(text)
+        said
       )
       present(alertDialog, o)
     })
@@ -360,9 +369,11 @@ export class TosiDialog extends Component<DialogParts> {
         },
         say(o.cancel, 'Cancel')
       )
+      const said = p(say(message))
       const confirmDialog = tosiDialog(
         {
           removeOnClose: true,
+          describedBy: said,
           dialogWillClose(reason?: string) {
             resolve(reason === 'confirm')
           },
@@ -370,7 +381,7 @@ export class TosiDialog extends Component<DialogParts> {
           ...(o.danger ? { initialFocus: () => cancel.focus() } : {}),
         },
         h3({ slot: 'header' }, say(o.title, 'Confirm')),
-        p(say(message)),
+        said,
         cancel
       )
       present(confirmDialog, o)
@@ -487,6 +498,7 @@ export class TosiDialog extends Component<DialogParts> {
       ok.textContent = this.#okCaption = localizeAt(this, 'OK')
     }
     this.style.zIndex = String(findHighestZ())
+    this.#nameDialog()
     this.#settled = false
     return new Promise((resolve) => {
       this.#modalResolution = resolve
@@ -495,6 +507,24 @@ export class TosiDialog extends Component<DialogParts> {
         this.initialFocus()
       })
     })
+  }
+
+  /*
+  A dialog is announced by its name as it opens, and it had none. Its name is the one given to
+  <tosi-dialog>, else its heading. `describedBy` is the message of `alert` and `confirm`, read
+  with it: the focus goes to a button, past the text that says what the button does.
+  */
+  describedBy: Element | null = null
+  #nameDialog(): void {
+    const element = this.parts.dialog
+    const heading = element.querySelector(':scope > header')
+    const name = accessibleName(this)
+    setAttr(element, 'aria-label', name)
+    const labelled = !name && heading?.textContent?.trim()
+    if (labelled) heading!.id ||= `${this.instanceId}-heading`
+    setAttr(element, 'aria-labelledby', labelled ? heading!.id : null)
+    if (this.describedBy) this.describedBy.id ||= `${this.instanceId}-message`
+    setAttr(element, 'aria-describedby', this.describedBy?.id)
   }
 
   /**

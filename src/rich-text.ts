@@ -61,6 +61,9 @@ the shadowDOM).
 If you set the `widgets` attribute to `default` or `minimal` you will get a toolbar
 for free. Or you can add your own custom widgets.
 
+A button for something that is on or off where the caret is (bold, a list, an alignment) says
+which with `aria-pressed`, your own `commandButton`s included.
+
 ## helper functions
 
 A number of helper functions are available, including:
@@ -148,6 +151,8 @@ import type { IconElement } from './icon-types.js'
 
 import { tosiSelect, TosiSelect } from './select.js'
 import { spacer as layoutSpacer } from './layout.js'
+import { accessibleName, passFocusIn, setAttr } from './a11y.js'
+import { localizeAt } from './locale-scope.js'
 
 const { tosiSlot, div, button } = elements
 
@@ -209,7 +214,7 @@ const paragraphStyleWidgets = () => [
   commandButton('numbered list', 'insertOrderedList', listNumberIcon()),
   spacer(),
   commandButton('indent', 'indent', indentIcon()),
-  commandButton('indent', 'outdent', outdentIcon()),
+  commandButton('outdent', 'outdent', outdentIcon()),
 ]
 
 const characterStyleWidgets = () => [
@@ -230,6 +235,22 @@ export const richTextWidgets = () => [
   ...paragraphStyleWidgets(),
   spacer(),
   ...characterStyleWidgets(),
+]
+
+// Commands that are on or off where the caret is; the rest (indent, undo) only do something.
+const TOGGLES = [
+  'bold',
+  'italic',
+  'underline',
+  'strikeThrough',
+  'subscript',
+  'superscript',
+  'justifyLeft',
+  'justifyCenter',
+  'justifyRight',
+  'justifyFull',
+  'insertOrderedList',
+  'insertUnorderedList',
 ]
 
 interface EditorParts extends PartsMap {
@@ -276,6 +297,7 @@ export class RichText extends withAttributes({
   formDisabledCallback(disabled: boolean) {
     if (this.isInitialized) {
       this.parts.doc.contentEditable = disabled ? 'false' : 'true'
+      setAttr(this.parts.doc, 'aria-disabled', disabled ? 'true' : null)
     }
   }
 
@@ -397,12 +419,16 @@ export class RichText extends withAttributes({
     tosiSlot({
       name: 'toolbar',
       part: 'toolbar',
+      role: 'toolbar',
       onClick: this.handleButtonClick,
       onChange: this.handleSelectChange,
     }),
     div({
       part: 'doc',
       contenteditable: true,
+      // An editable <div> is announced as nothing in particular; it is a text field.
+      role: 'textbox',
+      ariaMultiline: 'true',
       style: {
         flex: '1 1 auto',
         outline: 'none',
@@ -439,6 +465,19 @@ export class RichText extends withAttributes({
     this._updatingBlockStyle = false
   }
 
+  /** Says on each toggle button whether it is on for the selection. */
+  private updateToggles(): void {
+    if (!this.selectedBlocks.length) return
+    const buttons = this.parts.toolbar.querySelectorAll('[data-command]')
+    for (const el of Array.from(buttons)) {
+      const command = (el as HTMLElement).dataset.command ?? ''
+      if (TOGGLES.includes(command)) {
+        const on = document.queryCommandState?.(command) === true
+        el.setAttribute('aria-pressed', String(on))
+      }
+    }
+  }
+
   // Check if the editor has meaningful content
   private hasContent(): boolean {
     const text = this.parts.doc.textContent || ''
@@ -468,10 +507,14 @@ export class RichText extends withAttributes({
   }
 
   connectedCallback(): void {
+    passFocusIn(this, () => this.parts.doc)
     super.connectedCallback()
 
     const { doc, content } = this.parts
-    if (content.innerHTML !== '' && doc.innerHTML === '') {
+    if (!this.isInitialized && this._value) {
+      // A value given before it was on the page was dropped. It wins over the slot.
+      doc.innerHTML = this._value
+    } else if (content.innerHTML !== '' && doc.innerHTML === '') {
       doc.innerHTML = content.innerHTML
       content.innerHTML = ''
     }
@@ -486,16 +529,32 @@ export class RichText extends withAttributes({
     // Initialize validity state
     this.updateValidity()
 
-    document.addEventListener('selectionchange', (event: Event) => {
-      this.updateBlockStyle()
-      this.selectionChange(event, this)
-    })
+    document.addEventListener('selectionchange', this.handleSelectionChange)
+  }
+
+  disconnectedCallback(): void {
+    super.disconnectedCallback()
+    document.removeEventListener('selectionchange', this.handleSelectionChange)
+  }
+
+  private handleSelectionChange = (event: Event) => {
+    this.updateBlockStyle()
+    this.updateToggles()
+    this.selectionChange(event, this)
   }
 
   render(): void {
-    const { toolbar } = this.parts
+    const { toolbar, doc } = this.parts
 
     super.render()
+
+    setAttr(
+      doc,
+      'aria-label',
+      accessibleName(this) || localizeAt(this, 'Rich text')
+    )
+    setAttr(doc, 'aria-required', this.required ? 'true' : null)
+    setAttr(toolbar, 'aria-label', localizeAt(this, 'Formatting'))
 
     if (toolbar.children.length === 0) {
       switch (this.widgets) {

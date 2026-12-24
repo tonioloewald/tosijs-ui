@@ -307,6 +307,19 @@ how it's styled.
 - `stroke-width` (defaults to 0, the theme's `--tosi-icon-stroke-width`) is the width of the
   stroke in the icon's own units (most icons are drawn 24 units tall)
 
+### Icons and screen readers
+
+An icon is decoration, beside a caption or in a button with a name, so a screen reader passes
+over it (`aria-hidden="true"`). Where it says something nothing else does, name it when you make
+it, and it is a picture with that name:
+
+```js:static
+icons.check({ 'aria-label': 'paid' })
+```
+```html:static
+<tosi-icon icon="check" title="paid"></tosi-icon>
+```
+
 ### A style you give an icon wins
 
 The icon's own styles (`fill`, `stroke`, `stroke-width`, round caps and joins, `height`) are

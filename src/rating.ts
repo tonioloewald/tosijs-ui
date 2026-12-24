@@ -68,9 +68,12 @@ test('rating has correct max', () => {
 
 ## Keyboard
 
-`<tosi-rating>` should be fully keyboard navigable (and, I hope, accessible).
+A rating is a slider to a screen reader: "Service, 3 out of 5". Name it as you would an
+`<input>`: with a `<label>`, `aria-label` or `title`. Otherwise it is just "Rating". A
+`readonly` one is a picture with the same words, and Tab skips it.
 
-The up key increases the rating, down descreases it. This is the same
+The up (or right) key increases the rating, down (or left) decreases it, and Home and End go to
+the lowest and the highest. This is the same
 as the behavior of `<input type="number">`, [Shoelace's rating widget](https://shoelace.style/components/rating/),
 and (in my opinion) common sense, but  not like [MUI's rating widget](https://mui.com/material-ui/react-rating/).
 */
@@ -80,6 +83,8 @@ and (in my opinion) common sense, but  not like [MUI's rating widget](https://mu
 import { elements, ElementCreator, PartsMap, withAttributes } from 'tosijs'
 import { icons } from './icon-core.js'
 import { chainDuration, chainTransition } from './theme-chain.js'
+import { DELEGATES_FOCUS, accessibleName, setAttr } from './a11y.js'
+import { localizeAt } from './locale-scope.js'
 // The default icon, drawn by name.
 import './icons/star.js'
 
@@ -200,12 +205,21 @@ export class TosiRating extends withAttributes({
   }
 
   handleKey = (event: KeyboardEvent) => {
+    if (this.readonly) return
     let value = this.value === '' ? NaN : Number(this.value)
     if (isNaN(value)) {
       value = Math.round((this.min + this.max) * 0.5 * this.step) * this.step
     }
     let blockEvent = false
     switch (event.key) {
+      case 'Home':
+        value = this.min
+        blockEvent = true
+        break
+      case 'End':
+        value = this.max
+        blockEvent = true
+        break
       case 'ArrowUp':
       case 'ArrowRight':
         value += this.step
@@ -217,11 +231,15 @@ export class TosiRating extends withAttributes({
         blockEvent = true
         break
     }
-    this.value = Math.max(Math.min(value, this.max), this.min)
     if (blockEvent) {
+      this.value = Math.max(Math.min(value, this.max), this.min)
       event.stopPropagation()
       event.preventDefault()
     }
+  }
+
+  attachShadow(init: ShadowRootInit): ShadowRoot {
+    return super.attachShadow({ ...init, ...DELEGATES_FOCUS })
   }
 
   connectedCallback() {
@@ -229,7 +247,6 @@ export class TosiRating extends withAttributes({
 
     const { container } = this.parts as RatingParts
 
-    container.tabIndex = 0
     container.addEventListener('mousemove', this.update, true)
     container.addEventListener('mouseleave', this.update)
     container.addEventListener('blur', this.update)
@@ -246,17 +263,38 @@ export class TosiRating extends withAttributes({
     const height = this.iconSize + 'px'
     this.style.setProperty('--tosi-icon-size', height)
 
-    if (this.readonly) {
-      this.role = 'image'
-    } else {
-      this.role = 'slider'
-    }
-    this.ariaLabel = `rating ${this.value} out of ${this.max}`
-    this.ariaValueMax = String(this.max)
-    this.ariaValueMin = String(this.min)
-    this.ariaValueNow = this.value === '' ? String(-1) : String(this.value)
+    const { container, empty, filled } = this.parts as RatingParts
 
-    const { empty, filled } = this.parts as RatingParts
+    /*
+    The slider is the element that takes the focus. The role was on the host, whose focus is on
+    the box inside it, so landing on a rating said nothing; and a name built from the value
+    replaced whatever the page called it.
+    */
+    const rated = this.value !== '' && this.value != null
+    const name = accessibleName(this) || localizeAt(this, 'Rating')
+    const said = rated
+      ? localizeAt(this, '{value} out of {max}', {
+          value: this.value,
+          max: this.max,
+        })
+      : localizeAt(this, 'No rating')
+    container.setAttribute('role', this.readonly ? 'img' : 'slider')
+    container.setAttribute(
+      'aria-label',
+      this.readonly ? `${name}: ${said}` : name
+    )
+    // A picture of a rating is nothing to tab to.
+    if (this.readonly) container.removeAttribute('tabindex')
+    else container.tabIndex = 0
+    const slider: Record<string, string> = {
+      'aria-valuemin': String(this.min),
+      'aria-valuemax': String(this.max),
+      // Required, so an empty rating is at its lowest, and `valuetext` says it is empty.
+      'aria-valuenow': String(rated ? this.value : this.min),
+      'aria-valuetext': said,
+    }
+    for (const [attribute, value] of Object.entries(slider))
+      setAttr(container, attribute, this.readonly ? null : value)
 
     // Icons are single fill+stroke SVGs now: empty stars are gray (outlined when
     // `hollow`, solid otherwise), active stars are solid. Colors cascade to the

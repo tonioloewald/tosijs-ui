@@ -52,6 +52,7 @@ preview.append(
 /*{ "parent": "Helper Libraries", "description": "valueRenderer() turns a short type string into a formatter for numbers, currency, bytes or booleans, each with a default alignment." }*/
 
 import { i18n } from './localize.js'
+import { localize } from './localize-core.js'
 import { scopedLocale } from './locale-scope.js'
 import { icons } from './icon-core.js'
 // The boolean format's default icons, drawn by name.
@@ -289,19 +290,24 @@ export function valueRenderer(type: ValueRendererType): ValueRenderer {
       // boolean(t, f)      → true: t,           false: f
       const trueIcon = args[0] || 'checkSquare'
       const falseIcon = args.length === 0 ? 'square' : args[1] || null
-      const iconNode = (name: string | null): Node | null => {
+      // The icon says it to the eye, and its name says it in words: an unnamed one left a
+      // screen reader with an empty cell, true or false.
+      const iconNode = (v: unknown, locale?: string): Node | null => {
+        const name = v ? trueIcon : falseIcon
         if (!name) return null
         const creator = (icons as Record<string, unknown>)[name]
         return typeof creator === 'function'
-          ? (creator() as Node)
+          ? (creator({
+              'aria-label': localize(v ? 'Yes' : 'No', null, { locale }),
+            }) as Node)
           : document.createTextNode('')
       }
       return {
         align: 'center',
-        format: (v) =>
-          iconNode(v ? trueIcon : falseIcon) ?? document.createTextNode(''),
+        format: (v, locale) =>
+          iconNode(v, locale) ?? document.createTextNode(''),
         toDOM(element, v) {
-          const node = iconNode(v ? trueIcon : falseIcon)
+          const node = iconNode(v, scopedLocale(element))
           element.replaceChildren(...(node ? [node] : []))
         },
       }

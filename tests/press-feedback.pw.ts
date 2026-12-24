@@ -27,7 +27,7 @@ async function segmented(page: Page) {
     })
     document.body.append(control)
   })
-  const label = page.locator('#press-probe label').nth(1)
+  const label = page.locator('#press-probe .option').nth(1)
   await expect(label).toBeVisible()
   return label
 }
@@ -36,7 +36,7 @@ const amount = (page: Page) =>
   page.evaluate(() => {
     const label = document
       .querySelector('#press-probe')!
-      .shadowRoot!.querySelectorAll('label')[1]
+      .shadowRoot!.querySelectorAll('.option')[1]
     return parseFloat(
       getComputedStyle(label).getPropertyValue('--tosi-press-amount')
     )

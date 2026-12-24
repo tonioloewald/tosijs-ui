@@ -1522,3 +1522,20 @@ gap, recorded rather than hidden.
 - **First release on the shared publish workflow (#2557):** approved in the window, published and
   verified in one run, `dist/` identical to the tag. Its "Tarball matches the attested build" step
   skips by design here: the repo commits no `release-attestation.json`.
+
+## 1.21.0 (2026-12-24) — the `xin*` names go, crud looks after its edits, the review of everything since 1.20.0
+
+- **The version was the owner's question, and the right one.** Written up as 1.20.12, it broke crud's
+  save rule and followed a dozen patches that had each added features. It became the minor, with the
+  full review over everything since 1.20.0 instead of over the last patch.
+- **The review found five majors and no blocker**, among them a theme value that escaped
+  `isSafeCssValue` (which 1.20.10 had said was closed) and a Bun macro in browser-written source.
+  Each fix got a test that fails on the old code.
+- **The first trial publish failed on a test that only passed in company:** caption-icon.test.ts
+  counted icons another file had loaded. The new workflow's `dry_run` caught it before the tag. All
+  189 unit test files were then run alone: it was the only one.
+- **What the review and every lane missed:** a screen reader pass on the day of the release found that
+  `<tosi-rating>` rates itself 3 when you Tab past it, that Chrome named every table header "Column
+  Options", and that `<tosi-segmented>` was plain text. axe passed all three. Now
+  `tests/screen-reader.pw.ts` reads Chrome's own accessibility tree (1.21.1).
+- Published and verified in one run, `dist/` identical to the tag.

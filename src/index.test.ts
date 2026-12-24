@@ -145,6 +145,10 @@ test('#133/F9: no heavy source reaches a bundle built from the barrel', async ()
     (#5602, #5686), the select's aria-labelledby and follow-on-scroll (#5789, #5701), and the
     icon variables' private fallbacks (#5673): 114.4kB → 115.9kB measured, +1.5kB, past a
     ceiling 1.20.11 had left 0.6kB under. ~1.8% headroom.
+
+    Raised 118kB → 121kB at 1.21.1: names, roles, keys and focus for a screen reader in fourteen
+    components (tests/screen-reader.pw.ts), the calendar grid's the largest: 115.9kB → 119.1kB
+    measured, +3.2kB, and no new dependency. ~1.6% headroom.
     */
     const gzipped = Bun.gzipSync(
       await readFile(join(out, 'entry.js'))
@@ -153,7 +157,7 @@ test('#133/F9: no heavy source reaches a bundle built from the barrel', async ()
       gzipped,
       `the barrel bundle is ${gzipped} bytes gzipped. Something heavy joined the root barrel: ` +
         `find it in the sourcemap and move it behind a subpath.`
-    ).toBeLessThan(118_000)
+    ).toBeLessThan(121_000)
   } finally {
     await rm(dir, { recursive: true, force: true })
   }
