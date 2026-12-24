@@ -68,9 +68,8 @@
 
 ### New
 
-- `popMenu({ label, id })`: the menu's name, when the target's isn't right, and an id for
-  `aria-controls`.
-- `TosiDialog.describedBy`: the element whose text is read as the dialog opens.
+- `popMenu({ label, id })` and `TosiDialog.describedBy`: a menu's name, when its target's isn't
+  right, and an id for `aria-controls`; and the element whose text is read as a dialog opens.
 - Five strings to translate, if you have a localization table: `Rating`, `No rating`,
   `{value} out of {max}`, `Formatting`, and `Rich text`. `Yes` and `No` are now read out for a
   table's true and false, so they need a row too.
