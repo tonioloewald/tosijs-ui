@@ -603,3 +603,71 @@ describe('<tosi-table> lifecycle, pinned selection and drops (#5410)', () => {
     t.remove()
   })
 })
+
+/*
+1.21.0 review: 1.20.10 cached the visible rows under the sorted column's NAME, so nothing told the
+cache that the rows, or the `sortValue`, behind it had changed.
+*/
+describe('a sorted table shows rows changed in place', () => {
+  const sorted = (rows: any[], extra: any = {}) => {
+    const table = tosiTable() as any
+    table.columns = [{ name: 'n', prop: 'n', sort: 'ascending', ...extra }]
+    table.array = rows
+    table.render()
+    return table
+  }
+  const shown = (table: any) => {
+    table.render()
+    return table.visibleRows.map((r: any) => r.n)
+  }
+
+  test('setting the same array again shows a row added or removed in place', () => {
+    const rows = [{ n: 3 }, { n: 1 }]
+    const table = sorted(rows)
+    expect(shown(table)).toEqual([1, 3])
+    rows.push({ n: 2 })
+    table.array = rows
+    expect(shown(table)).toEqual([1, 2, 3])
+    rows.splice(0, 1)
+    table.array = rows
+    expect(shown(table)).toEqual([1, 2])
+  })
+
+  test('so does a grouped one', () => {
+    const rows = [
+      { n: 1, g: 'a' },
+      { n: 2, g: 'b' },
+    ]
+    const table = tosiTable() as any
+    table.columns = [{ prop: 'n' }, { prop: 'g' }]
+    table.rowGroupId = (row: any) => row.g
+    table.array = rows
+    expect(shown(table)).toEqual([1, 2])
+    rows.push({ n: 3, g: 'a' })
+    table.array = rows
+    expect(shown(table)).toEqual([1, 3, 2])
+  })
+
+  test('sorting by the column it is already sorted by sorts again after an edit', () => {
+    const rows = [{ n: 1 }, { n: 2 }]
+    const table = sorted(rows)
+    rows[0].n = 9
+    table.sortByColumn(table.columns[0], 'ascending')
+    expect(shown(table)).toEqual([2, 9])
+  })
+
+  test('a new sortValue on the same column sorts by it', () => {
+    const rows = [{ n: 1 }, { n: 2 }, { n: 3 }]
+    const table = sorted(rows, { sortValue: (row: any) => row.n })
+    expect(shown(table)).toEqual([1, 2, 3])
+    table.columns = [{ ...table.columns[0], sortValue: (row: any) => -row.n }]
+    expect(shown(table)).toEqual([3, 2, 1])
+  })
+
+  test('a render that changes none of it reuses the rows, as #147 needs', () => {
+    const table = sorted([{ n: 2 }, { n: 1 }])
+    const before = table._visibleMemo.result
+    table.render()
+    expect(table._visibleMemo.result).toBe(before)
+  })
+})

@@ -1035,3 +1035,203 @@ test('no-unsaved-prompt leaves without asking; confirmLeave() answers at once wh
     )
   ).toBe(true)
 })
+
+/*
+1.21.0 review. A store that answers when told to, so what happens during a save or a delete is
+not left to timing.
+*/
+async function slowCrud(page: any) {
+  await page.evaluate(() => {
+    const { tosiCrud } = (window as any).xinjsui
+    let records: any[] = [
+      { id: 1, name: 'Ada' },
+      { id: 2, name: 'Grace' },
+    ]
+    const calls: any[] = []
+    const waiting: Array<() => void> = []
+    const held = () => new Promise<void>((resolve) => waiting.push(resolve))
+    Object.assign(window as any, {
+      slowRecords: () => records,
+      slowCalls: () => calls,
+      answer: () => waiting.splice(0).forEach((go) => go()),
+    })
+    const holder = document.createElement('div')
+    holder.style.cssText =
+      'position:fixed;inset:0;z-index:5000;background:white;padding:10px'
+    holder.append(
+      tosiCrud({
+        id: 'slow-crud',
+        hashNamespace: 'slowly',
+        schema: {
+          type: 'object',
+          properties: {
+            id: { type: 'integer' },
+            name: { type: 'string', minLength: 1 },
+          },
+          required: ['name'],
+        },
+        store: {
+          list: async () => records,
+          async save(record: any) {
+            calls.push(record)
+            await held()
+            const saved = { ...record, id: record.id ?? 10 + calls.length }
+            records = [...records.filter((r) => r.id !== saved.id), saved]
+            return saved
+          },
+          async delete(record: any) {
+            await held()
+            records = records.filter((r) => r.id !== record.id)
+          },
+        },
+      })
+    )
+    document.body.append(holder)
+  })
+  const crud = page.locator('#slow-crud')
+  await expect(crud.locator('tosi-table').getByText('Grace')).toBeVisible()
+  return crud
+}
+
+test('New while a new record is saving waits for the save, and stores it once', async ({
+  page,
+}) => {
+  const crud = await slowCrud(page)
+  const name = crud.locator('tosi-schema-form [data-path="name"]')
+  await crud.locator('.crud-new').click()
+  await name.fill('Katherine')
+  await crud.locator('.crud-save').click()
+  await expect
+    .poll(() => page.evaluate(() => (window as any).slowCalls().length))
+    .toBe(1)
+  await crud.locator('.crud-new').click()
+  await page.waitForTimeout(150)
+  await expect(unsavedDialog(page)).toHaveCount(0)
+  await page.evaluate(() => (window as any).answer())
+  // The save landed, so there is nothing to ask: the next blank record opens.
+  await expect(crud.locator('.crud-reason')).toHaveText(
+    "Can't save yet: name is missing"
+  )
+  await expect(name).toHaveValue('')
+  await expect(unsavedDialog(page)).toHaveCount(0)
+  expect(await page.evaluate(() => (window as any).slowCalls())).toEqual([
+    { name: 'Katherine' },
+  ])
+})
+
+test('New while a save is on its way still asks about what was typed after it', async ({
+  page,
+}) => {
+  const crud = await slowCrud(page)
+  const name = crud.locator('tosi-schema-form [data-path="name"]')
+  await crud.locator('tosi-table').getByText('Ada').click()
+  await name.fill('Ada L')
+  await crud.locator('.crud-save').click()
+  await name.fill('Ada Lovelace')
+  await crud.locator('.crud-new').click()
+  await page.evaluate(() => (window as any).answer())
+  await stay(page)
+  await expect(name).toHaveValue('Ada Lovelace')
+})
+
+test('a slow delete leaves a record opened meanwhile, and its edits, alone', async ({
+  page,
+}) => {
+  const crud = await slowCrud(page)
+  const name = crud.locator('tosi-schema-form [data-path="name"]')
+  await crud.locator('tosi-table').getByText('Ada').click()
+  await crud.locator('.crud-delete').click()
+  await crud.locator('tosi-table').getByText('Grace').click()
+  await name.fill('Grace Hopper')
+  await page.evaluate(() => (window as any).answer())
+  await expect(crud.locator('tosi-table').getByText('Ada')).toHaveCount(0)
+  await expect(name).toHaveValue('Grace Hopper')
+  await expect(crud).toHaveClass(/-dirty/)
+})
+
+test('the leave question settles when it is swept away, and goes with its crud', async ({
+  page,
+}) => {
+  const crud = await unsavedCrud(page)
+  const name = crud.locator('tosi-schema-form [data-path="name"]')
+  await crud.locator('tosi-table').getByText('Ada').click()
+  await name.fill('Ada L')
+  await crud.locator('.crud-new').click()
+  await unsavedDialog(page).locator('dialog').waitFor()
+  await unsavedDialog(page).evaluate((dialog: HTMLElement) => dialog.remove())
+  // It counts as Cancel, and New asks again rather than waiting on the one that has gone.
+  await expect(name).toHaveValue('Ada L')
+  await crud.locator('.crud-new').click()
+  await unsavedDialog(page).locator('dialog').waitFor()
+  await crud.evaluate((el: HTMLElement) => el.remove())
+  await expect(unsavedDialog(page)).toHaveCount(0)
+  await page.waitForTimeout(100)
+  await expect(unsavedDialog(page)).toHaveCount(0)
+  expect(
+    await page.evaluate(() => (window as any).unsavedRecords()[0].name)
+  ).toBe('Ada')
+})
+
+test('in a hash route, Back with unsaved edits asks, from a record or a search', async ({
+  page,
+}) => {
+  await page.goto('about:blank')
+  await page.goto('/crud/#/people')
+  await page.waitForFunction(() => (window as any).xinjsui?.tosiCrud)
+  await page.evaluate(() => {
+    const { tosiCrud, defineRoutes, tosiRouteView } = (window as any).xinjsui
+    const records = [
+      { id: 1, name: 'Ada' },
+      { id: 2, name: 'Grace' },
+    ]
+    const holder = document.createElement('div')
+    holder.style.cssText =
+      'position:fixed;inset:0;z-index:5000;background:white;padding:10px'
+    holder.append(tosiRouteView())
+    document.body.append(holder)
+    ;(window as any).built = 0
+    const component = () => {
+      ;(window as any).built += 1
+      return tosiCrud({
+        id: 'routed',
+        hashNamespace: 'routed',
+        searchDelay: 0,
+        schema: {
+          type: 'object',
+          properties: { id: { type: 'integer' }, name: { type: 'string' } },
+        },
+        store: {
+          list: async ({ search = '' }: any) =>
+            records.filter((r) => r.name.toLowerCase().includes(search)),
+          save: async (record: any) => record,
+        },
+      })
+    }
+    defineRoutes([{ pattern: 'people', targets: [{ component }] }], {
+      hashRouting: true,
+    })
+  })
+  const crud = page.locator('#routed')
+  const name = crud.locator('tosi-schema-form [data-path="name"]')
+  const row = (text: string) => crud.locator('tosi-table').getByText(text)
+  await row('Ada').click()
+  await expect(page).toHaveURL(/routed\.id=1/)
+  await row('Grace').click()
+  await expect(page).toHaveURL(/routed\.id=2/)
+  await name.fill('Grace H')
+  await page.goBack()
+  await stay(page)
+  await expect(name).toHaveValue('Grace H')
+
+  // With a search in the URL, Back to the list is a change of query too.
+  await crud.locator('.crud-close').click()
+  await crud.locator('input[type="search"]').fill('ada')
+  await expect(page).toHaveURL(/routed\.q=ada/)
+  await expect(row('Grace')).toHaveCount(0)
+  await row('Ada').click()
+  await name.fill('Ada L')
+  await page.goBack()
+  await stay(page)
+  await expect(name).toHaveValue('Ada L')
+  expect(await page.evaluate(() => (window as any).built)).toBe(1)
+})

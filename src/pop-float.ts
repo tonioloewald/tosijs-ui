@@ -326,7 +326,10 @@ export const positionFloat = (
   position?: FloatPosition,
   remainOnScroll?: RemainOnScroll,
   remainOnResize?: 'hide' | 'remove' | 'remain',
-  draggable = false
+  draggable = false,
+  // Not when it is only following its anchor: that is every scroll event, and raising reads the
+  // style of every element on the page.
+  raise = true
 ): void => {
   {
     /*
@@ -348,7 +351,7 @@ export const positionFloat = (
       if (remainOnScroll) element.remainOnScroll = remainOnScroll
       element.drag = draggable
     }
-    bringToFront(element)
+    if (raise) bringToFront(element)
   }
   const { left, top, width, height } = target.getBoundingClientRect()
   const cx = left + width * 0.5
@@ -476,7 +479,8 @@ function refit(float: TosiFloat): void {
     float.anchorPosition ?? undefined,
     undefined, // keep its remain-on-* settings
     undefined,
-    float.drag
+    float.drag,
+    false
   )
 }
 

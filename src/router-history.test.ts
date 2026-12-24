@@ -114,3 +114,40 @@ test('a malformed escape in a parameter is passed through, not thrown (#5412)', 
   expect(seen).toBe('100%')
   view.remove()
 })
+
+/*
+1.21.0 review: matching left the hash's query out and the "did the route change" check didn't, so
+Back between two `hashState` entries rebuilt the view and threw away what was in it.
+*/
+test('a change to the hash query alone keeps the component; a change of path does not', async () => {
+  ;(window as any).happyDOM.setURL('https://example.test/')
+  const built: string[] = []
+  const view = tosiRouteView()
+  document.body.append(view)
+  const target = (name: string) => ({
+    component: () => {
+      built.push(name)
+      return document.createElement('div')
+    },
+  })
+  defineRoutes(
+    [
+      { pattern: 'people', targets: [target('people')] },
+      { pattern: 'stock', targets: [target('stock')] },
+    ],
+    { hashRouting: true }
+  )
+  navigate('/people')
+  await settle()
+  const shown = view.firstElementChild
+  for (const query of ['?crud.id=1', '?crud.id=2', '?crud.id=1', '']) {
+    window.location.hash = `#/people${query}`
+    await settle()
+  }
+  expect(built).toEqual(['people'])
+  expect(view.firstElementChild).toBe(shown)
+  window.location.hash = '#/stock?crud.id=1'
+  await settle()
+  expect(built).toEqual(['people', 'stock'])
+  view.remove()
+})

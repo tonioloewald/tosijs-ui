@@ -299,9 +299,6 @@ export class TosiWidget extends Component<WidgetParts> {
 
 export const tosiWidget =
   TosiWidget.elementCreator() as ElementCreator<TosiWidget>
-
-/** @deprecated Use tosiWidget instead */
-export const xinWidget = tosiWidget
 ```
 
 #### The `content` property
@@ -350,7 +347,7 @@ content = () => [button({ onClick: () => this.showSettingsMenu() })]
 - Content is called once at construction. Use `render()` for dynamic updates — toggle `hidden`, update `textContent`, call `replaceChildren()`, etc.
 - Prefer a declarative `content` that defines the full element tree, with `render()` handling visibility and dynamic state. Building content imperatively (push into array based on conditionals) works but is verbose and clumsy.
 
-**Naming convention**: All components use `Tosi*` class names, `tosi*` element creators, and `<tosi-*>` tags. Legacy `xin*` exports are simple aliases kept for backward compatibility.
+**Naming convention**: All components use `Tosi*` class names, `tosi*` element creators, and `<tosi-*>` tags. The `xin*` exports were removed in 1.21.0 (`src/deprecated-aliases.test.ts` keeps them out); tosijs's own `Xin*` types are not ours to rename.
 
 ### Form-Associated Components
 
@@ -694,7 +691,7 @@ StyleSheet('my-styles', myStyles)
 - Use scaled variants: `vars.spacing25`, `vars.spacing50`, `vars.spacing75`, `vars.spacing200`
 - Use `varDefault.foo('default')` for theme-customizable values
 - Underscore prefix (`_foo`) defines CSS variables (`--foo`)
-- **A component reads its themeable variables with `varDefault.*`; it never declares them on `:host`.** A declaration on the element beats the value a theme sets on `:root` or an ancestor, and ties with an adopter's element rule, which then loses on stylesheet order (ours goes in when the first instance connects). `<tosi-select>`, `<tosi-tabs>` and `<tosi-table>` did this until 1.20.11 (#5667), and the docs' "override at any level" was false for them; `<tosi-icon>` still does (#5673). `tests/component-theme-vars.pw.ts` is the pattern for testing it.
+- **A component reads its themeable variables with `varDefault.*`; it never declares them on `:host`.** A declaration on the element beats the value a theme sets on `:root` or an ancestor, and ties with an adopter's element rule, which then loses on stylesheet order (ours goes in when the first instance connects). `<tosi-select>`, `<tosi-tabs>` and `<tosi-table>` did this until 1.20.11 (#5667), and `<tosi-icon>` until 1.21.0 (#5673), and the docs' "override at any level" was false for them. `tests/component-theme-vars.pw.ts` is the pattern for testing it.
 - `StyleSheet()` appends a `<style>` to `<head>` on EVERY call — it does **not** deduplicate by id. To restyle repeatedly (a theme applied as it is edited), use `replaceStyleSheet(id, sheet)` from `src/theme.ts`, which updates the element in place
 
 ### CSS Architecture Principles

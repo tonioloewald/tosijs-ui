@@ -42,16 +42,12 @@ export interface TosiButton {
   pressed: boolean
   value: number
 }
-/** @deprecated Use TosiButton instead */
-export type XinButton = TosiButton
 
 export interface TosiGamepad {
   id: string
   axes: number[]
   buttons: { [key: number]: number }
 }
-/** @deprecated Use TosiGamepad instead */
-export type XinGamepad = TosiGamepad
 
 export function gamepadState() {
   const gamepads: Gamepad[] = navigator
@@ -102,20 +98,14 @@ export interface TosiXRControllerComponentState {
   value: number
   axes: { x: number; y: number }
 }
-/** @deprecated Use TosiXRControllerComponentState instead */
-export type XinXRControllerComponentState = TosiXRControllerComponentState
 
 export interface TosiXRControllerState {
   [key: string]: TosiXRControllerComponentState
 }
-/** @deprecated Use TosiXRControllerState instead */
-export type XinXRControllerState = TosiXRControllerState
 
 export interface TosiXRControllerMap {
   [key: string]: TosiXRControllerState
 }
-/** @deprecated Use TosiXRControllerMap instead */
-export type XinXRControllerMap = TosiXRControllerMap
 
 export function xrControllers(xrHelper: any) {
   const controllers = {} as { [key: string]: TosiXRControllerState }

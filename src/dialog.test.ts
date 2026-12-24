@@ -375,4 +375,53 @@ describe('TosiDialog', () => {
       relabelled.close()
     })
   })
+
+  // A router that sweeps the page took an open dialog with it, and its caller waited for ever.
+  describe('taken out of the page while open (#260)', () => {
+    const swept = async (pending: Promise<unknown>) => {
+      const dialog = [...document.querySelectorAll('tosi-dialog')].pop()!
+      dialog.remove()
+      return Promise.race([
+        pending,
+        new Promise((resolve) =>
+          setTimeout(() => resolve('still waiting'), 50)
+        ),
+      ])
+    }
+
+    test('confirm, prompt and alert settle as if cancelled', async () => {
+      expect(await swept(TosiDialog.confirm('Leave?'))).toBe(false)
+      expect(await swept(TosiDialog.prompt('Name?'))).toBe(null)
+      expect(await swept(TosiDialog.alert('Done'))).toBe(undefined)
+    })
+
+    test('showModal resolves cancel and tells dialogWillClose once', async () => {
+      const reasons: string[] = []
+      const dialog = tosiDialog({
+        dialogWillClose: (reason: string) => void reasons.push(reason),
+      })
+      container.append(dialog)
+      expect(await swept(dialog.showModal())).toBe('cancel')
+      expect(reasons).toEqual(['cancel'])
+    })
+
+    test('an answer still wins, and a dialog that is only moved stays open', async () => {
+      const answered = TosiDialog.confirm('Leave?')
+      ;([...document.querySelectorAll('tosi-dialog')].pop() as any).ok()
+      expect(await answered).toBe(true)
+
+      const reasons: string[] = []
+      const dialog = tosiDialog({
+        dialogWillClose: (reason: string) => void reasons.push(reason),
+      })
+      container.append(dialog)
+      const pending = dialog.showModal()
+      document.body.append(dialog)
+      await new Promise((resolve) => setTimeout(resolve, 20))
+      expect(reasons).toEqual([])
+      dialog.close()
+      expect(await pending).toBe('cancel')
+      dialog.remove()
+    })
+  })
 })

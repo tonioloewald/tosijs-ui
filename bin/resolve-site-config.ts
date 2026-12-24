@@ -346,6 +346,55 @@ export function previewHostWithSource(
   return undefined
 }
 
+/** `placeFragmentScript`'s exit code when the config fails with this project's fragment out too. */
+const ALREADY_INVALID = 11
+
+const shellQuote = (text: string): string => `'${text.replace(/'/g, `'\\''`)}'`
+
+/*
+Runs on the box: put `<name>.caddy.new` in place, validate, and put everything back if that fails.
+
+Validate with the SAME environment systemd gives Caddy: a bare `caddy validate` does not load the
+EnvironmentFile, so `{env.…}` placeholders resolve empty and a config that is actually fine fails
+to validate. That would fail CLOSED forever.
+*/
+function placeFragmentScript(opts: {
+  sitesDir: string
+  name: string
+  formerName?: string
+  body: string
+}): string {
+  const current = `${opts.name}.caddy`
+  // A name with a slash or a control character was never a file here.
+  const former =
+    opts.formerName &&
+    opts.formerName !== opts.name &&
+    // eslint-disable-next-line no-control-regex
+    !/[/\u0000-\u001f]/.test(opts.formerName)
+      ? `${opts.formerName}.caddy`
+      : ''
+  // `host.example.com {`: a former fragment is only in the way if it routes the same one.
+  const address =
+    opts.body.split('\n').find((line) => line && !line.startsWith('#')) ?? ''
+  return [
+    `cd ${shellQuote(opts.sitesDir)} || exit 1`,
+    `f=${shellQuote(`./${current}`)}`,
+    `old=${shellQuote(former && `./${former}`)}`,
+    'check() ( set -a; [ -r /etc/caddy/preview.env ] && . /etc/caddy/preview.env; set +a; caddy validate --config /etc/caddy/Caddyfile )',
+    'rm -f "$f.previous"',
+    'if [ -f "$f" ]; then mv "$f" "$f.previous" || exit 1; fi',
+    'moved=',
+    `if [ -n "$old" ] && [ -f "$old" ] && grep -qxF -- ${shellQuote(address)} "$old"; then mv "$old" "$old.replaced" && moved=1; fi`,
+    'mv "$f.new" "$f" && check && { rm -f "$f.previous"; exit 0; }',
+    // Put it all back, then ask whether it was this fragment at all.
+    'mv "$f" "$f.invalid"',
+    'if [ -f "$f.previous" ]; then mv "$f.previous" "$f"; fi',
+    'if [ -n "$moved" ]; then mv "$old.replaced" "$old"; fi',
+    `check >/dev/null 2>&1 || exit ${ALREADY_INVALID}`,
+    'exit 10',
+  ].join('\n')
+}
+
 /*
 Register a Caddy fragment on the preview host — ONE implementation.
 
@@ -357,6 +406,12 @@ docs advertise four possible roots.
 
 Every step's exit code is read and every failure says so. A partial success that prints ✅
 is the specific failure this project refuses to ship.
+
+The box imports every `_sites/*.caddy` as one config, so a fragment that doesn't belong there
+stops every project on it from registering, not just its own. Two things follow. A fragment that
+doesn't validate is taken back out. And the one this project wrote under its name as given, before
+1.20.11 made the name plain ("My Site-tunnel" → "My-Site-tunnel"), is moved aside when it routes
+the same hostname: with both there Caddy says "ambiguous site definition" (1.21.0 review).
 */
 export async function registerCaddyFragment(opts: {
   host: string
@@ -364,6 +419,8 @@ export async function registerCaddyFragment(opts: {
   previewRoot: string
   /** fragment basename without .caddy, e.g. "my-project" or "my-project-tunnel" */
   name: string
+  /** the basename releases before 1.20.11 used, if it could differ: the name not made plain */
+  formerName?: string
   body: string
   /** what this fragment routes, for the success line */
   describe: string
@@ -395,7 +452,8 @@ export async function registerCaddyFragment(opts: {
     )
     return false
   }
-  const put = await $`scp -q ${local} ${`${opts.host}:${remote}`}`
+  // Staged under a name the `*.caddy` import doesn't match, until the script below places it.
+  const put = await $`scp -q ${local} ${`${opts.host}:${remote}.new`}`
     .nothrow()
     .quiet()
   if (put.exitCode !== 0) {
@@ -406,29 +464,37 @@ export async function registerCaddyFragment(opts: {
     return false
   }
 
-  /*
-  Validate with the SAME environment systemd gives Caddy — a bare `caddy validate` does
-  not load the EnvironmentFile, so `{env.…}` placeholders resolve empty and a config that
-  is actually fine fails to validate. That would fail CLOSED forever.
-  */
-  const check = await $`ssh ${
-    opts.host
-  } ${'set -a; . /etc/caddy/preview.env 2>/dev/null; set +a; caddy validate --config /etc/caddy/Caddyfile'}`
+  const placed = await $`ssh ${opts.host} ${placeFragmentScript({
+    sitesDir,
+    name: opts.name,
+    formerName: opts.formerName,
+    body: opts.body,
+  })}`
     .nothrow()
     .quiet()
-  if (check.exitCode !== 0) {
-    const detail = (check.stderr.toString() || check.stdout.toString()).trim()
-    // Leave the fragment so the error is inspectable, but do NOT reload: one bad
-    // fragment would fail the reload for EVERY project on the box.
+  const said = placed.stderr.toString() || placed.stdout.toString()
+  const detail = said.trim().split('\n').slice(-4).join('\n')
+  if (placed.exitCode === ALREADY_INVALID) {
+    console.error(
+      `\n🛑 The Caddy config on ${opts.host} is invalid WITHOUT this project's fragment, so\n` +
+        `   ${opts.describe} was not registered, and nothing was reloaded. The previous\n` +
+        `   config keeps serving. The problem is in another fragment in ${sitesDir}, or in\n` +
+        `   the Caddyfile:\n${detail}`
+    )
+    return false
+  }
+  if (placed.exitCode !== 0) {
+    // NOT reloaded: one bad fragment would fail the reload for EVERY project on the box.
     console.error(
       `\n🛑 Caddy config invalid after registering ${opts.describe} — NOT reloading.\n` +
-        `   The previous config keeps serving. Fix or remove ${remote} on the host.\n` +
-        (/unrecognized directive|unknown snippet|not defined/i.test(detail)
+        `   The previous config keeps serving, and the fragment was taken back out. What was\n` +
+        `   tried is in ${remote}.invalid on the host.\n` +
+        (/unrecognized directive|unknown snippet|not defined/i.test(said)
           ? `   Likely cause: this host has not been bootstrapped — the fragment imports a\n` +
             `   snippet (preview_site / tunnel_site) that only exists once you have installed\n` +
             `   a Caddyfile defining it. See "Host bootstrap" in the doc-site-system docs.\n`
           : '') +
-        detail.split('\n').slice(-4).join('\n')
+        detail
     )
     return false
   }

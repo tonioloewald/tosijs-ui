@@ -16,8 +16,12 @@
 >   `required` (other than the id), take it out of `required`, or a new record can't be saved.
 > - **`<tosi-crud>`'s buttons** are now Delete, then Close and Save together at the end. Save is
 >   disabled until the record is edited, and Close says Discard once it is. Leaving an edited
->   record any other way asks Cancel or Save. `no-unsaved-prompt` turns that off; set it if your
->   app hides the Close button, which is where edits are discarded.
+>   record by New, another row or Back asks Cancel or Save. `no-unsaved-prompt` turns that off; set
+>   it if your app hides the Close button, which is where edits are discarded.
+> - **Hash routing**: a change to the hash's query alone no longer rebuilds the route's component.
+>   One that read the query only when it was built has to observe it.
+> - **If your app applies themes it didn't write**, or you edit your site's source from a browser,
+>   see Security.
 > - **Icon sizes**: a `--tosi-icon-*` size or stroke you set on `:root` or a container now reaches
 >   `<tosi-icon>` elements as well as bare icons, so check any page that set one meaning only the
 >   bare icons.
@@ -26,7 +30,32 @@
 > `<tosi-qr>` and `<tosi-barcode>` (1.20.8), the Glass and Material looks as theme presets for your
 > app (1.20.2), notifications redrawn and a press on every control (1.20.3), localization layers and
 > warnings for missing strings (1.20.6), more than one language on a page, and dialogs with a title
-> and a danger button (1.20.8).
+> and a danger button (1.20.8). Some of it changes what you have: a `lang` attribute below `<html>`
+> now sets the language of what is localized inside it (1.20.8), a string your table lacks is
+> warned about in the console (1.20.6), a bin refuses an argument it doesn't take (1.20.10), a
+> select that shows icons is 8px wider, and a table taken out of the page empties its
+> `visibleRows` (1.20.11).
+>
+> **Size.** `dist/iife.js` is 552.4 kB gzip, from 535.3 at 1.20.0; the root barrel 115.9 kB, from 107.4.
+
+### Security
+
+- **A theme value could still escape its declaration.** `isSafeCssValue` read quotes inside an
+  unquoted `url(…)`, which a browser doesn't, so `url(a"b);display:none;x:url(c"d)` passed. An app
+  that applies themes it didn't write (a reader's saved theme, one from a URL) could be blanked or
+  made to request a URL. `themeStyleSheet()` leaves such a value out now, and a test compares the
+  check with what each browser engine does over 60,000 generated values. **Affected:** 1.18.0
+  through 1.20.11. 1.20.10 fixed two other escapes and said upgrading was the remedy; it was only
+  part of it.
+- **Development only: an edit session could run code at the next rebuild through a Bun macro.** With
+  `editableSources` on, a page's source written from the browser could import another
+  `with { type: 'macro' }`, which Bun runs as it bundles, as the developer. Every bundle the site
+  system builds has macros off now. An import `with { type: 'text' }` could also put a file from
+  outside the project into the served bundle; with `editableSources` on, importing one by its path
+  fails the build. **Affected:** 1.14.0 through 1.20.11. 1.20.10's notes said this class was closed;
+  that was the modules the build imports, not what the bundler runs. What remains: an edited file
+  still runs with your rights when you run it, `bun test` included, so an edit link is for people
+  you'd give your keyboard to.
 
 ### Breaking
 
@@ -46,7 +75,9 @@
   Escape or a click outside stays on the record, to finish it, discard the edits or delete it.
   Cancel after Back puts the history back as it was, so the next Back is still one step. The
   question about an incomplete record lists what is missing ("name is missing"), and its Save is
-  disabled. If the store refuses the save, the record stays open with its edits.
+  disabled. If the store refuses the save, the record stays open with its edits. A save on its way
+  finishes first, so New straight after Save stores one record. A reload, a closed tab or a link
+  to another page doesn't ask.
   `close()`, `select()` and `createNew()` from code don't ask; await `confirmLeave()` first when
   it matters. `no-unsaved-prompt` turns the question off. A Close button your app gave its own
   caption also says Discard while there are edits, and gets its caption back after.
@@ -54,7 +85,10 @@
   "Can't save yet: name is missing" above it until it's fixed, from the moment you press New.
   `save()` from code rejects with the same message and fires `error`; the store isn't called. It
   goes by the `schema` you gave: without one, or without a validator, nothing is refused. A new
-  record isn't asked for its id.
+  record isn't asked for its id. If your app has its own table of translations, `<tosi-crud>`'s
+  new strings are: `Discard`, `Unsaved changes`, `This record is incomplete`, `Save your changes to
+  this record?`, `Cancel to finish it or to discard your changes.`, `Can't save yet: {problems}`,
+  `{field} is missing` and `Clear search`.
 - **Save shows there is something to save** (#5602): it's enabled once the open record has been
   edited and can be saved, and the element has the class `-dirty` while edits are unsaved (`dirty`
   says so too).
@@ -66,6 +100,20 @@
 
 ### Fixed
 
+- **A sorted or grouped `<tosi-table>` shows rows changed in place.** `rows.push(row)` and then
+  `table.array = rows` showed nothing new, Sort Ascending did nothing after an edit, and a new
+  `sortValue` on the same column was ignored. **Affected:** 1.20.10 and 1.20.11.
+- **Back inside a hash route keeps the component.** A change to the hash's query alone, which is how
+  `<tosi-crud>` and [`hashState`](https://ui.tosijs.net/hash-state/) record where you are, rebuilt
+  the route's view, and dropped what was unsaved in it.
+- **A dialog taken out of the page while open settles as a cancel** (#260). `showModal()`,
+  `TosiDialog.confirm`, `prompt` and `alert` waited for ever.
+- **A slow delete in `<tosi-crud>` no longer closes a record you opened meanwhile**, with its edits.
+- **`tosijs-tunnel` and `tosijs-deploy`: a site whose name has a space registers again**, and no
+  longer stops every other project on its preview box from registering. 1.20.11 made such a name
+  plain and left the old Caddy fragment beside the new one, both for the same hostname. The old one
+  is moved aside now, and a fragment that doesn't validate is taken back out rather than left where
+  Caddy reads it. **If a project of yours has a space in its name, run its `tosijs-tunnel` once.**
 - **A `<tosi-crud>` record closed with unsaved edits opens as it was stored** (#5602). Opened
   again, it still showed the edits that closing had dropped.
 - **What you type while a record is saving is kept** (#5602), as an unsaved edit. The store's reply
@@ -282,7 +330,7 @@ the last reaches apps only through theme data they apply. Upgrading is the remed
   (`src/doc-system/site/docs.ts`, `src/theme-data.ts`, `src/icon-svg.ts` and others), so an edit
   session could write code the dev server would then run. A test now asks the build itself (Bun's
   metafile for each entry point) and fails if any module it imports is writable, so the list
-  can't drift again. Source editing arrived in 1.14.0.
+  can't drift again. Source editing arrived in 1.14.0. (This didn't cover Bun macros: see 1.21.0.)
 - **The haltija bridge enforces same-origin on the loopback listener too** (#5397). It was
   checked only through the tunnel, so while `haltijaDev` was on, any site open in the same
   browser could connect to `/__haltija/ws` on localhost and drive the page. The check arrived in

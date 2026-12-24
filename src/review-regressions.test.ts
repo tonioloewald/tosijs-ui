@@ -167,6 +167,32 @@ describe('review regressions (tosijs-ui)', () => {
     expect(isSafeCssValue('url("data:image/svg+xml;base64,abc")')).toBe(true)
   })
 
+  test('1.21.0: isSafeCssValue reads an unquoted url() as the browser does', () => {
+    for (const escape of [
+      `url(a"b);display:none;x:url(c"d)`,
+      `url( a'b);display:none;x:url(c'd)`,
+      `URL(a"b);display:none;x:url(c"d)`,
+      `\\75 rl(a"b);display:none;x:url(c"d)`,
+      `#url([)`,
+      `"\f;display:none;x:"`,
+    ])
+      expect(isSafeCssValue(escape), escape).toBe(false)
+    for (const plain of [
+      'url(data:image/png;base64,iVBORw0KGgo=)',
+      'url( /a/b.png ) no-repeat',
+      'url("a(b).png"), linear-gradient(to right, #fff 0%, rgb(0 0 0 / 50%))',
+      "'Inter', system-ui",
+      'calc((1px + 2px) * 3)',
+      '[full-start] 1fr [full-end]',
+      'Font\\ Awesome, sans-serif',
+    ])
+      expect(isSafeCssValue(plain), plain).toBe(true)
+    // linear, whatever a stranger's theme holds
+    const start = performance.now()
+    isSafeCssValue('\\aaaaaa'.repeat(50_000) + '!(')
+    expect(performance.now() - start).toBeLessThan(500)
+  })
+
   test('#5406: classifyRisk handles CVSS 4.0 SC/SI and CVSS 2.0 C/P compromises', () => {
     const v4 = classifyRisk({
       cvss: {

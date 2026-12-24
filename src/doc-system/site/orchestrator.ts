@@ -92,6 +92,7 @@ import {
 import { lintMetadata, metadataReport } from './page-metadata.js'
 import { sourceDates } from './page-dates.js'
 import { DEFAULT_DOC_IGNORES } from './docs.js'
+import { importsFromOutside, NO_MACROS } from './bundle-safety.js'
 import { writesOutsideOutputDir } from './host-preset.js'
 import { generateSite } from './generate-site.js'
 import { servedBundleProblem } from './restamp.js'
@@ -1334,6 +1335,28 @@ export async function buildSite(
           ...(config.bundleExternals ?? []),
         ]
 
+        // What each bundle was made of, for `importsFromOutside`; not in the served output.
+        const BUNDLE_META = path.resolve(
+          PROJECT_ROOT,
+          'node_modules/.cache',
+          `tosijs-bundle-${process.pid}.json`
+        )
+        mkdirSync(path.dirname(BUNDLE_META), { recursive: true })
+        const reachesOutside = (): boolean => {
+          const meta = JSON.parse(readFileSync(BUNDLE_META, 'utf8'))
+          rmSync(BUNDLE_META, { force: true })
+          if (!config.editableSources) return false
+          const outside = importsFromOutside(meta, PROJECT_ROOT)
+          if (!outside.length) return false
+          console.error(
+            `🛑 The page bundle would serve files from outside this project:\n` +
+              outside.map((line) => `     ${line}`).join('\n') +
+              `\n   With \`editableSources\` on, a browser session can write that import, so it is\n` +
+              `   refused. Move the file into the project, or import it from a package.`
+          )
+          return true
+        }
+
         // UPSTREAM STATUS (2026-07-13): confirmed by Bun and a fix is in flight —
         // oven-sh/bun#34054, still OPEN/unmerged, so no released Bun has it. Root cause
         // is not a malloc leak (LSAN sees ~5KB unreachable): the memory is freed but
@@ -1360,6 +1383,8 @@ export async function buildSite(
           [
             'bun',
             'build',
+            NO_MACROS,
+            `--metafile=${BUNDLE_META}`,
             config.bundleEntry,
             '--outdir',
             BUNDLE_DIR,
@@ -1385,6 +1410,12 @@ export async function buildSite(
         if ((await bundle.exited) !== 0) {
           console.error(bundleOut)
           console.error('bundle build failed')
+          return false
+        }
+        if (reachesOutside()) {
+          // It was built where it is served from, with the file in it.
+          for (const file of [scriptName, `${scriptName}.map`])
+            rmSync(path.join(BUNDLE_DIR, file), { force: true })
           return false
         }
         // Only a copy when the bundle was deliberately built elsewhere; by default it is
@@ -1533,6 +1564,8 @@ export async function buildSite(
           [
             'bun',
             'build',
+            NO_MACROS,
+            `--metafile=${BUNDLE_META}`,
             config.bundleEntry,
             '--outdir',
             HYDRATE_DIR,
@@ -1579,6 +1612,10 @@ export async function buildSite(
         if ((await esm.exited) !== 0) {
           console.error(esmOut)
           console.error('ESM hydration bundle build failed')
+          return false
+        }
+        if (reachesOutside()) {
+          rmSync(HYDRATE_DIR, { recursive: true, force: true })
           return false
         }
         // Copy the whole ESM output (entry + hashed chunks) to the served root — the entry

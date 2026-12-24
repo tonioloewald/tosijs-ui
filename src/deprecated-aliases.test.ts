@@ -60,3 +60,19 @@ test('the names 1.21.0 removed are gone, and nothing else is called xin*', async
   const old = Object.keys(root).filter((name) => /^xin|liveTheme$/i.test(name))
   expect(old).toEqual([])
 })
+
+// Types leave nothing in the exports to look at, so the source is read: five were left behind in
+// gamepad.ts (1.21.0 review).
+test('no source file exports a xin* name, types included', async () => {
+  const { Glob } = await import('bun')
+  const { readFileSync } = await import('fs')
+  const found: string[] = []
+  for (const file of new Glob('src/**/*.ts').scanSync(process.cwd())) {
+    if (/\.(test|d)\.ts$/.test(file)) continue
+    for (const [line] of readFileSync(file, 'utf8').matchAll(
+      /^export (?:declare )?(?:const|let|class|function|type|interface) [xX]in[A-Z]\w*/gm
+    ))
+      found.push(`${file}: ${line}`)
+  }
+  expect(found).toEqual([])
+})

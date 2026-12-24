@@ -647,6 +647,7 @@ if (publicUrl) {
       host: host!,
       previewRoot,
       name: `${previewSlug(projectName)}-tunnel`,
+      formerName: `${projectName}-tunnel`,
       describe: `${hostname} → this workspace`,
       body: fragment,
     })

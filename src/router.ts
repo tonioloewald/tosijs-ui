@@ -287,9 +287,7 @@ function renderRoute(): void {
   router. Splitting here is what lets the two share one URL without either knowing about the
   other. `window.location.search` is unaffected; this is only the hash's own query.
   */
-  const path = useHashRouting
-    ? window.location.hash.replace(/^#\/?/, '').split('?')[0]
-    : window.location.pathname
+  const path = useHashRouting ? hashPath() : window.location.pathname
 
   router.path.value = path
   router.hash.value = window.location.hash
@@ -354,10 +352,16 @@ and hashchange, which rendered every route again: each component built twice, it
 focus thrown away (#5457). A location event renders only when the route URL differs from what
 the views show; Back and Forward always do. In path mode a hash change (an in-page link) no
 longer rebuilds the views either.
+
+In hash mode the route URL leaves out the hash's own query, as matching does. It compared the
+whole hash, so Back from one `#/people?id=2` to `#/people?id=1` rebuilt the view: a <tosi-crud>
+in it was replaced, and its unsaved edits went without a question (1.21.0 review).
 */
+const hashPath = (): string =>
+  window.location.hash.replace(/^#\/?/, '').split('?')[0]
 const routeUrl = (): string =>
   useHashRouting
-    ? window.location.hash
+    ? hashPath()
     : window.location.pathname + window.location.search
 let shown: string | null = null
 

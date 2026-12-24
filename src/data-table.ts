@@ -2305,7 +2305,9 @@ export class TosiTable extends withAttributes({
   not, and would read as the O(1)-in-rows claim quietly breaking.
 
   So the result is cached against the identities that actually determine it. Everything else
-  that triggers a render reuses it. With no sort set (the common case) the whole pipeline is
+  that triggers a render reuses it. What identities can't show, rows changed in place, drops it:
+  setting `array`, or sorting by a column. (1.20.10 keyed a column sort by its name, so both
+  showed stale rows until 1.21.0.) With no sort set (the common case) the whole pipeline is
   0.9ms and this never earns its keep — it exists for the case where the fix would otherwise
   regress a real table.
   */
@@ -2313,6 +2315,7 @@ export class TosiTable extends withAttributes({
     array: unknown
     filter: unknown
     sortKey: unknown
+    sortValue: unknown
     groupKey: unknown
     forcedIds: unknown
     pinnedTop: number
@@ -2332,10 +2335,8 @@ export class TosiTable extends withAttributes({
       (c) => c.sort === 'ascending' || c.sort === 'descending'
     )
     const sortKey =
-      this._sort ??
-      (sortCol
-        ? `${sortCol.prop}:${sortCol.sort}:${Boolean(sortCol.sortValue)}`
-        : null)
+      this._sort ?? (sortCol ? `${sortCol.prop}:${sortCol.sort}` : null)
+    const sortValue = this._sort ? undefined : sortCol?.sortValue
     const groupKey =
       this._rowGroupId ??
       (this._nonRepeatingGroupedRowCells
@@ -2348,6 +2349,7 @@ export class TosiTable extends withAttributes({
       memo.array === this._array &&
       memo.filter === this._filter &&
       memo.sortKey === sortKey &&
+      memo.sortValue === sortValue &&
       memo.groupKey === groupKey &&
       memo.forcedIds === this._visibleGroupedRowIds &&
       memo.pinnedTop === this.pinnedTop &&
@@ -2407,6 +2409,7 @@ export class TosiTable extends withAttributes({
       array: this._array,
       filter: this._filter,
       sortKey,
+      sortValue,
       groupKey,
       forcedIds: this._visibleGroupedRowIds,
       pinnedTop: this.pinnedTop,
@@ -2486,6 +2489,8 @@ export class TosiTable extends withAttributes({
     const next = tosiValue(newArray)
     if (next !== this._array) this.forgetDetails(next)
     this._array = next
+    // The same array again means it was changed in place: `rows.push(row); table.array = rows`.
+    this._visibleMemo = null
     this.queueRender()
   }
 
@@ -4231,6 +4236,8 @@ export class TosiTable extends withAttributes({
     columnOptions: ColumnOptions,
     direction: 'ascending' | 'descending' | 'auto' = 'auto'
   ) => {
+    // Asking for the sort a column already has sorts again: a cell may have been edited since.
+    this._visibleMemo = null
     for (const column of this.columns.filter(
       (c) => tosiValue(c.sort) !== false
     )) {

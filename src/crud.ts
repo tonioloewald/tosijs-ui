@@ -378,7 +378,7 @@ import { hashState, type HashState, type HashStateMode } from './hash-state.js'
 import { localizeAt } from './locale-scope.js'
 import { getByPath, fieldForProperty, humanise } from './schema-form/fields.js'
 import { x as xIcon } from './icons/x.js'
-import { tosiDialog } from './dialog.js'
+import { tosiDialog, type TosiDialog } from './dialog.js'
 
 const { div, input, button, h3, p, ul, li } = elements
 
@@ -862,6 +862,9 @@ export class TosiCrud extends withAttributes({
   }
 
   private _asking: Promise<boolean> | null = null
+  private _question: TosiDialog | null = null
+  // The save on its way to the store, if any.
+  private _saving: Promise<any> | null = null
 
   /*
   Leaving a record with unsaved edits asks first (#5602): Cancel or Save. Cancel, Escape or a
@@ -883,6 +886,16 @@ export class TosiCrud extends withAttributes({
   }
 
   private async askToLeave(): Promise<boolean> {
+    /*
+    A save on its way answers first. The form still differs from the record until the store
+    replies, so New after Save asked, and its Save stored a new record a second time.
+    */
+    if (this._saving) {
+      await this._saving.catch(() => undefined)
+      if (!this.dirty) return true
+    }
+    // Taken out of the page meanwhile: there is no one to ask, and nothing is dropped.
+    if (!this.isConnected) return false
     const problems = this.problems()
     const incomplete = problems.length > 0
     const say = (text: string) => localizeAt(this, text)
@@ -919,8 +932,10 @@ export class TosiCrud extends withAttributes({
       document.body.append(dialog)
       dialog.parts.ok.textContent = say('Save')
       dialog.parts.ok.disabled = incomplete
+      this._question = dialog
       void dialog.showModal()
     })
+    this._question = null
     if (choice !== 'confirm') return false
     try {
       await this.save()
@@ -1031,6 +1046,16 @@ export class TosiCrud extends withAttributes({
   }
 
   async save(): Promise<any> {
+    const saving = this.saveRecord()
+    this._saving = saving
+    try {
+      return await saving
+    } finally {
+      if (this._saving === saving) this._saving = null
+    }
+  }
+
+  private async saveRecord(): Promise<any> {
     if (!this._store?.save || !this._selected) return
     const reason = this.refusal()
     if (reason) {
@@ -1106,10 +1131,14 @@ export class TosiCrud extends withAttributes({
   */
   async deleteRecord(): Promise<void> {
     if (!this.deletable) return
-    await this.run('delete', () => this._store!.delete!(this._selected))
-    this._selected = null
-    this._loaded = null
-    this._hash?.set('id', undefined)
+    const deleted = this._selected
+    await this.run('delete', () => this._store!.delete!(deleted))
+    // Unless another record was opened while it was deleting: that one stays open.
+    if (this._selected === deleted) {
+      this._selected = null
+      this._loaded = null
+      this._hash?.set('id', undefined)
+    }
     await this.refresh()
     this.queueRender()
     this.dispatchEvent(new Event('change', { bubbles: true }))
@@ -1328,6 +1357,8 @@ export class TosiCrud extends withAttributes({
     this.parts.form.removeEventListener('change', this.renderOnFormChange)
     this._stopHash?.()
     this._hash?.stop()
+    // The question goes with the record it is about: answering it later would save that.
+    this._question?.close()
     super.disconnectedCallback()
   }
 
@@ -1446,8 +1477,10 @@ export class TosiCrud extends withAttributes({
     if (id === currentId || (id === undefined && this._creating)) return false
     // Already asking: a render while the question is up must not add a second answer to it,
     // which put the record's entry back twice. The render after the answer looks again.
-    if (this._asking) return true
+    // Nor does a crud that a route change has taken out of the page ask over the next screen.
+    if (this._asking || !this.isConnected) return true
     void this.confirmLeave().then((go) => {
+      if (!this.isConnected) return
       if (go) {
         // A save may have pointed the URL at the saved record: go where the reader was going.
         // `_loaded` cleared means nothing is unsaved, so the next render follows the URL.
