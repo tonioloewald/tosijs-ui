@@ -337,7 +337,8 @@ Set the `data-tosi-localized` attribute on any element with a JSON object mappin
 attribute names to localization keys. The library applies `localize()` to each
 key and writes the result to the corresponding attribute — immediately when the
 element appears in the DOM, on every locale change, and whenever the
-`data-tosi-localized` attribute itself is mutated.
+`data-tosi-localized` attribute itself is mutated. It won't write an event handler (`onclick`),
+a `srcdoc`, or an unsafe URL.
 
 The keys must be reference strings that exist in your localization data — try
 switching languages with the locale picker above and watch the `title` and
@@ -694,6 +695,7 @@ class MyLocalizedComponent extends Component {
 /*{ "parent": "Helper Libraries", "description": "Localize an interface: localize() for strings, <tosi-localized> for markup, and <tosi-locale-picker> so readers can choose the language." }*/
 
 import { tosi, tosiValue, elements, bindings, withAttributes } from 'tosijs'
+import { isSafeNavigationUrl } from 'tosijs-kilpi'
 import { makeSorter } from './make-sorter.js'
 import { tosiSelect, TosiSelect } from './select.js'
 import { isWithin, onLanguageChange, scopedLocale } from './locale-scope.js'
@@ -829,6 +831,15 @@ i18n.locale.observe(updateLocalized)
 
 const LOCALIZED_ATTR = 'data-tosi-localized'
 
+/*
+Whether writing an attribute could run a script. The directive is for words, and it may be in
+markup the page didn't write: a sanitizer that isn't ours keeps `data-` attributes.
+*/
+const runs = (attribute: string, value: string): boolean =>
+  /^(on|srcdoc$)/i.test(attribute) ||
+  (/^(href|src|action|formaction|data|xlink:href)$/i.test(attribute) &&
+    !isSafeNavigationUrl(value))
+
 /**
  * Apply the element's `data-tosi-localized` attribute: a JSON map of attribute names to
  * keys, e.g. `data-tosi-localized='{"title":"Delete","placeholder":"Filter…"}'`. Each
@@ -853,7 +864,12 @@ export function applyLocalized(el: Element): void {
   const locale = scopedLocale(el)
   for (const [attr, key] of Object.entries(map)) {
     if (typeof key !== 'string') continue
-    el.setAttribute(attr, localize(key, null, { locale }))
+    const value = localize(key, null, { locale })
+    if (runs(attr, value)) {
+      console.warn(`[data-tosi-localized] won't write ${attr}: it could run`)
+      continue
+    }
+    el.setAttribute(attr, value)
   }
 }
 

@@ -24,6 +24,18 @@
 > - **An icon is hidden from screen readers unless you name it**, with `aria-label` or `title`,
 >   when you make it.
 
+### Security
+
+- **Sanitized HTML could run a script** through `data-tosi-localized`, which names attributes for the
+  library to write, `onerror` among them. The sanitizer left it in. It takes text someone else
+  wrote, in a `<tosi-md>` (which sanitizes by default), in a `title` shown by `initTooltips()`, or
+  dropped on a `text/html` drop zone. **Affected:** 1.21.0 and before. **Upgrade if you show
+  such text.** The sanitizer now removes the library's directives, and
+  `data-tosi-localized` won't write an event handler, a `srcdoc`, or an unsafe URL wherever it is.
+- `<tosi-md>` never allows `<tosi-rich-text>`, `<tosi-blueprint>`, or `<tosi-loader>`, whatever its
+  `allowed-elements` says: they show HTML or run code. A title over 1,000 characters is shown as
+  plain text in a tooltip, because a hostile one could stop the page for seconds (1.21.0 and before).
+
 ### Fixed
 
 - **`<tosi-rating>` rated itself 3 as you tabbed past it.** Any key set the value, not only the
@@ -56,15 +68,13 @@
   was checked. The table takes the name you give it.
 - **`<tosi-rich-text>` is announced as a text field**, its toolbar has a name, and its buttons say
   whether they are on. Outdent was called "indent". A `value` set before the element was on the page
-  was dropped. **It is HTML and is not sanitized**, so sanitize any you didn't write; and
-  `<tosi-md>` now never allows a `<tosi-rich-text>`, whatever its `allowed-elements` says.
+  was dropped. **It is HTML and is not sanitized**, so sanitize any you didn't write.
 - **Dialogs are named by their heading**, and `alert` and `confirm` have their message read out.
 - **Tooltips leave a `title` where it is** (#4363). `initTooltips()` used to turn each into a
   `data-tooltip` for good, as the pointer passed over it: an icon button had no name after that, and
   a title that changed showed twice. Now it is held back only while the pointer is there. Tooltips
-  also show for the keyboard, and are read as descriptions. One over 1,000 characters is shown as
-  plain text, because a hostile one could stop the page for seconds. `initTooltips()` called again
-  added its listeners again.
+  also show for the keyboard, and are read as descriptions. `initTooltips()` called again added its
+  listeners again. A click on a `<tosi-editable>`'s lock did nothing with tooltips on.
 - **`<tosi-tag-list>`** says which list it is, and removing a tag with the keyboard moves you to the
   next one instead of the top of the page.
 - **`<tosi-color>`** says which colour its three controls are for; a password's strength is read with

@@ -131,7 +131,7 @@ these set them directly: `--tosi-otp-box-width`, `--tosi-otp-box-height`,
 /*{ "headTitle": "<tosi-otp> one-time code input — tosijs-ui", "parent": "Form Components", "description": "<tosi-otp> takes a verification code as boxes over one real input, so iOS and Android can fill it from a text or email, with paste that behaves." }*/
 import { elements, varDefault, withAttributes, } from 'tosijs';
 import { chainRadius, chainTransition } from './theme-chain.js';
-import { DELEGATES_FOCUS } from './a11y.js';
+import { DELEGATES_FOCUS, keepNamed } from './a11y.js';
 const { div, input, span } = elements;
 /**
  * The characters of `text` that a code of `charset` may hold: digits, or letters (upper-cased)
@@ -577,6 +577,13 @@ export class TosiOtp extends withAttributes({
     attachShadow(init) {
         return super.attachShadow({ ...init, ...DELEGATES_FOCUS });
     }
+    connectedCallback() {
+        super.connectedCallback();
+        keepNamed(this, this.#nameInput);
+    }
+    #nameInput = () => {
+        this.parts.input.setAttribute('aria-label', this.accessibleName());
+    };
     disconnectedCallback() {
         super.disconnectedCallback();
         this.stopListeningForSms();
@@ -604,7 +611,7 @@ export class TosiOtp extends withAttributes({
         input.autocapitalize = numeric ? 'off' : 'characters';
         input.disabled = this.disabled;
         input.classList.toggle('masked', this.masked);
-        input.setAttribute('aria-label', this.accessibleName());
+        this.#nameInput();
         const invalid = this.invalid || this.error !== '';
         if (invalid)
             input.setAttribute('aria-invalid', 'true');

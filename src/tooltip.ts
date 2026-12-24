@@ -247,10 +247,16 @@ function showTooltip(
   })
 }
 
+// A title in text being edited is part of the text: held back, it was missing from a rich text
+// editor's `value`. The browser shows those.
+const isContent = (node: HTMLElement): boolean =>
+  !!node.parentElement?.isContentEditable
+
 /** An element's tooltip: its own, or its `title` if we are showing those. '' when it has none. */
 const tooltipOf = (node: EventTarget): string =>
   node instanceof HTMLElement
-    ? node.dataset.tooltip || (settings!.convertTitles ? titleOf(node) : '')
+    ? node.dataset.tooltip ||
+      (settings!.convertTitles && !isContent(node) ? titleOf(node) : '')
     : ''
 
 /*
@@ -321,14 +327,29 @@ function releaseTitle(changed = false): void {
   if (!changed) node.setAttribute('title', title)
 }
 
+/*
+An app that puts its title back each time we empty it would have us both at it for ever, with the
+page stopped. Ten times in a second is an argument, and it is the app's title: it stays, until the
+pointer has left.
+*/
+let argued: HTMLElement | null = null
+let changes = 0
+let since = 0
+
 // Changed while the pointer is on it, as by the click that turned "Mute" into "Unmute".
 function titleChanged(): void {
   if (!held) return
-  const { node } = held
+  const { node, title: was } = held
   releaseTitle(true)
+  const now = performance.now()
+  if (now - since > 1000) {
+    since = now
+    changes = 0
+  }
   const title = node.getAttribute('title')
-  if (title) holdTitle(node, title)
-  if (currentTarget !== node || !tooltipFloat) return
+  if (title && ++changes > 10) argued = node
+  else if (title) holdTitle(node, title)
+  if (title === was || currentTarget !== node || !tooltipFloat) return
   const forFocus = shownForFocus
   if (title) showTooltip(node, title, settings!.localize)
   else hideTooltip()
@@ -386,6 +407,7 @@ export function initTooltips({
 
   document.addEventListener('pointermove', (event: PointerEvent) => {
     const path = event.composedPath()
+    if (argued && !path.includes(argued)) argued = null
 
     /*
     The nearest title is the one the browser would show. Not for a finger, which gets no tooltip
@@ -396,8 +418,9 @@ export function initTooltips({
         ? path.find(
             (node) =>
               node instanceof HTMLElement &&
-              titleOf(node) !== '' &&
-              !node.dataset.tooltip
+              node !== argued &&
+              !node.dataset.tooltip &&
+              tooltipOf(node) !== ''
           )
         : undefined
     if (titled !== held?.node) {

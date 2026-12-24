@@ -1002,6 +1002,145 @@ test.describe('names the page gives', () => {
     expect(await labels()).toEqual(before)
   })
 
+  test('an app that puts its title back is not argued with', async ({
+    page,
+  }) => {
+    await build(
+      page,
+      `const { button } = elements
+       ui.initTooltips({ delay: 0 })
+       const b = button({ id: 'b', title: 'Mine' }, ui.icons.x())
+       window.restored = 0
+       new MutationObserver(() => {
+         if (b.title === 'Mine' || window.restored > 5000) return
+         window.restored++
+         b.title = 'Mine'
+       }).observe(b, { attributes: true, attributeFilter: ['title'] })
+       host.append(b)`
+    )
+    await page.locator('#b').hover()
+    await page.waitForTimeout(200)
+    expect(await page.evaluate(() => (window as any).restored)).toBeLessThan(50)
+    expect(names(await tree(page), 'button')).toEqual(['Mine'])
+    await page.mouse.move(1, 700)
+    await page.mouse.move(2, 700)
+    await expect(page.locator('#b')).toHaveAttribute('title', 'Mine')
+    await expect(page.locator('#b')).not.toHaveAttribute('aria-label')
+  })
+
+  test('the same title written again leaves the open tooltip alone', async ({
+    page,
+  }) => {
+    await build(
+      page,
+      `ui.initTooltips({ delay: 0 })
+       host.append(elements.button({ id: 'b', title: 'Mine' }, 'b'))`
+    )
+    await page.locator('#b').hover()
+    await expect(page.locator('.tosi-tooltip')).toHaveCount(1)
+    const same = await page.evaluate(async () => {
+      const shown = document.querySelector('.tosi-tooltip')
+      document.querySelector<HTMLElement>('#b')!.title = 'Mine'
+      await new Promise((done) => setTimeout(done, 50))
+      return shown === document.querySelector('.tosi-tooltip')
+    })
+    expect(same).toBe(true)
+    await expect(page.locator('#b')).toHaveAttribute('title', '')
+  })
+
+  test('a title in text being edited is left to the text', async ({ page }) => {
+    await build(
+      page,
+      `ui.initTooltips({ delay: 0 })
+       host.append(ui.tosiRichText({ id: 'rich', value: '<p><a href="#" title="A note">a link</a></p>' }))`
+    )
+    const value = () =>
+      page.evaluate(() => (document.querySelector('#rich') as any).value)
+    const before = await value()
+    expect(before).toContain('title="A note"')
+    await page.locator('#rich a').hover()
+    await page.waitForTimeout(100)
+    expect(await value()).toBe(before)
+  })
+
+  test('controls in a label, or with no label, keep their own names under the pointer', async ({
+    page,
+  }) => {
+    await build(
+      page,
+      `const { button, input, label } = elements
+       ui.initTooltips({ delay: 0 })
+       host.append(
+         label('Email ', input(), button({ id: 'clear', title: 'Clear' }, ui.icons.x())),
+         ui.colorInput({ id: 'colour' })
+       )`
+    )
+    const before = await heard(page)
+    expect(before.join()).toContain('button "Clear"')
+    await page.locator('#clear').hover()
+    expect(await heard(page)).toEqual(before)
+    const css = page.locator('#colour input').last()
+    await css.click()
+    expect(names(await tree(page), 'textbox')).toContain('css color spec')
+  })
+
+  test('a name made of the same words over and over costs one look', async ({
+    page,
+  }) => {
+    await build(
+      page,
+      `const { a, div, span } = elements
+       ui.initTooltips({ delay: 0 })
+       host.append(a({ id: 'link', href: '#', title: 'x', 'aria-labelledby': 'w '.repeat(60000) }, 'link'), span({ id: 'w' }, 'words '.repeat(2000)))`
+    )
+    const took = await page.evaluate(() => {
+      const start = performance.now()
+      document
+        .querySelector('#link')!
+        .dispatchEvent(
+          new PointerEvent('pointermove', { bubbles: true, composed: true })
+        )
+      return performance.now() - start
+    })
+    expect(took).toBeLessThan(200)
+  })
+
+  test('a code field follows its label', async ({ page }) => {
+    await build(
+      page,
+      `const { label, span } = elements
+       host.append(label(span({ id: 'words' }, 'Old'), ui.tosiOtp({ id: 'code' })))`
+    )
+    expect(names(await tree(page), 'textbox')).toEqual(['Old, 6 digits'])
+    await page.evaluate(() => {
+      document.querySelector('#words')!.textContent = 'New'
+    })
+    await page.locator('#code').focus()
+    expect(names(await tree(page), 'textbox')).toEqual(['New, 6 digits'])
+  })
+
+  test('a lock on an editable box works with tooltips on', async ({ page }) => {
+    await build(
+      page,
+      `const { div } = elements
+       ui.initTooltips({ delay: 0 })
+       host.append(div({ style: { position: 'relative', width: '400px', height: '300px' } },
+         div({ style: { position: 'absolute', top: '50px', left: '50px', width: '200px', height: '150px' } }, ui.editableRect({ id: 'rect' }))))`
+    )
+    const locks = () =>
+      page.evaluate(() =>
+        JSON.stringify((document.querySelector('#rect') as any).locked)
+      )
+    const before = await locks()
+    // Not the left one: with the right unlocked it locks itself again.
+    const lock = page.locator('#rect [part="lockRight"]')
+    await lock.hover({ force: true })
+    await page.waitForTimeout(100)
+    await page.mouse.down()
+    await page.mouse.up()
+    expect(await locks()).not.toBe(before)
+  })
+
   test('a localized title follows the language, hovered or not', async ({
     page,
   }) => {

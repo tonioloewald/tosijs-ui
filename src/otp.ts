@@ -139,7 +139,7 @@ import {
   withAttributes,
 } from 'tosijs'
 import { chainRadius, chainTransition } from './theme-chain.js'
-import { DELEGATES_FOCUS } from './a11y.js'
+import { DELEGATES_FOCUS, keepNamed } from './a11y.js'
 
 const { div, input, span } = elements
 
@@ -664,6 +664,15 @@ export class TosiOtp extends withAttributes({
     return super.attachShadow({ ...init, ...DELEGATES_FOCUS })
   }
 
+  connectedCallback(): void {
+    super.connectedCallback()
+    keepNamed(this, this.#nameInput)
+  }
+
+  #nameInput = (): void => {
+    this.parts.input.setAttribute('aria-label', this.accessibleName())
+  }
+
   disconnectedCallback(): void {
     super.disconnectedCallback()
     this.stopListeningForSms()
@@ -697,7 +706,7 @@ export class TosiOtp extends withAttributes({
     input.autocapitalize = numeric ? 'off' : 'characters'
     input.disabled = this.disabled
     input.classList.toggle('masked', this.masked)
-    input.setAttribute('aria-label', this.accessibleName())
+    this.#nameInput()
 
     const invalid = this.invalid || this.error !== ''
     if (invalid) input.setAttribute('aria-invalid', 'true')

@@ -100,3 +100,22 @@ test('no source embeds JSON.stringify output in a <script> directly (#4342)', as
   }
   expect(offenders).toEqual([])
 })
+
+test('the library’s own directives go, and other data attributes stay', () => {
+  const fragment = sanitizedFragment(
+    `<b data-tosi-localized='{"onclick":"x()"}' data-tosi-anything="1" data-id="7">bold</b>
+     <tosi-icon data-tosi-localized='{"onclick":"x()"}' icon="star"></tosi-icon>`,
+    'tosi-icon'
+  )
+  const bold = fragment.querySelector('b')!
+  expect(bold.getAttributeNames()).toEqual(['data-id'])
+  const icon = fragment.querySelector('tosi-icon')!
+  expect(icon.getAttributeNames()).toEqual(['icon'])
+})
+
+test('a component that imports a module is never allowed', () => {
+  for (const tag of ['tosi-blueprint', 'tosi-loader', 'tosi-rich-text'])
+    expect(
+      sanitizedFragment(`<${tag} src="x">text</${tag}>`, tag).querySelector(tag)
+    ).toBe(null)
+})

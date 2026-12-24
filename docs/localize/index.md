@@ -336,7 +336,8 @@ Set the `data-tosi-localized` attribute on any element with a JSON object mappin
 attribute names to localization keys. The library applies `localize()` to each
 key and writes the result to the corresponding attribute — immediately when the
 element appears in the DOM, on every locale change, and whenever the
-`data-tosi-localized` attribute itself is mutated.
+`data-tosi-localized` attribute itself is mutated. It won't write an event handler (`onclick`),
+a `srcdoc`, or an unsafe URL.
 
 The keys must be reference strings that exist in your localization data — try
 switching languages with the locale picker above and watch the `title` and

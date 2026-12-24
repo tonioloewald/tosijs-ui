@@ -16,6 +16,9 @@ const ALWAYS_UNWRAPPED = new Set([
     'tosi-example',
     'tosi-doc-system',
     'tosi-rich-text',
+    // tosijs's own: they import the module their `src` names.
+    'tosi-blueprint',
+    'tosi-loader',
 ]);
 /**
  * Parse `html` into an inert fragment with executable content removed.
@@ -45,6 +48,13 @@ export function sanitizedFragment(html, allowedElements = '') {
         .filter((tag) => tag && !ALWAYS_UNWRAPPED.has(tag)));
     for (const el of [...template.content.querySelectorAll('*')]) {
         el.removeAttribute('is');
+        /*
+        Nor may it use the library's own directives. `data-tosi-localized` names attributes for
+        `localize` to write once the element is on the page, and it was asked for `onerror`.
+        */
+        for (const name of el.getAttributeNames())
+            if (name.startsWith('data-tosi-'))
+                el.removeAttribute(name);
         if (el.localName.includes('-') && !allowed.has(el.localName)) {
             el.replaceWith(...el.childNodes);
         }

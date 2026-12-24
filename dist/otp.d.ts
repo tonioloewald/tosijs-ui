@@ -34,6 +34,7 @@ declare const TosiOtp_base: import("tosijs").WithAttributes<{
     webOtp: boolean;
 }>;
 export declare class TosiOtp extends TosiOtp_base {
+    #private;
     static preferredTagName: string;
     static formAssociated: boolean;
     value: string;
@@ -170,6 +171,7 @@ export declare class TosiOtp extends TosiOtp_base {
     private listenForSms;
     private stopListeningForSms;
     attachShadow(init: ShadowRootInit): ShadowRoot;
+    connectedCallback(): void;
     disconnectedCallback(): void;
     render(): void;
 }

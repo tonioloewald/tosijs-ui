@@ -312,3 +312,30 @@ test('a press on a tag doesn’t start typing one', async ({ page }) => {
   await expect(page.locator('#t tosi-tag')).toHaveCount(2)
   expect(await typing()).toBe(false)
 })
+
+/*
+In Firefox a click on a choice, inside a <label>, is also a click on the label, which arrives at
+the element after it: it is no reason to move the focus.
+*/
+test('a click on a choice inside a label keeps the focus it gives', async ({
+  page,
+}) => {
+  await focusFixture(
+    page,
+    `const { label } = elements
+     host.append(
+       label('One ', ui.tosiSegmented({ id: 'one', choices: 'a,b', other: 'Other', value: 'a' })),
+       label('Many ', ui.tosiSegmented({ id: 'many', choices: 'a,b,c', multiple: true, value: 'c' }))
+     )`
+  )
+  const value = (id: string) =>
+    page.evaluate((id) => (document.getElementById(id) as any).value, id)
+  await page.locator('#one .option', { hasText: 'Other' }).click()
+  await page.keyboard.type('hello')
+  await page.keyboard.press('Tab')
+  expect(await value('one')).toBe('hello')
+  await page.locator('#many .option', { hasText: 'b' }).click()
+  expect(await value('many')).toBe('b,c')
+  await page.keyboard.press('Space')
+  expect(await value('many')).toBe('c')
+})

@@ -73,8 +73,9 @@ export function accessibleName(host: HTMLElement, content = ''): string {
 /** What an element's `aria-labelledby` points at, in words. */
 function nameByReference(el: Element): string {
   const root = el.getRootNode() as Document | ShadowRoot
-  return (el.getAttribute('aria-labelledby') ?? '')
-    .split(/\s+/)
+  // Each id once: in text the page didn't write, one repeated for ever took seconds.
+  const ids = new Set((el.getAttribute('aria-labelledby') ?? '').split(/\s+/))
+  return [...ids]
     .filter(Boolean)
     .map((id) => tidy(root.getElementById?.(id)?.textContent))
     .filter(Boolean)
@@ -131,6 +132,18 @@ function saysSomething(el: Element | null): boolean {
   })
 }
 
+/** The words of an element's labels, if it is an element that a `<label>` can name. */
+function nameByOwnLabel(el: Element): string {
+  // The browser's own list, which has only the first control in a <label>.
+  const { labels } = el as HTMLInputElement
+  if (labels !== undefined)
+    return Array.from(labels ?? [])
+      .map((label) => tidy(ownText(label, el)))
+      .join(' ')
+      .trim()
+  return isControl(el) ? nameByLabel(el) : ''
+}
+
 /** Whether something other than its `title` names an element, as the browser reckons it. */
 export function namedWithoutTitle(el: Element): boolean {
   const type = el instanceof HTMLInputElement ? el.type : ''
@@ -142,7 +155,7 @@ export function namedWithoutTitle(el: Element): boolean {
     type === 'submit' ||
     type === 'reset' ||
     (type === 'button' && (el as HTMLInputElement).value) ||
-    nameByLabel(el) ||
+    nameByOwnLabel(el) ||
     saysSomething(el.querySelector(':scope > legend, :scope > caption')) ||
     (el.matches(NAMED_BY_CONTENT) && saysSomething(el))
   )

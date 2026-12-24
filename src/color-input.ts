@@ -125,7 +125,8 @@ class ColorInput extends Component<ColorParts> {
     const { rgb, alpha, css } = this.parts
     const name = accessibleName(this)
     for (const control of [rgb, alpha, css]) {
-      setAttr(control, 'aria-label', name && `${name}, ${titleOf(control)}`)
+      const part = titleOf(control)
+      setAttr(control, 'aria-label', name ? `${name}, ${part}` : part)
     }
   }
 

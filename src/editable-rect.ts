@@ -75,6 +75,7 @@ import { refreshCw as refreshCwIcon } from './icons/refreshCw.js'
 import { unlock as unlockIcon } from './icons/unlock.js'
 import { lock as lockIcon } from './icons/lock.js'
 import { trackDrag } from './track-drag.js'
+import { titleOf } from './a11y.js'
 
 const { div, slot } = elements
 
@@ -384,7 +385,7 @@ export class EditableRect extends withAttributes({
 
   toggleLock = (event: Event) => {
     const { locked } = this
-    const which = (event.target as HTMLElement).title.split(' ')[1] as Side
+    const which = titleOf(event.target as Element).split(' ')[1] as Side
     locked[which] = !locked[which]
     this.locked = locked
     this.queueRender()

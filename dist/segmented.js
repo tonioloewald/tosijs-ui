@@ -403,10 +403,16 @@ export class TosiSegmented extends withAttributes({
         if (!event.isTrusted)
             return;
         const path = event.composedPath();
-        const onChoice = path.some((node) => node instanceof Element && node.matches('.option, input'));
+        if (path.some((node) => node instanceof Element && node.matches('.option, input')))
+            return;
+        /*
+        In Firefox a click on a choice inside a <label> comes here as well, as the label's. The focus
+        is right by then: on that choice, or in the field for "other".
+        */
         const focused = this.shadowRoot?.activeElement;
-        if (!onChoice && (path[0] === this || focused?.matches('.option')))
-            this.focus();
+        if (focused ? this.multiple || !focused.matches('.option') : path[0] !== this)
+            return;
+        this.focus();
     };
     // What a screen reader calls the group: how the page names it, else the text inside it.
     #nameGroup = () => {

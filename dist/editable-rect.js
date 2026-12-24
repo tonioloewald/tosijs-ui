@@ -73,6 +73,7 @@ import { refreshCw as refreshCwIcon } from './icons/refreshCw.js';
 import { unlock as unlockIcon } from './icons/unlock.js';
 import { lock as lockIcon } from './icons/lock.js';
 import { trackDrag } from './track-drag.js';
+import { titleOf } from './a11y.js';
 const { div, slot } = elements;
 export class EditableRect extends withAttributes({
     rotationSnap: 0,
@@ -351,7 +352,7 @@ export class EditableRect extends withAttributes({
     };
     toggleLock = (event) => {
         const { locked } = this;
-        const which = event.target.title.split(' ')[1];
+        const which = titleOf(event.target).split(' ')[1];
         locked[which] = !locked[which];
         this.locked = locked;
         this.queueRender();
