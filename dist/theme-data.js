@@ -420,30 +420,59 @@ A theme is data, and data must not become CSS of its own: a value like `red;} bo
 would close the rule and write new ones. A name is letters, digits, `-` and `_`; a value has no
 braces, no comment, no `</`, and no `;` outside brackets or quotes, and its brackets and quotes
 balance (a `;` inside `url(data:…;base64,…)` is part of the value).
+
+An unquoted `url(…)` is one token that ends at the first `)`, whatever is in it, so a quote inside
+hid the rest of the value from this check and not from the browser: `url(a"b);display:none;x:url(c"d)`
+(1.21.0 review). A quote, a bracket or an escape has no business in one, so each is refused, and
+so is an escape in a function's name, which can spell `url`. A form feed is a newline to CSS.
 */
 const SAFE_NAME = /^[A-Za-z0-9_-]+$/;
 /** Whether `value` stays one declaration's value, whatever rule it is written into. */
 export function isSafeCssValue(value) {
-    if (/[{}\n\r]|\/\*|\*\/|<\//.test(value))
+    if (/[{}\n\r\f]|\/\*|\*\/|<\//.test(value))
         return false;
     let quote = '';
+    // The identifier just read, and whether any of it was escaped: a function's name, if `(` is next.
+    let name = '';
+    let escaped = false;
     const stack = [];
     for (let i = 0; i < value.length; i++) {
         const c = value[i];
         if (c === '\\') {
             if (i + 1 >= value.length)
                 return false;
-            i++;
+            const hex = quote
+                ? null
+                : /^[0-9a-f]{1,6}\s?/i.exec(value.slice(i + 1, i + 8));
+            i += hex ? hex[0].length : 1;
+            escaped = true;
+            continue;
         }
-        else if (quote) {
+        if (quote) {
             if (c === quote)
                 quote = '';
+            continue;
         }
-        else if (c === '"' || c === "'") {
+        if (/[\w-]/.test(c) || c > '\u007f') {
+            name += c;
+            continue;
+        }
+        if (c === '"' || c === "'") {
             quote = c;
         }
         else if (c === '(') {
-            stack.push(')');
+            if (escaped)
+                return false;
+            const rest = value.slice(i + 1);
+            if (name.toLowerCase() === 'url' && !/^\s*["']/.test(rest)) {
+                const url = rest.slice(0, rest.indexOf(')') + 1);
+                if (!url || /["'([\]\\]/.test(url))
+                    return false;
+                i += url.length;
+            }
+            else {
+                stack.push(')');
+            }
         }
         else if (c === '[') {
             stack.push(']');
@@ -455,6 +484,8 @@ export function isSafeCssValue(value) {
         else if (c === ';' && stack.length === 0) {
             return false;
         }
+        name = '';
+        escaped = false;
     }
     return !quote && stack.length === 0;
 }

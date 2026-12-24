@@ -98,6 +98,7 @@ export declare class TosiDialog extends Component<DialogParts> {
     close: (reason?: string) => boolean | Promise<boolean>;
     handleCancel: (event: Event) => void;
     handleNativeClose: () => void;
+    disconnectedCallback(): void;
     ok: () => void;
     content: () => HTMLDialogElement;
 }

@@ -11,7 +11,7 @@ export interface PopFloatOptions {
     draggable?: boolean;
 }
 export declare const popFloat: (options: PopFloatOptions) => TosiFloat;
-export declare const positionFloat: (element: HTMLElement, target: HTMLElement, position?: FloatPosition, remainOnScroll?: RemainOnScroll, remainOnResize?: "hide" | "remove" | "remain", draggable?: boolean) => void;
+export declare const positionFloat: (element: HTMLElement, target: HTMLElement, position?: FloatPosition, remainOnScroll?: RemainOnScroll, remainOnResize?: "hide" | "remove" | "remain", draggable?: boolean, raise?: boolean) => void;
 /**
  * @internal Re-position every open float against its anchor (what the visual-viewport
  * listener calls; exported for tests).

@@ -51,7 +51,8 @@ add a Cancel button there, not a second OK.
 Every way a dialog closes — the OK button, `close(reason)`, a background click when
 `closeOnBackgroundClick` is set, **Escape**, or a `<form method="dialog">` — goes through the
 same path: `dialogWillClose(reason)` is called, the `showModal()` promise resolves with the
-reason, and a `removeOnClose` dialog removes itself. Escape closes with `'cancel'`.
+reason, and a `removeOnClose` dialog removes itself. Escape closes with `'cancel'`, and so does
+taking an open dialog out of the page.
 
 `dialogWillClose` can **refuse** a close by returning `false`, or a Promise resolving to
 `false`. Use it for a dialog that must not be dismissed while it is busy, such as an async save

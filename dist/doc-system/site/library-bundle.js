@@ -18,6 +18,7 @@ long-lived dev server, where Bun.build() leaks its native arena on every call.
 */
 import { readdirSync, readFileSync, statSync } from 'fs';
 import * as path from 'path';
+import { NO_MACROS } from './bundle-safety.js';
 /** The externals to use: the configured list, or every declared runtime dependency. */
 export function bundleExternals(bundle, pkg) {
     const names = bundle.externals ?? [
@@ -32,6 +33,7 @@ export function bundleBuildArgs(bundle, pkg, outdir) {
     return [
         'bun',
         'build',
+        NO_MACROS,
         ...bundle.entries,
         '--outdir',
         outdir,

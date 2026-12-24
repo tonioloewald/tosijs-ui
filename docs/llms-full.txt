@@ -64,7 +64,7 @@ The `tosijs-ui` iife build bundles `tosijs`, `tosijs-ui`, `marked` and — as of
 **CodeMirror** into a single minified javascript source file. You can access `xinjs` and
 `xinjsui` as globals which contain all the things exported by `tosijs` and `tosijs-ui`.
 
-> **Size (1.19.0):** ~533KB gzip, up from ~120KB in 1.6. Two things dominate it, and
+> **Size (1.21.0):** ~552KB gzip, up from ~120KB in 1.6. Two things dominate it, and
 > `bun build --format iife` cannot
 > code-split, so `<tosi-code>`'s lazy CodeMirror import is flattened into this bundle
 > whether or not the page uses an editor. **If you don't need `<tosi-code>`, use the ESM
@@ -1305,7 +1305,8 @@ add a Cancel button there, not a second OK.
 Every way a dialog closes — the OK button, `close(reason)`, a background click when
 `closeOnBackgroundClick` is set, **Escape**, or a `<form method="dialog">` — goes through the
 same path: `dialogWillClose(reason)` is called, the `showModal()` promise resolves with the
-reason, and a `removeOnClose` dialog removes itself. Escape closes with `'cancel'`.
+reason, and a `removeOnClose` dialog removes itself. Escape closes with `'cancel'`, and so does
+taking an open dialog out of the page.
 
 `dialogWillClose` can **refuse** a close by returning `false`, or a Promise resolving to
 `false`. Use it for a dialog that must not be dismissed while it is busy, such as an async save
@@ -2259,6 +2260,9 @@ Tests have access to:
 - `waitMs(ms)` - wait for a specified number of milliseconds
 - `waitFor(selector, timeout?)` - wait for an element to appear (default 1s timeout)
 - All context libraries (tosijs, tosijs-ui, etc.)
+
+Don't call `history.back()` in a test: the frame it runs in shares the page's history, so it takes
+the reader back.
 
 ### Tests run CONCURRENTLY — one `test()` per flow
 
@@ -4256,6 +4260,7 @@ export interface PopMenuOptions {
   showChecked?: boolean,  // if true, scroll checked item(s) into view
   hideDisabled?: boolean, // if true, non-applicable items are hidden (default: shown disabled)
   menuClass?: string,     // extra class(es) on the popup — see "Theming ONE component's menus"
+  remainOnScroll?: 'remove' | 'follow' // when a scroll moves the target: close (the default) or keep beside it
 }
 ```
 
@@ -17278,8 +17283,15 @@ Current releases are described in [CHANGELOG.md](https://github.com/tonioloewald
   `save()`, which rejects. If your store fills in a key the schema lists as `required` (other than
   the id), take it out of `required`, or nobody can save a new record. With no `schema`, or no
   validator registered, nothing is refused.
-- **`<tosi-crud>` asks before it drops unsaved edits**, and its Close button says Discard while
-  there are some. If your app hides that button, set `no-unsaved-prompt`.
+- **`<tosi-crud>` asks before it drops unsaved edits** when New, another row, or Back leaves the
+  record, and its Close button says Discard while there are some. If your app hides that button,
+  set `no-unsaved-prompt`. A reload, a closed tab or a link to another page doesn't ask.
+- **With hash routing, a change to the hash's query alone doesn't rebuild the route.** From
+  `#/people?tab=a` to `#/people?tab=b` the component stays, as it always has for a change made by
+  [`hashState`](/hash-state/) itself. A component that read the query once, when it was built, now has to
+  observe it: `hashState().observe(…)`.
+- **Bun macros are off in the site's bundles** (`bundleEntry`, `libraryBundle`). An import
+  `with { type: 'macro' }` fails the build.
 - **A `--tosi-icon-*` size or stroke set on `:root` or a container reaches `<tosi-icon>`** as well
   as bare icons. Check any page that set one meaning only the bare icons.
 

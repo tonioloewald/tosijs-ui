@@ -52,7 +52,8 @@ add a Cancel button there, not a second OK.
 Every way a dialog closes — the OK button, `close(reason)`, a background click when
 `closeOnBackgroundClick` is set, **Escape**, or a `<form method="dialog">` — goes through the
 same path: `dialogWillClose(reason)` is called, the `showModal()` promise resolves with the
-reason, and a `removeOnClose` dialog removes itself. Escape closes with `'cancel'`.
+reason, and a `removeOnClose` dialog removes itself. Escape closes with `'cancel'`, and so does
+taking an open dialog out of the page.
 
 `dialogWillClose` can **refuse** a close by returning `false`, or a Promise resolving to
 `false`. Use it for a dialog that must not be dismissed while it is busy, such as an async save
@@ -449,6 +450,20 @@ export class TosiDialog extends Component {
         this.dialogWillClose(reason);
         this.#finish(reason);
     };
+    /*
+    Taken out of the page while open, by a router or a container being cleared: too late to veto,
+    so settle as a cancel. It left `showModal()`, and `TosiDialog.confirm` and friends, pending for
+    ever (#260). Waiting a microtask lets a dialog be moved.
+    */
+    disconnectedCallback() {
+        super.disconnectedCallback();
+        queueMicrotask(() => {
+            if (this.isConnected || this.#settled || !this.parts.dialog.open)
+                return;
+            this.dialogWillClose('cancel');
+            this.#finish('cancel');
+        });
+    }
     ok = () => {
         this.close('confirm');
     };

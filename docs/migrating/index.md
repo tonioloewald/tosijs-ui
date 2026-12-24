@@ -21,8 +21,15 @@ Current releases are described in [CHANGELOG.md](https://github.com/tonioloewald
   `save()`, which rejects. If your store fills in a key the schema lists as `required` (other than
   the id), take it out of `required`, or nobody can save a new record. With no `schema`, or no
   validator registered, nothing is refused.
-- **`<tosi-crud>` asks before it drops unsaved edits**, and its Close button says Discard while
-  there are some. If your app hides that button, set `no-unsaved-prompt`.
+- **`<tosi-crud>` asks before it drops unsaved edits** when New, another row, or Back leaves the
+  record, and its Close button says Discard while there are some. If your app hides that button,
+  set `no-unsaved-prompt`. A reload, a closed tab or a link to another page doesn't ask.
+- **With hash routing, a change to the hash's query alone doesn't rebuild the route.** From
+  `#/people?tab=a` to `#/people?tab=b` the component stays, as it always has for a change made by
+  [`hashState`](/hash-state/) itself. A component that read the query once, when it was built, now has to
+  observe it: `hashState().observe(…)`.
+- **Bun macros are off in the site's bundles** (`bundleEntry`, `libraryBundle`). An import
+  `with { type: 'macro' }` fails the build.
 - **A `--tosi-icon-*` size or stroke set on `:root` or a container reaches `<tosi-icon>`** as well
   as bare icons. Check any page that set one meaning only the bare icons.
 

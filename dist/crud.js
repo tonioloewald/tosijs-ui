@@ -789,6 +789,9 @@ export class TosiCrud extends withAttributes({
             !sameData(this.parts.form.value, this._loaded));
     }
     _asking = null;
+    _question = null;
+    // The save on its way to the store, if any.
+    _saving = null;
     /*
     Leaving a record with unsaved edits asks first (#5602): Cancel or Save. Cancel, Escape or a
     click outside stays on the record, which has its own Discard and Delete (the owner: "Cancel
@@ -809,6 +812,18 @@ export class TosiCrud extends withAttributes({
         return this._asking;
     }
     async askToLeave() {
+        /*
+        A save on its way answers first. The form still differs from the record until the store
+        replies, so New after Save asked, and its Save stored a new record a second time.
+        */
+        if (this._saving) {
+            await this._saving.catch(() => undefined);
+            if (!this.dirty)
+                return true;
+        }
+        // Taken out of the page meanwhile: there is no one to ask, and nothing is dropped.
+        if (!this.isConnected)
+            return false;
         const problems = this.problems();
         const incomplete = problems.length > 0;
         const say = (text) => localizeAt(this, text);
@@ -836,8 +851,10 @@ export class TosiCrud extends withAttributes({
             document.body.append(dialog);
             dialog.parts.ok.textContent = say('Save');
             dialog.parts.ok.disabled = incomplete;
+            this._question = dialog;
             void dialog.showModal();
         });
+        this._question = null;
         if (choice !== 'confirm')
             return false;
         try {
@@ -938,6 +955,17 @@ export class TosiCrud extends withAttributes({
         this.dispatchEvent(new Event('change', { bubbles: true }));
     }
     async save() {
+        const saving = this.saveRecord();
+        this._saving = saving;
+        try {
+            return await saving;
+        }
+        finally {
+            if (this._saving === saving)
+                this._saving = null;
+        }
+    }
+    async saveRecord() {
         if (!this._store?.save || !this._selected)
             return;
         const reason = this.refusal();
@@ -1012,10 +1040,14 @@ export class TosiCrud extends withAttributes({
     async deleteRecord() {
         if (!this.deletable)
             return;
-        await this.run('delete', () => this._store.delete(this._selected));
-        this._selected = null;
-        this._loaded = null;
-        this._hash?.set('id', undefined);
+        const deleted = this._selected;
+        await this.run('delete', () => this._store.delete(deleted));
+        // Unless another record was opened while it was deleting: that one stays open.
+        if (this._selected === deleted) {
+            this._selected = null;
+            this._loaded = null;
+            this._hash?.set('id', undefined);
+        }
         await this.refresh();
         this.queueRender();
         this.dispatchEvent(new Event('change', { bubbles: true }));
@@ -1193,6 +1225,8 @@ export class TosiCrud extends withAttributes({
         this.parts.form.removeEventListener('change', this.renderOnFormChange);
         this._stopHash?.();
         this._hash?.stop();
+        // The question goes with the record it is about: answering it later would save that.
+        this._question?.close();
         super.disconnectedCallback();
     }
     /*
@@ -1312,9 +1346,12 @@ export class TosiCrud extends withAttributes({
             return false;
         // Already asking: a render while the question is up must not add a second answer to it,
         // which put the record's entry back twice. The render after the answer looks again.
-        if (this._asking)
+        // Nor does a crud that a route change has taken out of the page ask over the next screen.
+        if (this._asking || !this.isConnected)
             return true;
         void this.confirmLeave().then((go) => {
+            if (!this.isConnected)
+                return;
             if (go) {
                 // A save may have pointed the URL at the saved record: go where the reader was going.
                 // `_loaded` cleared means nothing is unsaved, so the next render follows the URL.

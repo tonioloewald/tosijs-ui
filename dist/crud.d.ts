@@ -208,6 +208,8 @@ export declare class TosiCrud extends TosiCrud_base<CrudParts> {
     /** The open record has edits that aren't saved. */
     get dirty(): boolean;
     private _asking;
+    private _question;
+    private _saving;
     confirmLeave(): Promise<boolean>;
     private askToLeave;
     private problems;
@@ -224,6 +226,7 @@ export declare class TosiCrud extends TosiCrud_base<CrudParts> {
     /** Start a blank record. Nothing is stored until `save()`. */
     createNew(): void;
     save(): Promise<any>;
+    private saveRecord;
     /**
      * Is the selected record something the store could delete?
      *

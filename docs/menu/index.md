@@ -228,6 +228,7 @@ export interface PopMenuOptions {
   showChecked?: boolean,  // if true, scroll checked item(s) into view
   hideDisabled?: boolean, // if true, non-applicable items are hidden (default: shown disabled)
   menuClass?: string,     // extra class(es) on the popup — see "Theming ONE component's menus"
+  remainOnScroll?: 'remove' | 'follow' // when a scroll moves the target: close (the default) or keep beside it
 }
 ```
 

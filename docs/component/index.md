@@ -637,6 +637,9 @@ Tests have access to:
 - `waitFor(selector, timeout?)` - wait for an element to appear (default 1s timeout)
 - All context libraries (tosijs, tosijs-ui, etc.)
 
+Don't call `history.back()` in a test: the frame it runs in shares the page's history, so it takes
+the reader back.
+
 ### Tests run CONCURRENTLY — one `test()` per flow
 
 Each `test()` body is invoked **as it is registered**, and async bodies are gathered with

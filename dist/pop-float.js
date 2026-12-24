@@ -270,7 +270,10 @@ export const positionFloat = (
 // Any element can be positioned relative to a target — only the remain-on-* /
 // drag behaviors below are TosiFloat-specific (guarded), the geometry is not.
 // (A `<tosi-pocket-bar>` positions its plain bar element this way.)
-element, target, position, remainOnScroll, remainOnResize, draggable = false) => {
+element, target, position, remainOnScroll, remainOnResize, draggable = false, 
+// Not when it is only following its anchor: that is every scroll event, and raising reads the
+// style of every element on the page.
+raise = true) => {
     {
         /*
         `cssPosition`, never `position`: this block used to destructure `position` from the
@@ -293,7 +296,8 @@ element, target, position, remainOnScroll, remainOnResize, draggable = false) =>
                 element.remainOnScroll = remainOnScroll;
             element.drag = draggable;
         }
-        bringToFront(element);
+        if (raise)
+            bringToFront(element);
     }
     const { left, top, width, height } = target.getBoundingClientRect();
     const cx = left + width * 0.5;
@@ -423,7 +427,7 @@ function refit(float) {
     if (float.drag)
         return; // a palette someone may have moved stays where they put it
     positionFloat(float, anchor, float.anchorPosition ?? undefined, undefined, // keep its remain-on-* settings
-    undefined, float.drag);
+    undefined, float.drag, false);
 }
 /** The visible region, in the layout-viewport coordinates `position: fixed` uses. */
 function visibleArea(w, h) {
