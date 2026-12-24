@@ -906,7 +906,9 @@ test.describe('names the page gives', () => {
       // Twice: the last one's tooltip may be on top of this one, until the pointer moves.
       await page.mouse.move(box.x + 2, box.y + 2)
       await page.mouse.move(box.x + 3, box.y + 3)
-      const which = await element.evaluate((el) => el.outerHTML)
+      const which = await element.evaluate(
+        (el) => (el as HTMLElement).outerHTML
+      )
       await expect(page.locator('.tosi-tooltip'), which).toHaveCount(1)
       expect(await heard(page), which).toEqual(before)
     }
