@@ -60,6 +60,9 @@ the shadowDOM).
 If you set the `widgets` attribute to `default` or `minimal` you will get a toolbar
 for free. Or you can add your own custom widgets.
 
+A button for something that is on or off where the caret is (bold, a list, an alignment) says
+which with `aria-pressed`, your own `commandButton`s included.
+
 ## helper functions
 
 A number of helper functions are available, including:

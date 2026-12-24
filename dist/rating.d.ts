@@ -60,6 +60,7 @@ export declare class TosiRating extends TosiRating_base {
     displayValue(value: number | string): void;
     update: (event: Event) => void;
     handleKey: (event: KeyboardEvent) => void;
+    attachShadow(init: ShadowRootInit): ShadowRoot;
     connectedCallback(): void;
     private _renderedIcon;
     render(): void;

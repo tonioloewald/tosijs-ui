@@ -169,6 +169,7 @@ export declare class TosiOtp extends TosiOtp_base {
     validateValue(): void;
     private listenForSms;
     private stopListeningForSms;
+    attachShadow(init: ShadowRootInit): ShadowRoot;
     disconnectedCallback(): void;
     render(): void;
 }

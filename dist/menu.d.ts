@@ -72,6 +72,10 @@ export interface PopMenuOptions {
     hideDisabled?: boolean;
     onClose?: () => void;
     role?: 'menu' | 'listbox';
+    /** The menu's name for a screen reader; by default, the target's own. */
+    label?: string;
+    /** An id for the menu, for an `aria-controls` that says what opened it. */
+    id?: string;
     /**
      * What a scroll that moves the target does to the menu: `'remove'` closes it (the default),
      * `'follow'` keeps it beside the target. A menu under a field someone is typing in follows:

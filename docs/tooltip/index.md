@@ -2,8 +2,13 @@
 
 Automatic tooltips for any element with `data-tooltip` or `title` attributes.
 Call `initTooltips()` once to activate. By default, `title` attributes are
-converted to `data-tooltip` on hover so the browser's native tooltip is
-replaced.
+converted to `data-tooltip` so the browser's native tooltip is replaced.
+
+A tooltip shows under the pointer, and for an element the keyboard has moved the focus to. A
+screen reader gets its text as the element's description, and a converted `title` goes on
+naming an element that has no other name. Escape, or any other key, hides it.
+
+Calling `initTooltips()` again changes the options.
 
 Tooltip text is parsed as **markdown** (if `marked` is available), so you
 can use `*bold*`, `` `code` ``, links, etc.

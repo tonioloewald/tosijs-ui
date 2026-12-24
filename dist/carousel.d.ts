@@ -9,6 +9,7 @@ declare const TosiCarousel_base: import("tosijs").WithAttributes<{
     auto: number;
 }>;
 export declare class TosiCarousel extends TosiCarousel_base {
+    #private;
     static preferredTagName: string;
     private lastAutoAdvance;
     private interval?;

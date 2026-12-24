@@ -747,6 +747,8 @@ This is a minimalist carousel component that supports the usual stuff.
 
 ## Behaviour
 
+- **Name it, and its slides:** `aria-label` on the carousel, and on each slide. A slide without
+  one is read as "1 out of 8".
 - **`auto` holds still while someone is looking:** while a mouse hovers over it, while keyboard
   focus is inside it, and always when the reader asks for reduced motion
   (`prefers-reduced-motion: reduce`, which also makes paging jump instead of animating). A swipe
@@ -1299,6 +1301,12 @@ test('dialog has header slot content', () => {
 The dialog always supplies its own **OK** button (`part="ok"`, which closes with
 `'confirm'`). Buttons you put in the `footer` slot appear **beside** it, not instead of it, so
 add a Cancel button there, not a second OK.
+
+## Its name
+
+A screen reader announces a dialog by its heading (the `header` slot), or by an `aria-label` on
+the `<tosi-dialog>`. `alert` and `confirm` have their message read with it. For a dialog of your
+own whose focus starts past the text that matters, set `describedBy` to the element holding it.
 
 ## Closing
 
@@ -2902,6 +2910,19 @@ how it's styled.
 - `stroke-width` (defaults to 0, the theme's `--tosi-icon-stroke-width`) is the width of the
   stroke in the icon's own units (most icons are drawn 24 units tall)
 
+### Icons and screen readers
+
+An icon is decoration, beside a caption or in a button with a name, so a screen reader passes
+over it (`aria-hidden="true"`). Where it says something nothing else does, name it when you make
+it, and it is a picture with that name:
+
+```js:static
+icons.check({ 'aria-label': 'paid' })
+```
+```html:static
+<tosi-icon icon="check" title="paid"></tosi-icon>
+```
+
 ### A style you give an icon wins
 
 The icon's own styles (`fill`, `stroke`, `stroke-width`, round caps and joins, `height`) are
@@ -4260,6 +4281,8 @@ export interface PopMenuOptions {
   showChecked?: boolean,  // if true, scroll checked item(s) into view
   hideDisabled?: boolean, // if true, non-applicable items are hidden (default: shown disabled)
   menuClass?: string,     // extra class(es) on the popup — see "Theming ONE component's menus"
+  label?: string // the menu's name for a screen reader (default: the target's own)
+  id?: string // an id for the menu, for an aria-controls that says what opened it
   remainOnScroll?: 'remove' | 'follow' // when a scroll moves the target: close (the default) or keep beside it
 }
 ```
@@ -4275,6 +4298,11 @@ last, Right opens a submenu and Left closes it. When the menu closes with focus 
 it (Escape, or an item whose action leaves focus alone), focus goes back to where it was
 when the menu opened, or to the target. A menu opened while you type in a field or an
 editor leaves focus there, so an editable `<tosi-select>` keeps filtering as you type.
+
+A screen reader hears the menu's name (the button's, unless you give a `label`), which items are
+checked, and which open another menu. An item with a `checked` function has the role
+`menuitemcheckbox`, whether or not it is checked now, so a test that looks items up by role finds
+it by that. If your target has `aria-expanded`, it is kept in step with the menu.
 
 ## MenuItem
 
@@ -4309,6 +4337,7 @@ interface MenuAction {
 ```
 interface SubMenu {
   caption: string
+  checked?: () => boolean // the current choice is inside it
   enabled?: () => boolean
   menuItems: MenuItem[]
   icon?: string | Element
@@ -7443,8 +7472,8 @@ test('row selection: data model + aria-selected on row (incl. custom dataCell)',
   expect(table.selectedRows.length).toBe(2)
 
   // DOM: aria-selected lives on the row element. CSS targets
-  // .tr[aria-selected] .td to highlight cells. The attribute is set via
-  // toggleAttribute, so its value is "" (presence-only) — match accordingly.
+  // .tr[aria-selected] .td to highlight cells: it is "true" on a selected row
+  // and absent on the others.
   const cells0 = table.getCells(items[0])
   const cells1 = table.getCells(items[1])
   expect(cells0.length).toBe(table.visibleColumns.length)
@@ -7771,7 +7800,7 @@ test('pinned row goes through the same listBinding as virtual rows', () => {
 ## Selection
 
 `<tosi-table>` supports `select` and `multiple` boolean properties allowing rows to be selectable. Selected rows will
-be given the `[aria-selected]` attribute, so style them as you wish.
+be given `aria-selected="true"`, so style them as you wish.
 
 `multiple` select supports shift-clicking and command/meta-clicking.
 
@@ -7879,6 +7908,12 @@ table.rowRendered = (item, cells) => {
 
 Set `editable` and the cells become inputs. Give the table a `schema` and it knows what kind
 of input each column wants and whether an edit is valid.
+
+An input is still its column's cell: it has the class `td`, and `getCells()` returns it. A
+wrapper around it that takes no part in the layout (`.control-cell`) is the cell for a screen
+reader, which then hears the input as what it is. An element your own `dataCell` returns is the
+cell itself, so if it is a bare `<input>` or `<button>`, a screen reader hears a cell and not a
+control. Return a `<span>` around it, and give it an `aria-label`.
 
 ```js
 import { tosiTable } from 'tosijs-ui'
@@ -8784,8 +8819,13 @@ Source: https://ui.tosijs.net/tab-selector/
 
 Automatic tooltips for any element with `data-tooltip` or `title` attributes.
 Call `initTooltips()` once to activate. By default, `title` attributes are
-converted to `data-tooltip` on hover so the browser's native tooltip is
-replaced.
+converted to `data-tooltip` so the browser's native tooltip is replaced.
+
+A tooltip shows under the pointer, and for an element the keyboard has moved the focus to. A
+screen reader gets its text as the element's description, and a converted `title` goes on
+naming an element that has no other name. Escape, or any other key, hides it.
+
+Calling `initTooltips()` again changes the options.
 
 Tooltip text is parsed as **markdown** (if `marked` is available), so you
 can use `*bold*`, `` `code` ``, links, etc.
@@ -8826,6 +8866,25 @@ Source: https://ui.tosijs.net/tooltip/
 
 Form-associated custom elements — inputs, selects, and editors that participate
 in native `<form>` (and `<tosi-form>`) submission and validation.
+
+## Naming a control
+
+A screen reader says a control's name when you land on it, and what the control shows (a
+caption, a colour, some stars) is its value, not its name. Name every one, as you would an
+`<input>`, in any of these ways, in this order of precedence:
+
+- `aria-labelledby`, the ids of elements whose text names it
+- `aria-label` or `title`
+- a `<label>` around it, or one whose `for` is its `id`
+
+```html:static
+<label>Service <tosi-rating name="service"></tosi-rating></label>
+<tosi-month title="Arrival" selectable></tosi-month>
+```
+
+The control takes the name inside, to the element that has the focus. The same goes for
+[tables](/data-table/), [tabs](/tab-selector/), and [dialogs](/dialog/), and a
+`<tosi-segmented>` takes its name from the text inside it if nothing else names it.
 
 <!-- toc -->
 - [color input field](/color-input/)
@@ -9438,7 +9497,14 @@ This is a component for displaying a month and selecting days within that month.
 If the user changes the `month` or `year` the component's `monthChanged(year, month)`
 method will be called.
 
-The current date is `[part="today"]` and can easily be targeted for styling.
+The current date has the class `today` and can easily be targeted for styling.
+
+## Keyboard and screen readers
+
+The days are a grid, and one Tab stop. The arrow keys go by day and by week, Home and End to the
+ends of the week, Page Up and Page Down by month (with Shift, by year), and Space or Enter picks
+the day. Going past the end of the month turns the page. Each day is read as its full date, in
+the page's language, with whether it is chosen. `title` or a `<label>` names the calendar.
 
 ```js
 import { tosiMonth, postNotification } from 'tosijs-ui'
@@ -9943,9 +10009,12 @@ test('rating has correct max', () => {
 
 ## Keyboard
 
-`<tosi-rating>` should be fully keyboard navigable (and, I hope, accessible).
+A rating is a slider to a screen reader: "Service, 3 out of 5". Name it as you would an
+`<input>`: with a `<label>`, `aria-label` or `title`. Otherwise it is just "Rating". A
+`readonly` one is a picture with the same words, and Tab skips it.
 
-The up key increases the rating, down descreases it. This is the same
+The up (or right) key increases the rating, down (or left) decreases it, and Home and End go to
+the lowest and the highest. This is the same
 as the behavior of `<input type="number">`, [Shoelace's rating widget](https://shoelace.style/components/rating/),
 and (in my opinion) common sense, but  not like [MUI's rating widget](https://mui.com/material-ui/react-rating/).
 
@@ -10014,6 +10083,9 @@ the shadowDOM).
 
 If you set the `widgets` attribute to `default` or `minimal` you will get a toolbar
 for free. Or you can add your own custom widgets.
+
+A button for something that is on or off where the caret is (bold, a list, an alignment) says
+which with `aria-pressed`, your own `commandButton`s included.
 
 ## helper functions
 
@@ -10462,6 +10534,12 @@ form.addEventListener('submit', (e) => {
   form.querySelector('.output').textContent = 'Submitted: ' + data.get('choice')
 })
 ```
+
+## Keyboard and screen readers
+
+It is a group of radio buttons, or of checkboxes with `multiple`, named by its `aria-label`, its
+`title`, the text inside it, or its `<label>`. The radio buttons are one Tab stop and the arrow
+keys choose between them, as native ones do. Checkboxes are a Tab stop each, and Space toggles.
 
 ## Properties
 

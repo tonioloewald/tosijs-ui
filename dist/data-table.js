@@ -120,8 +120,8 @@ test('row selection: data model + aria-selected on row (incl. custom dataCell)',
   expect(table.selectedRows.length).toBe(2)
 
   // DOM: aria-selected lives on the row element. CSS targets
-  // .tr[aria-selected] .td to highlight cells. The attribute is set via
-  // toggleAttribute, so its value is "" (presence-only) — match accordingly.
+  // .tr[aria-selected] .td to highlight cells: it is "true" on a selected row
+  // and absent on the others.
   const cells0 = table.getCells(items[0])
   const cells1 = table.getCells(items[1])
   expect(cells0.length).toBe(table.visibleColumns.length)
@@ -448,7 +448,7 @@ test('pinned row goes through the same listBinding as virtual rows', () => {
 ## Selection
 
 `<tosi-table>` supports `select` and `multiple` boolean properties allowing rows to be selectable. Selected rows will
-be given the `[aria-selected]` attribute, so style them as you wish.
+be given `aria-selected="true"`, so style them as you wish.
 
 `multiple` select supports shift-clicking and command/meta-clicking.
 
@@ -556,6 +556,12 @@ table.rowRendered = (item, cells) => {
 
 Set `editable` and the cells become inputs. Give the table a `schema` and it knows what kind
 of input each column wants and whether an edit is valid.
+
+An input is still its column's cell: it has the class `td`, and `getCells()` returns it. A
+wrapper around it that takes no part in the layout (`.control-cell`) is the cell for a screen
+reader, which then hears the input as what it is. An element your own `dataCell` returns is the
+cell itself, so if it is a bare `<input>` or `<button>`, a screen reader hears a cell and not a
+control. Return a `<span>` around it, and give it an `aria-label`.
 
 ```js
 import { tosiTable } from 'tosijs-ui'
@@ -1325,6 +1331,7 @@ import { popMenu } from './menu.js';
 import * as dragAndDrop from './drag-and-drop.js';
 import { tosiLocalized, localizePhrase } from './localize.js';
 import { localizeAt, scopedLocale } from './locale-scope.js';
+import { accessibleName, setAttr } from './a11y.js';
 function defaultWidth(array, prop, charWidth) {
     const example = array.find((item) => item[prop] !== undefined && item[prop] !== null);
     if (example !== undefined) {
@@ -1491,6 +1498,8 @@ export function derivedMaxVisibleRows(maxElementHeightPx, rowHeight, fallback = 
  * point where the O(n) costs become the thing you notice.
  */
 const NON_VIRTUAL_ROW_ADVICE = 1000;
+/** A cell's 1-based column. A control's is on the wrapper around it (`controlCell`). */
+const colIndexOf = (cell) => parseInt(cell.closest('[aria-colindex]')?.getAttribute('aria-colindex') || '', 10);
 export class TosiTable extends withAttributes({
     rowHeight: 30,
     charWidth: 15,
@@ -1544,6 +1553,9 @@ export class TosiTable extends withAttributes({
         // display:contents, the .tr can only stick within its narrow parent and
         // scrolls out of view as soon as the parent does.
         ':host .thead, :host .tbody': {
+            display: 'contents',
+        },
+        ':host .control-cell': {
             display: 'contents',
         },
         ':host .tr': {
@@ -1926,7 +1938,13 @@ export class TosiTable extends withAttributes({
     }
     /** A row's cells: its children, less the detail that an expanded row also holds. */
     rowCells(rowEl) {
-        return Array.from(rowEl.children).filter((el) => !el.classList.contains('tr-detail'));
+        return Array.from(rowEl.children)
+            .filter((el) => !el.classList.contains('tr-detail'))
+            .map((el) => 
+        // The control is the cell to everyone but a screen reader (`controlCell`).
+        el.classList.contains('control-cell')
+            ? el.firstElementChild
+            : el);
     }
     /*
     Make one stamped row agree with the expansion state. Runs when a row is stamped (rows are
@@ -1996,7 +2014,8 @@ export class TosiTable extends withAttributes({
     selectBinding = (elt, obj) => {
         if (obj == null)
             return;
-        elt.toggleAttribute('aria-selected', obj[this.selectedKey] === true);
+        // "true", not empty: an empty aria-selected says nothing to a screen reader.
+        setAttr(elt, 'aria-selected', obj[this.selectedKey] === true ? 'true' : null);
     };
     /**
      * Most rows the table will lay out. Set it to override; leave it alone and it is
@@ -2584,6 +2603,19 @@ export class TosiTable extends withAttributes({
             style.right = si.right;
         return style;
     }
+    /*
+    A cell that is a control, in the grid. The control was the gridcell itself, and that role
+    replaced its own: a checkbox was a cell named after its column that didn't say whether it was
+    checked. The gridcell is a wrapper with no box, so the control is still the item of the row's
+    grid, still `.td`, and still what `getCells()` returns.
+    */
+    controlCell(control, colIndex) {
+        return span({
+            class: 'control-cell',
+            role: 'gridcell',
+            ariaColindex: String(colIndex + 1),
+        }, control);
+    }
     applyGridCellAttrs(cell, colIndex, si, style, repeats = false) {
         // A custom `dataCell` is the cell, so it is a gridcell like the table's own (#3570),
         // unless its author gave it a role.
@@ -2783,9 +2815,7 @@ export class TosiTable extends withAttributes({
         };
         const shared = {
             class: this.cellClasses('td', si, repeats) + ' cell-editable',
-            role: 'gridcell',
             tabindex: -1,
-            ariaColindex: String(colIndex + 1),
             ...this.labelAttrs(typeof col.name === 'string' ? col.name : col.prop || '', 'aria-label'),
             style,
             onMouseup: stop,
@@ -2811,7 +2841,7 @@ export class TosiTable extends withAttributes({
             });
         }
         cell.dataset.editProp = col.prop;
-        return cell;
+        return this.controlCell(cell, colIndex);
     }
     // Build a single data cell for a column. Cells live inside list-bound `.tr`
     // rows, so path-based bindings inside col.dataCell() (e.g. bindText:'^.prop')
@@ -2990,11 +3020,26 @@ export class TosiTable extends withAttributes({
                 sortIcon = sortDescendingIcon();
                 break;
         }
+        /*
+        A header is named by its caption, by id. Left to its content, Chrome named every one of
+        them "Column Options", after the menu button: it leaves out the text of a draggable
+        element, which the caption is. A header's name is what is read as you move from cell to
+        cell, so no table said which column you were in. The button takes the caption too, or a
+        list of buttons is "Column Options" over and over.
+        */
+        const captionId = `${this.instanceId}-th-${colIndex}`;
+        const menuId = `${captionId}-menu`;
         // An expander column has nothing to sort by and should not be hidden by accident.
         const menuButton = !(this.nosort && this.nohide) && !col.expander
             ? button({
                 class: 'menu-trigger',
+                id: menuId,
+                ariaHaspopup: 'menu',
                 ...this.labelAttrs('Column Options'),
+                // Only beside the table's own caption: a custom header has none to point at.
+                ...(col.headerCell === undefined
+                    ? { 'aria-labelledby': `${menuId} ${captionId}` }
+                    : {}),
                 onClick(event) {
                     popColumnMenu(event.target, col);
                     event.stopPropagation();
@@ -3007,10 +3052,13 @@ export class TosiTable extends withAttributes({
                 class: this.cellClasses('th', si),
                 role: 'columnheader',
                 tabindex: -1,
+                ...(col.expander && typeof col.name !== 'string'
+                    ? this.labelAttrs('Details', 'aria-label')
+                    : { 'aria-labelledby': captionId }),
                 ariaSort,
                 ariaColindex: String(colIndex + 1),
                 style: this.cellStyle(col, si),
-            }, this.captionSpan({ style: { flex: '1' } }, typeof col.name === 'string'
+            }, this.captionSpan({ id: captionId, style: { flex: '1' } }, typeof col.name === 'string'
                 ? col.name
                 : col.expander
                     ? ''
@@ -3568,7 +3616,7 @@ export class TosiTable extends withAttributes({
         const target = el.closest('.td') || el.closest('.th');
         if (!target)
             return;
-        const ariaCol = parseInt(target.getAttribute('aria-colindex') || '', 10);
+        const ariaCol = colIndexOf(target);
         if (isNaN(ariaCol))
             return;
         const colIndex = ariaCol - 1;
@@ -3835,7 +3883,7 @@ export class TosiTable extends withAttributes({
         for (const cell of this.querySelectorAll('.col-pinned')) {
             if (this.inDetail(cell))
                 continue;
-            const ci = parseInt(cell.getAttribute('aria-colindex') || '', 10) - 1;
+            const ci = colIndexOf(cell) - 1;
             if (!isNaN(ci) && stickyInfo[ci]) {
                 const si = stickyInfo[ci];
                 if (si.left != null)
@@ -4214,11 +4262,13 @@ export class TosiTable extends withAttributes({
                 {
                     nonVirtualReason: 'rowHeight: 0 — the author chose to render every row (<tosi-table> warns past 1,000)',
                 });
+        const gridName = accessibleName(this);
         this._scrollArea = div({
             class: this._rowDetail ? 'scroll-area has-row-detail' : 'scroll-area',
             part: 'visibleRows',
             // Rows of cells under column headers: a grid, which the keyboard navigation already is.
             role: 'grid',
+            ...(gridName ? { 'aria-label': gridName } : {}),
         }, ...[
             this._head,
             this._tbodyTop,

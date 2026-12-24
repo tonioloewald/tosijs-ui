@@ -7,6 +7,10 @@ interface MonthParts extends PartsMap {
     year: TosiSelect;
     previous: HTMLButtonElement;
     next: HTMLButtonElement;
+    calendar: HTMLElement;
+    week: HTMLElement;
+    days: HTMLElement;
+    spoken: HTMLElement;
 }
 declare const TosiMonth_base: import("tosijs").WithAttributes<{
     month: number;
@@ -47,6 +51,21 @@ export declare class TosiMonth extends TosiMonth_base<MonthParts> {
             display: string;
             gridTemplateColumns: string;
             justifyItems: string;
+        };
+        ':host [part=days] > [role=row]': {
+            display: string;
+        };
+        ':host [part=days] :focus-visible': {
+            outline: string;
+            outlineOffset: string;
+        };
+        ':host [part=spoken]': {
+            position: string;
+            width: string;
+            height: string;
+            overflow: string;
+            clipPath: string;
+            whiteSpace: string;
         };
         ':host .today': {
             background: string;
@@ -110,6 +129,8 @@ export declare class TosiMonth extends TosiMonth_base<MonthParts> {
     set from(dateString: string);
     clickDate: (event: Event) => void;
     keyDate: (event: KeyboardEvent) => void;
+    private focusDay;
+    private placeTabStop;
     selectDate: (dateString: string) => void;
     nextMonth: () => void;
     previousMonth: () => void;

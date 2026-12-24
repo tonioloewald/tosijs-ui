@@ -119,8 +119,8 @@ test('row selection: data model + aria-selected on row (incl. custom dataCell)',
   expect(table.selectedRows.length).toBe(2)
 
   // DOM: aria-selected lives on the row element. CSS targets
-  // .tr[aria-selected] .td to highlight cells. The attribute is set via
-  // toggleAttribute, so its value is "" (presence-only) — match accordingly.
+  // .tr[aria-selected] .td to highlight cells: it is "true" on a selected row
+  // and absent on the others.
   const cells0 = table.getCells(items[0])
   const cells1 = table.getCells(items[1])
   expect(cells0.length).toBe(table.visibleColumns.length)
@@ -447,7 +447,7 @@ test('pinned row goes through the same listBinding as virtual rows', () => {
 ## Selection
 
 `<tosi-table>` supports `select` and `multiple` boolean properties allowing rows to be selectable. Selected rows will
-be given the `[aria-selected]` attribute, so style them as you wish.
+be given `aria-selected="true"`, so style them as you wish.
 
 `multiple` select supports shift-clicking and command/meta-clicking.
 
@@ -555,6 +555,12 @@ table.rowRendered = (item, cells) => {
 
 Set `editable` and the cells become inputs. Give the table a `schema` and it knows what kind
 of input each column wants and whether an edit is valid.
+
+An input is still its column's cell: it has the class `td`, and `getCells()` returns it. A
+wrapper around it that takes no part in the layout (`.control-cell`) is the cell for a screen
+reader, which then hears the input as what it is. An element your own `dataCell` returns is the
+cell itself, so if it is a bare `<input>` or `<button>`, a screen reader hears a cell and not a
+control. Return a `<span>` around it, and give it an `aria-label`.
 
 ```js
 import { tosiTable } from 'tosijs-ui'

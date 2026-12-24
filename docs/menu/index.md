@@ -228,6 +228,8 @@ export interface PopMenuOptions {
   showChecked?: boolean,  // if true, scroll checked item(s) into view
   hideDisabled?: boolean, // if true, non-applicable items are hidden (default: shown disabled)
   menuClass?: string,     // extra class(es) on the popup — see "Theming ONE component's menus"
+  label?: string // the menu's name for a screen reader (default: the target's own)
+  id?: string // an id for the menu, for an aria-controls that says what opened it
   remainOnScroll?: 'remove' | 'follow' // when a scroll moves the target: close (the default) or keep beside it
 }
 ```
@@ -243,6 +245,11 @@ last, Right opens a submenu and Left closes it. When the menu closes with focus 
 it (Escape, or an item whose action leaves focus alone), focus goes back to where it was
 when the menu opened, or to the target. A menu opened while you type in a field or an
 editor leaves focus there, so an editable `<tosi-select>` keeps filtering as you type.
+
+A screen reader hears the menu's name (the button's, unless you give a `label`), which items are
+checked, and which open another menu. An item with a `checked` function has the role
+`menuitemcheckbox`, whether or not it is checked now, so a test that looks items up by role finds
+it by that. If your target has `aria-expanded`, it is kept in step with the menu.
 
 ## MenuItem
 
@@ -277,6 +284,7 @@ interface MenuAction {
 ```
 interface SubMenu {
   caption: string
+  checked?: () => boolean // the current choice is inside it
   enabled?: () => boolean
   menuItems: MenuItem[]
   icon?: string | Element

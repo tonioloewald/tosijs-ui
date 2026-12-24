@@ -179,6 +179,7 @@ not import the menu system with them. Re-exported here, where it has always been
 */
 export { TosiTag, tosiTag } from './tag.js';
 import { TosiTag, tosiTag } from './tag.js';
+import { accessibleName, passFocusIn } from './a11y.js';
 /*
 The pick menu lives outside the tag list (menus float in <body>), so its lozenge style is a
 global sheet, injected on first use. A coloured row's CAPTION becomes a lozenge in the tag's
@@ -292,6 +293,10 @@ export class TosiTagList extends withAttributes({
         return splitTags(tagsStr).map((tag) => (tag === '' ? null : tag));
     }
     connectedCallback() {
+        passFocusIn(this, () => {
+            const { tagInput, tagMenu } = this.parts;
+            return tagInput.hidden ? tagMenu : tagInput;
+        });
         super.connectedCallback();
         // Parse available-tags from HTML attribute if present and not already set programmatically
         const tagsAttr = this.getAttribute('available-tags');
@@ -422,7 +427,8 @@ export class TosiTagList extends withAttributes({
             type: 'button',
             title: 'add tag',
             ariaLabel: 'Select tags from list',
-            ariaHaspopup: 'listbox',
+            ariaHaspopup: 'menu',
+            ariaExpanded: 'false',
             part: 'tagMenu',
             // Deliberately a wrapper, the exception to the arrow-property rule: popSelectMenu is a
             // documented "replace this method" hook, and passing the property captured the ORIGINAL
@@ -430,11 +436,17 @@ export class TosiTagList extends withAttributes({
             onClick: () => this.popSelectMenu(),
         }, chevronDownIcon()),
     ];
+    #refocus = -1;
     removeTag = (event) => {
         if (this.editable && !this.disabled) {
             const tag = event.target.closest(TosiTag.tagName);
             // By the value the chip stands for: its caption may be the tag's caption instead (#5463).
             const value = tag.dataset.value ?? tag.caption;
+            // The button pressed goes with its tag, and took the focus with it. It goes to the next
+            // tag's, the last one's, or the menu's when none is left.
+            if (tag.contains(document.activeElement)) {
+                this.#refocus = this.tags.indexOf(value);
+            }
             this.tags = this.tags.filter((t) => t !== value);
             tag.remove();
             this.queueRender(true);
@@ -456,12 +468,16 @@ export class TosiTagList extends withAttributes({
             tagMenu.toggleAttribute('hidden', true);
             tagInput.toggleAttribute('hidden', true);
         }
+        const name = accessibleName(this);
+        const pick = 'Select tags from list';
+        tagMenu.setAttribute('aria-label', name ? `${name}: ${pick}` : pick);
+        tagInput.setAttribute('aria-label', name ? `${name}: Enter new tag` : 'Enter new tag');
         tagContainer.textContent = '';
         // A list of the chips (#3570): each chip is an item, and with none there is no list.
         // Its name goes with the role: `aria-label` is not allowed on an element with none.
         if (this.tags.length) {
             tagContainer.setAttribute('role', 'list');
-            tagContainer.setAttribute('aria-label', 'Selected tags');
+            tagContainer.setAttribute('aria-label', name || 'Selected tags');
         }
         else {
             tagContainer.removeAttribute('role');
@@ -483,6 +499,13 @@ export class TosiTagList extends withAttributes({
             if (colors?.color)
                 chip.style.setProperty('--tag-text-color', colors.color);
             tagContainer.append(chip);
+        }
+        if (this.#refocus > -1) {
+            const chips = tagContainer.children;
+            const next = chips[Math.min(this.#refocus, chips.length - 1)];
+            this.#refocus = -1;
+            const button = next?.querySelector('[part="remove"]');
+            (button ?? tagMenu).focus();
         }
     }
 }

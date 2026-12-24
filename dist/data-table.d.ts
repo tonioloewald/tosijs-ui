@@ -125,6 +125,9 @@ export declare class TosiTable extends TosiTable_base {
         ':host .thead, :host .tbody': {
             display: string;
         };
+        ':host .control-cell': {
+            display: string;
+        };
         ':host .tr': {
             display: string;
             gridTemplateColumns: string;
@@ -454,6 +457,7 @@ export declare class TosiTable extends TosiTable_base {
     private tagPinnedRows;
     private tagPinnedTbody;
     private cellStyle;
+    private controlCell;
     private applyGridCellAttrs;
     /** Is this column editable? Table-level default, per-column override, `dataCell` wins. */
     private columnEditable;

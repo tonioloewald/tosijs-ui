@@ -29,6 +29,7 @@ colorInput.addEventListener('change', () => {
 */
 /*{ "parent": "Form Components", "description": "<tosi-color> is a colour input that also edits opacity, so it can produce translucent colours that the native colour picker cannot." }*/
 import { Component, elements, Color, vars, } from 'tosijs';
+import { accessibleName, setAttr } from './a11y.js';
 const { input } = elements;
 const defaultColor = Color.fromCss('#8888');
 class ColorInput extends Component {
@@ -95,6 +96,11 @@ class ColorInput extends Component {
     }
     render() {
         const { rgb, alpha, css } = this.parts;
+        // Three controls for one colour: each says which colour, and which part of it.
+        const name = accessibleName(this);
+        for (const control of [rgb, alpha, css]) {
+            setAttr(control, 'aria-label', name && `${name}, ${control.title}`);
+        }
         this.color = Color.fromCss(this.value);
         const rgba = this.color.rgba;
         const alphaStr = String(this.color.a);

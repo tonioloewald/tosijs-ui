@@ -67,8 +67,11 @@ test('rating has correct max', () => {
 
 ## Keyboard
 
-`<tosi-rating>` should be fully keyboard navigable (and, I hope, accessible).
+A rating is a slider to a screen reader: "Service, 3 out of 5". Name it as you would an
+`<input>`: with a `<label>`, `aria-label` or `title`. Otherwise it is just "Rating". A
+`readonly` one is a picture with the same words, and Tab skips it.
 
-The up key increases the rating, down descreases it. This is the same
+The up (or right) key increases the rating, down (or left) decreases it, and Home and End go to
+the lowest and the highest. This is the same
 as the behavior of `<input type="number">`, [Shoelace's rating widget](https://shoelace.style/components/rating/),
 and (in my opinion) common sense, but  not like [MUI's rating widget](https://mui.com/material-ui/react-rating/).

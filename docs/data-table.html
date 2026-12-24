@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="doc-system.css?v=c21fabf3722b" data-tosi-doc-system />
+  <link rel="stylesheet" href="doc-system.css?v=28fe05d492b4" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>&lt;tosi-table&gt; virtual data table — tosijs-ui</title>
   <meta name="description" content="A virtual data table for very large datasets: sortable, resizable, pinnable columns inferred from the data, keyboard navigation and row detail." />
@@ -43,13 +43,13 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://ui.tosijs.net/og/data-table.webp" />
   <meta name="twitter:image:alt" content="&lt;tosi-table&gt; virtual data table — tosijs-ui" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"\u003ctosi-table> virtual data table","description":"A virtual data table for very large datasets: sortable, resizable, pinnable columns inferred from the data, keyboard navigation and row detail.","url":"https://ui.tosijs.net/data-table/","inLanguage":"en","image":"https://ui.tosijs.net/og/data-table.webp","dateModified":"2026-12-24T13:04:01.969Z","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"\u003ctosi-table> virtual data table","description":"A virtual data table for very large datasets: sortable, resizable, pinnable columns inferred from the data, keyboard navigation and row detail.","url":"https://ui.tosijs.net/data-table/","inLanguage":"en","image":"https://ui.tosijs.net/og/data-table.webp","dateModified":"2026-12-24T18:57:16+02:00","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Components","item":"https://ui.tosijs.net/components/"},{"@type":"ListItem","position":2,"name":"table","item":"https://ui.tosijs.net/data-table/"}]}</script>
   <link rel="icon" href="favicon.svg" />
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="docs.json?v=07917a7d5ee5" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
+  <tosi-doc-system docs="docs.json?v=87266f355af6" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
   <article class="doc-content" data-doc="data-table.ts">
 <h1 id="table">table</h1>
 <p>A virtual data-table, configurable via a <code>columns</code> array (which will automatically be generated if not provided),
@@ -167,8 +167,8 @@ test(&#39;row selection: data model + aria-selected on row (incl. custom dataCel
   expect(table.selectedRows.length).toBe(2)
 
   // DOM: aria-selected lives on the row element. CSS targets
-  // .tr[aria-selected] .td to highlight cells. The attribute is set via
-  // toggleAttribute, so its value is &quot;&quot; (presence-only) — match accordingly.
+  // .tr[aria-selected] .td to highlight cells: it is &quot;true&quot; on a selected row
+  // and absent on the others.
   const cells0 = table.getCells(items[0])
   const cells1 = table.getCells(items[1])
   expect(cells0.length).toBe(table.visibleColumns.length)
@@ -471,7 +471,7 @@ test(&#39;pinned row goes through the same listBinding as virtual rows&#39;, () 
 </code></pre>
 <h2 id="selection">Selection</h2>
 <p><code>&lt;tosi-table&gt;</code> supports <code>select</code> and <code>multiple</code> boolean properties allowing rows to be selectable. Selected rows will
-be given the <code>[aria-selected]</code> attribute, so style them as you wish.</p>
+be given <code>aria-selected=&quot;true&quot;</code>, so style them as you wish.</p>
 <p><code>multiple</code> select supports shift-clicking and command/meta-clicking.</p>
 <p><code>&lt;tosi-table&gt;</code> provides an <code>selectionChanged(visibleSelectedRows: any[]): void</code> callback property allowing you to respond to changes
 in the selection, and also <code>selectedRows</code> and <code>visibleSelectedRows</code> properties.</p>
@@ -555,6 +555,11 @@ you apply styling that survives virtualisation:</p>
 <h2 id="editing">Editing</h2>
 <p>Set <code>editable</code> and the cells become inputs. Give the table a <code>schema</code> and it knows what kind
 of input each column wants and whether an edit is valid.</p>
+<p>An input is still its column&#39;s cell: it has the class <code>td</code>, and <code>getCells()</code> returns it. A
+wrapper around it that takes no part in the layout (<code>.control-cell</code>) is the cell for a screen
+reader, which then hears the input as what it is. An element your own <code>dataCell</code> returns is the
+cell itself, so if it is a bare <code>&lt;input&gt;</code> or <code>&lt;button&gt;</code>, a screen reader hears a cell and not a
+control. Return a <code>&lt;span&gt;</code> around it, and give it an <code>aria-label</code>.</p>
 <pre><code class="language-js">import { tosiTable } from &#39;tosijs-ui&#39;
 
 const rows = [
@@ -1321,6 +1326,6 @@ happy with the untranslated headers.</p>
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="hydrate-n827jhaq.js"></script>
+  <script type="module" src="hydrate-6vw22n26.js"></script>
 </body>
 </html>

@@ -4,6 +4,7 @@ declare const TosiTabs_base: import("tosijs").WithAttributes<{
     localized: boolean;
 }>;
 export declare class TosiTabs extends TosiTabs_base {
+    #private;
     static preferredTagName: string;
     value: number;
     makeTab(tabs: TosiTabs, tabBody: HTMLElement, _bodyId: string): HTMLElement;

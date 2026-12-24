@@ -384,7 +384,7 @@ svg.tosi-icon, button svg {
   pointer-events: none;
 }
 
-[aria-selected] {
+[aria-selected="true"] {
   background: #08835820;
 }
 

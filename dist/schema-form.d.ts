@@ -284,6 +284,9 @@ export declare class TosiSchemaForm extends TosiSchemaForm_base {
     private syncValues;
     private syncPlugins;
     private syncErrors;
+    private describeError;
+    /** Adds `note` to what describes a control (or takes it away), and returns its inputs. */
+    private describe;
     private _watchPanels;
     private _hiddenProposalSlot;
     private syncProposals;

@@ -598,11 +598,15 @@ export class TosiField extends withAttributes({
             field.removeAttribute('suffix');
         }
         valueHolder.classList.toggle('hidden', input.children.length > 0);
+        // Beside a control of its own it only holds the value, so it isn't there for the keyboard
+        // or a screen reader, which read it as a second field with no name.
         if (input.children.length > 0) {
             valueHolder.setAttribute('tabindex', '-1');
+            valueHolder.setAttribute('aria-hidden', 'true');
         }
         else {
             valueHolder.removeAttribute('tabindex');
+            valueHolder.removeAttribute('aria-hidden');
         }
         input.style.display = input.children.length === 0 ? 'none' : '';
         attr(valueHolder, 'required', !this.optional);

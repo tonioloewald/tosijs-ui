@@ -131,6 +131,7 @@ these set them directly: `--tosi-otp-box-width`, `--tosi-otp-box-height`,
 /*{ "headTitle": "<tosi-otp> one-time code input — tosijs-ui", "parent": "Form Components", "description": "<tosi-otp> takes a verification code as boxes over one real input, so iOS and Android can fill it from a text or email, with paste that behaves." }*/
 import { elements, varDefault, withAttributes, } from 'tosijs';
 import { chainRadius, chainTransition } from './theme-chain.js';
+import { DELEGATES_FOCUS } from './a11y.js';
 const { div, input, span } = elements;
 /**
  * The characters of `text` that a code of `charset` may hold: digits, or letters (upper-cased)
@@ -572,6 +573,9 @@ export class TosiOtp extends withAttributes({
     stopListeningForSms() {
         this.smsAbort?.abort();
         this.smsAbort = undefined;
+    }
+    attachShadow(init) {
+        return super.attachShadow({ ...init, ...DELEGATES_FOCUS });
     }
     disconnectedCallback() {
         super.disconnectedCallback();

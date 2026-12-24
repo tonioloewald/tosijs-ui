@@ -115,6 +115,8 @@ export class TosiFloat extends withAttributes({
     // typed FloatPosition, not string: as `string` it accepted the CSS position '' / 'fixed'
     // that a shadowed variable stored there (1.16.5 review B1), and the compiler said nothing
     anchorPosition = null;
+    /** @internal Called when it leaves the page, by whatever hand; not when it is moved. */
+    whenRemoved = null;
     content = slot();
     static shadowStyleSpec = {
         ':host': {
@@ -163,6 +165,12 @@ export class TosiFloat extends withAttributes({
     disconnectedCallback() {
         super.disconnectedCallback();
         TosiFloat.floats.delete(this);
+        if (this.whenRemoved) {
+            queueMicrotask(() => {
+                if (!this.isConnected)
+                    this.whenRemoved?.();
+            });
+        }
     }
 }
 export const tosiFloat = TosiFloat.elementCreator();

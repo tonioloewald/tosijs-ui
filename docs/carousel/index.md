@@ -54,6 +54,8 @@ This is a minimalist carousel component that supports the usual stuff.
 
 ## Behaviour
 
+- **Name it, and its slides:** `aria-label` on the carousel, and on each slide. A slide without
+  one is read as "1 out of 8".
 - **`auto` holds still while someone is looking:** while a mouse hovers over it, while keyboard
   focus is inside it, and always when the reader asks for reduced motion
   (`prefers-reduced-motion: reduce`, which also makes paging jump instead of animating). A swipe

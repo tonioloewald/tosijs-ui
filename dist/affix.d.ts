@@ -22,7 +22,7 @@ export declare function affixCell({ position, inside }: AffixPlacement): {
     alignSelf: Align;
     justifySelf: Align;
     direction: string;
-    edge: "n" | "s" | "e" | "w";
+    edge: "s" | "n" | "e" | "w";
 };
 interface AffixParts extends PartsMap {
     content: HTMLSlotElement;

@@ -20,6 +20,8 @@ export declare class TosiFloat extends TosiFloat_base {
      * re-fitted when the visible viewport changes. `null`: never positioned against an anchor.
      */
     anchorPosition: FloatPosition | null;
+    /** @internal Called when it leaves the page, by whatever hand; not when it is moved. */
+    whenRemoved: (() => void) | null;
     content: HTMLSlotElement;
     static shadowStyleSpec: {
         ':host': {

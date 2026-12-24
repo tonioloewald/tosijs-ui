@@ -5,7 +5,14 @@ This is a component for displaying a month and selecting days within that month.
 If the user changes the `month` or `year` the component's `monthChanged(year, month)`
 method will be called.
 
-The current date is `[part="today"]` and can easily be targeted for styling.
+The current date has the class `today` and can easily be targeted for styling.
+
+## Keyboard and screen readers
+
+The days are a grid, and one Tab stop. The arrow keys go by day and by week, Home and End to the
+ends of the week, Page Up and Page Down by month (with Shift, by year), and Space or Enter picks
+the day. Going past the end of the month turns the page. Each day is read as its full date, in
+the page's language, with whether it is chosen. `title` or a `<label>` names the calendar.
 
 ```js
 import { tosiMonth, postNotification } from 'tosijs-ui'

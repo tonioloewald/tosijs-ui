@@ -91,6 +91,7 @@ export declare class TosiDialog extends Component<DialogParts> {
     dialogWillClose: (_reason?: string) => void | boolean | Promise<void | boolean>;
     initialFocus(): void;
     showModal: () => Promise<string | null>;
+    describedBy: Element | null;
     /**
     Close the dialog unless `dialogWillClose` vetoes it. Returns whether it closed — a Promise
     of that when `dialogWillClose` is async.

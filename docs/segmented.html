@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="doc-system.css?v=c21fabf3722b" data-tosi-doc-system />
+  <link rel="stylesheet" href="doc-system.css?v=28fe05d492b4" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>segmented select — tosijs-ui</title>
   <meta name="description" content="&lt;tosi-segmented&gt; is a form-associated segmented control for choosing one value or several, with icons and labels." />
@@ -43,13 +43,13 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://ui.tosijs.net/og/segmented.webp" />
   <meta name="twitter:image:alt" content="segmented select — tosijs-ui" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"segmented select","description":"\u003ctosi-segmented> is a form-associated segmented control for choosing one value or several, with icons and labels.","url":"https://ui.tosijs.net/segmented/","inLanguage":"en","image":"https://ui.tosijs.net/og/segmented.webp","dateModified":"2026-12-24T14:39:44+02:00","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"segmented select","description":"\u003ctosi-segmented> is a form-associated segmented control for choosing one value or several, with icons and labels.","url":"https://ui.tosijs.net/segmented/","inLanguage":"en","image":"https://ui.tosijs.net/og/segmented.webp","dateModified":"2026-12-24T18:57:16+02:00","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Form Components","item":"https://ui.tosijs.net/form-components/"},{"@type":"ListItem","position":2,"name":"segmented select","item":"https://ui.tosijs.net/segmented/"}]}</script>
   <link rel="icon" href="favicon.svg" />
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="docs.json?v=07917a7d5ee5" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
+  <tosi-doc-system docs="docs.json?v=87266f355af6" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
   <article class="doc-content" data-doc="segmented.ts">
 <h1 id="segmented-select">segmented select</h1>
 <p>This is a fairly general-purpose segmented select control.</p>
@@ -133,6 +133,10 @@ form.addEventListener(&#39;submit&#39;, (e) =&gt; {
   form.querySelector(&#39;.output&#39;).textContent = &#39;Submitted: &#39; + data.get(&#39;choice&#39;)
 })
 </code></pre>
+<h2 id="keyboard-and-screen-readers">Keyboard and screen readers</h2>
+<p>It is a group of radio buttons, or of checkboxes with <code>multiple</code>, named by its <code>aria-label</code>, its
+<code>title</code>, the text inside it, or its <code>&lt;label&gt;</code>. The radio buttons are one Tab stop and the arrow
+keys choose between them, as native ones do. Checkboxes are a Tab stop each, and Space toggles.</p>
 <h2 id="properties">Properties</h2>
 <ul>
 <li><code>values</code> is an array of values (only really useful if <code>multiple</code> is set to true)</li>
@@ -285,6 +289,6 @@ rest:</p>
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="hydrate-n827jhaq.js"></script>
+  <script type="module" src="hydrate-6vw22n26.js"></script>
 </body>
 </html>

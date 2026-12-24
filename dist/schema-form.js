@@ -1382,6 +1382,7 @@ import { elements, withAttributes } from 'tosijs';
 import { fieldsFor, itemFields, branchFields, matchBranch, selectBranch, insertAt, removeAt, moveItem, blankFor, getByPath, setByPath, collectErrors, coerceToSchema, errorFor, relaxInferred, } from './schema-form/fields.js';
 import { TosiLocalized } from './localize.js';
 import { localizeAt } from './locale-scope.js';
+import { setAttr } from './a11y.js';
 import { unenforcedNote } from './schema-form/unenforced.js';
 import { getSchemaValidator, onSchemaValidatorChanged, schemaValidationAvailable, warnNoValidator, warnCannotInfer, } from './schema-form/validator.js';
 export { setSchemaValidator, schemaValidationAvailable, } from './schema-form/validator.js';
@@ -1390,6 +1391,9 @@ import { curateNodes, editorPlugin, findNode, hiddenErrors, CURATED_KEYS, SECTIO
 export { isSection } from './schema-form/curate.js';
 export { registerFieldPlugin, } from './schema-form/plugins.js';
 const { div, label, input, select, option, span, details, summary, button, ul, li, b, form: formElement, } = elements;
+/** Can a `<label for>` name it? */
+const labelable = (el) => /^(INPUT|SELECT|TEXTAREA|BUTTON|METER|OUTPUT|PROGRESS)$/.test(el.tagName) ||
+    !!el.constructor.formAssociated;
 export class TosiSchemaForm extends withAttributes({
     readOnly: false,
 }) {
@@ -1519,7 +1523,6 @@ export class TosiSchemaForm extends withAttributes({
     labelFor(text, control) {
         const id = `${this.instanceId}-field-${++this._labelCount}`;
         const element = label(text);
-        const labelable = (el) => /^(INPUT|SELECT|TEXTAREA|BUTTON|METER|OUTPUT|PROGRESS)$/.test(el.tagName) || !!el.constructor.formAssociated;
         // A plugin's wrapper is labelled through the first control inside it.
         const target = labelable(control)
             ? control
@@ -1898,9 +1901,11 @@ export class TosiSchemaForm extends withAttributes({
             return el;
         if (entry.help) {
             const help = span({ class: 'schema-help' }, String(entry.help));
-            const errorSlot = this._index.get(node.path)?.errorSlot;
-            if (errorSlot?.parentElement === el)
-                el.insertBefore(help, errorSlot);
+            const field = this._index.get(node.path);
+            if (field?.errorSlot.parentElement === el) {
+                el.insertBefore(help, field.errorSlot);
+                this.describe(field.control, help);
+            }
             else if (el.firstElementChild?.tagName === 'SUMMARY') {
                 el.firstElementChild.after(help);
             }
@@ -2398,6 +2403,7 @@ export class TosiSchemaForm extends withAttributes({
             entry.wrapper.classList.toggle('-invalid', Boolean(message));
             entry.errorSlot.textContent = message ?? '';
             entry.errorSlot.hidden = !message;
+            this.describeError(entry.control, entry.errorSlot, Boolean(message));
         }
         if (this._watchPanels) {
             /*
@@ -2410,6 +2416,32 @@ export class TosiSchemaForm extends withAttributes({
             }
         }
         this.syncHiddenErrors();
+    }
+    /*
+    The error is beside its field for the eye; this puts it with the field for a screen reader,
+    which reads it on landing there and says the field is invalid. A plugin's control may be a box
+    around its own inputs: they get it.
+    */
+    describeError(control, slot, invalid) {
+        if (!invalid && !slot.id)
+            return;
+        for (const target of this.describe(control, slot, invalid)) {
+            setAttr(target, 'aria-invalid', invalid ? 'true' : null);
+        }
+    }
+    /** Adds `note` to what describes a control (or takes it away), and returns its inputs. */
+    describe(control, note, on = true) {
+        note.id ||= `${this.instanceId}-note-${++this._labelCount}`;
+        const targets = labelable(control)
+            ? [control]
+            : Array.from(control.querySelectorAll('input, select, textarea'));
+        for (const target of targets) {
+            const others = (target.getAttribute('aria-describedby') ?? '')
+                .split(/\s+/)
+                .filter((id) => id && id !== note.id);
+            setAttr(target, 'aria-describedby', (on ? [...others, note.id] : others).join(' '));
+        }
+        return targets;
     }
     _watchPanels = false;
     _hiddenProposalSlot = null;

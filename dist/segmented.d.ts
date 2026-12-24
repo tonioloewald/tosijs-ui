@@ -15,12 +15,12 @@ declare const TosiSegmented_base: import("tosijs").WithAttributes<{
     required: boolean;
 }>;
 export declare class TosiSegmented extends TosiSegmented_base {
+    #private;
     static preferredTagName: string;
     static formAssociated: boolean;
     private _choices;
     get choices(): Choice[];
     set choices(v: Choice[] | string);
-    private static parseChoicesString;
     value: string;
     formDisabledCallback(disabled: boolean): void;
     formResetCallback(): void;
@@ -35,7 +35,7 @@ export declare class TosiSegmented extends TosiSegmented_base {
         ':host, :host::part(options)': {
             flexDirection: string;
         };
-        ':host label': {
+        ':host .option': {
             backgroundImage: string;
             transition: string;
             display: string;
@@ -45,28 +45,28 @@ export declare class TosiSegmented extends TosiSegmented_base {
             padding: string;
             font: string;
         };
-        ':host label:active': {
+        ':host .option:active': {
             _tosiPressAmount: string;
             opacity: string;
             transitionDuration: string;
         };
-        ':host label:focus': {
+        ':host .option:focus': {
             outline: string;
             boxShadow: string;
             borderRadius: string;
         };
-        ':host label.current': {
+        ':host .option.current': {
             color: string;
             backgroundColor: string;
         };
-        ':host label.current:focus': {
+        ':host .option.current:focus': {
             boxShadow: string;
         };
         ':host svg': {
             height: string;
             stroke: string;
         };
-        ':host label.no-icon': {
+        ':host .option.no-icon': {
             gap: number;
             gridTemplateColumns: string;
         };
@@ -95,8 +95,11 @@ export declare class TosiSegmented extends TosiSegmented_base {
         };
     };
     private syncCurrent;
-    handleChange: () => void;
+    handleChange: (event?: Event) => void;
+    handleClick: (event: Event) => void;
     handleKey: (event: KeyboardEvent) => void;
+    attachShadow(init: ShadowRootInit): ShadowRoot;
+    focus(options?: FocusOptions): void;
     connectedCallback(): void;
     private get _choicesWithOther();
     get isOtherValue(): boolean;

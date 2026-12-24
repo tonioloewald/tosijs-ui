@@ -46,6 +46,12 @@ The dialog always supplies its own **OK** button (`part="ok"`, which closes with
 `'confirm'`). Buttons you put in the `footer` slot appear **beside** it, not instead of it, so
 add a Cancel button there, not a second OK.
 
+## Its name
+
+A screen reader announces a dialog by its heading (the `header` slot), or by an `aria-label` on
+the `<tosi-dialog>`. `alert` and `confirm` have their message read with it. For a dialog of your
+own whose focus starts past the text that matters, set `describedBy` to the element holding it.
+
 ## Closing
 
 Every way a dialog closes — the OK button, `close(reason)`, a background click when

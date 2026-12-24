@@ -658,7 +658,7 @@ export function docSystemStyleSpec(theme = {}, { fontImport = true } = {}) {
             fill: 'currentColor',
             pointerEvents: 'none',
         },
-        '[aria-selected]': {
+        '[aria-selected="true"]': {
             background: '#08835820',
         },
         ':disabled': {

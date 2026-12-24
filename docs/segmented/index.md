@@ -91,6 +91,12 @@ form.addEventListener('submit', (e) => {
 })
 ```
 
+## Keyboard and screen readers
+
+It is a group of radio buttons, or of checkboxes with `multiple`, named by its `aria-label`, its
+`title`, the text inside it, or its `<label>`. The radio buttons are one Tab stop and the arrow
+keys choose between them, as native ones do. Checkboxes are a Tab stop each, and Space toggles.
+
 ## Properties
 
 - `values` is an array of values (only really useful if `multiple` is set to true)

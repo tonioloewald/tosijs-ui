@@ -24,6 +24,12 @@ export interface LocalizationStore {
     changed?(): void;
 }
 /**
+ * The app's current language, for `Intl` (a date said in words).
+ *
+ * @internal `i18n.locale` is the public one; this doesn't pull in the elements.
+ */
+export declare const currentLocale: () => string | undefined;
+/**
  * The state as it stands, for a store taking over from the plain one.
  *
  * @internal used by `tosijs-ui/localize`.

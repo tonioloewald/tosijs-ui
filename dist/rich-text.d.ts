@@ -38,10 +38,14 @@ export declare class RichText extends RichText_base<EditorParts> {
     content: any[];
     doCommand(command?: string): void;
     updateBlockStyle(): void;
+    /** Says on each toggle button whether it is on for the selection. */
+    private updateToggles;
     private hasContent;
     handleInput: () => void;
     private updateValidity;
     connectedCallback(): void;
+    disconnectedCallback(): void;
+    private handleSelectionChange;
     render(): void;
 }
 export declare const tosiRichText: ElementCreator<RichText>;

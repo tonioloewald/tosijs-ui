@@ -241,6 +241,7 @@ import { popMenu, removeLastMenu, resolveMenuItems, findShortcutAction, } from '
 import { TosiLocalized } from './localize.js';
 import { localizeAt } from './locale-scope.js';
 import { splitCaptionIcon } from './caption-icon.js';
+import { accessibleName, passFocusIn, setAttr } from './a11y.js';
 const { button, div, span, input } = elements;
 /*
 The select's variables are read with a default, never declared on the element (#5667). A
@@ -563,37 +564,14 @@ export class TosiSelect extends withAttributes({
         }
     };
     /*
-    The combobox's name: the host's own `aria-label` or `title`, else its `<label>`, else the
-    placeholder. A wrapping `<label>` names the custom element, which a screen reader never
-    reaches, so the name is copied onto the control that has focus. The host's
-    `aria-labelledby` goes to the control as it is (render), and wins, as it does in ARIA.
-    The caption is the combobox's value, which browsers already read from its text.
+    The combobox's name: what the page names the host with (a11y.ts), else the
+    placeholder. The host's `aria-labelledby` goes to the control as it is (render), and wins, as
+    it does in ARIA. The caption is the combobox's value, which browsers already read from its
+    text.
     */
-    accessibleName() {
-        const own = this.getAttribute('aria-label') || this.title;
-        if (own)
-            return own;
-        const labels = [];
-        const wrapping = this.closest('label');
-        if (wrapping)
-            labels.push(wrapping);
-        if (this.id) {
-            labels.push(...Array.from(document.querySelectorAll(`label[for="${CSS.escape(this.id)}"]`)));
-        }
-        const text = labels
-            .map((label) => {
-            // The label's text, not the select's own caption inside it.
-            const copy = label.cloneNode(true);
-            copy.querySelectorAll('tosi-select').forEach((el) => el.remove());
-            return copy.textContent?.trim() ?? '';
-        })
-            .filter(Boolean)
-            .join(' ');
-        if (text)
-            return text;
-        return this.localized
-            ? localizeAt(this, this.placeholder)
-            : this.placeholder;
+    controlName() {
+        return (accessibleName(this) ||
+            (this.localized ? localizeAt(this, this.placeholder) : this.placeholder));
     }
     filterMenu = throttle(() => {
         this.filter = this.parts.value.value.toLocaleLowerCase();
@@ -605,13 +583,13 @@ export class TosiSelect extends withAttributes({
             this.filter = '';
         }
         this.poppedOptions = this.optionsMenu;
-        this.isExpanded = true;
-        this.updateAriaExpanded();
         popMenu({
             target: this,
             menuItems: this.poppedOptions,
             showChecked: true,
             role: 'listbox',
+            id: this.listId,
+            label: this.controlName(),
             menuClass: this.menuClass,
             // An editable select's field brings up a phone's keyboard, which scrolls (#5701).
             remainOnScroll: this.editable ? 'follow' : 'remove',
@@ -620,6 +598,9 @@ export class TosiSelect extends withAttributes({
                 this.updateAriaExpanded();
             },
         });
+        // Asked, not assumed: a second click on the button closes it, and no options opens nothing.
+        this.isExpanded = document.getElementById(this.listId) !== null;
+        this.updateAriaExpanded();
     };
     /*
     The whole field opens the list, not its input and caret each on their own (#5701): where a
@@ -638,10 +619,16 @@ export class TosiSelect extends withAttributes({
         if (event.target !== this.parts.value)
             event.preventDefault();
     };
+    get listId() {
+        return `${this.instanceId}-options`;
+    }
+    // What the control opened is at the end of the document, so it says which list is its own.
     updateAriaExpanded() {
         const { value, button } = this.parts;
-        value.setAttribute('aria-expanded', String(this.isExpanded));
-        button.setAttribute('aria-expanded', String(this.isExpanded));
+        for (const control of [value, button]) {
+            control.setAttribute('aria-expanded', String(this.isExpanded));
+            setAttr(control, 'aria-controls', this.isExpanded ? this.listId : null);
+        }
     }
     content = () => [
         button({
@@ -711,6 +698,7 @@ export class TosiSelect extends withAttributes({
         }
     };
     connectedCallback() {
+        passFocusIn(this, () => this.editable ? this.parts.value : this.parts.button);
         super.connectedCallback();
         document.addEventListener('keydown', this.handleShortcut, true);
         // The same functions each time, so a reconnect adds nothing.
@@ -743,16 +731,10 @@ export class TosiSelect extends withAttributes({
         field.hidden = !this.editable;
         // The select is light DOM, so the ids it names resolve from the control too (#5789).
         const labelledBy = this.getAttribute('aria-labelledby');
-        const name = labelledBy ? '' : this.accessibleName();
+        const name = labelledBy ? '' : this.controlName();
         for (const control of [button, value]) {
-            if (labelledBy)
-                control.setAttribute('aria-labelledby', labelledBy);
-            else
-                control.removeAttribute('aria-labelledby');
-            if (name)
-                control.setAttribute('aria-label', name);
-            else
-                control.removeAttribute('aria-label');
+            setAttr(control, 'aria-labelledby', labelledBy);
+            setAttr(control, 'aria-label', name);
         }
         const icon = button.firstElementChild;
         const option = this.findOption();

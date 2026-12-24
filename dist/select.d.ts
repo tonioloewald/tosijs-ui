@@ -147,11 +147,12 @@ export declare class TosiSelect extends TosiSelect_base<SelectParts> {
     get optionsMenu(): MenuItem[];
     handleChange: (event: Event) => void;
     handleKey: (event: KeyboardEvent) => void;
-    private accessibleName;
+    private controlName;
     filterMenu: (...args: any[]) => void;
     popOptions: (event?: Event) => void;
     private handleFieldClick;
     private keepFieldFocus;
+    private get listId();
     private updateAriaExpanded;
     content: () => (HTMLDivElement | HTMLButtonElement)[];
     get allOptions(): SelectOption[];
