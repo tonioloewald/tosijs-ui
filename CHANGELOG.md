@@ -61,7 +61,10 @@
 
 - **The `xin*` / `Xin*` names are removed** (#4389): `xinSelect`, `XinMenu`, `xinTabs` and the other
   30, which have warned since 1.20.0. Write `tosi` for `xin` and `Tosi` for `Xin`;
-  `XinWord` is `RichText`. tosijs's own `Xin*` types and the CDN globals `xinjs` and `xinjsui` stay.
+  `XinWord` is `RichText`. The five `Xin*` types the gamepad module exported are gone
+  too, and never warned, since a type can't: `XinButton`, `XinGamepad`, `XinXRControllerComponentState`,
+  `XinXRControllerState` and `XinXRControllerMap`. tosijs's own `Xin*` types and the CDN globals
+  `xinjs` and `xinjsui` stay.
 - **`liveTheme`, `enableLiveTheme` and `disableLiveTheme` are removed** (#4392): use
   `applyTheme(createTheme(colors))`, which is what they did.
 - **`<tosi-crud>` refuses to save an invalid record** (#5602), and `save()` from code rejects. See
