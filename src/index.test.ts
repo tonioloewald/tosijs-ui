@@ -134,14 +134,14 @@ test('#133/F9: no heavy source reaches a bundle built from the barrel', async ()
 
     /*
     A byte ceiling as well (#4153). The source list only catches what the pattern names; the
-    theme editor reached the barrel through a deprecated re-export in `live-theme.ts` and cost
+    theme editor reached the barrel through a deprecated re-export in the old `live-theme.ts` and cost
     +7% (105.5kB → 113.4kB gzip) before anything here noticed. ~2.4% headroom (107.4kB measured by this test at 1.20.0): a dependency bump
     may need it raised, deliberately, with the reason recorded here.
 
     Raised 110kB → 115kB at 1.20.5: `<tosi-otp>` joined the barrel, as every component does
     (109.0kB → 112.0kB measured, +3.0kB), which left 0.8kB. ~2.7% headroom again.
 
-    Raised 115kB → 118kB at 1.20.12: crud's unsaved-edits prompt and search clear button
+    Raised 115kB → 118kB at 1.21.0: crud's unsaved-edits prompt and search clear button
     (#5602, #5686), the select's aria-labelledby and follow-on-scroll (#5789, #5701), and the
     icon variables' private fallbacks (#5673): 114.4kB → 115.9kB measured, +1.5kB, past a
     ceiling 1.20.11 had left 0.6kB under. ~1.8% headroom.

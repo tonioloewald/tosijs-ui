@@ -68,7 +68,7 @@ for (const preset of ['glassTheme', 'materialTheme']) {
   })
 }
 
-// Two buttons in the footer slot get the gap OK gets; they sat touching (1.20.12).
+// Two buttons in the footer slot get the gap OK gets; they sat touching (1.21.0).
 test('buttons in the footer slot are spaced like OK', async ({ page }) => {
   await page.goto('/zz-bare.html')
   await page.waitForFunction(() => !!(window as any).xinjsui?.TosiDialog)

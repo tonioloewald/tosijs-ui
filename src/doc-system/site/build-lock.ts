@@ -34,7 +34,7 @@ export interface LockHolder {
   startedAt: number
   /**
    * Which run of `pid` took the lock (`processStart().id`), since the system gives a dead
-   * process's pid to another. Absent where it can't be read, and in locks from before 1.20.12.
+   * process's pid to another. Absent where it can't be read, and in locks from before 1.21.0.
    */
   processStart?: string
   root: string
@@ -184,7 +184,7 @@ export function isHolderRunning(
   const now = start(pid)
   if (!now) return true
   if (holder.processStart) return holder.processStart === now.id
-  // A lock from before 1.20.12: its holder started before taking it. `ps` rounds to a second.
+  // A lock from before 1.21.0: its holder started before taking it. `ps` rounds to a second.
   return now.at === null || now.at <= holder.startedAt + 2000
 }
 

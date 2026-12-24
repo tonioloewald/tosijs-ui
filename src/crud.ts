@@ -342,7 +342,7 @@ if (await crud.confirmLeave()) showOtherScreen()
 ```
 
 The `no-unsaved-prompt` attribute turns the question off, so leaving drops the edits, as
-before 1.20.12. Set it if your app hides the Close button (`crud.parts.closeButton`): the question
+before 1.21.0. Set it if your app hides the Close button (`crud.parts.closeButton`): the question
 relies on that button to discard. If your app gives that button a caption of its own, it still
 says Discard while there are edits, and gets its caption back after.
 
@@ -518,7 +518,7 @@ export class TosiCrud extends withAttributes({
   hashMode: 'hash',
   /** ms to wait after a keystroke before querying — a remote store is not free */
   searchDelay: 200,
-  /** leave a record with unsaved edits without asking, as before 1.20.12 */
+  /** leave a record with unsaved edits without asking, as before 1.21.0 */
   noUnsavedPrompt: false,
 })<CrudParts> {
   static preferredTagName = 'tosi-crud'

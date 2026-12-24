@@ -259,7 +259,6 @@ import {
 import { TosiLocalized } from './localize.js'
 import { localizeAt } from './locale-scope.js'
 import { splitCaptionIcon } from './caption-icon.js'
-import { deprecatedClass, deprecatedCreator } from './deprecated-alias.js'
 
 const { button, div, span, input } = elements
 
@@ -886,21 +885,5 @@ export class TosiSelect extends withAttributes({
   }
 }
 
-/** @deprecated Use TosiSelect instead */
-export type XinSelect = TosiSelect
-/** @deprecated Use TosiSelect instead */
-export const XinSelect: typeof TosiSelect = deprecatedClass(
-  TosiSelect,
-  'XinSelect',
-  'TosiSelect'
-)
-
 export const tosiSelect =
   TosiSelect.elementCreator() as ElementCreator<TosiSelect>
-
-/** @deprecated Use tosiSelect instead (tag is now tosi-select) */
-export const xinSelect = deprecatedCreator(
-  tosiSelect,
-  'xinSelect',
-  'tosiSelect'
-)

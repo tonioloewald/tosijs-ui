@@ -696,7 +696,6 @@ class MyLocalizedComponent extends Component {
 import { tosi, tosiValue, elements, bindings, withAttributes } from 'tosijs'
 import { makeSorter } from './make-sorter.js'
 import { tosiSelect, TosiSelect } from './select.js'
-import { deprecatedClass, deprecatedCreator } from './deprecated-alias.js'
 import { isWithin, scopedLocale } from './locale-scope.js'
 import {
   localize,
@@ -1070,21 +1069,5 @@ export class TosiLocalized extends withAttributes({
   }
 }
 
-/** @deprecated Use TosiLocalized instead */
-export type XinLocalized = TosiLocalized
-/** @deprecated Use TosiLocalized instead */
-export const XinLocalized: typeof TosiLocalized = deprecatedClass(
-  TosiLocalized,
-  'XinLocalized',
-  'TosiLocalized'
-)
-
 /** Creates a `<tosi-localized>`, e.g. `tosiLocalized('Cancel')` or `tosiLocalized({ refString, values })`. */
 export const tosiLocalized = TosiLocalized.elementCreator()
-
-/** @deprecated Use tosiLocalized instead */
-export const xinLocalized = deprecatedCreator(
-  tosiLocalized,
-  'xinLocalized',
-  'tosiLocalized'
-)

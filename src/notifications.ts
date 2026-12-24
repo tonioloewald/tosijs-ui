@@ -242,7 +242,6 @@ import {
   enablePressFeedback,
   chainText,
 } from './theme-chain.js'
-import { deprecatedClass, deprecatedCreator } from './deprecated-alias.js'
 const { div, button } = elements
 
 interface NotificationSpec {
@@ -824,23 +823,7 @@ export class TosiNotification extends Component {
   content = null
 }
 
-/** @deprecated Use TosiNotification instead */
-export type XinNotification = TosiNotification
-/** @deprecated Use TosiNotification instead */
-export const XinNotification: typeof TosiNotification = deprecatedClass(
-  TosiNotification,
-  'XinNotification',
-  'TosiNotification'
-)
-
 export const tosiNotification = TosiNotification.elementCreator()
-
-/** @deprecated Use tosiNotification instead */
-export const xinNotification = deprecatedCreator(
-  tosiNotification,
-  'xinNotification',
-  'tosiNotification'
-)
 
 export function postNotification(spec: NotificationSpec | string): callback {
   return TosiNotification.post(spec)

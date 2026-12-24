@@ -152,7 +152,6 @@ import {
 import type { IconElement } from './icon-types.js'
 import { tosiLocalized } from './localize.js'
 import { splitCaptionIcon } from './caption-icon.js'
-import { deprecatedClass, deprecatedCreator } from './deprecated-alias.js'
 
 const { div, slot, label, span, input } = elements
 
@@ -528,21 +527,5 @@ export class TosiSegmented extends withAttributes({
   }
 }
 
-/** @deprecated Use TosiSegmented instead */
-export type XinSegmented = TosiSegmented
-/** @deprecated Use TosiSegmented instead */
-export const XinSegmented: typeof TosiSegmented = deprecatedClass(
-  TosiSegmented,
-  'XinSegmented',
-  'TosiSegmented'
-)
-
 export const tosiSegmented =
   TosiSegmented.elementCreator() as ElementCreator<TosiSegmented>
-
-/** @deprecated Use tosiSegmented instead (tag is now tosi-segmented) */
-export const xinSegmented = deprecatedCreator(
-  tosiSegmented,
-  'xinSegmented',
-  'tosiSegmented'
-)

@@ -1,7 +1,7 @@
 import { test, expect, describe, beforeEach, afterEach } from 'bun:test'
 import {
-  XinMenu,
-  xinMenu,
+  TosiMenu,
+  tosiMenu,
   menu,
   createMenuAction,
   createSubMenu,
@@ -361,9 +361,9 @@ describe('menu', () => {
 
   describe('TosiMenu component', () => {
     test('creates custom element', () => {
-      const menuComponent = xinMenu({ menuItems: [] })
+      const menuComponent = tosiMenu({ menuItems: [] })
       container.appendChild(menuComponent)
-      expect(menuComponent).toBeInstanceOf(XinMenu)
+      expect(menuComponent).toBeInstanceOf(TosiMenu)
       expect(menuComponent.tagName.toLowerCase()).toBe('tosi-menu')
     })
 
@@ -382,32 +382,32 @@ describe('menu', () => {
           },
         },
       ]
-      const menuComponent = xinMenu({ menuItems: items })
+      const menuComponent = tosiMenu({ menuItems: items })
       container.appendChild(menuComponent)
       expect(menuComponent.menuItems).toEqual(items)
     })
 
     test('accepts menuWidth property', () => {
-      const menuComponent = xinMenu({ menuItems: [], menuWidth: '200px' })
+      const menuComponent = tosiMenu({ menuItems: [], menuWidth: '200px' })
       container.appendChild(menuComponent)
       expect(menuComponent.menuWidth).toBe('200px')
     })
 
     test('accepts localized property', () => {
-      const menuComponent = xinMenu({ menuItems: [], localized: true })
+      const menuComponent = tosiMenu({ menuItems: [], localized: true })
       container.appendChild(menuComponent)
       expect(menuComponent.localized).toBe(true)
     })
 
     test('has trigger button', () => {
-      const menuComponent = xinMenu({ menuItems: [] }, 'Click me')
+      const menuComponent = tosiMenu({ menuItems: [] }, 'Click me')
       container.appendChild(menuComponent)
       const trigger = menuComponent.querySelector('button[part="trigger"]')
       expect(trigger).not.toBeNull()
     })
 
     test('accepts acceptsDrop property', () => {
-      const menuComponent = xinMenu({
+      const menuComponent = tosiMenu({
         menuItems: [],
         acceptsDrop: 'text/plain;text/html',
       })
@@ -995,7 +995,7 @@ describe('#148: menuClass scopes menu theming to one component', () => {
 
 test('a removed <tosi-menu> stops handling its shortcuts (the listener was never removed)', () => {
   let fired = 0
-  const menu = xinMenu({
+  const menu = tosiMenu({
     menuItems: [{ caption: 'Go', shortcut: 'ctrl-g', action: () => fired++ }],
   })
   document.body.append(menu)

@@ -193,9 +193,8 @@ const joinTags = (tags: string[]): string =>
 `<tosi-tag>` lives in tag.ts so a component that only needs chips (`<tosi-search-field>`) does
 not import the menu system with them. Re-exported here, where it has always been importable.
 */
-export { TosiTag, tosiTag, XinTag, xinTag } from './tag.js'
+export { TosiTag, tosiTag } from './tag.js'
 import { TosiTag, tosiTag } from './tag.js'
-import { deprecatedClass, deprecatedCreator } from './deprecated-alias.js'
 
 interface Tag {
   value: string
@@ -550,21 +549,5 @@ export class TosiTagList extends withAttributes({
   }
 }
 
-/** @deprecated Use TosiTagList instead */
-export type XinTagList = TosiTagList
-/** @deprecated Use TosiTagList instead */
-export const XinTagList: typeof TosiTagList = deprecatedClass(
-  TosiTagList,
-  'XinTagList',
-  'TosiTagList'
-)
-
 export const tosiTagList =
   TosiTagList.elementCreator() as ElementCreator<TosiTagList>
-
-/** @deprecated Use tosiTagList instead */
-export const xinTagList = deprecatedCreator(
-  tosiTagList,
-  'xinTagList',
-  'tosiTagList'
-)

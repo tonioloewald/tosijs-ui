@@ -3,7 +3,7 @@ import { test, expect } from './fixtures'
 /*
 The background test runner sent one hidden frame from page to page, and each navigation added a
 step to the reader's Back button: 28 in 24 seconds on a page, in Chromium and WebKit alike. Back
-then moved a frame nobody could see ("I need to go back twice", 1.20.12's checklist). Each page
+then moved a frame nobody could see ("I need to go back twice", 1.21.0's checklist). Each page
 gets a frame of its own now, and a push inside one replaces.
 */
 test('running tests in the background leaves the Back button alone', async ({

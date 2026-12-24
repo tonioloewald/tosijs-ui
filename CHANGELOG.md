@@ -1,20 +1,42 @@
 # Changelog
 
-## 1.20.12
+## 1.21.0
 
-> **Follow-ups from 1.20.11's phone checklist, and two cards from other projects.**
-> `<tosi-crud>` asks before it drops unsaved edits, and its search gets a clear button; a theme's
-> icon size reaches `<tosi-icon>`; an editable select's list no longer closes as a phone's
-> keyboard comes up. **When you upgrade:** a `<tosi-crud>` record's buttons are now Delete, then
-> Close and Save together at the end; Save is disabled until the record is edited, and Close says
-> Discard once it is. Leaving an edited record any other way asks Cancel or Save
-> (`no-unsaved-prompt` turns that off; set it if your app hides the Close button, which is where
-> edits are discarded). **Breaking, in a patch:** a record that doesn't fit the `schema` you gave
-> can't be saved, by the button or by `save()` from code, where it used to be stored. If your
-> store fills in a key your schema lists as `required` (other than the id), take it out of
-> `required`, or a new record can't be saved. A `--tosi-icon-*` size or stroke you set on `:root` or a
-> container now reaches `<tosi-icon>` elements as well as bare icons, so check any page that set
-> one meaning only the bare icons. The CDN bundle carries tosijs 1.11.1.
+> **The end of the `xin*` names, a `<tosi-crud>` that looks after your edits, and the milestone
+> for everything 1.20's patches added.** `<tosi-crud>` asks before it drops unsaved edits and
+> won't save a record that doesn't fit its schema; a theme's icon size reaches `<tosi-icon>`; an
+> editable select's list no longer closes as a phone's keyboard comes up.
+>
+> **Upgrade, and read this first** ([Migrating](https://ui.tosijs.net/migrating/) has the steps):
+> - **The 33 `xin*` / `Xin*` names are gone**, and so are `liveTheme`, `enableLiveTheme` and
+>   `disableLiveTheme`. 1.20.0 warned when one ran. Search your code for `xin[A-Z]` and
+>   `Xin[A-Z]`: the warning didn't cover a type, or code you haven't run.
+> - **`<tosi-crud>` doesn't save a record that doesn't fit the `schema` you gave**, by the button or
+>   by `save()` from code; it used to be stored. If your store fills in a key your schema lists as
+>   `required` (other than the id), take it out of `required`, or a new record can't be saved.
+> - **`<tosi-crud>`'s buttons** are now Delete, then Close and Save together at the end. Save is
+>   disabled until the record is edited, and Close says Discard once it is. Leaving an edited
+>   record any other way asks Cancel or Save. `no-unsaved-prompt` turns that off; set it if your
+>   app hides the Close button, which is where edits are discarded.
+> - **Icon sizes**: a `--tosi-icon-*` size or stroke you set on `:root` or a container now reaches
+>   `<tosi-icon>` elements as well as bare icons, so check any page that set one meaning only the
+>   bare icons.
+>
+> **New since 1.20.0, if you skipped the patches:** `<tosi-otp>` for verification codes (1.20.5),
+> `<tosi-qr>` and `<tosi-barcode>` (1.20.8), the Glass and Material looks as theme presets for your
+> app (1.20.2), notifications redrawn and a press on every control (1.20.3), localization layers and
+> warnings for missing strings (1.20.6), more than one language on a page, and dialogs with a title
+> and a danger button (1.20.8).
+
+### Breaking
+
+- **The `xin*` / `Xin*` names are removed** (#4389): `xinSelect`, `XinMenu`, `xinTabs` and the other
+  30, which have warned since 1.20.0. Write `tosi` for `xin` and `Tosi` for `Xin`;
+  `XinWord` is `RichText`. tosijs's own `Xin*` types and the CDN globals `xinjs` and `xinjsui` stay.
+- **`liveTheme`, `enableLiveTheme` and `disableLiveTheme` are removed** (#4392): use
+  `applyTheme(createTheme(colors))`, which is what they did.
+- **`<tosi-crud>` refuses to save an invalid record** (#5602), and `save()` from code rejects. See
+  New, below.
 
 ### New
 

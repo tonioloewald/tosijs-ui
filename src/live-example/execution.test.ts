@@ -1,5 +1,10 @@
 import { describe, expect, test } from 'bun:test'
-import { executeInline, nothingToRun } from './execution.js'
+import {
+  executeInline,
+  nothingToRun,
+  registerComponentsInIframe,
+} from './execution.js'
+import * as ui from '../index.js'
 
 // A transform that MUST NOT be called on the bake path. If it runs, the test fails
 // loudly instead of silently transpiling — proving the transpiler stays untouched.
@@ -130,4 +135,20 @@ describe('a transform that throws', () => {
     )
     expect(reported.map((e) => e.message)).toEqual([message])
   })
+})
+
+test('an example iframe gets the elements of the libraries it is given', () => {
+  const registered: string[] = []
+  registerComponentsInIframe(
+    {
+      customElements: {
+        get: () => undefined,
+        define: (tag: string) => registered.push(tag),
+      },
+      document: { querySelectorAll: () => [] },
+    } as unknown as Window,
+    { 'tosijs-ui': ui }
+  )
+  expect(registered).toContain('tosi-select')
+  expect(registered.length).toBeGreaterThan(10)
 })

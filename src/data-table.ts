@@ -1359,7 +1359,6 @@ import { popMenu, MenuItem } from './menu.js'
 import * as dragAndDrop from './drag-and-drop.js'
 import { tosiLocalized, localizePhrase } from './localize.js'
 import { localizeAt, scopedLocale } from './locale-scope.js'
-import { deprecatedCreator } from './deprecated-alias.js'
 
 function defaultWidth(
   array: any[],
@@ -4749,6 +4748,3 @@ export const tosiTable = TosiTable.elementCreator() as ElementCreator<TosiTable>
 
 /** @deprecated Use tosiTable instead */
 export const dataTable = tosiTable
-
-/** @deprecated Use tosiTable instead */
-export const xinTable = deprecatedCreator(tosiTable, 'xinTable', 'tosiTable')

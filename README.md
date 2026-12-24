@@ -16,10 +16,10 @@
 
 Copyright ©2023-2026 Tonio Loewald
 
-> **Upgrading from an older version?** 1.20.0 renames `<tosi-crud>`'s `remove()` to
-> `deleteRecord()`, makes `createDocBrowser()` default to `routing: 'memory'`, and starts the
-> countdown on every `xin*` name (they warn now; 1.21.0 removes them). `<tosi-code>` changed
-> editors in 1.7.0, and 1.3.0 renamed everything from `xinjs-ui`. All are covered in
+> **Upgrading from an older version?** 1.21.0 removes the `xin*` names (write `tosi` for `xin`),
+> and a `<tosi-crud>` given a `schema` no longer saves a record that doesn't fit it. 1.20.0 renamed
+> its `remove()` to `deleteRecord()` and made `createDocBrowser()` default to
+> `routing: 'memory'`. `<tosi-code>` changed editors in 1.7.0, and 1.3.0 renamed everything from `xinjs-ui`. All are covered in
 > [Migrating from older versions](https://ui.tosijs.net/migrating/) — new projects can skip it.
 
 ## the tosijs-ui library

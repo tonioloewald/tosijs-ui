@@ -162,7 +162,6 @@ import {
 } from './theme-chain.js'
 
 import { x as xIcon } from './icons/x.js'
-import { deprecatedCreator } from './deprecated-alias.js'
 
 const { div, slot, span } = elements
 
@@ -529,6 +528,3 @@ export const tosiTabs = TosiTabs.elementCreator() as ElementCreator<TosiTabs>
 
 /** @deprecated Use tosiTabs instead */
 export const tabSelector = tosiTabs
-
-/** @deprecated Use tosiTabs instead */
-export const xinTabs = deprecatedCreator(tosiTabs, 'xinTabs', 'tosiTabs')

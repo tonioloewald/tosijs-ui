@@ -295,7 +295,7 @@ test('#5861: a lock whose pid now belongs to another process is stale', async ()
     write({ startedAt: Date.now(), processStart: 'an earlier run' })
     expect(held()).toBe(undefined)
     expect(build()).toBe(true)
-    // The same, in a lock from before 1.20.12, which says only when it was taken.
+    // The same, in a lock from before 1.21.0, which says only when it was taken.
     write({ startedAt: Date.now() - 3 * 24 * 3600_000 })
     expect(held()).toBe(undefined)
     expect(build()).toBe(true)
