@@ -44,7 +44,7 @@ export declare class TosiField extends TosiField_base {
         };
     };
     value: any;
-    content: HTMLLabelElement;
+    content: () => HTMLLabelElement;
     handleChange: () => void;
     connectedCallback(): void;
     render(): void;

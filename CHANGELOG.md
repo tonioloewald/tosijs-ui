@@ -21,6 +21,8 @@
 >   radio buttons are. The arrow keys move within them, and in a segmented control they choose. And
 >   the form controls listed below have no stop of their own before the real one. A rule like
 >   `tosi-select:focus` drew on that one: say `:focus-within`.
+> - **A `<tosi-field>` with content and no `caption`** shows the content as its caption, where it
+>   showed its `key`.
 > - **An icon is hidden from screen readers unless you name it**, with `aria-label` or `title`,
 >   when you make it.
 
@@ -70,6 +72,12 @@
   whether they are on. Outdent was called "indent". A `value` set before the element was on the page
   was dropped. **It is HTML and is not sanitized**, so sanitize any you didn't write.
 - **Dialogs are named by their heading**, and `alert` and `confirm` have their message read out.
+- **`<tosi-field>`'s content is its caption**, as the docs have always said. The caption showed the
+  `key`, and the content went where the input goes: beside a control in the `input` slot, and
+  *instead of* the plain input, so `<tosi-field type="checkbox"><b>Agreed?</b></tosi-field>` had no
+  checkbox. A field with a `caption` attribute is as it was, and a form control still needs no
+  `slot="input"`. If you wrote the caption twice to work around this, take one out.
+- **`<tosi-field prefix="$">` shows its prefix.** Only `suffix` worked.
 - **Tooltips leave a `title` where it is** (#4363). `initTooltips()` used to turn each into a
   `data-tooltip` for good, as the pointer passed over it: an icon button had no name after that, and
   a title that changed showed twice. Now it is held back only while the pointer is there. Tooltips

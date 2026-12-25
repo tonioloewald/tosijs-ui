@@ -104,7 +104,7 @@ preview.querySelector('.submit').addEventListener('click', form.submit)
 
 @media (max-width: 500px) {
   .preview label [part="caption"] {
-    text-align: center;
+    text-align: left;
   }
 
   .preview label {
@@ -122,10 +122,8 @@ preview.querySelector('.submit').addEventListener('click', form.submit)
     content: '*'
   }
 
-  .preview tosi-field [part="field"],
-  .preview tosi-field [part="input"] > * {
-    display: flex;
-    justify-content: center;
+  .preview tosi-field[type="checkbox"] label {
+    flex-direction: row;
   }
 }
 
@@ -150,12 +148,13 @@ and triggers form validation.
 
 ## `<tosi-field>`
 
-`<tosi-field>` is a simple web-component with no shadowDOM that combines an `<input>` field wrapped with a `<label>`. Any
-content of the custom-element will become the `caption` or you can simply set the `caption` attribute.
+`<tosi-field>` is a simple web-component with no shadowDOM that combines an `<input>` field wrapped with a `<label>`. The
+content of the custom-element becomes the caption, or you can simply set the `caption` attribute.
 
 You can replace the default `<input>` field by adding an element to the slot `input` (it's a `tosiSlot`) whereupon
 the `value` of that element will be used instead of the built-in `<input>`. (The `<input>` is retained and
-is used to drive form-validation.)
+is used to drive form-validation.) A form control needs no `slot="input"`, and nor does anything else in a field that
+has a `caption` attribute.
 
 `<tosi-field>` supports the following attributes:
 
@@ -463,6 +462,13 @@ function setElementValue(input, value) {
             input.value = v;
     }
 }
+/** Whether some content of a field is the control it labels, not words of its caption. */
+const isFieldControl = (node) => node instanceof Element &&
+    (node.slot === 'input' ||
+        !!node.constructor.formAssociated ||
+        // Not defined yet, so it can't say: a control, as it has always been taken for.
+        node.matches(':not(:defined), input, select, textarea') ||
+        node.querySelector('input, select, textarea') !== null);
 export class TosiField extends withAttributes({
     caption: '',
     key: '',
@@ -507,7 +513,11 @@ export class TosiField extends withAttributes({
         },
     };
     value = null;
-    content = label(tosiSlot({ part: 'caption' }), span({ part: 'field' }, tosiSlot({ part: 'input', name: 'input' }), input({ part: 'valueHolder' })));
+    // `input` is the slot with no name, so all the content arrives there, and connectedCallback
+    // moves the words to the caption. (It was named `input`, and tosijs lost the name in cloning
+    // the template, so the caption's words stayed there. Fields with a `caption` attribute and a
+    // control in no slot came to depend on it.)
+    content = () => label(tosiSlot({ part: 'caption', name: 'caption' }), span({ part: 'field' }, tosiSlot({ part: 'input' }), input({ part: 'valueHolder' })));
     handleChange = () => {
         const { input, valueHolder } = this.parts;
         const inputElement = (input.children[0] || valueHolder);
@@ -537,8 +547,12 @@ export class TosiField extends withAttributes({
         }
     };
     connectedCallback() {
+        const { hydrated } = this;
         super.connectedCallback();
-        const { input, valueHolder } = this.parts;
+        const { caption, input, valueHolder } = this.parts;
+        if (!hydrated && this.caption === '') {
+            caption.append(...Array.from(input.childNodes).filter((node) => !isFieldControl(node)));
+        }
         // Initialization from form value is handled by tosi-form.initializeNamedElements()
         valueHolder.addEventListener('change', this.handleChange);
         input.addEventListener('change', this.handleChange, true);
@@ -585,8 +599,10 @@ export class TosiField extends withAttributes({
         }
         setElementValue(valueHolder, this.value);
         setElementValue(input.children[0], this.value);
-        if (this.prefix) {
-            field.setAttribute('prefix', this.prefix);
+        // Not `this.prefix`: every element has a read-only one from the platform, always null here.
+        const prefix = this.getAttribute('prefix');
+        if (prefix) {
+            field.setAttribute('prefix', prefix);
         }
         else {
             field.removeAttribute('prefix');

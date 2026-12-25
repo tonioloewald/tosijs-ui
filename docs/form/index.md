@@ -103,7 +103,7 @@ preview.querySelector('.submit').addEventListener('click', form.submit)
 
 @media (max-width: 500px) {
   .preview label [part="caption"] {
-    text-align: center;
+    text-align: left;
   }
 
   .preview label {
@@ -121,10 +121,8 @@ preview.querySelector('.submit').addEventListener('click', form.submit)
     content: '*'
   }
 
-  .preview tosi-field [part="field"],
-  .preview tosi-field [part="input"] > * {
-    display: flex;
-    justify-content: center;
+  .preview tosi-field[type="checkbox"] label {
+    flex-direction: row;
   }
 }
 
@@ -149,12 +147,13 @@ and triggers form validation.
 
 ## `<tosi-field>`
 
-`<tosi-field>` is a simple web-component with no shadowDOM that combines an `<input>` field wrapped with a `<label>`. Any
-content of the custom-element will become the `caption` or you can simply set the `caption` attribute.
+`<tosi-field>` is a simple web-component with no shadowDOM that combines an `<input>` field wrapped with a `<label>`. The
+content of the custom-element becomes the caption, or you can simply set the `caption` attribute.
 
 You can replace the default `<input>` field by adding an element to the slot `input` (it's a `tosiSlot`) whereupon
 the `value` of that element will be used instead of the built-in `<input>`. (The `<input>` is retained and
-is used to drive form-validation.)
+is used to drive form-validation.) A form control needs no `slot="input"`, and nor does anything else in a field that
+has a `caption` attribute.
 
 `<tosi-field>` supports the following attributes:
 
