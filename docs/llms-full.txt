@@ -10792,7 +10792,9 @@ Examples:
 
 `<tosi-select>` supports several attributes:
 
-- `editable` lets the user directly edit the value (like a "combo box").
+- `editable` lets the user directly edit the value (like a "combo box"). Typing filters the
+  list. The up and down arrows move through it while the field keeps the focus, Return picks,
+  and Escape closes it.
 - `show-icon` displays the icon corresponding to the currently selected value. The icon sits
   where a select without icons starts its text (`--tosi-select-icon-padding-start`, 16px), and
   keeps its room when the value has none, so stacked selects line up and a pick doesn't move

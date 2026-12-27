@@ -56,6 +56,19 @@ interface PoppedMenu {
     /** Where focus goes when the menu closes with focus in it; unset if it never took focus. */
     returnFocus?: HTMLElement;
 }
+/**
+ * Put a field on its open menu's chosen item, or the first.
+ * @internal
+ */
+export declare const startSteeringMenu: (field: HTMLElement) => void;
+/**
+ * Work the open menu from the field it is under. The field keeps the focus, so that typing goes on
+ * filtering, and says which item it is on with `aria-activedescendant`, as a combobox does. True
+ * if the key was the menu's, false if it is the field's: the left and right arrows move the caret,
+ * unless the item has a submenu to open or the menu is one to leave.
+ * @internal
+ */
+export declare const steerMenu: (field: HTMLElement, event: KeyboardEvent) => boolean;
 export declare const removeLastMenu: (depth?: number) => PoppedMenu | undefined;
 export interface PopMenuOptions {
     target: HTMLElement;

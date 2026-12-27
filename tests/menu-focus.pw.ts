@@ -168,6 +168,149 @@ test("a select's list takes focus on its chosen option and gives it back", async
   await expect(field).toHaveValue('t')
 })
 
+/*
+An editable select keeps the focus in its field, where the typing goes, and works its list from
+there. The arrow keys did nothing once the list was open, so a filtered option took a mouse.
+*/
+const fruit = async (page: Page, baseURL: string | undefined) => {
+  await barePage(page, baseURL)
+  await page.evaluate(() => {
+    const w = window as any
+    const { input } = w.xinjs.elements
+    const select = w.xinjsui.tosiSelect({
+      id: 'fruit',
+      title: 'Fruit',
+      editable: true,
+      options: [
+        { caption: 'Apple', value: 'a' },
+        { caption: 'Banana', value: 'b' },
+        { caption: 'Bandana', value: 'd' },
+        {
+          caption: 'Citrus',
+          options: [
+            { caption: 'Lemon', value: 'l' },
+            { caption: 'Lime', value: 'm' },
+          ],
+        },
+      ],
+    })
+    w.picked = []
+    select.addEventListener('action', () => w.picked.push(select.value))
+    document.body.append(select, input({ id: 'after' }))
+  })
+  const field = page.locator('#fruit input[part="value"]')
+  return {
+    field,
+    value: () => page.locator('#fruit').evaluate((el: any) => el.value),
+    items: page.locator('.tosi-menu .tosi-menu-item > :nth-child(2)'),
+    // The option the field points a screen reader at, which is also the one that is lit.
+    active: () =>
+      field.evaluate((el) => {
+        const id = el.getAttribute('aria-activedescendant')
+        const lit = [...document.querySelectorAll('.tosi-menu-item-active')]
+        if (!id) return lit.length ? 'lit, but not pointed at' : ''
+        const item = document.getElementById(id)
+        return lit.length === 1 && lit[0] === item
+          ? item!.children[1].textContent
+          : 'pointed at, but not lit'
+      }),
+  }
+}
+
+test("an editable select's arrow keys choose among what is filtered", async ({
+  page,
+  baseURL,
+}) => {
+  const { field, value, items, active } = await fruit(page, baseURL)
+  await field.click()
+  await page.keyboard.type('ban')
+  await expect(items).toHaveText(['Banana', 'Bandana'])
+  expect(await active()).toBe('')
+  for (const [key, option] of [
+    ['ArrowDown', 'Banana'],
+    ['ArrowDown', 'Bandana'],
+    ['ArrowDown', 'Banana'],
+    ['ArrowUp', 'Bandana'],
+  ]) {
+    await page.keyboard.press(key)
+    expect(await active()).toBe(option)
+    await expect(field).toBeFocused()
+  }
+  await page.keyboard.press('Enter')
+  await expect(items).toHaveCount(0)
+  await expect(field).toHaveValue('Bandana')
+  await expect(field).toBeFocused()
+  expect(await active()).toBe('')
+  expect(await value()).toBe('d')
+
+  // Leaving the field made the caption the value, in place of the option's own.
+  await page.keyboard.press('Tab')
+  await expect(page.locator('#after')).toBeFocused()
+  expect(await value()).toBe('d')
+  expect(await page.evaluate(() => (window as any).picked)).toEqual(['d'])
+
+  // Opened by the keyboard: the whole list again, on the option that is chosen.
+  await field.focus()
+  await page.keyboard.press('ArrowDown')
+  await expect(items).toHaveCount(4)
+  expect(await active()).toBe('Bandana')
+  await page.keyboard.press('Escape')
+  await expect(items).toHaveCount(0)
+  expect(await active()).toBe('')
+  await expect(field).toBeFocused()
+})
+
+test('typing in an editable select and going on at once is not caught out', async ({
+  page,
+  baseURL,
+}) => {
+  const { field, value, items, active } = await fruit(page, baseURL)
+  await field.focus()
+  // The list is filtered a moment after the typing: the keys act on what is typed.
+  await page.keyboard.type('band')
+  await page.keyboard.press('ArrowDown')
+  expect(await active()).toBe('Bandana')
+  await page.keyboard.press('Enter')
+  expect(await value()).toBe('d')
+  await page.waitForTimeout(600)
+  await expect(items).toHaveCount(0)
+
+  // What was typed is still a value of its own, and the list goes when you do.
+  await field.fill('')
+  await page.keyboard.type('kiwi')
+  await page.keyboard.press('Backspace')
+  await page.keyboard.press('Tab')
+  await page.waitForTimeout(600)
+  await expect(items).toHaveCount(0)
+  expect(await value()).toBe('kiw')
+})
+
+test("an editable select's submenus open from the field", async ({
+  page,
+  baseURL,
+}) => {
+  const { field, value, items, active } = await fruit(page, baseURL)
+  await field.focus()
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('ArrowUp')
+  expect(await active()).toBe('Citrus')
+  await page.keyboard.press('ArrowRight')
+  await expect(items).toHaveCount(6)
+  expect(await active()).toBe('Lemon')
+  await page.keyboard.press('ArrowLeft')
+  await expect(items).toHaveCount(4)
+  expect(await active()).toBe('Citrus')
+  // Closing a submenu told the select that its whole list had closed.
+  await expect(field).toHaveAttribute('aria-expanded', 'true')
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('ArrowDown')
+  expect(await active()).toBe('Lime')
+  await page.keyboard.press('Enter')
+  await expect(items).toHaveCount(0)
+  await expect(field).toBeFocused()
+  expect(await value()).toBe('m')
+})
+
 test('<tosi-menu> opened with Space takes focus and does not choose an item', async ({
   page,
   baseURL,

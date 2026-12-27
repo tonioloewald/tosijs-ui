@@ -675,6 +675,35 @@ test('a schema form ties each error to its field', async ({ page }) => {
   expect(all(await tree(page), 'textbox')[0].description ?? '').toBe('')
 })
 
+test('an editable select’s field says which option the arrow keys are on', async ({
+  page,
+}) => {
+  await build(
+    page,
+    `host.append(ui.tosiSelect({ title: 'Fruit', editable: true, options: 'a=Apple,b=Banana,d=Bandana' }))`
+  )
+  const field = page.locator('#sr input[part="value"]')
+  await field.focus()
+  await page.keyboard.type('ban')
+  await expect(page.getByRole('option')).toHaveCount(2)
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('ArrowDown')
+  // The browser's own answer to "which option is this field on?"
+  const cdp = await page.context().newCDPSession(page)
+  const { nodes } = await cdp.send('Accessibility.getFullAXTree', {})
+  await cdp.detach()
+  const combobox = nodes.find(
+    (n) => n.role?.value === 'combobox' && n.name?.value === 'Fruit'
+  )!
+  const on = combobox.properties?.find((p) => p.name === 'activedescendant')
+    ?.value.relatedNodes?.[0]?.backendDOMNodeId
+  const option = nodes.find((n) => n.backendDOMNodeId === on)
+  expect([option?.role?.value, option?.name?.value]).toEqual([
+    'option',
+    'Bandana',
+  ])
+})
+
 test('a field with a control of its own has no second, unnamed one', async ({
   page,
 }) => {

@@ -120,3 +120,21 @@ test('on a phone the form lines up on the left', async ({ page }) => {
   ])
     expect((await left(part, key)) - start).toBeLessThan(16)
 })
+
+test('a rating in a field shows what you choose', async ({ page }) => {
+  // The field hands its control the value as text, and text drew no stars at all.
+  const rating = field(page, 'rating').locator('tosi-rating')
+  const stars = () =>
+    rating.evaluate(({ parts }: any) =>
+      Math.round((parts.filled.offsetWidth / parts.empty.offsetWidth) * 5)
+    )
+  await expect.poll(stars).toBe(0)
+  await rating.locator('[part="empty"] svg').nth(1).click({ force: true })
+  await page.mouse.move(0, 0)
+  await expect.poll(stars).toBe(2)
+  await page.keyboard.press('ArrowRight')
+  await expect.poll(stars).toBe(3)
+  expect(
+    await example(page).evaluate((form: any) => Number(form.value.rating))
+  ).toBe(3)
+})

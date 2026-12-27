@@ -150,6 +150,7 @@ export declare class TosiSelect extends TosiSelect_base<SelectParts> {
     handleKey: (event: KeyboardEvent) => void;
     private controlName;
     filterMenu: (...args: any[]) => void;
+    private handleInput;
     popOptions: (event?: Event) => void;
     private handleFieldClick;
     private keepFieldFocus;

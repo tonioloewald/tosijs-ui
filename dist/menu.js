@@ -1046,6 +1046,8 @@ const menuHelperStyleSpec = {
     '.xin-menu-item:hover, .tosi-menu-item:hover': menuItemHoverStyles,
     // The item a keyboard has reached is lit as a hovered one is, as a native menu's is.
     '.tosi-menu-item:focus-visible': { ...menuItemHoverStyles, outline: 'none' },
+    // As is the one a field is on, which keeps the focus (steerMenu).
+    '.tosi-menu-item-active': menuItemHoverStyles,
     '.xin-menu-item.drag-target:hover, .tosi-menu-item.drag-target:hover': dragTargetHoverStyles,
     '.xin-menu-item:active, .tosi-menu-item:active': menuItemActiveStyles,
     '.xin-menu-item:active svg, .tosi-menu-item:active svg': {
@@ -1504,6 +1506,79 @@ const focusItem = (item) => {
     // Not the page: a page scroll closes the menu.
     item.focus({ preventScroll: true });
     item.scrollIntoView?.({ block: 'nearest' });
+};
+const ACTIVE_ITEM = 'tosi-menu-item-active';
+let activeItemIds = 0;
+const setActiveItem = (field, item) => {
+    for (const { menu: popped } of poppedMenus)
+        for (const lit of popped.querySelectorAll(`.${ACTIVE_ITEM}`))
+            lit.classList.remove(ACTIVE_ITEM);
+    if (!item) {
+        field.removeAttribute('aria-activedescendant');
+        return;
+    }
+    if (!item.id)
+        item.id = `tosi-menu-item-${++activeItemIds}`;
+    item.classList.add(ACTIVE_ITEM);
+    field.setAttribute('aria-activedescendant', item.id);
+    item.scrollIntoView?.({ block: 'nearest' });
+};
+/**
+ * Put a field on its open menu's chosen item, or the first.
+ * @internal
+ */
+export const startSteeringMenu = (field) => {
+    const popped = poppedMenus[poppedMenus.length - 1];
+    if (!popped)
+        return;
+    const items = enabledItems(popped.menu);
+    setActiveItem(field, items.find((item) => item.getAttribute('aria-selected') === 'true') ??
+        items[0]);
+};
+/**
+ * Work the open menu from the field it is under. The field keeps the focus, so that typing goes on
+ * filtering, and says which item it is on with `aria-activedescendant`, as a combobox does. True
+ * if the key was the menu's, false if it is the field's: the left and right arrows move the caret,
+ * unless the item has a submenu to open or the menu is one to leave.
+ * @internal
+ */
+export const steerMenu = (field, event) => {
+    const depth = poppedMenus.length - 1;
+    if (depth < 0 || event.isComposing)
+        return false;
+    if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey)
+        return false;
+    const popped = poppedMenus[depth];
+    const items = enabledItems(popped.menu);
+    const current = items.findIndex((item) => item.classList.contains(ACTIVE_ITEM));
+    const item = items[current];
+    const hasSubmenu = !!item?.hasAttribute('aria-haspopup');
+    switch (event.key) {
+        case 'ArrowDown':
+            setActiveItem(field, items[(current + 1) % items.length]);
+            break;
+        case 'ArrowUp':
+            setActiveItem(field, items[current < 1 ? items.length - 1 : current - 1]);
+            break;
+        case 'ArrowRight':
+        case 'Enter':
+            if (!item || (event.key === 'ArrowRight' && !hasSubmenu))
+                return false;
+            item.click();
+            if (hasSubmenu)
+                startSteeringMenu(field);
+            break;
+        case 'ArrowLeft':
+            if (depth === 0)
+                return false;
+            removeLastMenu(depth);
+            setActiveItem(field, popped.target);
+            break;
+        default:
+            return false;
+    }
+    event.preventDefault();
+    return true;
 };
 // What a menu keeps in step: `aria-expanded` where it is about a menu. On a tree row with a context
 // menu it is about the row, and closing the menu said the row had closed.

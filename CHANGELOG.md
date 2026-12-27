@@ -42,6 +42,8 @@
 
 - **`<tosi-rating>` rated itself 3 as you tabbed past it.** Any key set the value, not only the
   arrows. It also took the arrow keys when `readonly`.
+- **`<tosi-rating>` in a `<tosi-field>` shows its stars.** The field gives its control the value as
+  text, and a rating drew text as no stars, so choosing one seemed to do nothing.
 - **`<tosi-rating>` is announced.** Its slider role was on an element that never has the focus, and
   its label replaced the one you gave it. It is named as you name it, says "3 out of 5" or "No
   rating", and Home and End work. A `readonly` one is a picture, and not a Tab stop.
@@ -56,7 +58,12 @@
   `<tosi-tag-list>`, `<tosi-rich-text>`, and `<tosi-otp>`.
 - **An open `<tosi-select>` says what it is a list of and which option is chosen** (#5919), and its
   button points to it. Closed by a scroll or a resize, it went on saying it was expanded, and the
-  down arrow no longer opened it.
+  down arrow no longer opened it. Closing a submenu made it say the whole list had closed.
+- **An `editable` `<tosi-select>`'s list can be used from the keyboard.** The arrow keys did nothing
+  once it was open, so a filtered option took a mouse. Now they move through it while you go on
+  typing, Return picks, and Tab closes it. Filtering no longer leaves submenus with nothing in them.
+- **Leaving an `editable` `<tosi-select>` changed a value you had just picked** into its caption
+  (`uk` into `United Kingdom`), if you had typed to find it and the browser was Chrome or Firefox.
 - **Menus have names**, and say which items are checked and whether a submenu is open. A submenu
   with a `checked` that is true is drawn as checked, icon or not (#3968).
 - **`<tosi-month>` is a calendar grid.** Its days were loose numbers and forty-odd Tab stops. Each is

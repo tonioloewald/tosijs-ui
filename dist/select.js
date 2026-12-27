@@ -193,7 +193,9 @@ Examples:
 
 `<tosi-select>` supports several attributes:
 
-- `editable` lets the user directly edit the value (like a "combo box").
+- `editable` lets the user directly edit the value (like a "combo box"). Typing filters the
+  list. The up and down arrows move through it while the field keeps the focus, Return picks,
+  and Escape closes it.
 - `show-icon` displays the icon corresponding to the currently selected value. The icon sits
   where a select without icons starts its text (`--tosi-select-icon-padding-start`, 16px), and
   keeps its room when the value has none, so stacked selects line up and a pick doesn't move
@@ -237,7 +239,7 @@ preview.append(
 import { elements, vars, varDefault, throttle, withAttributes, } from 'tosijs';
 import { icons } from './icon-core.js';
 import { chevronDown as chevronDownIcon } from './icons/chevronDown.js';
-import { popMenu, removeLastMenu, resolveMenuItems, findShortcutAction, } from './menu.js';
+import { popMenu, removeLastMenu, resolveMenuItems, findShortcutAction, startSteeringMenu, steerMenu, } from './menu.js';
 import { TosiLocalized } from './localize.js';
 import { localizeAt } from './locale-scope.js';
 import { splitCaptionIcon } from './caption-icon.js';
@@ -258,6 +260,14 @@ const selectFieldWidth = varDefault.tosiSelectFieldWidth('140px');
 // Where a select that shows icons puts its icon: where a caption's text starts in one that
 // doesn't (padding plus value padding), so stacked selects line up whatever they lead with.
 const selectIconPaddingStart = varDefault.tosiSelectIconPaddingStart('calc(var(--tosi-spacing-sm, 8px) * 2)');
+// What works the list from an editable select's field (steerMenu).
+const STEERING_KEYS = [
+    'ArrowDown',
+    'ArrowUp',
+    'ArrowLeft',
+    'ArrowRight',
+    'Enter',
+];
 const hasValue = (options, value) => {
     return !!options.find((option) => {
         if (option === null || value == null) {
@@ -456,6 +466,8 @@ export class TosiSelect extends withAttributes({
             this.queueRender(true);
         }
         if (triggerAction) {
+            this.#typed = false;
+            this.filter = '';
             this.dispatchEvent(new Event('action'));
         }
     };
@@ -529,8 +541,9 @@ export class TosiSelect extends withAttributes({
             }
             else if (option.menuItems) {
                 const resolved = resolveMenuItems(option.menuItems);
-                option.menuItems = resolved.filter(showOption);
-                return resolved.length > 0;
+                const shown = resolved.filter(showOption);
+                option.menuItems = shown;
+                return shown.some((item) => item !== null);
             }
             else {
                 return option.caption.toLocaleLowerCase().includes(this.filter);
@@ -541,7 +554,8 @@ export class TosiSelect extends withAttributes({
     handleChange = (event) => {
         const { value } = this.parts;
         const newValue = value.value || '';
-        if (this.value !== String(newValue)) {
+        // The field shows the value's caption. Leaving it there is not a new value.
+        if (this.value !== String(newValue) && newValue !== this.#shown()) {
             this.value = newValue;
             this.dispatchEvent(new Event('change'));
         }
@@ -555,12 +569,29 @@ export class TosiSelect extends withAttributes({
         activation, which opens the list: cancelling it there made a select you pick from ignore
         Enter (1.17.0 review M1).
         */
-        if (event.key === 'Enter' && event.target === this.parts.value) {
+        const { value } = this.parts;
+        const inField = event.target === value;
+        if (event.key === 'Enter' && inField) {
             event.preventDefault();
+        }
+        if (inField && event.key === 'Tab') {
+            this.#typed = false;
+            if (this.isExpanded)
+                removeLastMenu(0);
+            return;
+        }
+        if (inField && this.isExpanded) {
+            // The keys act on what is typed, whether or not the list has caught up with it.
+            if (STEERING_KEYS.includes(event.key))
+                this.#refilter();
+            if (steerMenu(value, event))
+                return;
         }
         if (event.key === 'ArrowDown' && !this.isExpanded) {
             event.preventDefault();
             this.popOptions();
+            if (inField && this.isExpanded)
+                startSteeringMenu(value);
         }
     };
     /*
@@ -583,11 +614,21 @@ export class TosiSelect extends withAttributes({
             setAttr(control, 'aria-label', name);
         }
     };
-    filterMenu = throttle(() => {
+    // Typed in the field, and the list not filtered by it yet: `filterMenu` is throttled.
+    #typed = false;
+    #refilter = () => {
+        if (!this.#typed)
+            return;
+        this.#typed = false;
         this.filter = this.parts.value.value.toLocaleLowerCase();
         removeLastMenu(0);
         this.popOptions();
-    });
+    };
+    filterMenu = throttle(this.#refilter);
+    handleInput = () => {
+        this.#typed = true;
+        this.filterMenu();
+    };
     popOptions = (event) => {
         if (event && event.type === 'click') {
             this.filter = '';
@@ -603,13 +644,8 @@ export class TosiSelect extends withAttributes({
             menuClass: this.menuClass,
             // An editable select's field brings up a phone's keyboard, which scrolls (#5701).
             remainOnScroll: this.editable ? 'follow' : 'remove',
-            onClose: () => {
-                this.isExpanded = false;
-                this.updateAriaExpanded();
-            },
+            onClose: this.updateAriaExpanded,
         });
-        // Asked, not assumed: a second click on the button closes it, and no options opens nothing.
-        this.isExpanded = document.getElementById(this.listId) !== null;
         this.updateAriaExpanded();
     };
     /*
@@ -633,13 +669,18 @@ export class TosiSelect extends withAttributes({
         return `${this.instanceId}-options`;
     }
     // What the control opened is at the end of the document, so it says which list is its own.
-    updateAriaExpanded() {
+    updateAriaExpanded = () => {
+        // Asked, not assumed: a second click on the button closes it, no options opens nothing, and
+        // a submenu that closes says so here too.
+        this.isExpanded = document.getElementById(this.listId) !== null;
         const { value, button } = this.parts;
         for (const control of [value, button]) {
             control.setAttribute('aria-expanded', String(this.isExpanded));
             setAttr(control, 'aria-controls', this.isExpanded ? this.listId : null);
         }
-    }
+        if (!this.isExpanded)
+            value.removeAttribute('aria-activedescendant');
+    };
     content = () => [
         button({
             type: 'button',
@@ -658,7 +699,7 @@ export class TosiSelect extends withAttributes({
             ariaExpanded: 'false',
             ariaAutocomplete: 'list',
             onKeydown: this.handleKey,
-            onInput: this.filterMenu,
+            onInput: this.handleInput,
             onChange: this.handleChange,
         }), chevronDownIcon()),
     ];
@@ -684,6 +725,11 @@ export class TosiSelect extends withAttributes({
     findOption() {
         const found = this.allOptions.find((option) => option.value === this.value);
         return found || { caption: this.value, value: this.value };
+    }
+    /** What the control shows for its value: the option's caption, in the page's language. */
+    #shown() {
+        const { caption } = this.findOption();
+        return this.localized ? localizeAt(this, caption) : caption;
     }
     localeChanged = () => {
         this.queueRender();
@@ -744,9 +790,7 @@ export class TosiSelect extends withAttributes({
         const icon = button.firstElementChild;
         const option = this.findOption();
         let newIcon = span();
-        const shown = this.localized
-            ? localizeAt(this, option.caption)
-            : option.caption;
+        const shown = this.#shown();
         value.value = shown;
         const placeholder = this.localized
             ? localizeAt(this, this.placeholder)

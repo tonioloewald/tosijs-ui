@@ -170,7 +170,8 @@ export class TosiRating extends withAttributes({
 
   displayValue(value: number | string) {
     const { empty, filled } = this.parts as RatingParts
-    const numValue = typeof value === 'string' ? 0 : value || 0
+    // A <tosi-field> hands its control the value as text.
+    const numValue = Number(value) || 0
     const roundedValue = Math.round(numValue / this.step) * this.step
     filled.style.width = (roundedValue / this.max) * empty.offsetWidth + 'px'
   }
