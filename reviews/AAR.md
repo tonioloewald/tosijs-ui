@@ -1539,3 +1539,24 @@ gap, recorded rather than hidden.
   Options", and that `<tosi-segmented>` was plain text. axe passed all three. Now
   `tests/screen-reader.pw.ts` reads Chrome's own accessibility tree (1.21.1).
 - Published and verified in one run, `dist/` identical to the tag.
+
+## 1.21.1 (2026-12-27) — what a screen reader hears, control by control, and a security fix
+
+- **A patch that grew by looking.** It started as a pass with a screen reader's own view of every
+  control. On the way it found that sanitized HTML could still run a script, through the library's
+  own `data-tosi-localized`. The fix stayed off the board and GitHub until npm had it.
+- **The owner's checklist caught what every lane passed.** A rating in a `<tosi-field>` drew no
+  stars, and an `editable` select's filtered options couldn't be reached with the arrow keys. Both
+  were in 1.21.0 too, in all three browsers. The second was a remark on an item marked as passed:
+  read the notes on the passes.
+- **"Ready for approval" meant only "staged".** GitHub's npm credential may not ask whether npm has
+  finished validating, so the run said "ready" at once and the owner was sent to approve hours too
+  early. With a login on this machine, `npm stage view` answers: `staged` is ready for approval, and
+  by npm's reference `validating` is not yet (#5981).
+- **What the gate missed:** tabbing to an off-screen control never shows its tooltip, because the
+  scroll cancels it. It was found while taking the showcase picture. The tests only tabbed to
+  controls already in view.
+- **A warning I nearly sent was wrong.** I had it down that virta puts card text through `<tosi-md>`.
+  Its code says otherwise: an allow-list strips the attribute (#5985). Read the consumer's code
+  before calling it exposed.
+- Published and verified in one run, `dist/` identical to the tag.
