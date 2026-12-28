@@ -340,15 +340,20 @@ export function initTooltips({ convertTitles = true, delay = 250, localize = fal
     settings = { convertTitles, delay, localize };
     if (listening)
         return;
+    let waiting = null;
     const showSoon = (target, forFocus) => {
         shownForFocus = forFocus;
+        waiting = target;
         showTimeout = setTimeout(() => {
+            showTimeout = null;
             // Asked now: it may have changed since.
             const text = tooltipOf(target);
             if (text)
                 showTooltip(target, text, settings.localize);
             shownForFocus = forFocus;
-        }, settings.delay);
+        }, 
+        // Time for the scroll that brings it into view to begin, and to go on, frame by frame.
+        Math.max(settings.delay, forFocus ? 100 : 0));
     };
     document.addEventListener('pointermove', (event) => {
         const path = event.composedPath();
@@ -416,5 +421,11 @@ export function initTooltips({ convertTitles = true, delay = 250, localize = fal
         byKeyboard = true;
         hideTooltip();
     }, true);
-    window.addEventListener('scroll', hideTooltip, true);
+    window.addEventListener('scroll', () => {
+        // The browser scrolls to what the keyboard reached, so that tooltip waits for the page to be still.
+        const next = shownForFocus && showTimeout !== null ? waiting : null;
+        hideTooltip();
+        if (next)
+            showSoon(next, true);
+    }, true);
 }

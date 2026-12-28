@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.21.2
+
+### Fixed
+
+- **Tabbing to a control that is off the screen shows its tooltip** (#5986). The browser scrolls to
+  it, and that scroll took away the tooltip still waiting to be shown, so in a long form most stops
+  had none. It now shows once the page is still. A tooltip for the keyboard waits at least 100 ms,
+  even with `delay: 0`; one under the pointer is as before. A screen reader had its text all along.
+
 ## 1.21.1
 
 > **What a screen reader hears, control by control.** We read Chrome's own accessibility tree for
