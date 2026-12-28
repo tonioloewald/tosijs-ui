@@ -1,5 +1,33 @@
 # Changelog
 
+## 1.21.3
+
+### Fixed
+
+- **A tooltip that is showing follows its text.** One shown for the keyboard kept the old text when
+  the button's `title` or `data-tooltip` changed, as from "Mute" to "Unmute". One under the pointer
+  followed its `title` only.
+- **An editable `<tosi-select>` can take the focus as soon as it is on the page.** Its field was hidden
+  until the first render, a frame later, so `focus()` before that did nothing, as in a dialog that
+  opens on it.
+- A request that fails over the tunnel gets a plain "Something went wrong". Bun's own error page
+  could show a stranger your project's path and some of its source. We know of no address in
+  1.21.2 that led to it.
+
+### New
+
+- **A service of your own can let its people into a tunnelled workspace** (#6042), in place of a
+  link and a code. You set `PREVIEW_VISITOR_CHECK` to a command that checks the key a visitor
+  brings. **Off unless you set it**, and then nothing else about who gets in changes. See
+  [Let another service vouch for a visitor](https://ui.tosijs.net/doc-site-system/#let-another-service-vouch-for-a-visitor).
+  - It opens the pages and the test checklist for a day, and never lets a visitor save a file.
+  - What moved in the tunnel's sign-in code: a read-only session can now carry the right to answer
+    the checklist, with a time limit, and so can the signed cookie that brings it back after a
+    restart. A view link's session can't, as before.
+- `tosijs-ui/site` exports `unreadChecklistAnswers` and `markChecklistRead` (#6058), for a tool that
+  wakes an agent when a checklist has been answered. An answer it marks as read is read for
+  `tosijs-checklist` too.
+
 ## 1.21.2
 
 ### Fixed

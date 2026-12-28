@@ -264,6 +264,12 @@ export interface AuthState {
    */
   readOnly: Set<string>
   /**
+   * Read-only sessions that may answer the test checklist all the same: a visitor another service
+   * vouched for (visitor-check.ts), and until when, in ms since the epoch. A session that may
+   * write can answer it anyway.
+   */
+  checklists: Map<string, number>
+  /**
    * Link tokens that also hand over a global key (see {@link GlobalGrant}). Such a link is
    * spent on first use, whatever `linkPolicy` says: it gives the browser a key that outlives
    * this server.
@@ -302,6 +308,7 @@ export function createAuthState(): AuthState {
     links: new Map(),
     sessions: new Map(),
     readOnly: new Set(),
+    checklists: new Map(),
     grants: new Map(),
     sessionGrants: new Map(),
     sessionDevices: new Map(),
@@ -317,6 +324,7 @@ left its grant and its device behind, where nothing ever removed them (#4381).
 function dropSession(state: AuthState, session: string): void {
   state.sessions.delete(session)
   state.readOnly.delete(session)
+  state.checklists.delete(session)
   state.sessionGrants.delete(session)
   state.sessionDevices.delete(session)
 }
@@ -702,6 +710,8 @@ export const LINK_PASS_TTL_MS = 24 * 60 * 60 * 1000
 
 export interface LinkPass {
   kind: 'edit' | 'view'
+  /** The session it brings back may answer the checklist too (see `AuthState.checklists`). */
+  checklists?: true
   host: string
   /** ms since the epoch */
   exp: number
@@ -722,10 +732,16 @@ export function linkPassCookie(
   kind: LinkPass['kind'],
   host: string,
   secret: string,
-  now: number
+  now: number,
+  checklists = false
 ): string {
   const value = signLinkPass(
-    { kind, host: passHost(host), exp: now + LINK_PASS_TTL_MS },
+    {
+      kind,
+      ...(checklists ? { checklists } : {}),
+      host: passHost(host),
+      exp: now + LINK_PASS_TTL_MS,
+    },
     secret
   )
   return `${LINK_PASS_COOKIE}=${value}; Path=/; Max-Age=${Math.floor(
@@ -757,7 +773,12 @@ export function readLinkPass(
     pass.exp > now + LINK_PASS_TTL_MS
   )
     return null
-  return { kind: pass.kind, host: pass.host, exp: pass.exp }
+  return {
+    kind: pass.kind,
+    ...(pass.checklists === true ? { checklists: true } : {}),
+    host: pass.host,
+    exp: pass.exp,
+  }
 }
 
 /** End every session minted from a pass for a device that is now revoked. */
@@ -1290,6 +1311,24 @@ export function sourceRequestAdmission(
   if (!allowed) return null
   if (opts.viaTunnel) return 'session'
   return isLoopbackAddressForAuth(opts.peer) ? 'loopback' : 'lan'
+}
+
+/**
+ * Whether a request without edit access may see and answer the test checklist: over the tunnel, on
+ * a session let in for that, from the workspace's own page (as for a save, see above).
+ */
+export function visitorMayAnswer(
+  request: { url?: string; headers: { get(name: string): string | null } },
+  opts: { viaTunnel: boolean; auth: AuthState; now: number }
+): boolean {
+  const session = readCookie(request.headers.get('cookie'), SESSION_COOKIE)
+  return (
+    opts.viaTunnel &&
+    validSessionCookie(opts.auth, session, opts.now) &&
+    opts.now <
+      (opts.auth.checklists.get(parseSessionCookie(session)!.token) ?? 0) &&
+    isSameOriginRequest(request)
+  )
 }
 
 /**

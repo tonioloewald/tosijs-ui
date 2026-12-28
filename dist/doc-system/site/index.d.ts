@@ -33,7 +33,7 @@ export { currentHolder, describeHolder, lockPathFor, lockDecision, isProcessAliv
 export type { LockHolder, LockDecision } from './build-lock.js';
 export { checklistHandler } from './checklist-handler.js';
 export type { ChecklistHandlerOptions } from './checklist-handler.js';
-export { checklistDirFor, checklistResults, checklistVerdict, formatChecklistResults, normalizeChecklist, postChecklist, clearChecklist, } from './checklist-store.js';
+export { checklistDirFor, checklistResults, checklistVerdict, formatChecklistResults, normalizeChecklist, postChecklist, clearChecklist, unreadChecklistAnswers, markChecklistRead, } from './checklist-store.js';
 export type { Checklist, ChecklistAnswer, ChecklistResults, } from './checklist-store.js';
 export { registerGrammar, registeredGrammars, highlightHtml, highlightBlocks, grammarFor, } from '../highlight.js';
 export { registerLiveLanguage } from '../example-policy.js';

@@ -44,9 +44,7 @@ function asModule(code, contextKeys, isTest) {
             return statement;
         const name = contextVarName(from);
         const quoted = `'${from}'`;
-        const lost = statement.split('\n').length - 1;
-        // The clause is on one line now, so its lines are put back after it.
-        return (rewriteImports(statement, [from], '').replace(new RegExp(`= ${name.replace(/\$/g, '\\$')}$`), `= (await import(${quoted}))`) + '\n'.repeat(lost));
+        return rewriteImports(statement, [from], '').replace(new RegExp(`= ${name.replace(/\$/g, '\\$')}$`), `= (await import(${quoted}))`);
     });
     const page = isTest
         ? TEST_GLOBALS.map((name) => `declare const ${name}: any`).join('\n')

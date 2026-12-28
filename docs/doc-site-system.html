@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="doc-system.css?v=c30911ab0e6f" data-tosi-doc-system />
+  <link rel="stylesheet" href="doc-system.css?v=2dfcf3815d29" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>Doc-Site System — tosijs-ui</title>
   <meta name="description" content="How tosijs-ui&#39;s static, pre-rendered, hydrating documentation-site system works — and how to adopt it (tosijs-ui/site) in your own project." />
@@ -43,13 +43,13 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://ui.tosijs.net/og/index.webp" />
   <meta name="twitter:image:alt" content="Doc-Site System — tosijs-ui" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Doc-Site System","description":"How tosijs-ui's static, pre-rendered, hydrating documentation-site system works — and how to adopt it (tosijs-ui/site) in your own project.","url":"https://ui.tosijs.net/doc-site-system/","inLanguage":"en","image":"https://ui.tosijs.net/og/index.webp","dateModified":"2026-12-28T21:38:02.432Z","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Doc-Site System","description":"How tosijs-ui's static, pre-rendered, hydrating documentation-site system works — and how to adopt it (tosijs-ui/site) in your own project.","url":"https://ui.tosijs.net/doc-site-system/","inLanguage":"en","image":"https://ui.tosijs.net/og/index.webp","dateModified":"2026-12-28T23:42:35.051Z","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Documentation System","item":"https://ui.tosijs.net/documentation-system/"},{"@type":"ListItem","position":2,"name":"Doc-Site System","item":"https://ui.tosijs.net/doc-site-system/"}]}</script>
   <link rel="icon" href="favicon.svg" />
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="docs.json?v=9f9d1e984d98" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
+  <tosi-doc-system docs="docs.json?v=862a4cd33520" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
   <article class="doc-content" data-doc="doc-site-system.md">
 <!--{"order":30,"title":"Doc-Site System","description":"How tosijs-ui's static, pre-rendered, hydrating documentation-site system works — and how to adopt it (tosijs-ui/site) in your own project.","parent":"Documentation System"}-->
 
@@ -1181,7 +1181,8 @@ it is numbered (<code>s1-2</code>). Its <code>url</code> must be a site path or 
 waiting&quot;. The settings menu gains <strong>Test Checklist…</strong> too. The reader answers each item with 👍 or
 👎 and an optional comment, on any device that can open the site: this machine, a trusted LAN
 device, or the tunnel with an edit session. These are the same people who may save files, because
-reading and answering go through the same gate as <code>/__docstore/data</code>. Answers are saved as they
+reading and answering go through the same gate as <code>/__docstore/data</code>. The one addition is a visitor
+<a href="#let-another-service-vouch-for-a-visitor">another service vouched for</a>. Answers are saved as they
 are given, and the panel reopens after a reload.</p>
 <p><strong>Each verdict carries a schematic of the page.</strong> The page draws an SVG of what is on screen at
 that moment: a labelled box for each visible element (tag, id, part, role, accessible name) and
@@ -1202,6 +1203,10 @@ schematics, in a folder under <code>history/</code> in the store (the last 20), 
 it prints them instead and exits 1, so the answers reach whoever posted, and posting again goes
 through. <code>--replace</code> skips that check. An agent posting a list for each new build would
 otherwise replace answers a person had just given, unread. <code>clear</code> removes the kept lists too.</p>
+<p><strong>Reading the answers from a tool of your own</strong>, one that wakes an agent when they come, say:
+<code>tosijs-ui/site</code> exports <code>unreadChecklistAnswers(dir)</code> and <code>markChecklistRead(dir, results)</code>, with
+<code>checklistDirFor(root)</code> and <code>checklistResults(dir)</code>. The mark is the one <code>status</code> and <code>wait</code> keep,
+so an answer read by either is read for both.</p>
 <p>The panel is <a href="/checklist/"><code>&lt;tosi-checklist&gt;</code></a>, which you can use on its own: it shows a list and
 collects answers, and leaves saving them to you.</p>
 <p><strong>In your own app, without this dev server.</strong> The bin works from any project. Your server needs
@@ -1945,6 +1950,31 @@ link&#39;s kind, for the rest of its day, across restarts, until you delete the 
 hard to steal as the session cookie beside it (<code>HttpOnly</code>, <code>Secure</code>); anyone who can read the
 secret file can sign passes of their own, which is why it is owner-only and outside the served
 folder. A granting (<code>--global</code>) link does not set one: its key cookie already outlasts restarts.</p>
+<h4 id="let-another-service-vouch-for-a-visitor">Let another service vouch for a visitor</h4>
+<p>If your people are already signed in to a service of your own, it can let them in, in place of a
+link and a code. It is off unless you set it, on the machine that runs the dev server, beside your
+other preview settings (<code>~/local-secrets/tosijs-preview.env</code>, or the environment):</p>
+<pre><code class="language-bash" data-highlighted><span class="token assign-left variable">PREVIEW_VISITOR_CHECK</span><span class="token operator">=</span><span class="token operator">&lt;</span>a command<span class="token operator">></span>
+<span class="token assign-left variable">PREVIEW_VISITOR_SIGN_IN</span><span class="token operator">=</span>https://who.example.com/?open<span class="token operator">=</span><span class="token punctuation">{</span>url<span class="token punctuation">}</span>   <span class="token comment"># optional</span>
+</code></pre>
+<ol>
+<li>The service sends its visitor to <code>https://&lt;workspace&gt;/__enter?token=&lt;key&gt;&amp;to=&lt;path&gt;</code>, where the
+key is 32 random bytes in base64url.</li>
+<li>The dev server runs your command with <code>--</code>, the key, and the workspace&#39;s origin as its last three
+arguments. To let the visitor in, it prints who they are and exits 0. Anything else is a no, and
+so is ten seconds without an answer. Name the program itself, not <code>npm run</code>, which drops the
+<code>--</code>: a key can begin with a dash, and would then be read as an option.</li>
+<li>The visitor goes on to <code>&lt;path&gt;</code>, with the key gone from the address.</li>
+</ol>
+<p><strong>It opens the pages and the <a href="#test-checklists">test checklist</a>, and nothing else.</strong> Saving a file
+runs code on your machine, so that still takes an edit link. Access lasts a day, across restarts,
+and then the visitor comes through the service again. A browser that can edit already still can.
+With <code>PREVIEW_VISITOR_SIGN_IN</code> set, the page that asks for a link has a <strong>Sign in</strong> button too.</p>
+<p><strong>Your command is the lock.</strong> It should accept a key once, for a minute or so, only for the origin
+it was made for, and only from people you mean to let in. Any of them can change an answer another
+has given to the checklist, and it doesn&#39;t say who did.</p>
+<p>Strangers can bring keys too. After three bad ones in a minute, an address is refused without running
+your command. Somebody with a few addresses could still keep it busy, and then a link is the way in.</p>
 <h4 id="the-token-is-eight-letters-and-you-can-type-it">The token is eight letters, and you can type it</h4>
 <p><code>--link</code> prints the URL <strong>and the code on its own line</strong>, because on the device this exists
 for you are not pasting anything — you are reading characters off one screen and entering
@@ -2988,6 +3018,6 @@ exports.</p>
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="hydrate-v0j972a5.js"></script>
+  <script type="module" src="hydrate-0v8xjd5b.js"></script>
 </body>
 </html>

@@ -27,8 +27,9 @@ import { invitePageHtml } from './invite-page.js';
 import { checklistDirFor } from './checklist-store.js';
 import { checklistHandler } from './checklist-handler.js';
 import { CHECKLIST_ENDPOINT_SNIPPET } from '../checklist-client.js';
-import { TUNNEL_LINK_CMD, resolveLinkArrival, linkRejection, isLockedDown, hasTunnel, isLoopbackAddressForAuth as isLoopbackAddress, mayReadSite, shouldInterceptLinkToken, createAuthState, issueLink, globalKeyCookie, grantCookies, readPass, revokeDeviceSessions, mintDeviceId, cleanDeviceLabel, grantDomainFor, takeSessionGrant, outstandingGrants, MAX_OUTSTANDING_GRANTS, resolveShareTtlMs, resolveGrantTtlMs, readCookie, LINK_PASS_COOKIE, redeemThroughGate, createRedemptionGate, resolveLinkSettings, sessionCookie, urlWithoutToken, sameOriginPath, isSameOriginRequest, validSessionCookie, sessionRejection, haltijaBridgeAdmission, isProxiedRequest, sourceRequestAdmission, trustLanRefusalHint, trustLanWriteRecord, resolveLanTrust, describeLanTrust, resolveGlobalKeys, globalKeyAccess, globalKeyExchange, globalKeyRefresh, liveProbeOrigin, issueSession, cookieMayWrite, keyedSessionTtlMs, linkPassCookie, readLinkPass, SESSION_COOKIE, } from './dev-auth.js';
+import { TUNNEL_LINK_CMD, resolveLinkArrival, linkRejection, isLockedDown, hasTunnel, isLoopbackAddressForAuth as isLoopbackAddress, mayReadSite, shouldInterceptLinkToken, createAuthState, issueLink, globalKeyCookie, grantCookies, readPass, revokeDeviceSessions, mintDeviceId, cleanDeviceLabel, grantDomainFor, takeSessionGrant, outstandingGrants, MAX_OUTSTANDING_GRANTS, resolveShareTtlMs, resolveGrantTtlMs, readCookie, LINK_PASS_COOKIE, redeemThroughGate, createRedemptionGate, resolveLinkSettings, sessionCookie, urlWithoutToken, sameOriginPath, isSameOriginRequest, validSessionCookie, sessionRejection, haltijaBridgeAdmission, isProxiedRequest, sourceRequestAdmission, trustLanRefusalHint, trustLanWriteRecord, resolveLanTrust, describeLanTrust, resolveGlobalKeys, globalKeyAccess, globalKeyExchange, globalKeyRefresh, liveProbeOrigin, issueSession, cookieMayWrite, keyedSessionTtlMs, isNavigation, linkPassCookie, LINK_PASS_TTL_MS, passHost, readLinkPass, visitorMayAnswer, SESSION_COOKIE, } from './dev-auth.js';
 import { readLocalSecret } from './local-secrets.js';
+import { resolveVisitorSettings, visitorAddress, visitorCheck, visitorSignInUrl, } from './visitor-check.js';
 import { assertSecretNotServed, ensureSessionSecret, readSessionSecret, sessionSecretPath, } from './session-secret.js';
 import { revocationList, startRevocationSweep } from './device-revocation.js';
 import { resolveDataStore, resolveDataFile, resolveThemeFile, dataContentProblem, listDataFiles, saveDataFile, dataHistory, readDataAt, isGitWorkTree, MAX_DATA_BYTES, } from './data-store.js';
@@ -795,8 +796,8 @@ export async function devServer(config, opts = {}) {
     /*
     Test checklists (#4147): an agent posts a list with `tosijs-checklist post`, which writes it
     to this folder (outside the repo, per project); a reader answers it from any page. Reading and
-    answering are admitted exactly as /__docstore/data is, so over the tunnel it takes an edit
-    session. `DEV_CHECKLIST_DIR` moves the folder (the Playwright lane uses a scratch one).
+    answering are admitted as /__docstore/data is, so over the tunnel it takes an edit session, or
+    a visitor another service vouched for (visitor-check.ts). `DEV_CHECKLIST_DIR` moves the folder (the Playwright lane uses a scratch one).
     */
     const CHECKLIST_DIR = checklistDirFor('.', process.env.DEV_CHECKLIST_DIR);
     const HALTIJA_SNIPPET = haltijaLoaderSnippet(HALTIJA_HTTPS_PORT);
@@ -937,6 +938,19 @@ export async function devServer(config, opts = {}) {
                 readLocalSecret('PREVIEW_EDIT_TOKEN'),
         })
         : { keys: {}, problems: [] };
+    // Another service that may vouch for a visitor (visitor-check.ts); only over the tunnel.
+    const visitors = config.preview?.tunnel
+        ? resolveVisitorSettings((name) => process.env[name] ?? readLocalSecret(name))
+        : { settings: null, problems: [] };
+    for (const problem of visitors.problems)
+        console.warn(`⚠️  ${problem}`);
+    const askAboutVisitor = visitors.settings && visitorCheck(visitors.settings.check);
+    // A visitor's pass brings back the checklist with the pages: for as long as the pass has left,
+    // and only while visitors are let in at all.
+    const keepChecklists = (session, pass) => {
+        if (visitors.settings && pass?.checklists)
+            auth.checklists.set(session, pass.exp);
+    };
     /*
     Device passes are checked against the box's revoked list (device-revocation.ts). `passCheck`
     reads the pass a request carries and the list for its domain, and ends the sessions of any
@@ -2033,6 +2047,7 @@ export async function devServer(config, opts = {}) {
         const session = issueSession(auth, keyOpts.now, ttlMs, grant === 'view');
         if (device)
             auth.sessionDevices.set(session, device);
+        keepChecklists(session, keyOpts.linkPass);
         const setCookie = sessionCookie(session, ttlMs);
         const headers = new Headers(request.headers);
         const others = (headers.get('cookie') ?? '')
@@ -2188,6 +2203,16 @@ export async function devServer(config, opts = {}) {
         401's own advice was unrunnable. Two gates, two different predicates for the same
         question. One predicate now.
         */
+        const invite = (status, rejection, mistyped, goingTo = `https://${passHost(request.headers.get('host'))}${sameOriginPath(request.url)}`) => new Response(invitePageHtml(rejection, TUNNEL_LINK_CMD, globalKeys.keys.edit ? `${TUNNEL_LINK_CMD} --global` : undefined, mistyped, viaTunnel && visitors.settings
+            ? visitorSignInUrl(visitors.settings, goingTo)
+            : undefined), {
+            status,
+            headers: {
+                'Content-Type': 'text/html; charset=utf-8',
+                'Cache-Control': 'no-store',
+                'Referrer-Policy': 'no-referrer',
+            },
+        });
         /*
         A global key becomes a session on a page load (dev-auth.ts): issue it and reload the same
         URL with the cookie, exactly like a redeemed link, so every gate below sees a session and
@@ -2211,6 +2236,7 @@ export async function devServer(config, opts = {}) {
                 const session = issueSession(auth, keyOpts.now, ttlMs, grant === 'view');
                 if (device)
                     auth.sessionDevices.set(session, device);
+                keepChecklists(session, keyOpts.linkPass);
                 console.log(`🔓 ${grant} session issued for a key or link pass`);
                 return new Response(null, {
                     status: 302,
@@ -2222,6 +2248,68 @@ export async function devServer(config, opts = {}) {
                     },
                 });
             }
+        }
+        /*
+        Somebody another service vouches for (visitor-check.ts), with the key it gave them. In the URL,
+        as a link's code is, so it is spent and gone before the page they came for loads.
+    
+        After the exchange above, so that a browser holding an edit pass arrives with an edit session:
+        asked first, it was given a view session and a view pass in place of the ones it had. Only a
+        page load, and not one in a frame: with an <img> or an <iframe>, any site could use up its
+        reader's questions.
+        */
+        if (askAboutVisitor &&
+            viaTunnel &&
+            !linkToken &&
+            reqUrl.pathname === '/__enter' &&
+            isNavigation(request) &&
+            (request.headers.get('sec-fetch-dest') ?? 'document') === 'document') {
+            const origin = `https://${passHost(request.headers.get('host'))}`;
+            let to = '/';
+            try {
+                to = sameOriginPath(new URL((reqUrl.searchParams.get('to') ?? '/').replace(/^[/\\]*/, '/'), origin).href);
+            }
+            catch {
+                // not an address: the front page
+            }
+            const reply = new Headers({
+                Location: to,
+                'Referrer-Policy': 'no-referrer',
+                'Cache-Control': 'no-store',
+            });
+            const enter = () => new Response(null, { status: 302, headers: reply });
+            const held = readCookie(request.headers.get('cookie'), SESSION_COOKIE);
+            const inside = validSessionCookie(auth, held, Date.now());
+            // Never less than they had: an edit session stays one.
+            if (inside && cookieMayWrite(auth, held))
+                return enter();
+            const answer = await askAboutVisitor(reqUrl.searchParams.get('token') ?? '', origin, visitorAddress(request.headers.get('x-forwarded-for')));
+            if (typeof answer === 'object' && 'refused' in answer)
+                console.warn(`⚠️  a visitor was not let in: ${answer.refused}`);
+            if (typeof answer === 'string' || 'refused' in answer) {
+                // A spent key (a page reloaded, a second tap) is no reason to stop somebody who is in.
+                if (inside)
+                    return enter();
+                if (answer !== 'busy')
+                    return invite(401, 'none', undefined, origin + to);
+                return new Response('Busy — try again.', {
+                    status: 503,
+                    headers: {
+                        'Retry-After': '2',
+                        'Cache-Control': 'no-store',
+                        'Referrer-Policy': 'no-referrer',
+                    },
+                });
+            }
+            const now = Date.now();
+            const session = issueSession(auth, now, LINK_PASS_TTL_MS, true);
+            auth.checklists.set(session, now + LINK_PASS_TTL_MS);
+            reply.append('Set-Cookie', sessionCookie(session, LINK_PASS_TTL_MS));
+            const secret = linkSecretFile ? linkSecret(ensureSessionSecret) : null;
+            if (secret)
+                reply.append('Set-Cookie', linkPassCookie('view', request.headers.get('host') ?? '', secret, now, true));
+            console.log(`🔓 ${answer.name} let in, to view and answer checklists`);
+            return enter();
         }
         const lockedDown = isLockedDown(config);
         {
@@ -2245,14 +2333,7 @@ export async function devServer(config, opts = {}) {
                 sentence differs, and that sentence was the entire report.
                 */
                 const rejection = sessionRejection(readCookie(request.headers.get('cookie'), SESSION_COOKIE), Date.now());
-                return new Response(invitePageHtml(rejection, TUNNEL_LINK_CMD, globalKeys.keys.edit ? `${TUNNEL_LINK_CMD} --global` : undefined), {
-                    status: 401,
-                    headers: {
-                        'Content-Type': 'text/html; charset=utf-8',
-                        'Cache-Control': 'no-store',
-                        'Referrer-Policy': 'no-referrer',
-                    },
-                });
+                return invite(401, rejection);
             }
         }
         if (linkToken) {
@@ -2559,10 +2640,13 @@ export async function devServer(config, opts = {}) {
             return handleData(request, dataStore, admitted);
         }
         if (reqPath === '/__checklist' || reqPath === '/__checklist/answer') {
-            // The same handler an adopter mounts (checklist-handler.ts), admitted as /__docstore/data is.
+            // The same handler an adopter mounts (checklist-handler.ts), admitted as /__docstore/data is,
+            // and a visitor another service vouched for besides.
             const handled = await checklistHandler({
                 dir: CHECKLIST_DIR,
                 admit: (r) => {
+                    if (visitorMayAnswer(r, { viaTunnel, auth, now: Date.now() }))
+                        return true;
                     const admitted = admit(r, reqPath, srv, viaTunnel);
                     return admitted instanceof Response ? admitted : true;
                 },
@@ -2840,6 +2924,13 @@ export async function devServer(config, opts = {}) {
                 maxRequestBodySize: MAX_REQUEST_BODY_BYTES,
                 hostname: '127.0.0.1',
                 fetch: (request, srv) => withKeySession(request, srv, (r, s) => handleRequest(r, s, true)),
+                // Bun's own page for this shows a stranger our paths and source, and logs the URL, which
+                // can hold a code.
+                development: false,
+                error: (error) => {
+                    console.error('⚠️  a request over the tunnel failed:', error.stack);
+                    return new Response('Something went wrong here.', { status: 500 });
+                },
                 websocket: haltijaWebSocketHandlers,
             });
             // tosijs-tunnel forwards only to a listener this project's lock vouches for (#4604).

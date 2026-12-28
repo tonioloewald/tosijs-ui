@@ -67,6 +67,19 @@ export declare function assertContextProvided(code: string, context: Record<stri
  * The REPL deliberately uses plain `rewriteImports`: a REPL line is not a module.
  */
 export declare function rewriteContextImports(code: string, context: Record<string, unknown>): string;
+/**
+ * An example's imports as `const`s, since it runs as the body of a function:
+ *
+ *   import { x, y as z } from 'tosijs'  →  const { x, y: z } = tosijs
+ *   import * as B from '@babylonjs/core' →  const B = babylonjscore
+ *   import Foo from 'my-lib'             →  const Foo = mylib
+ *   import type { T } from 'tosijs'      →  nothing
+ *
+ * `import { x } from 'tosijs'.elements` keeps its accessor. With the import resolver on, a module
+ * that isn't the page's own becomes `await import('<prefix>module')`, which its service worker
+ * answers (import-resolver-plan.md); without it, such an import is an error that says so. Each keeps
+ * its number of lines, so an error's line is the one the author wrote.
+ */
 export declare function rewriteImports(code: string, contextKeys: string[], importPrefix?: string | undefined): string;
 /**
  * Execute code as an async function with injected context

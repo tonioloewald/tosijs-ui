@@ -115,6 +115,12 @@ export interface AuthState {
      */
     readOnly: Set<string>;
     /**
+     * Read-only sessions that may answer the test checklist all the same: a visitor another service
+     * vouched for (visitor-check.ts), and until when, in ms since the epoch. A session that may
+     * write can answer it anyway.
+     */
+    checklists: Map<string, number>;
+    /**
      * Link tokens that also hand over a global key (see {@link GlobalGrant}). Such a link is
      * spent on first use, whatever `linkPolicy` says: it gives the browser a key that outlives
      * this server.
@@ -260,6 +266,8 @@ export declare const LINK_PASS_COOKIE = "__Host-tosi_link_pass";
 export declare const LINK_PASS_TTL_MS: number;
 export interface LinkPass {
     kind: 'edit' | 'view';
+    /** The session it brings back may answer the checklist too (see `AuthState.checklists`). */
+    checklists?: true;
     host: string;
     /** ms since the epoch */
     exp: number;
@@ -268,7 +276,7 @@ export interface LinkPass {
 export declare function passHost(host: string | null | undefined): string;
 export declare function signLinkPass(pass: LinkPass, secret: string): string;
 /** The Set-Cookie for a pass of `kind`, issued now on `host`. */
-export declare function linkPassCookie(kind: LinkPass['kind'], host: string, secret: string, now: number): string;
+export declare function linkPassCookie(kind: LinkPass['kind'], host: string, secret: string, now: number, checklists?: boolean): string;
 /**
  * The link pass on this request, if `secret` signed it for this `host` and it is unexpired;
  * else null. A null secret (none created yet) means no pass can be good.
@@ -454,6 +462,20 @@ export declare function sourceRequestAdmission(request: {
     trustLan?: LanTrust;
     now: number;
 }): 'loopback' | 'lan' | 'session' | null;
+/**
+ * Whether a request without edit access may see and answer the test checklist: over the tunnel, on
+ * a session let in for that, from the workspace's own page (as for a save, see above).
+ */
+export declare function visitorMayAnswer(request: {
+    url?: string;
+    headers: {
+        get(name: string): string | null;
+    };
+}, opts: {
+    viaTunnel: boolean;
+    auth: AuthState;
+    now: number;
+}): boolean;
 /**
  * Whether to tell a refused source request about `trustLan`: only a direct, unproxied device on
  * a private network, the one case turning it on would admit, and only while it is off. Anyone

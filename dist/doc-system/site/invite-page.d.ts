@@ -29,4 +29,6 @@ lastingCommand?: string,
  * likely a typo. The page says so and puts it back in the box, so fixing one letter on a headset does
  * not mean typing all eight again.
  */
-mistypedCode?: string): string;
+mistypedCode?: string, 
+/** Where this browser can sign in instead, on a server that takes another service's word. */
+signInUrl?: string): string;

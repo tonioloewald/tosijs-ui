@@ -772,6 +772,9 @@ export class TosiSelect extends withAttributes({
       {
         type: 'button',
         part: 'button',
+        // As `render` leaves them, a frame early: what is hidden can't take the focus, and a page
+        // may give it as soon as the select is in place.
+        hidden: this.editable,
         role: 'combobox',
         ariaHaspopup: 'listbox',
         ariaExpanded: 'false',
@@ -783,7 +786,7 @@ export class TosiSelect extends withAttributes({
       chevronDownIcon()
     ),
     div(
-      { part: 'field', hidden: true },
+      { part: 'field', hidden: !this.editable },
       span(),
       input({
         part: 'value',

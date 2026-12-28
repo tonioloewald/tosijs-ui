@@ -3,7 +3,7 @@
 tosijs-checklist: ask a person to check things an agent cannot (#4147).
 
 The agent posts a list; whoever is looking at the dev site (on this machine, a trusted LAN
-device, or over the tunnel with an edit session) sees a badge, answers each item with 👍 or 👎
+device, or over the tunnel with an edit session or vouched for by another service) sees a badge, answers each item with 👍 or 👎
 and a comment, and every verdict carries a schematic of the page it was given on. `wait` blocks
 until the list is answered and its exit code is the verdict, so an agent can wait on a person
 the way it waits on CI.

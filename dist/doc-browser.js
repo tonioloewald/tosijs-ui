@@ -796,9 +796,17 @@ export function createDocBrowser(options) {
             elt.dataset.filename = filename;
         },
     };
+    // Seen, and said: the pre-rendered nav has the same attribute (generate-site.ts).
+    const markCurrent = (link, current) => {
+        link.classList.toggle('current', current);
+        if (current)
+            link.setAttribute('aria-current', 'page');
+        else
+            link.removeAttribute('aria-current');
+    };
     bindings.current = {
         toDOM(elt, currentFile) {
-            elt.classList.toggle('current', currentFile === elt.dataset.filename);
+            markCurrent(elt, currentFile === elt.dataset.filename);
         },
     };
     bindings.testStatus = {
@@ -962,7 +970,7 @@ export function createDocBrowser(options) {
             const next = filenameFromLocation();
             // `app.currentDoc.filename` is a BoxedScalar — coerce, or `===` compares a proxy to
             // a string and is never equal, which would make this guard silently do nothing.
-            const sameDoc = next === String(app.currentDoc.filename);
+            const sameDoc = next === String(app.currentDoc.filename) && !articleReplaced;
             if (!sameDoc)
                 navigateTo(next);
             else if (saved === undefined)
@@ -1238,6 +1246,8 @@ export function createDocBrowser(options) {
         });
     };
     let adoptInitialContent = contentElement !== undefined && !memoryRouting;
+    // The source editor's preview or diff is where the article was, so it has to be drawn again.
+    let articleReplaced = false;
     /*
     What a rendered doc needs once its markdown is in docContent: links rewritten, live examples
     stamped and inserted, code blocks focusable and highlighted. One sequence for a page shown
@@ -1275,7 +1285,21 @@ export function createDocBrowser(options) {
             policy: examplePolicy(),
         }).catch(() => { });
     };
+    /*
+    Forced on every navigation. Without this, opening the nav on one full-screen page (which
+    turns `alwaysCompact` off) would leave the NEXT full-screen page not full-screen, because
+    the wish had not changed and the transition check would skip it. A reader's override is
+    meant to last until they navigate, not beyond it.
+    */
+    const resetFullScreen = () => {
+        appliedFullScreen = null;
+        applyFullScreen();
+        // applyFullScreen returns early when there is no sidenav yet; the button state still has
+        // to follow the doc, so this does not ride on that path succeeding.
+        refreshNavToggle();
+    };
     const showDoc = (doc) => {
+        articleReplaced = false;
         /*
         Adopt the pre-render only if it IS this doc. The dev server's SPA fallback serves the root
         page for a path with no file of its own, so `/guide/` can arrive holding the home page's
@@ -1346,17 +1370,7 @@ export function createDocBrowser(options) {
             rules for two genuinely different DOMs, not two fixes for one bug.
             */
             wantsFullScreen = doc.layout === 'full-screen';
-            /*
-            Forced on every navigation. Without this, opening the nav on one full-screen page (which
-            turns `alwaysCompact` off) would leave the NEXT full-screen page not full-screen, because
-            the wish had not changed and the transition check would skip it. A reader's override is
-            meant to last until they navigate, not beyond it.
-            */
-            appliedFullScreen = null;
-            applyFullScreen();
-            // applyFullScreen returns early when there is no sidenav yet; the button state still has
-            // to follow the doc, so this does not ride on that path succeeding.
-            refreshNavToggle();
+            resetFullScreen();
         }
         placeTestWidget(doc);
         mountContent(doc);
@@ -1389,6 +1403,8 @@ export function createDocBrowser(options) {
         // on confirm it discards + closes, otherwise navigation is aborted (false).
         if (!confirmLeaveEditor())
             return false;
+        const sameDoc = filename === String(app.currentDoc.filename);
+        const from = document.location.href;
         if (memoryRouting) {
             onRouteChange?.(slugFor(filename));
         }
@@ -1405,10 +1421,7 @@ export function createDocBrowser(options) {
             hash still pushes, because leaving `/x/#example` for `/x/` is a navigation the reader
             may want to come Back from.
             */
-            const same = filename === String(app.currentDoc.filename) &&
-                document.location.hash === '' &&
-                hash === '';
-            if (same) {
+            if (sameDoc && document.location.hash === '' && hash === '') {
                 window.history.replaceState({ ...window.history.state, href }, '', href);
             }
             else {
@@ -1419,7 +1432,22 @@ export function createDocBrowser(options) {
                 window.history.pushState({ href, key: entryKey }, '', href);
             }
         }
-        navigateTo(filename);
+        if (sameDoc && !articleReplaced) {
+            // It is already here, so it stays: its live examples, and what was typed in them (#4347).
+            docContent.querySelector('.doc-not-found')?.remove();
+            if (!memoryRouting) {
+                resetFullScreen();
+                scrollToHashExample();
+                // The examples are still running, and one may keep its state in the hash. The browser
+                // would have told it; pushState doesn't.
+                const to = document.location.href;
+                if (new URL(from).hash !== document.location.hash)
+                    window.dispatchEvent(new HashChangeEvent('hashchange', { oldURL: from, newURL: to }));
+            }
+            refreshNav(true);
+        }
+        else
+            navigateTo(filename);
         // A page opens at its top; a `#heading` link scrolls to the heading instead (showDoc in
         // path and query routing, scrollToTarget here in memory routing).
         if (!hash)
@@ -1590,6 +1618,8 @@ export function createDocBrowser(options) {
         if (!editUI)
             return;
         editUI.view = view;
+        if (view !== 'edit')
+            articleReplaced = true;
         if (view === 'preview') {
             docContent.innerHTML = renderDocMarkdown(docMarkdownFromSource(editUI.editor.value, editUI.doc.path), { wikilinks, accessible: !!accessibility, title: editUI.doc.title });
             mountContent(editUI.doc);
@@ -1787,6 +1817,9 @@ export function createDocBrowser(options) {
         // .doc-nav so the shared nav CSS (list reset, indentation) matches the
         // runtime nav too, not just the static pre-rendered <nav class="doc-nav">.
         class: 'doc-nav',
+        // the landmark it was before hydration; a role, as for the page below
+        role: 'navigation',
+        ariaLabel: 'Documentation',
         style: {
             display: 'flex',
             flexDirection: 'column',
@@ -1872,7 +1905,7 @@ export function createDocBrowser(options) {
         // pre-paint script marked <html> (a browser embedded outside a generated page).
         const root = div({ ...navStyle, class: `${navStyle.class} -live` }, ul(...roots.map(renderNode)));
         const applyStatus = (link, filename, current) => {
-            link.classList.toggle('current', filename === current);
+            markCurrent(link, filename === current);
             const r = pageTestResults[filename];
             link.classList.toggle('-test-passed', !!r && r.passed);
             link.classList.toggle('-test-failed', !!r && !r.passed);

@@ -1570,6 +1570,7 @@ import {
   liveProbeOrigin,
   issueSession,
   sameOriginPath,
+  visitorMayAnswer,
   haltijaBridgeAdmission,
   MAX_SESSIONS,
   GLOBAL_KEY_SESSION_TTL_MS,
@@ -2395,4 +2396,26 @@ describe('#3416: a link pass brings a plain link back after a restart, for a day
       })
     ).toBe(null)
   })
+})
+
+test('a visitor may answer the checklist until the time they were given, and no longer', () => {
+  const auth = createAuthState()
+  const now = 1_000_000
+  const session = issueSession(auth, now, 86_400_000, true)
+  const request = {
+    url: 'https://proj.dev.example.test/__checklist',
+    headers: new Headers({
+      host: 'proj.dev.example.test',
+      origin: 'https://proj.dev.example.test',
+      cookie: sessionCookie(session, 86_400_000).split(';')[0],
+    }),
+  }
+  const may = (at: number, viaTunnel = true) =>
+    visitorMayAnswer(request, { viaTunnel, auth, now: at })
+  expect(may(now)).toBe(false)
+  // A pass with a minute left, on a session that a view key keeps for a day.
+  auth.checklists.set(session, now + 60_000)
+  expect(may(now + 59_000)).toBe(true)
+  expect(may(now + 59_000, false)).toBe(false)
+  expect(may(now + 61_000)).toBe(false)
 })

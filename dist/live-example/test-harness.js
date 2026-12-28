@@ -23,25 +23,46 @@ class AssertionError extends Error {
         this.name = 'AssertionError';
     }
 }
-// Source of the currently-running test block, set by runTests so matchers
-// can lift the failing line out of it for inclusion in the error message.
-let currentTestSource = null;
-function getSourceLine(lineNum) {
-    return sourceLineAt(currentTestSource, lineNum);
+const noSource = () => null;
+/** What kind of object, whichever window it was made in: `instanceof` knows only its own. */
+const kindOf = (value) => Object.prototype.toString.call(value).slice(8, -1);
+/** Each of `a` has an equal of its own in `b`. */
+function sameMembers(a, b) {
+    if (a.length !== b.length)
+        return false;
+    const left = [...b];
+    return a.every((item) => {
+        const at = left.findIndex((other) => deepEqual(item, other));
+        if (at >= 0)
+            left.splice(at, 1);
+        return at >= 0;
+    });
 }
 function deepEqual(a, b) {
-    if (a === b)
+    if (a === b || Object.is(a, b))
         return true;
     if (typeof a !== typeof b)
         return false;
     if (a === null || b === null)
-        return a === b;
+        return false;
     if (typeof a !== 'object')
         return false;
+    // What these hold is not in their keys, so any two of a kind looked the same (#4349).
+    const kind = kindOf(a);
+    if (kind !== kindOf(b))
+        return false;
+    if (kind === 'Date')
+        return Object.is(Number(a), Number(b));
+    if (kind === 'RegExp')
+        return String(a) === String(b);
+    if (kind === 'Map' || kind === 'Set')
+        return sameMembers([...a], [...b]);
+    if (kind === 'Error' && String(a) !== String(b))
+        return false;
+    if (typeof Node !== 'undefined' && a instanceof Node)
+        return a.isEqualNode(b);
     const aObj = a;
     const bObj = b;
-    if (Array.isArray(aObj) !== Array.isArray(bObj))
-        return false;
     const aKeys = Object.keys(aObj);
     const bKeys = Object.keys(bObj);
     if (aKeys.length !== bKeys.length)
@@ -64,6 +85,12 @@ const safeJSON = {
             return `[${val.nodeName}]`;
         }
         try {
+            // JSON has these as `{}`
+            const kind = kindOf(val);
+            if (kind === 'Map' || kind === 'Set')
+                return `${kind} ${JSON.stringify([...val])}`;
+            if (kind === 'RegExp' || kind === 'Error')
+                return String(val);
             return JSON.stringify(val);
         }
         catch {
@@ -72,7 +99,7 @@ const safeJSON = {
     },
 };
 const { stringify } = safeJSON;
-function createMatchers(value, negated = false) {
+function createMatchers(value, sourceOf, negated = false) {
     const assert = (condition, message) => {
         const result = negated ? !condition : condition;
         if (!result) {
@@ -86,7 +113,7 @@ function createMatchers(value, negated = false) {
             */
             const line = authorLine(firstUserStackFrame(err.stack, TEST_SOURCE_URL));
             if (line !== null) {
-                const src = getSourceLine(line);
+                const src = sourceLineAt(sourceOf(), line);
                 err.message = src
                     ? `${err.message} | ${src} (line ${line})`
                     : `${err.message} (line ${line})`;
@@ -161,13 +188,13 @@ function createMatchers(value, negated = false) {
             assert(value instanceof cls, `Expected value to be instance of ${cls.name}`);
         },
         get not() {
-            return createMatchers(value, !negated);
+            return createMatchers(value, sourceOf, !negated);
         },
     };
     return matchers;
 }
 export function expect(value) {
-    return createMatchers(value);
+    return createMatchers(value, noSource);
 }
 /**
  * Wait for a specified number of milliseconds
@@ -210,12 +237,12 @@ function withTimeout(promise, ms, name) {
  * Returns the context and a `pending` promise array that must be awaited
  * to capture async test results.
  */
-export function createTestContext(results, timeout = TEST_TIMEOUT) {
+export function createTestContext(results, timeout = TEST_TIMEOUT, sourceOf = noSource) {
     let currentDescribe = '';
     const pending = [];
     return {
         pending,
-        expect,
+        expect: (value) => createMatchers(value, sourceOf),
         test(name, fn) {
             const fullName = currentDescribe ? `${currentDescribe} > ${name}` : name;
             try {
@@ -259,7 +286,9 @@ export function createTestContext(results, timeout = TEST_TIMEOUT) {
  */
 export async function runTests(testCode, preview, context, transform) {
     const results = [];
-    const testContext = createTestContext(results);
+    // The block as it runs, for the line a failure quotes.
+    let source = null;
+    const testContext = createTestContext(results, undefined, () => source);
     const testGlobals = {
         expect: testContext.expect,
         test: testContext.test,
@@ -285,10 +314,9 @@ export async function runTests(testCode, preview, context, transform) {
         // bundled harness). `firstUserStackFrame` uses this to skip our own
         // frames and surface the assertion's actual location to the user.
         const taggedCode = `${transformedCode}\n//# sourceURL=${TEST_SOURCE_URL}`;
-        // Capture the source so matchers can lift the failing line into the
-        // error message. rewriteImports + tjs (dialect: 'js') leave plain JS
-        // untouched, preserving line breaks so stack line numbers match this source.
-        currentTestSource = transformedCode;
+        // rewriteImports + tjs (dialect: 'js') leave plain JS untouched, preserving line breaks, so
+        // stack line numbers match this source.
+        source = transformedCode;
         /*
         Construction and execution are caught SEPARATELY because they fail differently.
     
@@ -309,7 +337,6 @@ export async function runTests(testCode, preview, context, transform) {
                 // @ts-expect-error AsyncFunction constructor typing
                 (...args) => new AsyncFunction(...args)),
             });
-            currentTestSource = null;
             return summarize(results);
         }
         await func(...contextValues);
@@ -324,14 +351,13 @@ export async function runTests(testCode, preview, context, transform) {
         results.push({
             name: 'Test execution',
             passed: false,
-            error: describeError(err, currentTestSource),
+            error: describeError(err, source),
         });
     }
     // Wait for any async tests to settle
     if (testContext.pending.length > 0) {
         await Promise.all(testContext.pending);
     }
-    currentTestSource = null;
     return summarize(results);
 }
 /*

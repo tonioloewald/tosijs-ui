@@ -102,58 +102,49 @@ export const TEST_GLOBALS = [
     'waitMs',
     'waitFor',
 ];
-/**
- * Rewrite import statements (from the example context) to const bindings:
- *   import { x } from 'tosijs'        -> const { x } = tosijs
- *   import * as B from '@babylonjs'   -> const B = babylonjs   (context key)
- *   import Foo from 'my-lib'          -> const Foo = mylib
- * The `.elements` accessor form (`import { x } from 'tosijs'.elements`) is
- * preserved. Any static import that isn't from a context module (or uses an
- * unsupported form) throws a clear error rather than becoming a SyntaxError in
- * the AsyncFunction body.
- */
-/**
- * Turn the import specifiers a `X as Y` clause carries into destructuring pairs:
- * `a, b as c` → `a, b: c`.
- */
-function destructureClause(names) {
-    return names
-        .split(',')
-        .map((n) => {
-        const as = n.trim().match(/^(\w+)\s+as\s+(\w+)$/);
-        return as ? `${as[1]}: ${as[2]}` : n.trim();
-    })
-        .filter(Boolean)
-        .join(', ');
+/*
+The imports in a piece of code, found once for everything below that asks (#4350). Comments,
+strings, and template literals come first in the pattern, so the word `import` inside one is text.
+A regular expression literal with a lone quote in it can hide the rest of its line, and no more.
+
+Not a parser: an example's imports are rewritten before its types are gone, whatever its dialect,
+and most examples need nothing else parsed.
+*/
+const IMPORTS = new RegExp([
+    /\/\/[^\n]*/,
+    /\/\*[^]*?\*\//,
+    /(?<![\w$.])import\s*(?:(?<clause>(?:[\w$\s,*]|\{[^}]*\})+?)\bfrom\s*)?(?<quote>['"])(?<from>[^'"\n]+)\k<quote>/,
+    // Anything else that opens a line as one, for the error.
+    /(?<=(?:^|\n)[ \t]*)import\s+['"{*\w][^\n]*/,
+    /'(?:\\[^]|[^'\\\n])*'/,
+    /"(?:\\[^]|[^"\\\n])*"/,
+    /`(?:\\[^]|[^`\\])*`/,
+]
+    .map((part) => part.source)
+    .join('|'), 'g');
+function* importsIn(code) {
+    for (const match of code.matchAll(IMPORTS)) {
+        const { clause, from } = match.groups;
+        if (from !== undefined || /^import\b/.test(match[0]))
+            yield { text: match[0], at: match.index, clause, from };
+    }
 }
-/**
- * Rewrite the import statements the context DIDN'T inject into dynamic imports the
- * import-resolver service worker can fulfil — a bare specifier `pkg` becomes
- * `await import('<prefix>pkg')`, a `./x` / `https://…` specifier a direct dynamic
- * import. This is what lets a live example pull real npm code from anywhere; it only
- * runs when the resolver is enabled (a `prefix` is known). See import-resolver-plan.md.
- */
-function rewriteBareImportsToDynamic(code, prefix) {
-    const urlFor = (spec) => /^(\.|\/|https?:)/.test(spec) ? spec : prefix + spec;
-    return (code
-        // import <clause> from '<spec>'   ({ a, b } | * as X | X | X, { a })
-        // NB the trailing `[ \t]*;?` must NOT eat the newline, or the next line glues on.
-        .replace(/import\s+([^;'"]+?)\s+from\s+(['"])([^'"]+)\2[ \t]*;?/g, (match, clause, q, spec) => {
-        const imp = `await import(${q}${urlFor(spec)}${q})`;
-        const c = clause.trim();
-        let m;
-        if ((m = c.match(/^\{([^}]*)\}$/)))
-            return `const { ${destructureClause(m[1])} } = ${imp}`;
-        if ((m = c.match(/^\*\s+as\s+(\w+)$/)))
-            return `const ${m[1]} = ${imp}`;
-        if ((m = c.match(/^(\w+)$/)))
-            return `const ${m[1]} = (${imp}).default`;
-        if ((m = c.match(/^(\w+)\s*,\s*\{([^}]*)\}$/)))
-            return `const { default: ${m[1]}, ${destructureClause(m[2])} } = ${imp}`;
-        return match; // unhandled form — left to fail loudly below
-    })
-        // side-effect only: import '<spec>'
-        .replace(/import\s+(['"])([^'"]+)\1[ \t]*;?/g, (_m, q, spec) => `await import(${q}${urlFor(spec)}${q})`));
+/** What an import binds. `{}` when that is only types, and null when it can't be read. */
+function readClause(text) {
+    const clause = text.replace(/\/\*[^]*?\*\/|\/\/[^\n]*/g, ' ').trim();
+    // `import type X from`, and not `import type from` or `import type, { X } from`.
+    if (/^type\b(?=\s*[\w$*{])/.test(clause))
+        return {};
+    const m = clause.match(/^(?:([\w$]+)\s*(?:,\s*|$))?(?:\*\s*as\s+([\w$]+)|\{([^}]*)\})?$/);
+    if (!m)
+        return null;
+    const named = m[3]
+        ?.split(',')
+        .map((name) => name.trim())
+        .filter((name) => name && !/^type\s+(?!as\b)/.test(name))
+        .map((name) => name.replace(/^(\S+)\s+as\s+([\w$]+)$/, '$1: $2'))
+        .join(', ');
+    return { byDefault: m[1], namespace: m[2], named };
 }
 /** The import-resolver prefix, if the SW was registered on this page (runtime). */
 function resolverPrefix() {
@@ -173,12 +164,9 @@ export function assertContextProvided(code, context) {
     for (const [moduleName, value] of Object.entries(context)) {
         if (value != null)
             continue;
-        const m = specifierPattern(moduleName);
-        // A real import STATEMENT: `import` opening a statement, then `from 'mod'` before any
-        // quote or semicolon. A commented-out import, or the words inside a string, are not one —
-        // and an example carrying either ran fine before this check existed, so it must still.
-        const statement = new RegExp(`(?:^|[;\\n])[ \\t]*import\\b[^;'"]*?\\bfrom\\s*['"]${m}['"]`);
-        if (!statement.test(code))
+        const missing = new RegExp(`^${specifierPattern(moduleName)}$`);
+        const used = [...importsIn(code)].some(({ clause, from }) => clause && from && missing.test(from));
+        if (!used)
             continue;
         throw new Error(`This example imports from '${moduleName}', but this site's bundle does not ` +
             `provide '${moduleName}' to examples. A custom bundleEntry replaces the bundle ` +
@@ -198,56 +186,105 @@ export function rewriteContextImports(code, context) {
     assertContextProvided(code, context);
     return rewriteImports(code, Object.keys(context));
 }
+/**
+ * An example's imports as `const`s, since it runs as the body of a function:
+ *
+ *   import { x, y as z } from 'tosijs'  →  const { x, y: z } = tosijs
+ *   import * as B from '@babylonjs/core' →  const B = babylonjscore
+ *   import Foo from 'my-lib'             →  const Foo = mylib
+ *   import type { T } from 'tosijs'      →  nothing
+ *
+ * `import { x } from 'tosijs'.elements` keeps its accessor. With the import resolver on, a module
+ * that isn't the page's own becomes `await import('<prefix>module')`, which its service worker
+ * answers (import-resolver-plan.md); without it, such an import is an error that says so. Each keeps
+ * its number of lines, so an error's line is the one the author wrote.
+ */
 export function rewriteImports(code, contextKeys, 
 // The import-resolver prefix (e.g. '/lib/'). When set — or when the SW is registered
 // on the page — non-context imports become dynamic imports the worker resolves.
-// Omitted + no SW → the old behavior: a non-context import is unsupported.
+// Omitted + no SW → a non-context import is unsupported.
 importPrefix = resolverPrefix()) {
-    let result = code;
     // The longest first: a subpath the site provides itself is that, and not part of its package.
-    for (const moduleName of [...contextKeys].sort((a, b) => b.length - a.length)) {
-        const js = contextVarName(moduleName);
-        const m = specifierPattern(moduleName);
-        // import { a, b } from 'mod'
-        result = result.replace(new RegExp(`import\\s*\\{([^}]*)\\}\\s*from\\s*['"]${m}['"]`, 'g'), (_, names) => `const { ${names.replace(/\s+/g, ' ').trim()} } = ${js}`);
-        // import * as X from 'mod'
-        result = result.replace(new RegExp(`import\\s*\\*\\s*as\\s+(\\w+)\\s+from\\s*['"]${m}['"]`, 'g'), (_, name) => `const ${name} = ${js}`);
-        // import X from 'mod'  (default)
-        result = result.replace(new RegExp(`import\\s+(\\w+)\\s+from\\s*['"]${m}['"]`, 'g'), (_, name) => `const ${name} = ${js}`);
+    const modules = [...contextKeys]
+        .sort((a, b) => b.length - a.length)
+        .map((key) => ({
+        name: contextVarName(key),
+        is: new RegExp(`^${specifierPattern(key)}$`),
+    }));
+    let out = '';
+    let kept = 0;
+    for (const { text, at, clause, from } of importsIn(code)) {
+        const own = from && modules.find(({ is }) => is.test(from))?.name;
+        const statement = rewriteImport(clause, from, own || undefined, importPrefix);
+        if (statement === null)
+            throw unsupportedImport(code, at, from, !!own, contextKeys, importPrefix);
+        const lines = '\n'.repeat(text.split('\n').length - 1);
+        out +=
+            code.slice(kept, at) +
+                (statement ? statement.replace(/^\w+/, `$&${lines}`) : lines);
+        kept = at + text.length;
     }
-    // With the resolver on, route the imports the context didn't inject to the SW.
-    if (importPrefix) {
-        result = rewriteBareImportsToDynamic(result, importPrefix);
+    return out + code.slice(kept);
+}
+/** One import, on one line; '' for one that only names types, null for one nothing can do. */
+function rewriteImport(clause, from, own, importPrefix) {
+    if (from === undefined)
+        return null;
+    const binds = clause === undefined ? undefined : readClause(clause);
+    if (binds === null)
+        return null;
+    // Types only: gone, wherever they are from.
+    if (binds && !Object.values(binds).some((part) => part !== undefined))
+        return '';
+    if (own) {
+        // The page's own copy is loaded, so an import for its side effects has had them.
+        if (!binds)
+            return '';
+        const { byDefault, namespace, named } = binds;
+        // Under the name it already has, there is nothing to declare, and declaring it is an error.
+        const bound = [byDefault, namespace, named && `{ ${named} }`]
+            .filter((target) => target && target !== own)
+            .map((target) => `${target} = ${own}`);
+        return bound.length ? `const ${bound.join(', ')}` : '';
     }
-    // Anything still a static import is unsupported — fail loudly with the line.
-    const leftover = result.match(/^\s*import\s+['"{*\w][^\n]*/m);
-    if (leftover) {
-        const statement = leftover[0].trim();
-        /*
-        Name the token we choked on, not the grammar we accept (#141).
-    
-        The old message listed the supported FORMS and the context keys — so a failing
-        `import { x } from "pkg"`, which is a listed package in the `{ named }` form, was
-        answered with a sentence that ruled out its own cause and pointed at three things that
-        were all fine. It cost the reporter ~40 minutes and sent them to rewrite a multiline
-        import that was never the problem.
-    
-        The two causes are different and now say so: a specifier the context does not carry, vs
-        a clause shape the rewriter does not handle.
-        */
-        const spec = statement.match(/from\s*['"]([^'"]+)['"]/)?.[1];
-        const known = spec !== undefined && contextKeys.includes(spec);
-        const detail = known
-            ? `\`${spec}\` IS in the example context, so the import CLAUSE is what could not be ` +
-                `rewritten — supported forms are \`{ named }\`, \`* as ns\`, \`default\`, and ` +
-                `\`default, { named }\`.`
-            : `${spec ? `\`${spec}\` is not` : 'that specifier is not'} in the example context (${contextKeys.join(', ')})` +
-                (importPrefix
-                    ? `, and the import-resolver did not rewrite it.`
-                    : `. Enable importResolver to import other packages.`);
-        throw new UnsupportedImportError(`live example: unsupported import \`${statement}\` — ${detail}`, statement);
-    }
-    return result;
+    if (!importPrefix)
+        return null;
+    const url = /^(\.|\/|https?:)/.test(from) ? from : importPrefix + from;
+    const module = `await import('${url}')`;
+    if (!binds)
+        return module;
+    const { byDefault, namespace, named } = binds;
+    if (namespace)
+        return (`const ${namespace} = ${module}` +
+            (byDefault ? `, ${byDefault} = ${namespace}.default` : ''));
+    if (named === undefined)
+        return `const ${byDefault} = (${module}).default`;
+    const names = [byDefault && `default: ${byDefault}`, named];
+    return `const { ${names.filter(Boolean).join(', ')} } = ${module}`;
+}
+/*
+Name the token we choked on, not the grammar we accept (#141).
+
+The old message listed the supported FORMS and the context keys — so a failing
+`import { x } from "pkg"`, which is a listed package in the `{ named }` form, was
+answered with a sentence that ruled out its own cause and pointed at three things that
+were all fine. It cost the reporter ~40 minutes and sent them to rewrite a multiline
+import that was never the problem.
+
+The two causes are different and now say so: a specifier the context does not carry, vs
+a clause shape the rewriter does not handle.
+*/
+function unsupportedImport(code, at, from, known, contextKeys, importPrefix) {
+    const statement = code.slice(at).trimStart().split('\n')[0].trim();
+    const detail = known || (from !== undefined && importPrefix)
+        ? `\`${from}\` IS ${known ? 'in the example context' : 'one the import-resolver can fetch'}, ` +
+            `so the import CLAUSE is what could not be rewritten — supported forms are ` +
+            `\`{ named }\`, \`* as ns\`, \`default\`, and \`default, { named }\`.`
+        : `${from ? `\`${from}\` is not` : 'that specifier is not'} in the example context (${contextKeys.join(', ')})` +
+            (importPrefix
+                ? `, and the import-resolver did not rewrite it.`
+                : `. Enable importResolver to import other packages.`);
+    return new UnsupportedImportError(`live example: unsupported import \`${statement}\` — ${detail}`, statement);
 }
 /**
  * Execute code as an async function with injected context

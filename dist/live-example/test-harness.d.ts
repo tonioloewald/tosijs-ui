@@ -11,6 +11,12 @@ export interface TestResults {
 }
 export declare const EDITED_RESULT_NOTE = "(ran an edit saved in this browser, not the source)";
 export declare function labelEditedResults(results: TestResults, edited: boolean): TestResults;
+/**
+ * The block a matcher is in, so that a failure can quote its line. Handed to each block's own
+ * `expect`, and read when it fails: blocks run at the same time, and one held for all of them had
+ * a failure quoting another block's source (#4349).
+ */
+type SourceOf = () => string | null;
 interface Matchers {
     toBe: (expected: unknown) => void;
     toEqual: (expected: unknown) => void;
@@ -55,7 +61,7 @@ export interface TestContext {
  * Returns the context and a `pending` promise array that must be awaited
  * to capture async test results.
  */
-export declare function createTestContext(results: TestResult[], timeout?: number): TestContext & {
+export declare function createTestContext(results: TestResult[], timeout?: number, sourceOf?: SourceOf): TestContext & {
     pending: Promise<void>[];
 };
 /**

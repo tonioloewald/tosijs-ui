@@ -49,13 +49,29 @@ test('a press shows at once and fades out on release', async ({ page }) => {
   await page.mouse.down()
   // no easing in: full on the first frame
   expect(await amount(page)).toBe(100)
+  // Every frame from here: one look at a guessed moment missed the fade on a busy machine.
+  const fade = page.evaluate(async () => {
+    const label = document
+      .querySelector('#press-probe')!
+      .shadowRoot!.querySelectorAll('.option')[1]
+    const seen: number[] = []
+    const until = performance.now() + 5000
+    do {
+      await new Promise((done) => requestAnimationFrame(done))
+      seen.push(
+        parseFloat(
+          getComputedStyle(label).getPropertyValue('--tosi-press-amount')
+        )
+      )
+    } while (seen.at(-1) !== 0 && performance.now() < until)
+    return seen
+  })
   await page.mouse.up()
-  await page.waitForTimeout(80)
-  const fading = await amount(page)
-  expect(fading).toBeGreaterThan(0)
-  expect(fading).toBeLessThan(100)
-  await page.waitForTimeout(400)
-  expect(await amount(page)).toBe(0)
+  const seen = await fade
+  expect(seen.at(-1)).toBe(0)
+  const partway = seen.filter((amount) => amount > 0 && amount < 100)
+  expect(partway.length).toBeGreaterThan(0)
+  expect(partway).toEqual([...partway].sort((a, b) => b - a))
 })
 
 test('under Glass a press dims the control; under Material it does not', async ({

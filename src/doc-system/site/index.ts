@@ -108,6 +108,8 @@ export {
   normalizeChecklist,
   postChecklist,
   clearChecklist,
+  unreadChecklistAnswers,
+  markChecklistRead,
 } from './checklist-store.js'
 export type {
   Checklist,
