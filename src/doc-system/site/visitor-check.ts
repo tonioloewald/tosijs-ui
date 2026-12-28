@@ -74,18 +74,26 @@ export function visitorCheck(
 ): (key: string, origin: string) => Promise<VisitorAnswer> {
   let asking = 0
   const ask = async (key: string, origin: string): Promise<VisitorAnswer> => {
-    // No shell: the key and the origin are arguments, whatever is in them.
+    // No shell: the key and the origin are arguments, whatever is in them. Its own process group, so
+    // that the time limit ends whatever it started too: one of those would hold the output open.
     const child = Bun.spawn([...command, key, origin], {
       stdin: 'ignore',
       stdout: 'pipe',
       stderr: 'pipe',
-      timeout: timeoutMs,
+      detached: true,
     })
+    const limit = setTimeout(() => {
+      try {
+        process.kill(-child.pid, 'SIGKILL')
+      } catch {
+        // it has just ended
+      }
+    }, timeoutMs)
     const [out, err, exit] = await Promise.all([
       new Response(child.stdout).text(),
       new Response(child.stderr).text(),
       child.exited,
-    ])
+    ]).finally(() => clearTimeout(limit))
     if (exit === 0) return { name: line(out).slice(0, 80) || 'someone' }
     return {
       refused:

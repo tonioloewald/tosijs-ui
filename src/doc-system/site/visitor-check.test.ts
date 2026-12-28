@@ -61,6 +61,18 @@ describe('the command that vouches for a visitor', () => {
     })
   })
 
+  test('the time limit ends what the command started too', async () => {
+    const ask = visitorCheck(
+      command(
+        `Bun.spawn(['sleep', '4'], { stdout: 'inherit', stderr: 'inherit' }); await Bun.sleep(60_000)`
+      ),
+      { ...quick, timeoutMs: 500 }
+    )
+    const asked = Date.now()
+    expect(await ask(KEY, ORIGIN)).toEqual({ refused: 'no answer in 0.5 s' })
+    expect(Date.now() - asked).toBeLessThan(3000)
+  })
+
   test('is not run for what can’t be a key', async () => {
     const ran = path.join(dir, 'ran')
     writeFileSync(ran, '')
