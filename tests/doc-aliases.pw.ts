@@ -166,6 +166,17 @@ test('a path the site does not have gets the home page with a 404 note, hydrated
   await expect(page).toHaveURL(`${ORIGIN}/guide/`)
   await expect(heading(page)).toHaveText('Guide')
   await expect(note).toHaveCount(0)
+
+  // …even one to the page it is on, which is not drawn again (#4347)
+  await page.goto(`${ORIGIN}/gide/`)
+  await page.waitForFunction(() => !!customElements.get('tosi-doc-system'))
+  await expect(note).toHaveCount(1)
+  await page
+    .locator('tosi-doc-system .doc-link', { hasText: 'Read me' })
+    .first()
+    .click()
+  await expect(page).toHaveURL(`${ORIGIN}/`)
+  await expect(note).toHaveCount(0)
 })
 
 test('the 404 page works however deep the missing path is', async ({

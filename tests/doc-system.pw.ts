@@ -173,6 +173,20 @@ test("the source editor's Preview highlights static code blocks", async ({
       )
     )
     .toBeGreaterThan(0)
+
+  // A preview is not the page, so a link to the page draws the page again (#4347).
+  await page.evaluate(() => {
+    const mark = document.createElement('i')
+    mark.id = 'in-the-preview'
+    document.querySelector('.doc-content')!.append(mark)
+    document
+      .querySelector<HTMLElement>(
+        'a.doc-link[href="/adopting-the-doc-system/"]'
+      )!
+      .click()
+  })
+  await expect(page.locator('.doc-content h1')).toBeVisible()
+  await expect(page.locator('#in-the-preview')).toHaveCount(0)
 })
 
 /*
@@ -215,6 +229,65 @@ test('a doc-link click costs exactly one Back (#174)', async ({ page }) => {
   await click('/menu/')
   await page.waitForFunction(() => location.hash === '')
   expect(await length()).toBe(anchored + 1)
+})
+
+test('a link to the page you are on leaves it, and its examples, as they are (#4347)', async ({
+  page,
+}) => {
+  await page.goto(`${BASE}/carousel/`)
+  await page.waitForFunction(() => !!customElements.get('tosi-doc-system'))
+  await page.waitForFunction(
+    () => document.querySelectorAll('tosi-example').length > 0
+  )
+  await page.evaluate(() => {
+    const at = window as any
+    at.__heading = document.querySelector('.doc-content h1')
+    at.__example = document.querySelector('.doc-content tosi-example')
+    at.__hashes = []
+    window.addEventListener('hashchange', () => at.__hashes.push(location.hash))
+  })
+  const kept = () =>
+    page.evaluate(() => {
+      const at = window as any
+      return at.__heading.isConnected && at.__example.isConnected
+    })
+  const scrolled = () =>
+    page.evaluate(() => {
+      let el = document.querySelector('.doc-content') as HTMLElement | null
+      while (el && getComputedStyle(el).overflowY !== 'scroll')
+        el = el.parentElement
+      return el!.scrollTop
+    })
+
+  // a heading of this page: there, with nothing rebuilt
+  const id = await page.evaluate(() => {
+    const last = [...document.querySelectorAll('.doc-content h2[id]')].pop()!
+    const link = document.createElement('a')
+    link.id = 'to-heading'
+    link.href = `/carousel/#${last.id}`
+    link.textContent = 'there'
+    document.querySelector('.doc-content h1')!.after(link)
+    return last.id
+  })
+  await page.locator('#to-heading').click()
+  await expect(page).toHaveURL(new RegExp(`/carousel/#${id}$`))
+  await expect.poll(scrolled).toBeGreaterThan(0)
+  expect(await kept()).toBe(true)
+
+  // the page itself, from the nav: its top, and what listens to the hash is told
+  await page.locator('a.doc-link[href="/carousel/"]').first().click()
+  await expect(page).toHaveURL(/\/carousel\/$/)
+  await expect.poll(scrolled).toBe(0)
+  expect(await kept()).toBe(true)
+  expect(await page.evaluate(() => (window as any).__hashes)).toEqual([
+    `#${id}`,
+    '',
+  ])
+
+  // another page is another page
+  await page.locator('a.doc-link', { hasText: 'dialog' }).first().click()
+  await expect(page).toHaveURL(/\/dialog\/$/)
+  expect(await kept()).toBe(false)
 })
 
 // The markdown copy is only useful if a fetcher gets it as text, at the URL the page names.

@@ -87,6 +87,22 @@ test('the nav does not move when the page hydrates', async ({ browser }) => {
   }
 })
 
+test('the nav is still a landmark that says which page this is (#4346)', async ({
+  page,
+}) => {
+  await page.goto('/carousel/')
+  await page.waitForFunction(() => !!customElements.get('tosi-doc-system'))
+  const nav = page.getByRole('navigation', { name: 'Documentation' })
+  await expect(nav.locator('.nav-toggle').first()).toBeVisible()
+  const current = nav.locator('[aria-current]')
+  await expect(current).toHaveText('carousel')
+  await expect(current).toHaveAttribute('aria-current', 'page')
+
+  await nav.locator('a', { hasText: 'dialog' }).first().click()
+  await expect(page).toHaveURL(/\/dialog\/$/)
+  await expect(current).toHaveText('dialog')
+})
+
 test('the page is readable with no JavaScript at all', async ({ browser }) => {
   // The other half of the thesis: pre-rendered means READABLE, not just present.
   const noJs = await browser.newContext({ javaScriptEnabled: false })
