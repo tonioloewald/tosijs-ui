@@ -2,7 +2,6 @@ import { test, expect, describe, afterAll } from 'bun:test'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import * as path from 'path'
-import ts from 'typescript'
 import {
   NO_INLINE_TESTS,
   shipsInlineTests,
@@ -72,9 +71,9 @@ describe('inline tests in a bundle', () => {
 })
 
 describe('inline tests in what tsc emits', () => {
-  test('are cut, and every line below them stays where it was', () => {
+  test('are cut, and every line below them stays where it was', async () => {
     const emitted = `${GUARDED}export const last = 1\n`
-    const { js, left } = withoutInlineTests(emitted, ts)
+    const { js, left } = await withoutInlineTests(emitted)
     expect(left).toEqual([])
     expect(js).not.toContain('SECRET')
     expect(js).toContain('/** @example cents(1.5) // 150 */')
@@ -84,12 +83,24 @@ describe('inline tests in what tsc emits', () => {
     expect(js.split('\n').length).toBe(emitted.split('\n').length)
   })
 
-  test('what follows on the same line keeps its column', () => {
+  test('what follows on the same line keeps its column', async () => {
     const emitted = `a();if (import.meta.inlineTest) {\n  b()\n} c()\n`
-    expect(withoutInlineTests(emitted, ts).js).toBe(`a();\n\n  c()\n`)
+    expect((await withoutInlineTests(emitted)).js).toBe(`a();\n\n  c()\n`)
   })
 
-  test('a guard that is part of the program is left, and pointed at', () => {
+  test('each way of writing the guard', async () => {
+    for (const guarded of [
+      `if (import.meta.inlineTest) a()`,
+      `if (import.meta.inlineTest && x && y) {\n  /}/.test('}') // }\n}`,
+      `import.meta.inlineTest && a()`,
+      `import.meta.inlineTest &&\n  [import.meta.inlineTest].map(({ example }) => { a() });`,
+    ]) {
+      const { js, left } = await withoutInlineTests(`b()\n${guarded}\nc()\n`)
+      expect([js.replace(/\n+/g, '\n'), left]).toEqual(['b()\nc()\n', []])
+    }
+  })
+
+  test('a guard that is part of the program is left, and pointed at', async () => {
     const emitted = [
       `if (import.meta.inlineTest) { a() } else { b() }`,
       `function f() {`,
@@ -98,8 +109,10 @@ describe('inline tests in what tsc emits', () => {
       `const s = 'if (import.meta.inlineTest) {}' // import.meta.inlineTest`,
       `const on = import.meta.inlineTest !== undefined`,
       `if (x && import.meta.other) {}`,
+      `import.meta.inlineTest || x()`,
+      `x() && import.meta.inlineTest`,
     ].join('\n')
-    expect(withoutInlineTests(emitted, ts)).toEqual({
+    expect(await withoutInlineTests(emitted)).toEqual({
       js: emitted,
       left: [1, 3],
     })
@@ -107,12 +120,15 @@ describe('inline tests in what tsc emits', () => {
 })
 
 // dist/ is committed, so this reads what ships.
-test('nothing we ship has an inline test in it', () => {
+test('nothing we ship has an inline test in it', async () => {
   const dist = path.join(import.meta.dir, '../../../dist')
   for (const file of new Bun.Glob('**/*.js').scanSync(dist)) {
     const js = readFileSync(path.join(dist, file), 'utf8')
     if (!js.includes('import.meta.inlineTest')) continue
-    expect([file, withoutInlineTests(js, ts).js === js]).toEqual([file, true])
+    expect([file, (await withoutInlineTests(js)).js === js]).toEqual([
+      file,
+      true,
+    ])
   }
 })
 
