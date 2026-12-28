@@ -1,5 +1,9 @@
+# What an inline test's guard is in `bun test`; undefined anywhere else (src/inline-tests).
+[define]
+"import.meta.inlineTest" = "globalThis.__inlineTest"
+
 [test]
-preload = ["./src/test-setup.ts"]
+preload = ["./src/test-setup.ts", "./src/inline-tests/index.ts"]
 # Root is the REPO, not `src`, so `bin/` is inside the unit lane.
 #
 # It was `./src`, which meant a test file added anywhere else — `bin/`, most obviously —

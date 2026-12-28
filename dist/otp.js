@@ -136,6 +136,10 @@ const { div, input, span } = elements;
 /**
  * The characters of `text` that a code of `charset` may hold: digits, or letters (upper-cased)
  * and digits. Full-width digits, which some keyboards type, count as digits.
+ *
+ * @example cleanCode('12-34 56') // '123456'
+ * @example cleanCode('１２３') // '123'
+ * @example cleanCode('ab-1c', 'alphanumeric') // 'AB1C'
  */
 export function cleanCode(text, charset = 'numeric') {
     const normalized = text.normalize('NFKC');

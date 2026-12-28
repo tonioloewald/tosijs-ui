@@ -274,6 +274,64 @@ try {
     (typecheck.stdout.toString() + typecheck.stderr.toString()).slice(0, 400)
   )
 
+  /*
+  Inline tests in a project that doesn't build with `buildSite` (#5963): the preload, the define
+  and the collector from the INSTALLED package, and the guard's type from tsconfig's `types`.
+  @types/bun goes in here, after the typecheck above, which is of a project without it.
+  */
+  const inline = `${proj}/inline`
+  await Bun.write(
+    `${inline}/bunfig.toml`,
+    `[define]\n"import.meta.inlineTest" = "globalThis.__inlineTest"\n\n` +
+      `[test]\npreload = ["tosijs-ui/inline-tests"]\n`
+  )
+  await Bun.write(
+    `${inline}/src/inline.test.ts`,
+    `import { collectInlineTests } from 'tosijs-ui/inline-tests'\nawait collectInlineTests()\n`
+  )
+  await Bun.write(
+    `${inline}/src/vat.ts`,
+    `/** @example half(3) // 1.5 */\n` +
+      `const half = (n: number): number => n / 2\n` +
+      `export const vat = (net: number): number => half(net * 0.51)\n` +
+      `if (import.meta.inlineTest) {\n` +
+      `  const { test, expect } = import.meta.inlineTest\n` +
+      `  test('vat', () => expect(vat(1000)).toBe(255))\n` +
+      `}\n`
+  )
+  await Bun.write(
+    `${inline}/tsconfig.json`,
+    JSON.stringify({
+      compilerOptions: {
+        module: 'esnext',
+        moduleResolution: 'bundler',
+        target: 'es2022',
+        strict: true,
+        noEmit: true,
+        skipLibCheck: true,
+        types: ['bun', 'tosijs-ui/inline-tests'],
+      },
+      files: ['src/vat.ts'],
+    })
+  )
+  await $`bun add -d @types/bun`.cwd(proj).nothrow().quiet()
+  const inlineRun = await $`bun test`.cwd(inline).nothrow().quiet()
+  const inlineSaid = inlineRun.stdout.toString() + inlineRun.stderr.toString()
+  check(
+    "an installed consumer's inline tests run under plain `bun test`",
+    inlineRun.exitCode === 0 && /^\s*2 pass/m.test(inlineSaid),
+    inlineSaid.slice(0, 400)
+  )
+  const inlineTypes = await $`bun x tsc@5.9 --noEmit`
+    .cwd(inline)
+    .nothrow()
+    .quiet()
+  check(
+    'the guard has its type from `"types": ["tosijs-ui/inline-tests"]`',
+    inlineTypes.exitCode === 0,
+    inlineTypes.stdout.toString().slice(0, 400)
+  )
+
   // ── the bins, through the .bin shims ──────────────────────────────────────
   //
   // NEVER invoke an unknown bin just to see its exit code. The first version of this

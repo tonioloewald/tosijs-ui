@@ -93,6 +93,7 @@ import { lintMetadata, metadataReport } from './page-metadata.js'
 import { sourceDates } from './page-dates.js'
 import { DEFAULT_DOC_IGNORES } from './docs.js'
 import { importsFromOutside, NO_MACROS } from './bundle-safety.js'
+import { NO_INLINE_TESTS } from './strip-inline-tests.js'
 import { writesOutsideOutputDir } from './host-preset.js'
 import { generateSite } from './generate-site.js'
 import { servedBundleProblem } from './restamp.js'
@@ -1264,6 +1265,29 @@ export async function buildSite(
         }
       }
 
+      // tsc copies inline tests into dist/ with everything else (#5963). libraryBundle's define drops them.
+      if (
+        !libraryBuildFailed &&
+        !config.libraryBuild &&
+        !config.libraryBundle &&
+        (config.libraryTsconfig || config.emitLibrary)
+      ) {
+        const stripTs = `${import.meta.dir}/strip-inline-tests.ts`
+        const child = spawn(
+          [
+            'bun',
+            existsSync(stripTs) ? stripTs : stripTs.replace(/ts$/, 'js'),
+            DIST,
+          ],
+          { stdout: 'pipe', stderr: 'pipe' }
+        )
+        const output = await drainChild(child)
+        if ((await child.exited) !== 0) {
+          console.error(output)
+          libraryBuildFailed = true
+        }
+      }
+
       /*
       A bare tsc copies bundler-style specifiers into dist/ unchanged, and Node cannot load the
       result (#169). Say so loudly on those two paths. Not a failure: it would break working
@@ -1384,6 +1408,7 @@ export async function buildSite(
             'bun',
             'build',
             NO_MACROS,
+            NO_INLINE_TESTS,
             `--metafile=${BUNDLE_META}`,
             config.bundleEntry,
             '--outdir',
@@ -1565,6 +1590,7 @@ export async function buildSite(
             'bun',
             'build',
             NO_MACROS,
+            NO_INLINE_TESTS,
             `--metafile=${BUNDLE_META}`,
             config.bundleEntry,
             '--outdir',

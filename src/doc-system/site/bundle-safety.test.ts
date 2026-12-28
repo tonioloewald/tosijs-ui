@@ -26,15 +26,18 @@ is read from the source, not kept here.
 */
 const SITE = import.meta.dir
 
-test('every `bun build` the site system starts has macros off', () => {
+test('every `bun build` the site system starts has macros off, and inline tests out', () => {
   const found: string[] = []
   const without: string[] = []
   for (const file of readdirSync(SITE, { recursive: true }) as string[]) {
     if (!file.endsWith('.ts') || /\.(test|d)\.ts$/.test(file)) continue
     const source = readFileSync(path.join(SITE, file), 'utf8')
-    for (const match of source.matchAll(/'bun',\s*'build',\s*([^\s,]+)/g)) {
+    for (const match of source.matchAll(
+      /'bun',\s*'build',\s*([^\s,]+),\s*([^\s,]+)/g
+    )) {
       found.push(file)
-      if (match[1] !== 'NO_MACROS') without.push(`${file}: ${match[1]}`)
+      if (match[1] !== 'NO_MACROS' || match[2] !== 'NO_INLINE_TESTS')
+        without.push(`${file}: ${match[1]}, ${match[2]}`)
     }
     // Written any other way it would slip past the pattern above.
     if (/\$`bun build|\bBun\.build\(\{|'bun build [^']*\$/.test(source))

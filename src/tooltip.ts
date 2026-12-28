@@ -176,6 +176,41 @@ function positionArrow(
   tooltipEl.style.setProperty('--tosi-tooltip-arrow', offset + 'px')
 }
 
+if (import.meta.inlineTest) {
+  const { browserTest, expect } = import.meta.inlineTest
+
+  const box = (left: number, top: number, width: number, height: number) => {
+    const el = document.createElement('div')
+    el.style.cssText = `position: fixed; left: ${left}px; top: ${top}px; width: ${width}px; height: ${height}px`
+    document.body.append(el)
+    return el
+  }
+  // Where the arrow's middle is, from the tooltip's left or top edge: it is 8px across.
+  const arrowAt = (tip: HTMLElement) =>
+    parseFloat(tip.style.getPropertyValue('--tosi-tooltip-arrow')) + 4
+
+  browserTest('the arrow points at the middle of its target', () => {
+    const target = box(100, 100, 40, 20)
+    const below = box(60, 130, 200, 30)
+    positionArrow(below, target, 's')
+    expect(arrowAt(below)).toBe(60)
+    const beside = box(150, 90, 200, 60)
+    positionArrow(beside, target, 'e')
+    expect(arrowAt(beside)).toBe(20)
+  })
+
+  browserTest(
+    'and stays on the tooltip when its target is past the end',
+    () => {
+      const tip = box(60, 130, 200, 30)
+      positionArrow(tip, box(0, 100, 10, 20), 's')
+      expect(arrowAt(tip)).toBe(8)
+      positionArrow(tip, box(400, 100, 10, 20), 's')
+      expect(arrowAt(tip)).toBe(192)
+    }
+  )
+}
+
 /*
 A tooltip is usually a `title`, and a title often holds text the page did not write (a user or
 file name). So the markdown it renders is sanitized (#4342), and text too long to be a tooltip

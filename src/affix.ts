@@ -237,7 +237,13 @@ export function affixCell({ position, inside }: AffixPlacement) {
 const same = (a: AffixPlacement | null, b: AffixPlacement) =>
   a !== null && a.position === b.position && a.inside === b.inside
 
-/** The corners away from the edge the fixture is fixed to, as a border-radius. */
+/**
+ * The corners away from the edge the fixture is fixed to, as a border-radius.
+ *
+ * @example outerCorners('n', false, '4px') // '4px 4px 0 0'
+ * @example outerCorners('n', true, '4px') // '0 0 4px 4px'
+ * @example outerCorners('w', false, '4px') // '4px 0 0 4px'
+ */
 function outerCorners(edge: string, inside: boolean, r: string): string {
   // top-left, top-right, bottom-right, bottom-left
   const away: Record<string, boolean[]> = {

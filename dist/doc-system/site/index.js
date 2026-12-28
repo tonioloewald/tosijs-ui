@@ -19,6 +19,8 @@ export { DATA_EXTENSIONS } from './data-store.js';
 export { auditDependencies, reportAudit, resolveAuditMode, } from './audit-guard.js';
 export { openDevBrowser, buildOpenPlan } from './open-browser.js';
 export { extractDocs, saveDocsJSON } from './docs.js';
+// For a project that builds itself: keep inline tests out of what it ships (#5963).
+export { shipsInlineTests, stripInlineTests } from './strip-inline-tests.js';
 export { generateSite } from './generate-site.js';
 export { buildEpub, DEFAULT_BOOK_CSS, EpubImageError } from './epub.js';
 export { selectBookDocs } from '../book-manifest.js';

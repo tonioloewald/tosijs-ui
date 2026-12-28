@@ -18,6 +18,7 @@ export type { OpenPlan, OpenPlanInput } from './open-browser.js';
 export { extractDocs, saveDocsJSON } from './docs.js';
 export type { Doc } from './docs.js';
 export type { LibraryBundle } from './library-bundle.js';
+export { shipsInlineTests, stripInlineTests } from './strip-inline-tests.js';
 export { generateSite } from './generate-site.js';
 export type { GenerateSiteConfig } from './generate-site.js';
 export { buildEpub, DEFAULT_BOOK_CSS, EpubImageError } from './epub.js';

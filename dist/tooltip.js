@@ -159,6 +159,33 @@ function positionArrow(tooltipEl, target, position) {
     }
     tooltipEl.style.setProperty('--tosi-tooltip-arrow', offset + 'px');
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 /*
 A tooltip is usually a `title`, and a title often holds text the page did not write (a user or
 file name). So the markdown it renders is sanitized (#4342), and text too long to be a tooltip

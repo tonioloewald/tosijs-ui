@@ -205,6 +205,11 @@
       "import": "./dist/test-setup.js",
       "default": "./dist/test-setup.js"
     },
+    "./inline-tests": {
+      "types": "./dist/inline-tests/index.d.ts",
+      "import": "./dist/inline-tests/index.js",
+      "default": "./dist/inline-tests/index.js"
+    },
     "./doc-system/site/*": null,
     "./doc-system/site/*.js": null,
     "./*": {

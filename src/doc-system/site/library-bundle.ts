@@ -20,6 +20,7 @@ long-lived dev server, where Bun.build() leaks its native arena on every call.
 import { readdirSync, readFileSync, statSync } from 'fs'
 import * as path from 'path'
 import { NO_MACROS } from './bundle-safety.js'
+import { NO_INLINE_TESTS } from './strip-inline-tests.js'
 
 export interface LibraryBundle {
   /** Entry points relative to the project root, e.g. `['src/index.ts', 'src/core.ts']`. */
@@ -64,6 +65,7 @@ export function bundleBuildArgs(
     'bun',
     'build',
     NO_MACROS,
+    NO_INLINE_TESTS,
     ...bundle.entries,
     '--outdir',
     outdir,

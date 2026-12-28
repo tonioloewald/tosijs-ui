@@ -45,6 +45,8 @@ export type { OpenPlan, OpenPlanInput } from './open-browser.js'
 export { extractDocs, saveDocsJSON } from './docs.js'
 export type { Doc } from './docs.js'
 export type { LibraryBundle } from './library-bundle.js'
+// For a project that builds itself: keep inline tests out of what it ships (#5963).
+export { shipsInlineTests, stripInlineTests } from './strip-inline-tests.js'
 export { generateSite } from './generate-site.js'
 export type { GenerateSiteConfig } from './generate-site.js'
 export { buildEpub, DEFAULT_BOOK_CSS, EpubImageError } from './epub.js'
