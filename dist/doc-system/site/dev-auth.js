@@ -209,7 +209,7 @@ export function createAuthState() {
         links: new Map(),
         sessions: new Map(),
         readOnly: new Set(),
-        checklists: new Set(),
+        checklists: new Map(),
         grants: new Map(),
         sessionGrants: new Map(),
         sessionDevices: new Map(),
@@ -1016,7 +1016,8 @@ export function visitorMayAnswer(request, opts) {
     const session = readCookie(request.headers.get('cookie'), SESSION_COOKIE);
     return (opts.viaTunnel &&
         validSessionCookie(opts.auth, session, opts.now) &&
-        opts.auth.checklists.has(parseSessionCookie(session).token) &&
+        opts.now <
+            (opts.auth.checklists.get(parseSessionCookie(session).token) ?? 0) &&
         isSameOriginRequest(request));
 }
 /**

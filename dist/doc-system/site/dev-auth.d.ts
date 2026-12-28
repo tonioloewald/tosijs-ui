@@ -116,9 +116,10 @@ export interface AuthState {
     readOnly: Set<string>;
     /**
      * Read-only sessions that may answer the test checklist all the same: a visitor another service
-     * vouched for (visitor-check.ts). A session that may write can answer it anyway.
+     * vouched for (visitor-check.ts), and until when, in ms since the epoch. A session that may
+     * write can answer it anyway.
      */
-    checklists: Set<string>;
+    checklists: Map<string, number>;
     /**
      * Link tokens that also hand over a global key (see {@link GlobalGrant}). Such a link is
      * spent on first use, whatever `linkPolicy` says: it gives the browser a key that outlives

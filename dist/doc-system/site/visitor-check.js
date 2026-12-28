@@ -5,8 +5,8 @@ A project that has a service its people are signed in to can have it vouch for a
 tunnelled workspace, in place of a link and a code. Two settings, both this machine's own and read
 where `PREVIEW_HOST` is, so that nothing about the service is in the repo:
 
-  PREVIEW_VISITOR_CHECK    a command. It is run with a key and this workspace's origin, and exits 0
-                           if the key is good, printing who the visitor is.
+  PREVIEW_VISITOR_CHECK    a command. It is run with `--`, a key, and this workspace's origin, and
+                           exits 0 if the key is good, printing who the visitor is.
   PREVIEW_VISITOR_SIGN_IN  where to send somebody who has no session; {url} is where they were going.
 
 The service sends the visitor to `/__enter?token=<key>&to=<path>`. What a good key opens is the
@@ -18,8 +18,16 @@ const KEY = /^[A-Za-z0-9_-]{43}$/;
 /** Strangers can ask too, and each question is a process. */
 const AT_ONCE = 4;
 const TIMEOUT_MS = 10_000;
+/** How long to wait for the output of a command that has ended: a child of its own can hold it. */
+const LINGER_MS = 250;
 /** How long a refusal keeps its place, so that guessing is slow. */
 const REFUSED_MS = 1000;
+/**
+ * After this many bad keys in a minute, a visitor's next ones are refused without asking. The
+ * service may allow only so many questions, and a stranger could otherwise use them all up.
+ */
+const BAD_KEYS = 5;
+const BAD_KEYS_MS = 60_000;
 export function resolveVisitorSettings(read) {
     const check = (read('PREVIEW_VISITOR_CHECK') ?? '')
         .split(/\s+/)
@@ -45,38 +53,105 @@ export function resolveVisitorSettings(read) {
 }
 /** Where somebody without a session can sign in, to come back to `url`. */
 export const visitorSignInUrl = ({ signIn }, url) => signIn?.replaceAll('{url}', encodeURIComponent(url));
+/** A stream's text so far, whether or not it ever ends. */
+function reading(stream) {
+    const reader = stream.getReader();
+    const decoder = new TextDecoder();
+    let text = '';
+    const ended = (async () => {
+        for (;;) {
+            const { done, value } = await reader.read();
+            if (done)
+                return;
+            // Its first line is all that is wanted, so a flood is read and dropped.
+            if (text.length < 4096)
+                text += decoder.decode(value, { stream: true });
+        }
+    })().catch(() => { });
+    return { text: () => text, ended, stop: () => void reader.cancel() };
+}
+/**
+ * Who is asking, from `X-Forwarded-For`: the last address, which the tunnel's proxy wrote. A visitor
+ * can write the ones before it. An IPv6 connection has a whole /64 to ask from, so that is the name.
+ */
+export function visitorAddress(forwardedFor) {
+    const last = (forwardedFor ?? '').split(',').pop().trim().toLowerCase();
+    if (!last.includes(':'))
+        return last || undefined;
+    return last.split('::')[0].split(':').slice(0, 4).join(':') + '::/64';
+}
 /** One line of a command's output, fit for a terminal. */
 const line = (text) => (text.trim().split('\n')[0] ?? '').replace(/[^\p{L}\p{N}\p{P}\p{S} ]/gu, '');
-/** Asks the command, a few at a time. */
-export function visitorCheck(command, { timeoutMs = TIMEOUT_MS, refusedMs = REFUSED_MS } = {}) {
+/** Asks the command, a few at a time and one for each visitor. */
+export function visitorCheck(command, { timeoutMs = TIMEOUT_MS, refusedMs = REFUSED_MS, badKeysMs = BAD_KEYS_MS, } = {}) {
     let asking = 0;
+    const askingFor = new Set();
+    /** When each visitor's bad keys came. */
+    const badKeys = new Map();
     const ask = async (key, origin) => {
-        // No shell: the key and the origin are arguments, whatever is in them.
-        const child = Bun.spawn([...command, key, origin], {
+        /*
+        No shell, and `--` first: a key can begin with a dash, and a stranger chooses it. Read as an
+        option, it could make a command print its help and exit 0. Its own process group, so that the
+        time limit ends what the command started too.
+        */
+        const child = Bun.spawn([...command, '--', key, origin], {
             stdin: 'ignore',
             stdout: 'pipe',
             stderr: 'pipe',
-            timeout: timeoutMs,
+            detached: true,
         });
-        const [out, err, exit] = await Promise.all([
-            new Response(child.stdout).text(),
-            new Response(child.stderr).text(),
-            child.exited,
+        const out = reading(child.stdout);
+        const err = reading(child.stderr);
+        // Late is a no, whatever it exits with: a command told to stop may well exit 0.
+        let late = false;
+        const limit = setTimeout(() => {
+            late = true;
+            child.kill('SIGKILL');
+            try {
+                process.kill(-child.pid, 'SIGKILL');
+            }
+            catch {
+                // the group has just ended
+            }
+        }, timeoutMs);
+        const exit = await child.exited;
+        clearTimeout(limit);
+        if (late)
+            return { refused: `no answer in ${timeoutMs / 1000} s` };
+        await Promise.race([
+            Promise.all([out.ended, err.ended]),
+            Bun.sleep(LINGER_MS),
         ]);
+        out.stop();
+        err.stop();
+        const name = line(out.text()).slice(0, 80);
         if (exit === 0)
-            return { name: line(out).slice(0, 80) || 'someone' };
-        return {
-            refused: child.signalCode !== null
-                ? `no answer in ${timeoutMs / 1000} s`
-                : line(err).slice(0, 200) || `exit ${exit}`,
-        };
+            return name ? { name } : { refused: 'exit 0, but it named nobody' };
+        return { refused: line(err.text()).slice(0, 200) || `exit ${exit}` };
     };
-    return async (key, origin) => {
+    return async (key, origin, visitor) => {
         if (!KEY.test(key))
-            return { refused: 'not a key' };
-        if (asking >= AT_ONCE)
+            return 'refused';
+        const since = Date.now() - badKeysMs;
+        for (const [who, times] of badKeys) {
+            const recent = times.filter((time) => time > since);
+            if (recent.length)
+                badKeys.set(who, recent);
+            else
+                badKeys.delete(who);
+        }
+        if (visitor && (badKeys.get(visitor)?.length ?? 0) >= BAD_KEYS)
+            return 'refused';
+        if (asking >= AT_ONCE || (visitor && askingFor.has(visitor)))
             return 'busy';
+        const done = () => {
+            asking -= 1;
+            if (visitor)
+                askingFor.delete(visitor);
+        };
         asking += 1;
+        if (visitor)
+            askingFor.add(visitor);
         let answer;
         try {
             answer = await ask(key, origin);
@@ -84,10 +159,13 @@ export function visitorCheck(command, { timeoutMs = TIMEOUT_MS, refusedMs = REFU
         catch (error) {
             answer = { refused: `could not run ${command[0]}: ${String(error)}` };
         }
-        if (typeof answer === 'object' && 'refused' in answer)
-            setTimeout(() => (asking -= 1), refusedMs);
-        else
-            asking -= 1;
+        if ('name' in answer)
+            done();
+        else {
+            if (visitor)
+                badKeys.set(visitor, [...(badKeys.get(visitor) ?? []), Date.now()]);
+            setTimeout(done, refusedMs);
+        }
         return answer;
     };
 }
