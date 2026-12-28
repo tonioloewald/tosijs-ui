@@ -285,6 +285,24 @@ test('typing in an editable select and going on at once is not caught out', asyn
   expect(await value()).toBe('kiw')
 })
 
+test('an editable select takes the focus as soon as it is on the page', async ({
+  page,
+  baseURL,
+}) => {
+  await barePage(page, baseURL)
+  // In one go, so before its first render, as when a dialog opens on it.
+  const focused = await page.evaluate(() => {
+    const { tosiSelect } = (window as any).xinjsui
+    return [true, false].map((editable) => {
+      const select = tosiSelect({ editable, options: 'a,b' })
+      document.body.append(select)
+      select.focus()
+      return document.activeElement?.getAttribute('part')
+    })
+  })
+  expect(focused).toEqual(['value', 'button'])
+})
+
 test("an editable select's submenus open from the field", async ({
   page,
   baseURL,
