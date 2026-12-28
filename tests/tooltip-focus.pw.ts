@@ -112,3 +112,35 @@ test('Escape while it is waiting is the end of it', async ({
   await page.waitForTimeout(800)
   await expect(page.locator('.tosi-tooltip')).toHaveCount(0)
 })
+
+// A button that says "Mute" says "Unmute" once it is on: a tooltip already showing kept the old
+// word, for the keyboard only (1.21.2's CI caught it).
+test('a tooltip that is showing follows its text', async ({
+  page,
+  browserName,
+}) => {
+  await build(page, '{}')
+  const tooltip = page.locator('.tosi-tooltip')
+  const change = (code: string) =>
+    page.evaluate(
+      (code) => new Function('far', code)(document.querySelector('#far')),
+      code
+    )
+  await tab(page, browserName)
+  await expect(tooltip).toHaveText('About far')
+  await change(`far.dataset.tooltip = 'Changed'`)
+  await expect(tooltip).toHaveText('Changed')
+  await change(`far.title = 'A title'; delete far.dataset.tooltip`)
+  await expect(tooltip).toHaveText('A title')
+
+  // And under the pointer, where its title is held back.
+  await page.locator('#far').hover()
+  await change(`far.title = 'Another'`)
+  await expect(tooltip).toHaveText('Another')
+  await change(`far.dataset.tooltip = 'Its own'`)
+  await expect(tooltip).toHaveText('Its own')
+  await expect(tooltip).toHaveCount(1)
+
+  await change(`delete far.dataset.tooltip; far.removeAttribute('title')`)
+  await expect(tooltip).toHaveCount(0)
+})
