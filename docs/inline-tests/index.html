@@ -43,13 +43,13 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://ui.tosijs.net/og/index.webp" />
   <meta name="twitter:image:alt" content="Inline tests — tosijs-ui" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Inline tests","description":"Tests and one-line examples beside the TypeScript they test, private functions included. bun test runs them, and none of it ships.","url":"https://ui.tosijs.net/inline-tests/","inLanguage":"en","image":"https://ui.tosijs.net/og/index.webp","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Inline tests","description":"Tests and one-line examples beside the TypeScript they test, private functions included. bun test runs them, and none of it ships.","url":"https://ui.tosijs.net/inline-tests/","inLanguage":"en","image":"https://ui.tosijs.net/og/index.webp","dateModified":"2026-12-28T19:51:40.079Z","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Helper Libraries","item":"https://ui.tosijs.net/helper-libraries/"},{"@type":"ListItem","position":2,"name":"Inline tests","item":"https://ui.tosijs.net/inline-tests/"}]}</script>
   <link rel="icon" href="../favicon.svg" />
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="../docs.json?v=56fcfa8c1d94" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
+  <tosi-doc-system docs="../docs.json?v=e877744e9a3d" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
   <article class="doc-content" data-doc="inline-tests.md">
 <h1 id="inline-tests">Inline tests</h1>
 <!--{ "parent": "Helper Libraries", "description": "Tests and one-line examples beside the TypeScript they test, private functions included. bun test runs them, and none of it ships." }-->
@@ -112,6 +112,9 @@ is left alone.</p>
   <span class="token function">expect</span><span class="token punctuation">(</span><span class="token function">code128Symbols</span><span class="token punctuation">(</span><span class="token string">'1234'</span><span class="token punctuation">)</span><span class="token punctuation">.</span>length<span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token function">toBeGreaterThan</span><span class="token punctuation">(</span><span class="token number">3</span><span class="token punctuation">)</span>
 <span class="token punctuation">}</span><span class="token punctuation">)</span>
 </code></pre>
+<p><code>bun test</code> warns about one that makes a bundle of its file bigger, with the size and the line to write
+instead. Many cost nothing, and those it leaves alone. It looks at one file at a time, so if
+another part of your app loads the module anyway, moving the import saves nothing.</p>
 <p>Keep <code>await</code> inside the tests, not directly in the guard: there it breaks a bundle that isn&#39;t an ES
 module.</p>
 <h2 id="keeping-them-out-of-what-you-ship">Keeping them out of what you ship</h2>

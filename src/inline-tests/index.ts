@@ -14,6 +14,8 @@ import * as path from 'path'
 import type { PluginBuilder } from 'bun'
 import { inlineExamples, withExamplesRun } from './examples.js'
 import { guardIn, isValid, loaderOf, sourceFiles } from './files.js'
+import { testOnlyImports, warnOfCosts } from './imports.js'
+import type { TestOnlyImport } from './imports.js'
 
 type BunTest = typeof import('bun:test')
 
@@ -193,13 +195,14 @@ export async function collectInlineTests(
   const sources = [folders]
     .flat()
     .flatMap((folder) => sourceFiles(realpathSync(path.resolve(root, folder))))
+  const testOnly: TestOnlyImport[] = []
   let found = 0
 
   for (const file of new Set(sources)) {
     const source = readFileSync(file, 'utf8')
-    const guarded = guardIn(file, source) !== null
+    const guarded = guardIn(file, source)
     const examples = inlineExamples(source).length
-    if (!guarded && !examples) continue
+    if (guarded === null && !examples) continue
     found += 1
 
     let problem: unknown
@@ -216,6 +219,8 @@ export async function collectInlineTests(
           `the file first: preload this module in bunfig.toml.\n\n${SETUP}\n`
       )
     }
+    if (!problem && guarded !== null)
+      testOnly.push(...testOnlyImports(file, source, guarded))
     bun.describe(path.relative(root, file), () => {
       if (problem)
         bun.test('inline tests load', () => {
@@ -229,4 +234,5 @@ export async function collectInlineTests(
     throw new Error(
       `No inline tests in ${[folders].flat().join(', ')}. (A guard is \`if (import.meta.inlineTest) { … }\`.)`
     )
+  if (testOnly.length) await warnOfCosts(testOnly, root)
 }

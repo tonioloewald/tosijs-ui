@@ -117,6 +117,56 @@ describe('inline tests under bun test', () => {
 })
 
 /*
+What an import costs depends on what its module does as it loads, so most of these say nothing.
+*/
+describe('an import only the inline tests use', () => {
+  const guard = (body: string) =>
+    `if (import.meta.inlineTest) {\n  const { test, expect } = import.meta.inlineTest\n  test('t', async () => { ${body} })\n}\n`
+  const LOUD = `(globalThis as any).loud = [...'does something as it loads']\nexport const loud = 1\nexport class Loud {}\nexport default 2\n`
+  const warnings = (output: string) =>
+    output.split('\n').filter((line) => line.includes('only its inline tests'))
+
+  test('is reported with its size and what to write instead, when it ships', () => {
+    const run = bunTest({
+      'src/loud.ts': LOUD,
+      'src/named.ts': `import two, { loud as one } from './loud'\nexport const a = 1\n${guard('expect(one + two).toBe(3)')}`,
+      'src/whole.ts': `import * as all from './loud'\nexport const b = 1\n${guard('expect(all.loud).toBe(1)')}`,
+      // Its type is all the code needs.
+      'src/typed.ts': `import { Loud } from './loud'\nexport const c = (l?: Loud) => l\n${guard('expect(c(new Loud())).toBeDefined()')}`,
+      'src/bun.ts': `import { Database } from 'bun:sqlite'\nexport const d = 1\n${guard('expect(Database).toBeDefined()')}`,
+    })
+    // A warning, not a failure: another part of the app may load the module anyway.
+    expect([run.exit, run.pass, run.fail]).toEqual([0, 4, 0])
+    expect(warnings(run.output)).toHaveLength(4)
+    expect(run.output).toMatch(
+      /src\/named\.ts: only its inline tests use '\.\/loud', and it adds \d+ bytes to a bundle\.\n.+: const { default: two, loud: one } = await import\('\.\/loud'\)\n/
+    )
+    expect(run.output).toContain(`: const all = await import('./loud')\n`)
+    expect(run.output).toContain(`: const { Loud } = await import('./loud')\n`)
+    expect(run.output).toContain(
+      `use 'bun:sqlite', and a bundle for the browser can't be made with it.`
+    )
+  })
+
+  test('says nothing when it ships nothing', () => {
+    const run = bunTest({
+      'src/loud.ts': LOUD,
+      'src/quiet.ts': `export const quiet = (n: number) => n\nexport interface Quiet { n: number }\n`,
+      'src/user.ts': `import { loud } from './loud'\nexport const user = loud\n`,
+      'src/pure.ts': `import { quiet } from './quiet'\nexport const a = 1\n${guard('expect(quiet(1)).toBe(1)')}`,
+      'src/type.ts': `import { Quiet } from './quiet'\nexport const b = 1\n${guard('const q: Quiet = { n: 1 }; expect(q.n).toBe(1)')}`,
+      'src/both.ts': `import { loud } from './loud'\nexport const c = loud\n${guard('expect(loud).toBe(1)')}`,
+      'src/through.ts': `import { loud } from './loud'\nimport { user } from './user'\nexport const d = user\n${guard('expect(loud).toBe(d)')}`,
+      'src/asked.ts': `import './loud'\nimport { loud } from './loud'\nexport const e = 1\n${guard('expect(loud).toBe(1)')}`,
+      'src/inside.ts': `export const f = 1\n${guard(`const { loud } = await import('./loud'); expect(loud).toBe(1)`)}`,
+      'src/server.ts': `import { join } from 'path'\nimport { loud } from './loud'\nexport const g = join('a', 'b')\n${guard('expect(loud).toBe(1)')}`,
+    })
+    expect([run.exit, run.pass, run.fail]).toEqual([0, 7, 0])
+    expect(warnings(run.output)).toEqual([])
+  })
+})
+
+/*
 Every way of setting this up wrong used to look the same: nothing ran, and `bun test` was green.
 */
 describe('inline tests that would not run are a failure', () => {

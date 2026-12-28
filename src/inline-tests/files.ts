@@ -33,14 +33,22 @@ export const loaderOf = (file: string): 'ts' | 'tsx' =>
 const GUARD = ['__THE', 'GUARD__'].join('_')
 
 const transpilers = new Map<string, InstanceType<typeof Bun.Transpiler>>()
-function transpile(source: string, loader: 'ts' | 'tsx'): string {
-  let transpiler = transpilers.get(loader)
+
+/** The JavaScript, with the names nothing uses gone from its imports. */
+export function transpile(
+  source: string,
+  loader: 'ts' | 'tsx',
+  guard = GUARD
+): string {
+  const key = `${loader} ${guard}`
+  let transpiler = transpilers.get(key)
   if (!transpiler) {
     transpiler = new Bun.Transpiler({
       loader,
-      define: { 'import.meta.inlineTest': GUARD },
+      define: { 'import.meta.inlineTest': guard },
+      trimUnusedImports: true,
     })
-    transpilers.set(loader, transpiler)
+    transpilers.set(key, transpiler)
   }
   return transpiler.transformSync(source)
 }

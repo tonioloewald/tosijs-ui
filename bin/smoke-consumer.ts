@@ -291,12 +291,14 @@ try {
   )
   await Bun.write(
     `${inline}/src/vat.ts`,
-    `/** @example half(3) // 1.5 */\n` +
+    `import { marked } from 'marked'\n` +
+      `/** @example half(3) // 1.5 */\n` +
       `const half = (n: number): number => n / 2\n` +
       `export const vat = (net: number): number => half(net * 0.51)\n` +
       `if (import.meta.inlineTest) {\n` +
       `  const { test, expect } = import.meta.inlineTest\n` +
       `  test('vat', () => expect(vat(1000)).toBe(255))\n` +
+      `  test('marked', () => expect(marked.parse('a')).toContain('a'))\n` +
       `}\n`
   )
   await Bun.write(
@@ -319,7 +321,12 @@ try {
   const inlineSaid = inlineRun.stdout.toString() + inlineRun.stderr.toString()
   check(
     "an installed consumer's inline tests run under plain `bun test`",
-    inlineRun.exitCode === 0 && /^\s*2 pass/m.test(inlineSaid),
+    inlineRun.exitCode === 0 && /^\s*3 pass/m.test(inlineSaid),
+    inlineSaid.slice(0, 400)
+  )
+  check(
+    '`bun test` says what an import only the inline tests use adds to a bundle',
+    /only its inline tests use 'marked', and it adds \d+ kB/.test(inlineSaid),
     inlineSaid.slice(0, 400)
   )
   const inlineTypes = await $`bun x tsc@5.9 --noEmit`

@@ -11743,6 +11743,10 @@ test('the barcode has a check symbol', async () => {
 })
 ```
 
+`bun test` warns about one that makes a bundle of its file bigger, with the size and the line to write
+instead. Many cost nothing, and those it leaves alone. It looks at one file at a time, so if
+another part of your app loads the module anyway, moving the import saves nothing.
+
 Keep `await` inside the tests, not directly in the guard: there it breaks a bundle that isn't an ES
 module.
 

@@ -26,14 +26,17 @@ export const loaderOf = (file) => file.endsWith('x') ? 'tsx' : 'ts';
 // Put together here, so this file isn't one that has it.
 const GUARD = ['__THE', 'GUARD__'].join('_');
 const transpilers = new Map();
-function transpile(source, loader) {
-    let transpiler = transpilers.get(loader);
+/** The JavaScript, with the names nothing uses gone from its imports. */
+export function transpile(source, loader, guard = GUARD) {
+    const key = `${loader} ${guard}`;
+    let transpiler = transpilers.get(key);
     if (!transpiler) {
         transpiler = new Bun.Transpiler({
             loader,
-            define: { 'import.meta.inlineTest': GUARD },
+            define: { 'import.meta.inlineTest': guard },
+            trimUnusedImports: true,
         });
-        transpilers.set(loader, transpiler);
+        transpilers.set(key, transpiler);
     }
     return transpiler.transformSync(source);
 }
