@@ -440,6 +440,9 @@ export declare class TosiTable extends TosiTable_base {
     get sort(): SortCallback | undefined;
     set sort(sortFunc: SortCallback | undefined);
     get columns(): ColumnOptions[];
+    private _inferred;
+    /** @internal Nobody chose the columns: they are what the first row has. */
+    get columnsInferred(): boolean;
     set columns(newColumns: ColumnOptions[]);
     get visibleColumns(): ColumnOptions[];
     /** @deprecated Set pinned: 'left' on individual columns instead */

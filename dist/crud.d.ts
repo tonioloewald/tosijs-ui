@@ -198,6 +198,7 @@ export declare class TosiCrud extends TosiCrud_base<CrudParts> {
     private settle;
     private run;
     private reportError;
+    private reload;
     refresh(): Promise<void>;
     select(record: any): void;
     /**
@@ -258,6 +259,9 @@ export declare class TosiCrud extends TosiCrud_base<CrudParts> {
     private showSelected;
     private syncSelectionFromHash;
     private leavesEditsBehind;
+    private _columnsFor;
+    private _schemaColumns;
+    private takeColumns;
     render(): void;
 }
 export declare const tosiCrud: ElementCreator<TosiCrud>;

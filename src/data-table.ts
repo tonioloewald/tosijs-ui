@@ -2718,7 +2718,7 @@ export class TosiTable extends withAttributes({
       ever inferred from.
       */
       if (!_array.length) return this._noColumns
-      this._columns = Object.keys(_array[0] || {}).map((prop: string) => {
+      this._inferred = Object.keys(_array[0] || {}).map((prop: string) => {
         const width = defaultWidth(_array, prop, this.charWidth)
         return {
           name: prop.replace(/([a-z])([A-Z])/g, '$1 $2').toLocaleLowerCase(),
@@ -2732,8 +2732,17 @@ export class TosiTable extends withAttributes({
           width: width ? width : 0,
         } as ColumnOptions
       })
+      this._columns = this._inferred
     }
-    return this._columns
+    return this._columns!
+  }
+
+  // The columns this table worked out itself, while they are the ones it has.
+  private _inferred: ColumnOptions[] | null = null
+
+  /** @internal Nobody chose the columns: they are what the first row has. */
+  get columnsInferred(): boolean {
+    return this._columns === null || this._columns === this._inferred
   }
 
   set columns(newColumns: ColumnOptions[]) {

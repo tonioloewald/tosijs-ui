@@ -680,7 +680,7 @@ export class TosiCrud extends withAttributes({
 
   set store(store: CrudStore | null) {
     this._store = store
-    if (this.hydrated) void this.refresh()
+    if (this.hydrated) this.reload()
   }
 
   get schema(): JSONSchema | null {
@@ -731,7 +731,7 @@ export class TosiCrud extends withAttributes({
     this._pendingSearch = term
     this.commitSearch()
     if (this.hydrated) this.showSearch(term)
-    void this.refresh()
+    this.reload()
   }
 
   // The pending term into the URL; it stays pending only while there is no URL to hold it.
@@ -754,7 +754,7 @@ export class TosiCrud extends withAttributes({
       this._pendingSearch = null
       this._committedSearch = q
       if (this.hydrated) this.showSearch(q)
-      void this.refresh()
+      this.reload()
     }
     this.queueRender()
   }
@@ -809,6 +809,14 @@ export class TosiCrud extends withAttributes({
     this.dispatchEvent(
       new CustomEvent('error', { detail: { operation, error } })
     )
+  }
+
+  /*
+  A refresh nobody is waiting for: the store changed, or the search did. `run` has shown a failure
+  and dispatched it, and there is no caller to throw it to, so it was an unhandled rejection (#4354).
+  */
+  private reload(): void {
+    this.refresh().catch(() => {})
   }
 
   async refresh(): Promise<void> {
@@ -1164,7 +1172,7 @@ export class TosiCrud extends withAttributes({
     clearTimeout(this._searchTimer)
     this._searchTimer = setTimeout(() => {
       this.commitSearch()
-      void this.refresh()
+      this.reload()
     }, this.searchDelay)
   }
 
@@ -1347,7 +1355,7 @@ export class TosiCrud extends withAttributes({
     this.parts.form.addEventListener('change', this.renderOnFormChange)
     this.showSearch(this.search)
 
-    void this.refresh()
+    this.reload()
   }
 
   disconnectedCallback(): void {
@@ -1497,6 +1505,27 @@ export class TosiCrud extends withAttributes({
     return true
   }
 
+  // The schema the table was last asked to take its columns from, and those columns.
+  private _columnsFor: JSONSchema | null = null
+  private _schemaColumns: ColumnOptions[] | null = null
+
+  /*
+  The table's columns from a schema: once for each, since setting them again throws away the widths
+  and what is hidden or pinned. In place of the ones the table worked out from the rows, which were
+  taken for somebody's choice when the schema came after them (#4354), and of an earlier schema's;
+  never of columns the app has set.
+  */
+  private takeColumns(schema: JSONSchema): void {
+    const before = this._columnsFor
+    this._columnsFor = schema
+    const { table } = this.parts
+    if (table.columns === this._schemaColumns) {
+      // Written out again, as a framework does at every render, it is still the same schema.
+      if (sameData(schema, before)) return
+    } else if (!table.columnsInferred && table.columns.length) return
+    this._schemaColumns = table.columns = columnsFromSchema(schema)
+  }
+
   render(): void {
     super.render()
     this.syncSelectionFromHash()
@@ -1505,11 +1534,7 @@ export class TosiCrud extends withAttributes({
       if (this.parts.form.schema !== this._schema) {
         this.parts.form.schema = this._schema
       }
-      // Set columns once: replacing them on every render would throw away a consumer's own
-      // column widths and hidden/pinned state along with them.
-      if (!this.parts.table.columns?.length) {
-        this.parts.table.columns = columnsFromSchema(this._schema)
-      }
+      if (this._columnsFor !== this._schema) this.takeColumns(this._schema)
     }
     /*
     Identity guards. `TosiTable.set array` always queues a render and `TosiTable.render()`

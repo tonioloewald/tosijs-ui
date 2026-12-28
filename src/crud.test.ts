@@ -144,6 +144,85 @@ test('remove() takes the element out of the page and deletes nothing (#4354)', a
   crud.remove()
 })
 
+describe('what comes late, or not at all (#4354)', () => {
+  const people = {
+    type: 'object',
+    properties: { name: { title: 'Full name' }, role: {} },
+  }
+  const rows = [{ id: 1, name: 'Ada', role: 'admin' }]
+  const make = (options: object = {}) => {
+    const crud: any = tosiCrud({
+      store: { list: async () => rows },
+      ...options,
+    } as any)
+    document.body.append(crud)
+    return crud
+  }
+  const props = (crud: any) => crud.table.columns.map((c: any) => c.prop)
+
+  test('a list that fails says so, and is not an unhandled rejection', async () => {
+    const unhandled: unknown[] = []
+    const note = (reason: unknown) => void unhandled.push(reason)
+    process.on('unhandledRejection', note)
+    const failed: string[] = []
+    const store = {
+      list: async () => {
+        throw new Error('no network')
+      },
+    }
+    const crud: any = tosiCrud({ store } as any)
+    crud.addEventListener('error', (event: any) =>
+      failed.push(event.detail.operation)
+    )
+    document.body.append(crud)
+    await crud.whenIdle()
+    crud.search = 'a'
+    await crud.whenIdle()
+    crud.store = { ...store }
+    await crud.whenIdle()
+    await Bun.sleep(10)
+    process.off('unhandledRejection', note)
+    expect(unhandled).toEqual([])
+    // the first load, the search, and the new store
+    expect(failed.length).toBeGreaterThan(2)
+    expect(new Set(failed)).toEqual(new Set(['list']))
+    expect(crud.parts.status.textContent).toBe('no network')
+    // Whoever asks for it is still told.
+    await expect(crud.refresh()).rejects.toThrow('no network')
+    crud.remove()
+  })
+
+  test('a schema set after the rows came gives the table its columns', async () => {
+    const crud = make()
+    await crud.whenIdle()
+    expect(props(crud)).toEqual(['id', 'name', 'role'])
+    crud.schema = people
+    await crud.whenIdle()
+    expect(props(crud)).toEqual(['name', 'role'])
+    expect(crud.table.columns[0].name).toBe('Full name')
+
+    // Written out again it changes nothing, widths included; another one does.
+    crud.table.columns[0].width = 77
+    crud.schema = structuredClone(people)
+    await crud.whenIdle()
+    expect(crud.table.columns[0].width).toBe(77)
+    crud.schema = { type: 'object', properties: { role: {} } }
+    await crud.whenIdle()
+    expect(props(crud)).toEqual(['role'])
+    crud.remove()
+  })
+
+  test('and never takes the place of columns the app has set', async () => {
+    const crud = make()
+    await crud.whenIdle()
+    crud.table.columns = [{ prop: 'role', name: 'Role', width: 90 }]
+    crud.schema = people
+    await crud.whenIdle()
+    expect(props(crud)).toEqual(['role'])
+    crud.remove()
+  })
+})
+
 // #5411: the search follows the URL it writes to, and a reconnect adds no listeners.
 describe('the search and the URL (#5411)', () => {
   const settle = () => new Promise((resolve) => setTimeout(resolve, 30))
