@@ -15174,6 +15174,11 @@ it prints them instead and exits 1, so the answers reach whoever posted, and pos
 through. `--replace` skips that check. An agent posting a list for each new build would
 otherwise replace answers a person had just given, unread. `clear` removes the kept lists too.
 
+**Reading the answers from a tool of your own**, one that wakes an agent when they come, say:
+`tosijs-ui/site` exports `unreadChecklistAnswers(dir)` and `markChecklistRead(dir, results)`, with
+`checklistDirFor(root)` and `checklistResults(dir)`. The mark is the one `status` and `wait` keep,
+so an answer read by either is read for both.
+
 The panel is [`<tosi-checklist>`](/checklist/), which you can use on its own: it shows a list and
 collects answers, and leaves saving them to you.
 

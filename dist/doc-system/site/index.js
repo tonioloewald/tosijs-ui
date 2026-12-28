@@ -45,7 +45,7 @@ Test checklists (#4147, #4182): the store `tosijs-checklist` writes to, and the 
 `Request` → `Response` handler, for a server that is not this package's dev server.
 */
 export { checklistHandler } from './checklist-handler.js';
-export { checklistDirFor, checklistResults, checklistVerdict, formatChecklistResults, normalizeChecklist, postChecklist, clearChecklist, } from './checklist-store.js';
+export { checklistDirFor, checklistResults, checklistVerdict, formatChecklistResults, normalizeChecklist, postChecklist, clearChecklist, unreadChecklistAnswers, markChecklistRead, } from './checklist-store.js';
 /*
 Syntax highlighting for static code blocks.
 
