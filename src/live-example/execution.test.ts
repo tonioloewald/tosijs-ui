@@ -137,6 +137,30 @@ describe('a transform that throws', () => {
   })
 })
 
+test('an example that throws while another runs quotes its own line (#4349)', async () => {
+  const { error } = console
+  console.error = () => {}
+  const run = (js: string) =>
+    executeInline({
+      html: '',
+      css: '',
+      js,
+      context: { wait: (ms: number) => Bun.sleep(ms) },
+      transform: (async (code: string) => ({ code })) as any,
+      ...harness(),
+      onError: () => {},
+    })
+  const [a] = await Promise.all([
+    run(`await wait(30)\nthrow new Error('A broke')`),
+    run(`await wait(60)\nconst second = 'this is B'`),
+  ]).finally(() => {
+    console.error = error
+  })
+  expect(a.querySelector('.preview-error')?.textContent).toBe(
+    `A broke | throw new Error('A broke') (line 2)`
+  )
+})
+
 test('an example iframe gets the elements of the libraries it is given', () => {
   const registered: string[] = []
   registerComponentsInIframe(

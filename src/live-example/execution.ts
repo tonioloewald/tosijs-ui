@@ -15,13 +15,6 @@ import {
   contextVarName,
 } from './code-transform.js'
 
-/*
-Source of the example currently being run, so `describeError` can lift the offending line out
-of it. Module-level and reset per run, mirroring the doc-test harness — an example runs to
-completion (or throws) before the next one starts.
-*/
-let exampleSource: string | null = null
-
 // Injected context name for the scope-capture callback (see `onScope`). Chosen to
 // not collide with anything an example would plausibly declare.
 const SCOPE_CAPTURE_VAR = '__tosiCaptureScope'
@@ -359,6 +352,8 @@ export async function executeInline(
     return preview
   }
 
+  // For `describeError` to quote a line of. Its own: others run at the same time (#4349).
+  let exampleSource: string | null = null
   try {
     assertContextProvided(js, context)
     const transformedCode =

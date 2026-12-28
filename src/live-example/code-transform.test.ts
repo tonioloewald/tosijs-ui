@@ -4,6 +4,7 @@ import {
   rewriteImports,
   assertContextProvided,
   rewriteContextImports,
+  executeCode,
   AsyncFunction,
   loadTransform,
   setTypeScriptForTests,
@@ -55,7 +56,8 @@ describe('rewriteImports', () => {
   button
 } from 'tosijs'`
     const result = rewriteImports(code, ['tosijs'])
-    expect(result).toBe('const { div, span, button } = tosijs')
+    // as many lines as it had, so that a later error's line is the one the author wrote
+    expect(result).toBe('const\n\n\n\n { div, span, button } = tosijs')
   })
 
   test('handles superset module names without cross-matching', () => {
@@ -92,6 +94,97 @@ describe('rewriteImports', () => {
     // Only the import part should be rewritten
     const result = rewriteImports(code, ['tosijs'])
     expect(result).toContain('const { elements } = tosijs')
+  })
+})
+
+describe('every form of import (#4350)', () => {
+  const KEYS = ['tosijs', 'tosijs-ui']
+  const own = (code: string) => rewriteImports(code, KEYS)
+  const fetched = (code: string) => rewriteImports(code, KEYS, '/lib/')
+
+  test('a rename, and a default beside other names', () => {
+    expect(own(`import { elements as els, tosi } from 'tosijs'`)).toBe(
+      'const { elements: els, tosi } = tosijs'
+    )
+    expect(own(`import tosijs, { elements } from 'tosijs'`)).toBe(
+      'const { elements } = tosijs'
+    )
+    expect(own(`import * as tosijs from 'tosijs'`)).toBe('')
+    expect(own(`import a, * as b from 'tosijs'`)).toBe(
+      'const a = tosijs, b = tosijs'
+    )
+    expect(fetched(`import a, * as b from 'pkg'`)).toBe(
+      "const b = await import('/lib/pkg'), a = b.default"
+    )
+    expect(own(`import{elements}from'tosijs'`)).toBe(
+      'const { elements } = tosijs'
+    )
+    expect(own(`import 'tosijs-ui/rating'\nrun()`)).toBe('\nrun()')
+  })
+
+  test('types are nothing, wherever they are from', () => {
+    expect(own(`import type { ElementCreator } from 'tosijs'\nrun()`)).toBe(
+      '\nrun()'
+    )
+    expect(own(`import type Three from 'three'\nrun()`)).toBe('\nrun()')
+    expect(own(`import { type XinStyleSheet, vars } from 'tosijs'`)).toBe(
+      'const { vars } = tosijs'
+    )
+    // `type` can be a name
+    expect(own(`import type from 'tosijs'`)).toBe('const type = tosijs')
+    expect(own(`import { type, type as kind } from 'tosijs'`)).toBe(
+      'const { type, type: kind } = tosijs'
+    )
+  })
+
+  test('the word in a string, a template, or a comment is left alone', () => {
+    const code = [
+      `import { tosi } from 'tosijs'`,
+      'const shown = `',
+      `import { a } from 'nowhere'`,
+      `import { b } from 'tosijs'`,
+      '`',
+      `const said = "import { c } from 'tosijs'"`,
+      `// import { d } from 'nowhere'`,
+      `/*`,
+      `import { e } from 'nowhere'`,
+      `*/`,
+      `const later = import('./x.js'), at = import.meta.url`,
+    ]
+    expect(own(code.join('\n'))).toBe(
+      ['const { tosi } = tosijs', ...code.slice(1)].join('\n')
+    )
+    expect(fetched(code.join('\n'))).toBe(own(code.join('\n')))
+  })
+
+  test('comments among the names, and imports after other code', () => {
+    expect(
+      own(
+        `import {\n  div, // the box's\n  /* text */ span,\n} from 'tosijs'\nrun()`
+      )
+    ).toBe('const\n\n\n { div, span } = tosijs\nrun()')
+    expect(own(`run(); import { a } from 'tosijs'; run(a)`)).toBe(
+      'run(); const { a } = tosijs; run(a)'
+    )
+  })
+
+  test('what can’t be read is an error that quotes it', () => {
+    expect(() => own(`run()\n  import a b from 'tosijs'`)).toThrow(
+      /unsupported import `import a b from 'tosijs'`.*IS in the example context/
+    )
+    expect(() => own(`import fs = require('fs')`)).toThrow(/unsupported import/)
+  })
+
+  test('and they run', async () => {
+    const seen: unknown[] = []
+    await executeCode(
+      `import ui, { rate as rating } from 'tosijs-ui'
+       import type { Nothing } from 'tosijs'
+       seen.push(rating, ui.rate)`,
+      { tosijs: {}, 'tosijs-ui': { rate: 3 }, seen },
+      async (code) => ({ code })
+    )
+    expect(seen).toEqual([3, 3])
   })
 })
 
@@ -349,7 +442,7 @@ describe('#141: quote style must not decide whether an example runs', () => {
     let msg = ''
     try {
       // `import a, * as b from` is valid JS the rewriter does not handle.
-      rewriteImports(`import a, * as b from 'tosijs'`, CTX)
+      rewriteImports(`import a b from 'tosijs'`, CTX)
     } catch (e) {
       msg = (e as Error).message
     }

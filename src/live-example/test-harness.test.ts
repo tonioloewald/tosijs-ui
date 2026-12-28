@@ -2,12 +2,14 @@ import { test, expect, describe } from 'bun:test'
 import {
   expect as testExpect,
   createTestContext,
+  runTests,
   waitMs,
   TEST_TIMEOUT,
   TestResult,
   labelEditedResults,
   EDITED_RESULT_NOTE,
 } from './test-harness.js'
+import type { TransformFn } from './types.js'
 
 describe('expect matchers', () => {
   test('toBe checks strict equality', () => {
@@ -149,6 +151,74 @@ describe('createTestContext', () => {
     expect(results[0].passed).toBe(false)
     expect(results[0].error).toContain('timed out')
   })
+})
+
+describe('toEqual reads what is inside (#4349)', () => {
+  const equal = (a: unknown, b: unknown) => {
+    try {
+      testExpect(a).toEqual(b)
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  test('Maps, Sets, Dates, patterns, and errors', () => {
+    const at = (ms: number) => new Date(ms)
+    for (const [a, same, other] of [
+      [new Map([[1, 2]]), new Map([[1, 2]]), new Map()],
+      [new Map([[1, 2]]), new Map([[1, 2]]), new Map([[1, 3]])],
+      [new Set([1]), new Set([1]), new Set([2])],
+      [new Set([{ a: 1 }, 2]), new Set([2, { a: 1 }]), new Set([{ a: 2 }, 2])],
+      [new Set([1, 2]), new Set([2, 1]), new Set([1, 2, 3])],
+      [at(0), at(0), at(1e12)],
+      [at(NaN), at(NaN), at(0)],
+      [/a/g, /a/g, /a/],
+      [new Error('a'), new Error('a'), new Error('b')],
+      [{ when: at(0) }, { when: at(0) }, { when: at(1) }],
+      [NaN, NaN, 0],
+      [[1], [1], { 0: 1 }],
+      [new Map(), new Map(), {}],
+    ]) {
+      expect(equal(a, same)).toBe(true)
+      expect(equal(a, other)).toBe(false)
+      expect(equal(other, a)).toBe(false)
+    }
+  })
+
+  test('elements, by their HTML', () => {
+    const box = (text: string) => {
+      const div = document.createElement('div')
+      div.textContent = text
+      return div
+    }
+    expect(equal(box('a'), box('a'))).toBe(true)
+    expect(equal(box('a'), box('b'))).toBe(false)
+  })
+
+  test('and a failure shows them', () => {
+    expect(() => testExpect(new Map([[1, 2]])).toEqual(new Set([1]))).toThrow(
+      'Expected Map [[1,2]] to equal Set [1]'
+    )
+  })
+})
+
+test('blocks that run at the same time quote their own lines (#4349)', async () => {
+  const js: TransformFn = async (code) => ({ code })
+  const run = (code: string) =>
+    runTests(code, document.createElement('div'), {}, js)
+  const [a, b] = await Promise.all([
+    run(
+      `const a = 1\ntest('A', async () => {\n  await waitMs(30)\n  expect('A').toBe('a')\n})`
+    ),
+    run(
+      `test('B', async () => {\n  await waitMs(5)\n  // B\n  const b = 'this is B'\n  await waitMs(60)\n  expect(b).toBe('b')\n})`
+    ),
+  ])
+  expect(a.tests[0].error).toBe(
+    `Expected "A" to be "a" | expect('A').toBe('a') (line 4)`
+  )
+  expect(b.tests[0].error).toContain(`expect(b).toBe('b') (line 6)`)
 })
 
 describe('waitMs', () => {

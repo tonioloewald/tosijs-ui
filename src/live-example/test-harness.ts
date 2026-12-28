@@ -55,12 +55,13 @@ class AssertionError extends Error {
   }
 }
 
-// Source of the currently-running test block, set by runTests so matchers
-// can lift the failing line out of it for inclusion in the error message.
-let currentTestSource: string | null = null
-function getSourceLine(lineNum: number): string | null {
-  return sourceLineAt(currentTestSource, lineNum)
-}
+/**
+ * The block a matcher is in, so that a failure can quote its line. Handed to each block's own
+ * `expect`, and read when it fails: blocks run at the same time, and one held for all of them had
+ * a failure quoting another block's source (#4349).
+ */
+type SourceOf = () => string | null
+const noSource: SourceOf = () => null
 
 interface Matchers {
   toBe: (expected: unknown) => void
@@ -83,16 +84,43 @@ interface Matchers {
   not: Matchers
 }
 
+/** What kind of object, whichever window it was made in: `instanceof` knows only its own. */
+const kindOf = (value: unknown): string =>
+  Object.prototype.toString.call(value).slice(8, -1)
+
+/** Each of `a` has an equal of its own in `b`. */
+function sameMembers(a: unknown[], b: unknown[]): boolean {
+  if (a.length !== b.length) return false
+  const left = [...b]
+  return a.every((item) => {
+    const at = left.findIndex((other) => deepEqual(item, other))
+    if (at >= 0) left.splice(at, 1)
+    return at >= 0
+  })
+}
+
 function deepEqual(a: unknown, b: unknown): boolean {
-  if (a === b) return true
+  if (a === b || Object.is(a, b)) return true
   if (typeof a !== typeof b) return false
-  if (a === null || b === null) return a === b
+  if (a === null || b === null) return false
   if (typeof a !== 'object') return false
+
+  // What these hold is not in their keys, so any two of a kind looked the same (#4349).
+  const kind = kindOf(a)
+  if (kind !== kindOf(b)) return false
+  if (kind === 'Date') return Object.is(Number(a), Number(b))
+  if (kind === 'RegExp') return String(a) === String(b)
+  if (kind === 'Map' || kind === 'Set')
+    return sameMembers(
+      [...(a as Iterable<unknown>)],
+      [...(b as Iterable<unknown>)]
+    )
+  if (kind === 'Error' && String(a) !== String(b)) return false
+  if (typeof Node !== 'undefined' && a instanceof Node)
+    return a.isEqualNode(b as Node)
 
   const aObj = a as Record<string, unknown>
   const bObj = b as Record<string, unknown>
-
-  if (Array.isArray(aObj) !== Array.isArray(bObj)) return false
 
   const aKeys = Object.keys(aObj)
   const bKeys = Object.keys(bObj)
@@ -116,6 +144,11 @@ const safeJSON = {
       return `[${val.nodeName}]`
     }
     try {
+      // JSON has these as `{}`
+      const kind = kindOf(val)
+      if (kind === 'Map' || kind === 'Set')
+        return `${kind} ${JSON.stringify([...(val as Iterable<unknown>)])}`
+      if (kind === 'RegExp' || kind === 'Error') return String(val)
       return JSON.stringify(val)
     } catch {
       return String(val)
@@ -125,7 +158,11 @@ const safeJSON = {
 
 const { stringify } = safeJSON
 
-function createMatchers(value: unknown, negated = false): Matchers {
+function createMatchers(
+  value: unknown,
+  sourceOf: SourceOf,
+  negated = false
+): Matchers {
   const assert = (condition: boolean, message: string) => {
     const result = negated ? !condition : condition
     if (!result) {
@@ -139,7 +176,7 @@ function createMatchers(value: unknown, negated = false): Matchers {
       */
       const line = authorLine(firstUserStackFrame(err.stack, TEST_SOURCE_URL))
       if (line !== null) {
-        const src = getSourceLine(line)
+        const src = sourceLineAt(sourceOf(), line)
         err.message = src
           ? `${err.message} | ${src} (line ${line})`
           : `${err.message} (line ${line})`
@@ -243,7 +280,7 @@ function createMatchers(value: unknown, negated = false): Matchers {
       )
     },
     get not() {
-      return createMatchers(value, !negated)
+      return createMatchers(value, sourceOf, !negated)
     },
   }
 
@@ -251,7 +288,7 @@ function createMatchers(value: unknown, negated = false): Matchers {
 }
 
 export function expect(value: unknown): Matchers {
-  return createMatchers(value)
+  return createMatchers(value, noSource)
 }
 
 /**
@@ -325,14 +362,15 @@ function withTimeout<T>(
  */
 export function createTestContext(
   results: TestResult[],
-  timeout = TEST_TIMEOUT
+  timeout = TEST_TIMEOUT,
+  sourceOf: SourceOf = noSource
 ): TestContext & { pending: Promise<void>[] } {
   let currentDescribe = ''
   const pending: Promise<void>[] = []
 
   return {
     pending,
-    expect,
+    expect: (value) => createMatchers(value, sourceOf),
     test(name: string, fn: () => void | Promise<void>) {
       const fullName = currentDescribe ? `${currentDescribe} > ${name}` : name
       try {
@@ -380,7 +418,9 @@ export async function runTests(
   transform: TransformFn
 ): Promise<TestResults> {
   const results: TestResult[] = []
-  const testContext = createTestContext(results)
+  // The block as it runs, for the line a failure quotes.
+  let source: string | null = null
+  const testContext = createTestContext(results, undefined, () => source)
 
   const testGlobals: Record<(typeof TEST_GLOBALS)[number], unknown> = {
     expect: testContext.expect,
@@ -414,10 +454,9 @@ export async function runTests(
     // frames and surface the assertion's actual location to the user.
     const taggedCode = `${transformedCode}\n//# sourceURL=${TEST_SOURCE_URL}`
 
-    // Capture the source so matchers can lift the failing line into the
-    // error message. rewriteImports + tjs (dialect: 'js') leave plain JS
-    // untouched, preserving line breaks so stack line numbers match this source.
-    currentTestSource = transformedCode
+    // rewriteImports + tjs (dialect: 'js') leave plain JS untouched, preserving line breaks, so
+    // stack line numbers match this source.
+    source = transformedCode
 
     /*
     Construction and execution are caught SEPARATELY because they fail differently.
@@ -442,7 +481,6 @@ export async function runTests(
           (...args: string[]) => new AsyncFunction(...args)
         ),
       })
-      currentTestSource = null
       return summarize(results)
     }
     await func(...contextValues)
@@ -456,7 +494,7 @@ export async function runTests(
     results.push({
       name: 'Test execution',
       passed: false,
-      error: describeError(err, currentTestSource),
+      error: describeError(err, source),
     })
   }
 
@@ -464,8 +502,6 @@ export async function runTests(
   if (testContext.pending.length > 0) {
     await Promise.all(testContext.pending)
   }
-
-  currentTestSource = null
 
   return summarize(results)
 }
