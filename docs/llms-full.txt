@@ -1699,14 +1699,37 @@ shared. Namespacing is the fix for state; `iframe` is the fix for DOM/CSS bleed.
 ## Source dialects: `js`, `tjs`, `ts`
 
 The executable block's fence language picks how the source is compiled before it
-runs, via [tjs-lang](https://www.npmjs.com/package/tjs-lang):
+runs:
 
-- **`js`** — plain JavaScript, run as-is (tjs's `dialect: 'js'` leaves vanilla JS
-  untouched, so there's no surprise rewriting).
+- **`js`** — plain JavaScript, run as-is.
+- **`ts`** — TypeScript. The build compiles it, so a reader's page runs JavaScript and loads no
+  compiler. TypeScript itself is loaded when somebody edits the example or uses its console.
 - **`tjs`** — [tjs-lang](https://www.npmjs.com/package/tjs-lang) source, lowered to
   JavaScript. Type annotations and tjs's safety transforms are compiled away.
-- **`ts`** — TypeScript, lowered to tjs (via `tjs-lang/browser/from-ts`) and then to
-  JavaScript. The TypeScript compiler loads lazily, only for pages that use it.
+
+```ts
+import { elements } from 'tosijs'
+
+interface Item {
+  name: string
+  count: number
+}
+
+const { ul, li } = elements
+const items: Item[] = [
+  { name: 'apples', count: 3 },
+  { name: 'pears', count: 2 },
+]
+const line = ({ name, count }: Item): string => `${count} ${name}`
+
+preview.append(ul(...items.map((item) => li(line(item)))))
+```
+```test
+test('a ts example runs what the build compiled', () => {
+  const lines = [...preview.querySelectorAll('li')].map((li) => li.textContent)
+  expect(lines).toEqual(['3 apples', '2 pears'])
+})
+```
 
 A `tjs` block — note the type annotation (which a plain `js` block couldn't run)
 and the inline `test '…' { … }` unit test. Open the code panel: the source tab
@@ -14548,14 +14571,16 @@ tools installed alongside tosijs-ui. `marked` is a peer; the rest are optional p
 build or the dev server reports when missing (`chokidar` is what the dev server watches with):
 
 ```bash
-bun add -d happy-dom tjs-lang marked chokidar
+bun add -d happy-dom marked chokidar
 ```
 
-`happy-dom` powers the theme-stylesheet step (the build runs with no real DOM);
-`tjs-lang` transpiles live-examples (vanilla JS via `dialect: 'js'`, plus real
-TypeScript); `marked` renders markdown. If one
+`happy-dom` powers the theme-stylesheet step (the build runs with no real DOM), and `marked`
+renders markdown. If one
 is absent the build fails mid-run with a `Cannot find package …` from inside
 `node_modules/tosijs-ui/dist/…` — that means a build-time peer isn't installed.
+
+Examples in `js` and `ts` need nothing more. Add `tjs-lang` if you have `tjs` ones, or use the
+[import resolver](#bundle).
 
 **5. dev-server TLS (once).** `devServer` serves over HTTPS and looks for
 `tls/key.pem` + `tls/certificate.pem`; if they're missing it tells you to run:
@@ -16639,7 +16664,7 @@ exported from `tosijs-ui/site`, and the previous build output is restored):
   pre-rendered markup. Deliberate only for a headless embedding.
 - **The corpus has executable fences but `bundleEntry` does not register `<tosi-example>`.**
   The code blocks would render as plain text.
-- **The corpus has live `tjs` / `ts` examples but `tjs-lang/browser` cannot be resolved.**
+- **The corpus has live `tjs` examples but `tjs-lang/browser` cannot be resolved.**
   No same-origin copy is written to `/tjs/`, so those examples load tjs-lang from a CDN at
   the version tosijs-ui pins, not the one your project has installed. Without `strict` this
   now prints a warning; before 1.16.7 it was silent.
@@ -16841,7 +16866,7 @@ of the six do not look like code you are asking to be *run* (#146):
 
 | fence | what happens |
 |---|---|
-| `js` `ts` `tjs` | executed as the example's script (`ts`/`tjs` are transpiled) |
+| `js` `ts` `tjs` | executed as the example's script (the build compiles `ts` and `tjs`) |
 | `html` | **rendered as the example's markup** |
 | `css` | **injected as a `<style>` on the page** |
 | `test` | executed as assertions, in its own scope |

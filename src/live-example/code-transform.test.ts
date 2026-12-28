@@ -1,3 +1,4 @@
+import typescript from 'typescript'
 import { test, expect, describe } from 'bun:test'
 import {
   rewriteImports,
@@ -5,6 +6,7 @@ import {
   rewriteContextImports,
   AsyncFunction,
   loadTransform,
+  setTypeScriptForTests,
   shapeTjsOutput,
   TJS_VERSION,
   transformAvailable,
@@ -215,6 +217,37 @@ test('F10a: the TypeScript pin matches the installed compiler, and is exact', as
     TYPESCRIPT_URL,
     'a range or tag here defeats the point of pinning'
   ).toMatch(/@\d+\.\d+\.\d+$/)
+})
+
+// #5972: TypeScript alone, and not by way of tjs-lang.
+describe("loadTransform('ts')", () => {
+  const compile = async (code: string) => {
+    setTypeScriptForTests(typescript as any)
+    try {
+      return await (
+        await loadTransform('ts')
+      )(code)
+    } finally {
+      setTypeScriptForTests()
+    }
+  }
+
+  test('the types go, and nothing else changes', async () => {
+    const { code, body, prelude } = await compile(
+      `enum Size { small, large }\ninterface A { x: number }\nexport const a = ({ x }: A): boolean => x == ('1' as any)\nnew Map<string, Size>()`
+    )
+    expect(code).toContain('const a = ({ x }) => x == ')
+    expect(code).toContain('new Map()')
+    expect(code).not.toContain('export')
+    // The console evaluates and shows this as what a line became.
+    expect([prelude, body]).toEqual(['', code])
+  })
+
+  test('what isn’t TypeScript says so, with its line', async () => {
+    await expect(compile(`const a = 1\nconst b: = 2`)).rejects.toThrow(
+      'Type expected. (line 2)'
+    )
+  })
 })
 
 /*

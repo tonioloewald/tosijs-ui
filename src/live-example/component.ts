@@ -68,14 +68,37 @@ shared. Namespacing is the fix for state; `iframe` is the fix for DOM/CSS bleed.
 ## Source dialects: `js`, `tjs`, `ts`
 
 The executable block's fence language picks how the source is compiled before it
-runs, via [tjs-lang](https://www.npmjs.com/package/tjs-lang):
+runs:
 
-- **`js`** — plain JavaScript, run as-is (tjs's `dialect: 'js'` leaves vanilla JS
-  untouched, so there's no surprise rewriting).
+- **`js`** — plain JavaScript, run as-is.
+- **`ts`** — TypeScript. The build compiles it, so a reader's page runs JavaScript and loads no
+  compiler. TypeScript itself is loaded when somebody edits the example or uses its console.
 - **`tjs`** — [tjs-lang](https://www.npmjs.com/package/tjs-lang) source, lowered to
   JavaScript. Type annotations and tjs's safety transforms are compiled away.
-- **`ts`** — TypeScript, lowered to tjs (via `tjs-lang/browser/from-ts`) and then to
-  JavaScript. The TypeScript compiler loads lazily, only for pages that use it.
+
+```ts
+import { elements } from 'tosijs'
+
+interface Item {
+  name: string
+  count: number
+}
+
+const { ul, li } = elements
+const items: Item[] = [
+  { name: 'apples', count: 3 },
+  { name: 'pears', count: 2 },
+]
+const line = ({ name, count }: Item): string => `${count} ${name}`
+
+preview.append(ul(...items.map((item) => li(line(item)))))
+```
+```test
+test('a ts example runs what the build compiled', () => {
+  const lines = [...preview.querySelectorAll('li')].map((li) => li.textContent)
+  expect(lines).toEqual(['3 apples', '2 pears'])
+})
+```
 
 A `tjs` block — note the type annotation (which a plain `js` block couldn't run)
 and the inline `test '…' { … }` unit test. Open the code panel: the source tab
@@ -1010,6 +1033,9 @@ export function disableTests(): void {
   testManager.enabled.value = false
   updateTestsEnabledClass()
 }
+
+// How a TypeScript example carries tjs-lang's inline tests: in comments.
+const TEST_COMMENT = /\/\*\s*test\b/
 
 export class LiveExample extends withAttributes({
   persistToDom: false,
@@ -2010,7 +2036,11 @@ export class LiveExample extends withAttributes({
   // `execJs + testUtils + return testRunner` with the example context injected.
   private async runInlineTjsTests(transform: TransformFn): Promise<void> {
     // Inline `/*test*/` comments are tjs-lang syntax: only tjs and ts sources carry them.
-    if (this.dialect !== 'tjs' && this.dialect !== 'ts') {
+    // In ts they are in comments, and tjs-lang isn't loaded for an example that has none.
+    if (
+      this.dialect !== 'tjs' &&
+      !(this.dialect === 'ts' && TEST_COMMENT.test(this.js))
+    ) {
       this.inlineTjsTestCount = 0
       return
     }
@@ -3508,7 +3538,10 @@ export class LiveExample extends withAttributes({
         : !runner &&
             isBuiltInDialect(this.dialect) &&
             this.dialect !== 'js' &&
-            !testManager.enabled.value &&
+            // What the build made of `ts` is what the page would, so there is nothing to test
+            // twice, unless it has tests of its own to run.
+            (!testManager.enabled.value ||
+              (this.dialect === 'ts' && !TEST_COMMENT.test(this.js))) &&
             // An inline view shows its inline tjs tests' result, and running them needs the
             // transpiler: such an example takes the full path on every site. Only when its source
             // could hold a test, though (the word is in it): one that cannot keeps the fast path.

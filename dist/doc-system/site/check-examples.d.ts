@@ -24,11 +24,10 @@ export interface ExampleCheck {
      */
     warnings: ExampleProblem[];
     /**
-     * Build-time transpiled JS for `tjs` blocks, grouped by doc filename, each keyed
+     * Build-time transpiled JS for `tjs` and `ts` blocks, grouped by doc filename, each keyed
      * by exact source text. The renderer embeds a doc's bakes as hidden scripts (so
-     * the pre-rendered page RUNS without the tjs transpiler), and they're attached to
-     * each Doc in docs.json so client-side SPA navigation gets them too. Only `tjs` is
-     * baked: its build transform is identical to the runtime one, so the bytes match.
+     * the pre-rendered page RUNS without a compiler), and they're attached to
+     * each Doc in docs.json so client-side SPA navigation gets them too.
      * See self-contained-examples-plan.md.
      */
     bakes: Map<string, ExampleBakes>;

@@ -67,14 +67,37 @@ shared. Namespacing is the fix for state; `iframe` is the fix for DOM/CSS bleed.
 ## Source dialects: `js`, `tjs`, `ts`
 
 The executable block's fence language picks how the source is compiled before it
-runs, via [tjs-lang](https://www.npmjs.com/package/tjs-lang):
+runs:
 
-- **`js`** — plain JavaScript, run as-is (tjs's `dialect: 'js'` leaves vanilla JS
-  untouched, so there's no surprise rewriting).
+- **`js`** — plain JavaScript, run as-is.
+- **`ts`** — TypeScript. The build compiles it, so a reader's page runs JavaScript and loads no
+  compiler. TypeScript itself is loaded when somebody edits the example or uses its console.
 - **`tjs`** — [tjs-lang](https://www.npmjs.com/package/tjs-lang) source, lowered to
   JavaScript. Type annotations and tjs's safety transforms are compiled away.
-- **`ts`** — TypeScript, lowered to tjs (via `tjs-lang/browser/from-ts`) and then to
-  JavaScript. The TypeScript compiler loads lazily, only for pages that use it.
+
+```ts
+import { elements } from 'tosijs'
+
+interface Item {
+  name: string
+  count: number
+}
+
+const { ul, li } = elements
+const items: Item[] = [
+  { name: 'apples', count: 3 },
+  { name: 'pears', count: 2 },
+]
+const line = ({ name, count }: Item): string => `${count} ${name}`
+
+preview.append(ul(...items.map((item) => li(line(item)))))
+```
+```test
+test('a ts example runs what the build compiled', () => {
+  const lines = [...preview.querySelectorAll('li')].map((li) => li.textContent)
+  expect(lines).toEqual(['3 apples', '2 pears'])
+})
+```
 
 A `tjs` block — note the type annotation (which a plain `js` block couldn't run)
 and the inline `test '…' { … }` unit test. Open the code panel: the source tab

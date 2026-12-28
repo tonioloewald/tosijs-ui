@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="doc-system.css?v=48d20ff0c216" data-tosi-doc-system />
+  <link rel="stylesheet" href="doc-system.css?v=c30911ab0e6f" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>&lt;tosi-example&gt; live code examples — tosijs-ui</title>
   <meta name="description" content="&lt;tosi-example&gt; turns code blocks into live, editable examples with a preview, a console and inline tests, in JavaScript, TypeScript, HTML or CSS." />
@@ -43,13 +43,13 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://ui.tosijs.net/og/component.webp" />
   <meta name="twitter:image:alt" content="&lt;tosi-example&gt; live code examples — tosijs-ui" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"\u003ctosi-example> live code examples","description":"\u003ctosi-example> turns code blocks into live, editable examples with a preview, a console and inline tests, in JavaScript, TypeScript, HTML or CSS.","url":"https://ui.tosijs.net/component/","inLanguage":"en","image":"https://ui.tosijs.net/og/component.webp","dateModified":"2026-12-28T22:20:19+02:00","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"\u003ctosi-example> live code examples","description":"\u003ctosi-example> turns code blocks into live, editable examples with a preview, a console and inline tests, in JavaScript, TypeScript, HTML or CSS.","url":"https://ui.tosijs.net/component/","inLanguage":"en","image":"https://ui.tosijs.net/og/component.webp","dateModified":"2026-12-28T21:31:45.575Z","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Components","item":"https://ui.tosijs.net/components/"},{"@type":"ListItem","position":2,"name":"example","item":"https://ui.tosijs.net/component/"}]}</script>
   <link rel="icon" href="favicon.svg" />
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="docs.json?v=965064b44696" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
+  <tosi-doc-system docs="docs.json?v=9f9d1e984d98" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
   <article class="doc-content" data-doc="component.ts">
 <h1 id="example">example</h1>
 <p><code>&lt;tosi-example&gt;</code> makes it easy to insert interactive code examples in a web page. It
@@ -109,15 +109,35 @@ example are still the host page&#39;s module instances, so <code>tosi()</code> s
 shared. Namespacing is the fix for state; <code>iframe</code> is the fix for DOM/CSS bleed.</p>
 <h2 id="source-dialects-js-tjs-ts">Source dialects: <code>js</code>, <code>tjs</code>, <code>ts</code></h2>
 <p>The executable block&#39;s fence language picks how the source is compiled before it
-runs, via <a href="https://www.npmjs.com/package/tjs-lang">tjs-lang</a>:</p>
+runs:</p>
 <ul>
-<li><strong><code>js</code></strong> — plain JavaScript, run as-is (tjs&#39;s <code>dialect: &#39;js&#39;</code> leaves vanilla JS
-untouched, so there&#39;s no surprise rewriting).</li>
+<li><strong><code>js</code></strong> — plain JavaScript, run as-is.</li>
+<li><strong><code>ts</code></strong> — TypeScript. The build compiles it, so a reader&#39;s page runs JavaScript and loads no
+compiler. TypeScript itself is loaded when somebody edits the example or uses its console.</li>
 <li><strong><code>tjs</code></strong> — <a href="https://www.npmjs.com/package/tjs-lang">tjs-lang</a> source, lowered to
 JavaScript. Type annotations and tjs&#39;s safety transforms are compiled away.</li>
-<li><strong><code>ts</code></strong> — TypeScript, lowered to tjs (via <code>tjs-lang/browser/from-ts</code>) and then to
-JavaScript. The TypeScript compiler loads lazily, only for pages that use it.</li>
 </ul>
+<pre><code class="language-ts">import { elements } from &#39;tosijs&#39;
+
+interface Item {
+  name: string
+  count: number
+}
+
+const { ul, li } = elements
+const items: Item[] = [
+  { name: &#39;apples&#39;, count: 3 },
+  { name: &#39;pears&#39;, count: 2 },
+]
+const line = ({ name, count }: Item): string =&gt; `${count} ${name}`
+
+preview.append(ul(...items.map((item) =&gt; li(line(item)))))
+</code></pre>
+<script type="application/tosi-transpiled" data-dialect="ts">"const { elements } = tosijs;\nconst { ul, li } = elements;\nconst items = [\n  { name: \"apples\", count: 3 },\n  { name: \"pears\", count: 2 }\n];\nconst line = ({ name, count }) => `${count} ${name}`;\npreview.append(ul(...items.map((item) => li(line(item)))));\n"</script><pre><code class="language-test">test(&#39;a ts example runs what the build compiled&#39;, () =&gt; {
+  const lines = [...preview.querySelectorAll(&#39;li&#39;)].map((li) =&gt; li.textContent)
+  expect(lines).toEqual([&#39;3 apples&#39;, &#39;2 pears&#39;])
+})
+</code></pre>
 <p>A <code>tjs</code> block — note the type annotation (which a plain <code>js</code> block couldn&#39;t run)
 and the inline <code>test &#39;…&#39; { … }</code> unit test. Open the code panel: the source tab
 is labeled <strong>tjs</strong>, with read-only <strong>JS</strong> (the compiled output) and <strong>tjs tests</strong>
@@ -818,6 +838,6 @@ context = {
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="hydrate-s9r4j4pp.js"></script>
+  <script type="module" src="hydrate-v0j972a5.js"></script>
 </body>
 </html>

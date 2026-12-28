@@ -1,3 +1,4 @@
+import { withoutExports } from './without-exports.js';
 export const AsyncFunction = (async () => {
     /* placeholder */
 }).constructor;
@@ -264,10 +265,7 @@ export async function executeCode(code, context, transform) {
 }
 // tjs-lang/browser is a SELF-CONTAINED transpiler bundle (acorn/tosijs-schema
 // inlined, zero bare imports), so it loads as a raw CDN file — no `+esm` rewrite
-// needed. The TypeScript path lives behind tjs-lang/browser/from-ts (also
-// self-contained) and is loaded only for `ts` examples; from-ts in turn fetches
-// the TypeScript compiler lazily at runtime, so tsc is never pulled in until a TS
-// example actually transforms.
+// needed. Only `tjs` examples load it.
 //
 // PINNED TO MATCH THE DEV DEP, and the two live in different files — this constant and
 // package.json's exact `tjs-lang` entry. `code-transform.test.ts` asserts they agree, because
@@ -276,22 +274,14 @@ export async function executeCode(code, context, transform) {
 // Flagged by tjs-lang in tosijs-ui#135, alongside noticing we had sat on a deprecated 0.13.4.
 export const TJS_VERSION = '0.14.1';
 /*
-The TypeScript compiler a live `ts` example is transpiled with.
+The TypeScript compiler a `ts` example is compiled with in the browser. The build has compiled the
+one the author wrote (check-examples.ts), so this is for one a reader has edited, and for the
+console.
 
-tjs-lang's `fromTS` lazy-loads it from `DEFAULT_TYPESCRIPT_URL` — `https://esm.sh/typescript@5`,
-an unpinned major range — and that was the ONE hop in the whole live-example chain that was
-neither same-origin nor pinned. Everything else routes through `__TJS_LOCAL_BASE` or a
-`TJS_VERSION`-pinned CDN. It is invisible to `bun.lock` and therefore to `bun audit`, so
-"which compiler ran in a reader's browser" had no answer and could change under us.
-
-Pinned to the exact version this repo type-checks with (`typescript` devDep), so an example
-is lowered by the same compiler that validates the source it came from. **Bump the two
-together** — the devDep is the source of truth, this is the browser's copy of it.
-
-esm.sh is kept as the host: tjs-lang measured it as the only CDN that reliably serves
-typescript as ESM (jsDelivr `+esm` and esm.run time out on its ~10MB CommonJS; skypack is
-dead). The fix here is the pin, not the host. A same-origin copy would be better still and is
-the upstream ask — tjs-lang exposes `typescriptUrl` for exactly that.
+An exact version, the one this repo type-checks with (`typescript` devDep), so that "which compiler
+ran in a reader's browser" has an answer. **Bump the two together** (within TypeScript 5 or 6: from
+7 the package has no compiler to import). From esm.sh, which tjs-lang measured as the only CDN that
+reliably serves typescript as a module: jsDelivr's `+esm` times out on its 10 MB of CommonJS.
 */
 export const TYPESCRIPT_VERSION = '5.9.3';
 export const TYPESCRIPT_URL = `https://esm.sh/typescript@${TYPESCRIPT_VERSION}`;
@@ -366,19 +356,6 @@ const currentStripExports = () => stripExportsOverride === undefined
 export function setStripExportsForTests(stand) {
     stripExportsOverride = stand;
 }
-/**
- * `code` without its `export`s, when the tjs-lang this process can load is able to remove
- * them; otherwise `code` unchanged. For a caller that transpiles by some other route (the
- * build check lowers `ts` with Bun, not with tjs-lang) and must still answer "will this
- * run?" the way the page does.
- */
-export async function withoutExports(code) {
-    if (!/\bexport\b/.test(code))
-        return code;
-    await (tjsOnce ??= loadTjs());
-    const strip = currentStripExports();
-    return strip ? strip(code) : code;
-}
 let tjsDocsOnce;
 export function loadTjsDocs() {
     return (tjsDocsOnce ??= (async () => {
@@ -437,28 +414,43 @@ async function loadTjsTestApiImpl() {
 export function loadTjsTestApi() {
     return (testApiOnce ??= loadTjsTestApiImpl());
 }
-// from-ts pulls in the TypeScript compiler, so it's loaded lazily and only when a
-// `ts` example is actually transformed — never for `js`/`tjs` pages.
-async function loadFromTs() {
-    try {
-        const { fromTS } = (await import('tjs-lang/browser/from-ts'));
-        if (typeof fromTS === 'function')
-            return fromTS;
+let typeScriptOnce;
+/** @internal For TESTS: a compiler in place of the one from the CDN. */
+export function setTypeScriptForTests(stand) {
+    typeScriptOnce = stand && Promise.resolve(stand);
+}
+const loadTypeScript = () => (typeScriptOnce ??= importFirstAvailable([TYPESCRIPT_URL]).then((m) => {
+    const ts = m?.transpileModule ? m : m?.default;
+    if (ts?.transpileModule)
+        return ts;
+    // Not remembered: the next edit may find the network back.
+    typeScriptOnce = undefined;
+    throw new Error(`TypeScript could not be loaded from ${TYPESCRIPT_URL}, so this example can't be compiled here.`);
+}));
+/** TypeScript's own answer: the types go, and nothing else changes. */
+async function compileTypeScript(code) {
+    const ts = await loadTypeScript();
+    const { outputText, diagnostics = [] } = ts.transpileModule(code, {
+        compilerOptions: {
+            module: ts.ModuleKind.ESNext,
+            target: ts.ScriptTarget.ESNext,
+        },
+        reportDiagnostics: true,
+    });
+    const [problem] = diagnostics;
+    if (problem) {
+        const { messageText, start = 0 } = problem;
+        throw new SyntaxError(`${typeof messageText === 'string' ? messageText : messageText.messageText} ` +
+            `(line ${code.slice(0, start).split('\n').length})`);
     }
-    catch {
-        // not installed — try same-origin / CDN
-    }
-    const m = await importFirstAvailable(bundleUrls('tjs-browser-from-ts.js'));
-    if (m && typeof m.fromTS === 'function')
-        return m.fromTS;
-    return null;
+    const js = await withoutExports(outputText);
+    return { code: js, prelude: '', body: js };
 }
 // Load tjs once per page, not once per example. refresh() runs on every render
 // (and renders fire repeatedly while tests run), so a per-call import + parse
 // would re-pay tjs's cost each time and make every preview swap visibly lag —
 // the engine load is memoized and transform output is cached by dialect+source.
 let tjsOnce;
-let fromTsOnce;
 /**
  * Memoized transform output, keyed by dialect + full source text.
  *
@@ -478,11 +470,6 @@ const RESULT_CACHE_MAX = 256;
 /**
  * What an example keeps of a tjs-lang transpile, with `export` removed when tjs-lang can
  * do that (see `noteStripExports`).
- *
- * The build's example check has a SECOND route for `ts` (it lowers with Bun, because it
- * cannot fetch the TypeScript compiler; `check-examples.ts`), so a rule added here that
- * decides whether an example runs must be added there too. `withoutExports` is that pairing
- * for `export`, and it was missed the first time.
  *
  * Keeps tjs-lang's `testRunner` beside the code when it returns one (#210 item 1). It is one
  * property read on a transpile that already happened, and it is the only runner built from
@@ -514,25 +501,17 @@ const cacheResult = (key, result) => {
     resultCache.set(key, result);
 };
 let warnedNoTjs = false;
-let warnedNoFromTs = false;
 /**
  * Load a live-example transform for a given source dialect.
  *
- * tjs-lang is the engine:
- * - `js`  → `tjs(code, { dialect: 'js' })`, which leaves vanilla JavaScript
- *           untouched (no footgun rewriting) — behavior-neutral for plain JS.
- * - `tjs` → `tjs(code, { dialect: 'tjs' })`, the full tjs lowering (structural
+ * - `js`  → as it is.
+ * - `ts`  → TypeScript, which takes the types off. Loaded lazily, only here.
+ * - `tjs` → `tjs(code, { dialect: 'tjs' })` of tjs-lang, the full tjs lowering (structural
  *           `==`, type guards, runtime instrumentation).
- * - `ts`  → `fromTS(code)` → tjs source → `tjs(…)` with NO dialect, so the annotation
- *           `fromTS` writes decides: converted TypeScript keeps JavaScript's semantics
- *           (no runtime parameter guards, `new` allowed). The TypeScript compiler is
- *           loaded lazily, only here.
  *
  * The dialect is baked into the returned closure, so callers just pass code.
  *
- * Degraded mode: if tjs-lang can't be loaded, plain JS still runs unchanged
- * (`dialect: 'js'` is a no-op on it), so we pass the code through. A `ts` page
- * with no from-ts available likewise falls back to running the source as JS.
+ * Degraded mode: if tjs-lang can't be loaded, a `tjs` example runs as the JavaScript it may be.
  */
 /**
  * Is a REAL transform available for this dialect, or would `loadTransform` degrade?
@@ -548,13 +527,10 @@ let warnedNoFromTs = false;
  * actually check.
  */
 export async function transformAvailable(dialect) {
-    if (dialect === 'js')
+    // The build compiles `ts` with Bun, which is there.
+    if (dialect !== 'tjs')
         return true;
-    if (!(await (tjsOnce ??= loadTjs())))
-        return false;
-    if (dialect === 'ts')
-        return Boolean(await (fromTsOnce ??= loadFromTs()));
-    return true;
+    return Boolean(await (tjsOnce ??= loadTjs()));
 }
 export async function loadTransform(dialect = 'js') {
     // `js` needs no transpiler. tjs's `js` dialect leaves vanilla JS untouched, and
@@ -564,52 +540,26 @@ export async function loadTransform(dialect = 'js') {
     // page. `tjs`/`ts` still load it. See self-contained-examples-plan.md.
     if (dialect === 'js')
         return (code) => ({ code });
+    const remembered = (transform) => async (code, options) => {
+        const key = `${dialect}\0${code}`;
+        const known = resultCache.get(key);
+        if (known)
+            return known;
+        const result = await transform(code, options);
+        cacheResult(key, result);
+        return result;
+    };
+    if (dialect === 'ts')
+        return remembered(compileTypeScript);
     const tjs = await (tjsOnce ??= loadTjs());
     if (!tjs && !warnedNoTjs) {
         warnedNoTjs = true;
-        console.warn('tjs-lang not available — live examples run as raw JavaScript ' +
-            '(tjs/TypeScript examples will not transpile). Install with: npm install tjs-lang');
+        console.warn('tjs-lang not available — `tjs` examples run as raw JavaScript. ' +
+            'Install with: npm install tjs-lang');
     }
-    const fromTS = dialect === 'ts' ? await (fromTsOnce ??= loadFromTs()) : null;
-    if (dialect === 'ts' && !fromTS && !warnedNoFromTs) {
-        warnedNoFromTs = true;
-        console.warn('tjs-lang/browser/from-ts not available — `ts` examples run as raw JavaScript.');
-    }
-    return (code) => {
-        const cacheKey = `${dialect}\0${code}`;
-        const cached = resultCache.get(cacheKey);
-        if (cached)
-            return cached;
-        // runTests:false — examples must not run tjs inline tests at transpile time
-        // (the default throws on failure, which would break the example render).
-        if (!tjs) {
-            const result = { code };
-            cacheResult(cacheKey, result);
-            return result;
-        }
-        if (dialect === 'ts') {
-            // async: fromTS lazy-loads the TypeScript compiler on first use.
-            return (async () => {
-                const tjsSource = fromTS
-                    ? (await fromTS(code, {
-                        emitTJS: true,
-                        typescriptUrl: TYPESCRIPT_URL,
-                    })).code
-                    : code;
-                /*
-                NO `dialect` here (#210 item 2). `fromTS` emits TJS carrying a `tjs <- …` annotation
-                that gives converted TypeScript JavaScript's semantics, and an explicit `dialect` is
-                authoritative: passing `'tjs'` overrode the annotation, so a TS example's
-                `new Calculator(…)` was refused as native TJS. tjs-lang's own playground and tests
-                call it this way.
-                */
-                const result = shapeTjsOutput(tjs(tjsSource, { runTests: false }));
-                cacheResult(cacheKey, result);
-                return result;
-            })();
-        }
-        const result = shapeTjsOutput(tjs(code, { dialect, runTests: false }));
-        cacheResult(cacheKey, result);
-        return result;
-    };
+    // runTests:false — examples must not run tjs inline tests at transpile time
+    // (the default throws on failure, which would break the example render).
+    return remembered((code) => tjs
+        ? shapeTjsOutput(tjs(code, { dialect: 'tjs', runTests: false }))
+        : { code });
 }

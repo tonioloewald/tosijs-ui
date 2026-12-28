@@ -80,7 +80,7 @@ describe('checkExamples', () => {
     expect(problems[0].filename).toBe('quote.md')
   })
 
-  test('bakes a tjs block (keyed by source text) but not js/ts', async () => {
+  test('bakes a tjs or ts block (keyed by source text) but not js', async () => {
     const jsSrc = "import { elements } from 'tosijs'\nconst { div } = elements"
     const tjsSrc = 'const n = 1\nvoid n'
     const tsSrc = "const s: string = 'a'\nvoid s"
@@ -90,10 +90,11 @@ describe('checkExamples', () => {
       doc('ts.md', '```ts\n' + tsSrc + '\n```\n'),
     ])
     expect(problems).toHaveLength(0)
-    // Bakes are grouped per doc filename. Only tjs is baked (build and runtime share
-    // its transform); js needs no transpiler and ts is left to the runtime compiler.
+    // Bakes are grouped per doc filename. js needs no compiling.
     expect(bakes.has('js.md')).toBe(false)
-    expect(bakes.has('ts.md')).toBe(false)
+    const ts = bakes.get('ts.md')?.get(tsSrc)
+    expect(ts?.dialect).toBe('ts')
+    expect(ts?.js).toBe('const s = "a";\nvoid s;\n')
     const bake = bakes.get('tjs.md')?.get(tjsSrc)
     expect(bake?.dialect).toBe('tjs')
     expect(bake?.js).toContain('const n = 1')
@@ -246,14 +247,11 @@ describe('module-style examples', () => {
     }
   })
 
-  test('fail it, in both languages, when tjs-lang cannot', async () => {
+  test('tjs fails it when tjs-lang cannot; ts doesn’t ask tjs-lang', async () => {
     setStripExportsForTests(null)
     try {
       const { problems } = await checkExamples(corpus('refused'))
-      expect(problems.map((p) => p.filename).sort()).toEqual([
-        'm-tjs.md',
-        'm-ts.md',
-      ])
+      expect(problems.map((p) => p.filename)).toEqual(['m-tjs.md'])
     } finally {
       setStripExportsForTests(undefined)
     }
@@ -269,7 +267,7 @@ describe('#245: exampleModules', () => {
       ),
     ]
     const plain = await checkExamples(corpus)
-    expect(plain.bakes.size).toBe(0) // only tjs is baked without modules
+    expect(plain.bakes.size).toBe(0) // js needs no compiling
     const { bakes, problems } = await checkExamples(corpus, { modules: true })
     expect(problems).toEqual([])
     const docBakes = [...bakes.get('m.md')!.values()]

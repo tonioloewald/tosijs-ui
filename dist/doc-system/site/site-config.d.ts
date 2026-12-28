@@ -384,7 +384,7 @@ export interface SiteConfig {
      *
      * - `bundleEntry` does not register `<tosi-doc-system>` (every page stays inert markup), or
      *   the corpus has executable fences and it does not register `<tosi-example>`.
-     * - The corpus has live `tjs`/`ts` examples but `tjs-lang/browser` cannot be resolved, so
+     * - The corpus has live `tjs` examples but `tjs-lang/browser` cannot be resolved, so
      *   they would load a CDN copy at tosijs-ui's pinned version instead of yours.
      * - An example uses a name it never declares, imports one that isn't exported, or (in `ts`)
      *   has a type error.

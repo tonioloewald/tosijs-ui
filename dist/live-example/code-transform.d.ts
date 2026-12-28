@@ -82,13 +82,6 @@ type StripExports = (code: string) => string;
  */
 export declare function setStripExportsForTests(stand: StripExports | null | undefined): void;
 /**
- * `code` without its `export`s, when the tjs-lang this process can load is able to remove
- * them; otherwise `code` unchanged. For a caller that transpiles by some other route (the
- * build check lowers `ts` with Bun, not with tjs-lang) and must still answer "will this
- * run?" the way the page does.
- */
-export declare function withoutExports(code: string): Promise<string>;
-/**
  * Generated documentation for a `tjs` source (#184 part 3): tjs-lang's
  * `generateDocsMarkdown(source, tjs(source).types)`, where the signature IS the docs.
  *
@@ -127,14 +120,32 @@ export interface TjsTestResult {
 }
 /** Load the tjs inline-test API (memoized). null if tjs-lang is unavailable. */
 export declare function loadTjsTestApi(): Promise<TjsTestApi | null>;
+/** The part of TypeScript this uses. */
+interface TypeScript {
+    transpileModule(code: string, options: {
+        compilerOptions: object;
+        reportDiagnostics: boolean;
+    }): {
+        outputText: string;
+        diagnostics?: Array<{
+            messageText: string | {
+                messageText: string;
+            };
+            start?: number;
+        }>;
+    };
+    ModuleKind: {
+        ESNext: number;
+    };
+    ScriptTarget: {
+        ESNext: number;
+    };
+}
+/** @internal For TESTS: a compiler in place of the one from the CDN. */
+export declare function setTypeScriptForTests(stand?: TypeScript): void;
 /**
  * What an example keeps of a tjs-lang transpile, with `export` removed when tjs-lang can
  * do that (see `noteStripExports`).
- *
- * The build's example check has a SECOND route for `ts` (it lowers with Bun, because it
- * cannot fetch the TypeScript compiler; `check-examples.ts`), so a rule added here that
- * decides whether an example runs must be added there too. `withoutExports` is that pairing
- * for `export`, and it was missed the first time.
  *
  * Keeps tjs-lang's `testRunner` beside the code when it returns one (#210 item 1). It is one
  * property read on a transpile that already happened, and it is the only runner built from
@@ -150,21 +161,14 @@ export declare function shapeTjsOutput(out: {
 /**
  * Load a live-example transform for a given source dialect.
  *
- * tjs-lang is the engine:
- * - `js`  → `tjs(code, { dialect: 'js' })`, which leaves vanilla JavaScript
- *           untouched (no footgun rewriting) — behavior-neutral for plain JS.
- * - `tjs` → `tjs(code, { dialect: 'tjs' })`, the full tjs lowering (structural
+ * - `js`  → as it is.
+ * - `ts`  → TypeScript, which takes the types off. Loaded lazily, only here.
+ * - `tjs` → `tjs(code, { dialect: 'tjs' })` of tjs-lang, the full tjs lowering (structural
  *           `==`, type guards, runtime instrumentation).
- * - `ts`  → `fromTS(code)` → tjs source → `tjs(…)` with NO dialect, so the annotation
- *           `fromTS` writes decides: converted TypeScript keeps JavaScript's semantics
- *           (no runtime parameter guards, `new` allowed). The TypeScript compiler is
- *           loaded lazily, only here.
  *
  * The dialect is baked into the returned closure, so callers just pass code.
  *
- * Degraded mode: if tjs-lang can't be loaded, plain JS still runs unchanged
- * (`dialect: 'js'` is a no-op on it), so we pass the code through. A `ts` page
- * with no from-ts available likewise falls back to running the source as JS.
+ * Degraded mode: if tjs-lang can't be loaded, a `tjs` example runs as the JavaScript it may be.
  */
 /**
  * Is a REAL transform available for this dialect, or would `loadTransform` degrade?

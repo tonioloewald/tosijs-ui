@@ -1418,7 +1418,6 @@ export async function buildSite(
         const tjsEditorIsBundled = tjsEditorExternals.length === 0
         const externals = [
           'tjs-lang/browser',
-          'tjs-lang/browser/from-ts',
           ...tjsEditorExternals,
           ...(config.bundleExternals ?? []),
         ]
@@ -1869,19 +1868,15 @@ export async function buildSite(
       // Only RESOLUTION is allowed to fail quietly here. A copy that fails is a broken build
       // and throws; it used to share this `catch`, and would have been reported as "could not
       // be resolved … install tjs-lang".
-      let tjsBundles: { browser: string; fromTs: string } | null = null
+      let tjsBundle: string | null = null
       try {
-        tjsBundles = {
-          browser: Bun.resolveSync('tjs-lang/browser', PROJECT_ROOT),
-          fromTs: Bun.resolveSync('tjs-lang/browser/from-ts', PROJECT_ROOT),
-        }
+        tjsBundle = Bun.resolveSync('tjs-lang/browser', PROJECT_ROOT)
       } catch {
         // tjs-lang absent, or present without its browser bundles — reported below
       }
-      if (tjsBundles) {
+      if (tjsBundle) {
         await $`mkdir -p ${PUBLIC}/tjs`.text()
-        await $`cp ${tjsBundles.browser} ${PUBLIC}/tjs/tjs-browser.js`.text()
-        await $`cp ${tjsBundles.fromTs} ${PUBLIC}/tjs/tjs-browser-from-ts.js`.text()
+        await $`cp ${tjsBundle} ${PUBLIC}/tjs/tjs-browser.js`.text()
         const bp = config.basePath
         const base =
           !bp || bp === '/' ? '/tjs/' : bp.replace(/\/$/, '') + '/tjs/'
@@ -1893,29 +1888,24 @@ export async function buildSite(
         /*
         The copy was skipped, and that used to be the end of it (#210 item 6).
 
-        With no `tjs`/`ts` examples that is the right amount of noise: nothing needs the
+        With no `tjs` examples that is the right amount of noise: nothing needs the
         bundles. With them, every such example now loads tjs-lang from a CDN at the version
         tosijs-ui pins — not the one this project has, or is. tjs-lang's own site ran its
         examples against a released tjs-lang instead of the one being documented, from a
         worktree with no `dist/`, and nothing said so.
         */
-        let needed: string[] = []
+        let needed = false
         try {
           const corpus = JSON.parse(await Bun.file(DOCS_JSON).text())
           registerSiteDialects(config)
-          const live = liveFenceLanguages(corpus, config.liveExamples)
-          needed = ['tjs', 'ts'].filter((lang) => live.has(lang))
+          needed = liveFenceLanguages(corpus, config.liveExamples).has('tjs')
         } catch {
           // corpus unreadable — the build fails on that elsewhere, with a better message
         }
-        if (needed.length) {
+        if (needed) {
           misconfigured(
             config.strict,
-            `\n⚠️  This corpus has live ${needed
-              .map((l) => '`' + l + '`')
-              .join(
-                ' and '
-              )} examples, but \`tjs-lang/browser\` could not be resolved from\n` +
+            `\n⚠️  This corpus has live \`tjs\` examples, but \`tjs-lang/browser\` could not be resolved from\n` +
               `    ${PROJECT_ROOT}, so no same-origin copy was written to /tjs/.\n` +
               `    Those examples will load tjs-lang ${TJS_VERSION} from a CDN at run time,\n` +
               `    not the version this project has installed (or is).\n\n` +

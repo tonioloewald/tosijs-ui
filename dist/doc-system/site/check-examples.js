@@ -3,7 +3,7 @@ Build-time transpile check for live examples.
 
 Every executable code block in the corpus (`js` / `tjs` / `ts` / `test`) is put
 through the SAME front half of the runtime pipeline the live-example component
-uses — `rewriteImports` → the tjs-lang transform → `new AsyncFunction(...)` — so a
+uses — `rewriteImports` → the dialect's transform → `new AsyncFunction(...)` — so a
 block that can't build is caught *at authoring time*, on every page, instead of
 silently rendering an error only when someone opens that page. The two outcomes
 are graded differently (this is the point):
@@ -22,7 +22,8 @@ executed, so they're skipped.
 Build-time only (bun). Never import from browser code.
 */
 import { collectCodeTokens } from '../code-fences.js';
-import { rewriteImports, AsyncFunction, contextParamNames, loadTransform, transformAvailable, UnsupportedImportError, withoutExports, } from '../../live-example/code-transform.js';
+import { rewriteImports, AsyncFunction, contextParamNames, loadTransform, transformAvailable, UnsupportedImportError, } from '../../live-example/code-transform.js';
+import { withoutExports } from '../../live-example/without-exports.js';
 import { isLiveFence } from '../example-policy.js';
 // The default live-example context (matches the IIFE globals the pages provide).
 // A project that sets a custom `context` on its <tosi-doc-system> can pass its
@@ -88,9 +89,8 @@ export async function checkExamples(docs, opts = {}) {
     masquerade as "your document is broken".
     */
     const unavailable = new Set();
-    for (const d of ['tjs', 'ts'])
-        if (!(await transformAvailable(d)))
-            unavailable.add(d);
+    if (!(await transformAvailable('tjs')))
+        unavailable.add('tjs');
     const skipped = new Map();
     const overridden = new Set(opts.overriddenDialects ?? []);
     for (const doc of docs) {
@@ -125,13 +125,11 @@ export async function checkExamples(docs, opts = {}) {
                 const rewritten = rewriteImports(block.text, contextKeys, opts.importPrefix);
                 let js;
                 if (dialect === 'ts') {
-                    // Use bun's own transpiler — network-free (the runtime `ts` path
-                    // fetches the TypeScript compiler from a CDN, which can't run here).
-                    // We only need to validate that the source builds, not reproduce tjs
-                    // lowering exactly.
-                    tsTranspiler ??= new Bun.Transpiler({ loader: 'ts' });
-                    // The page removes `export` from a `ts` example when its tjs-lang can; so does
-                    // this, or a module-style example the page runs would fail the build.
+                    // Bun's own transpiler: like TypeScript's, it takes the types off and changes nothing.
+                    tsTranspiler ??= new Bun.Transpiler({
+                        loader: 'ts',
+                        deadCodeElimination: false,
+                    });
                     js = await withoutExports(tsTranspiler.transformSync(rewritten));
                 }
                 else if (dialect === 'tjs') {
@@ -143,13 +141,9 @@ export async function checkExamples(docs, opts = {}) {
                 }
                 // Syntax-validate the way the component does before running it.
                 new AsyncFunction(js);
-                // Bake only tjs: build and runtime share the SAME tjs transform, so the
-                // baked JS is byte-identical to what the page produces at runtime. (`ts`
-                // is transpiled here with bun but at runtime by the CDN TS compiler, so it
-                // stays on the runtime path — see self-contained-examples-plan.md.)
-                // Under `modules`, every script example is baked: the page runs the module and
-                // never the runtime transform, so build and runtime cannot disagree (#245).
-                if (dialect === 'tjs' || (opts.modules && block.lang !== 'test')) {
+                // What had to be compiled is baked, so that the page needn't. Under `modules`, every script
+                // example is: the page runs the module and never the runtime transform (#245).
+                if (dialect !== 'js' || (opts.modules && block.lang !== 'test')) {
                     let docBakes = bakes.get(doc.filename);
                     if (!docBakes)
                         bakes.set(doc.filename, (docBakes = new Map()));

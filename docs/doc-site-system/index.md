@@ -128,14 +128,16 @@ tools installed alongside tosijs-ui. `marked` is a peer; the rest are optional p
 build or the dev server reports when missing (`chokidar` is what the dev server watches with):
 
 ```bash
-bun add -d happy-dom tjs-lang marked chokidar
+bun add -d happy-dom marked chokidar
 ```
 
-`happy-dom` powers the theme-stylesheet step (the build runs with no real DOM);
-`tjs-lang` transpiles live-examples (vanilla JS via `dialect: 'js'`, plus real
-TypeScript); `marked` renders markdown. If one
+`happy-dom` powers the theme-stylesheet step (the build runs with no real DOM), and `marked`
+renders markdown. If one
 is absent the build fails mid-run with a `Cannot find package …` from inside
 `node_modules/tosijs-ui/dist/…` — that means a build-time peer isn't installed.
+
+Examples in `js` and `ts` need nothing more. Add `tjs-lang` if you have `tjs` ones, or use the
+[import resolver](#bundle).
 
 **5. dev-server TLS (once).** `devServer` serves over HTTPS and looks for
 `tls/key.pem` + `tls/certificate.pem`; if they're missing it tells you to run:
@@ -2224,7 +2226,7 @@ exported from `tosijs-ui/site`, and the previous build output is restored):
   pre-rendered markup. Deliberate only for a headless embedding.
 - **The corpus has executable fences but `bundleEntry` does not register `<tosi-example>`.**
   The code blocks would render as plain text.
-- **The corpus has live `tjs` / `ts` examples but `tjs-lang/browser` cannot be resolved.**
+- **The corpus has live `tjs` examples but `tjs-lang/browser` cannot be resolved.**
   No same-origin copy is written to `/tjs/`, so those examples load tjs-lang from a CDN at
   the version tosijs-ui pins, not the one your project has installed. Without `strict` this
   now prints a warning; before 1.16.7 it was silent.
@@ -2426,7 +2428,7 @@ of the six do not look like code you are asking to be *run* (#146):
 
 | fence | what happens |
 |---|---|
-| `js` `ts` `tjs` | executed as the example's script (`ts`/`tjs` are transpiled) |
+| `js` `ts` `tjs` | executed as the example's script (the build compiles `ts` and `tjs`) |
 | `html` | **rendered as the example's markup** |
 | `css` | **injected as a `<style>` on the page** |
 | `test` | executed as assertions, in its own scope |

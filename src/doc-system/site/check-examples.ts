@@ -3,7 +3,7 @@ Build-time transpile check for live examples.
 
 Every executable code block in the corpus (`js` / `tjs` / `ts` / `test`) is put
 through the SAME front half of the runtime pipeline the live-example component
-uses — `rewriteImports` → the tjs-lang transform → `new AsyncFunction(...)` — so a
+uses — `rewriteImports` → the dialect's transform → `new AsyncFunction(...)` — so a
 block that can't build is caught *at authoring time*, on every page, instead of
 silently rendering an error only when someone opens that page. The two outcomes
 are graded differently (this is the point):
@@ -30,14 +30,14 @@ import {
   loadTransform,
   transformAvailable,
   UnsupportedImportError,
-  withoutExports,
 } from '../../live-example/code-transform.js'
+import { withoutExports } from '../../live-example/without-exports.js'
 import type { Doc } from './docs.js'
 import { isLiveFence, type ExamplePolicy } from '../example-policy.js'
 import type { ExampleBakes } from '../render.js'
 
 declare const Bun: {
-  Transpiler: new (opts: { loader: string }) => {
+  Transpiler: new (opts: { loader: string; deadCodeElimination?: boolean }) => {
     transformSync(code: string): string
   }
 }
@@ -99,11 +99,10 @@ export interface ExampleCheck {
    */
   warnings: ExampleProblem[]
   /**
-   * Build-time transpiled JS for `tjs` blocks, grouped by doc filename, each keyed
+   * Build-time transpiled JS for `tjs` and `ts` blocks, grouped by doc filename, each keyed
    * by exact source text. The renderer embeds a doc's bakes as hidden scripts (so
-   * the pre-rendered page RUNS without the tjs transpiler), and they're attached to
-   * each Doc in docs.json so client-side SPA navigation gets them too. Only `tjs` is
-   * baked: its build transform is identical to the runtime one, so the bytes match.
+   * the pre-rendered page RUNS without a compiler), and they're attached to
+   * each Doc in docs.json so client-side SPA navigation gets them too.
    * See self-contained-examples-plan.md.
    */
   bakes: Map<string, ExampleBakes>
@@ -170,8 +169,7 @@ export async function checkExamples(
   masquerade as "your document is broken".
   */
   const unavailable = new Set<string>()
-  for (const d of ['tjs', 'ts'] as const)
-    if (!(await transformAvailable(d))) unavailable.add(d)
+  if (!(await transformAvailable('tjs'))) unavailable.add('tjs')
   const skipped = new Map<string, number>()
   const overridden = new Set(opts.overriddenDialects ?? [])
 
@@ -208,13 +206,11 @@ export async function checkExamples(
         )
         let js: string
         if (dialect === 'ts') {
-          // Use bun's own transpiler — network-free (the runtime `ts` path
-          // fetches the TypeScript compiler from a CDN, which can't run here).
-          // We only need to validate that the source builds, not reproduce tjs
-          // lowering exactly.
-          tsTranspiler ??= new Bun.Transpiler({ loader: 'ts' })
-          // The page removes `export` from a `ts` example when its tjs-lang can; so does
-          // this, or a module-style example the page runs would fail the build.
+          // Bun's own transpiler: like TypeScript's, it takes the types off and changes nothing.
+          tsTranspiler ??= new Bun.Transpiler({
+            loader: 'ts',
+            deadCodeElimination: false,
+          })
           js = await withoutExports(tsTranspiler.transformSync(rewritten))
         } else if (dialect === 'tjs') {
           const transform = await loadTransform('tjs')
@@ -225,13 +221,9 @@ export async function checkExamples(
         // Syntax-validate the way the component does before running it.
 
         new (AsyncFunction as any)(js)
-        // Bake only tjs: build and runtime share the SAME tjs transform, so the
-        // baked JS is byte-identical to what the page produces at runtime. (`ts`
-        // is transpiled here with bun but at runtime by the CDN TS compiler, so it
-        // stays on the runtime path — see self-contained-examples-plan.md.)
-        // Under `modules`, every script example is baked: the page runs the module and
-        // never the runtime transform, so build and runtime cannot disagree (#245).
-        if (dialect === 'tjs' || (opts.modules && block.lang !== 'test')) {
+        // What had to be compiled is baked, so that the page needn't. Under `modules`, every script
+        // example is: the page runs the module and never the runtime transform (#245).
+        if (dialect !== 'js' || (opts.modules && block.lang !== 'test')) {
           let docBakes = bakes.get(doc.filename)
           if (!docBakes) bakes.set(doc.filename, (docBakes = new Map()))
           docBakes.set(block.text, {

@@ -4,7 +4,7 @@ import { test, expect } from './fixtures'
 The two tjs-lang features tosijs-ui feature-detects, against the tjs-lang the site actually
 serves (GitHub #210 item 5, #216 item 3):
 
-- `stripExports` (0.14.0-rc.4 on): a `tjs` or `ts` example written as a module runs;
+- `stripExports` (0.14.0-rc.4 on): a `tjs` example written as a module runs;
 - `prelude` / `body` (0.14.0-rc.5 on): a console line has its own value and its JavaScript.
 
 Every other test of these uses a stand-in, so this is the one that holds the real contract.
@@ -63,19 +63,6 @@ test('a tjs example written as a module runs', async ({ page }) => {
     `export const five = 5\nexport function next(n: 0) { return n + 1 }\npreview.textContent = 'tjs says ' + next(five)`
   )
   await expect(page.locator('#rc-example .preview')).toHaveText('tjs says 6')
-})
-
-test('a ts example written as a module runs', async ({ page }) => {
-  await requireServed(page)
-  await mount(
-    page,
-    'ts',
-    `export const five: number = 5\nexport function next(n: number): number { return n + 1 }\npreview.textContent = 'ts says ' + next(five)`
-  )
-  // generous: the first ts example fetches the TypeScript compiler
-  await expect(page.locator('#rc-example .preview')).toHaveText('ts says 6', {
-    timeout: 30_000,
-  })
 })
 
 test('a tjs console line has its own value and its JavaScript', async ({
