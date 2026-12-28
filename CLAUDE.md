@@ -86,7 +86,9 @@ A test can sit beside the code it tests, in `if (import.meta.inlineTest) { … }
 the file doesn't export: prefer that to exporting something only for a test. A one-line
 `@example call(1) // 'literal'` in a doc comment runs too. `src/inline.test.ts` collects them for
 `bun test`; `browserTest`s (anything that needs layout) run in `tests/inline-tests.pw.ts`. The
-build cuts them out of `dist/`. `src/docs/inline-tests.md` is the guide, `src/inline-tests/` the code.
+build cuts them out of `dist/`, and type-checks the `@example`s. `src/docs/inline-tests.md` is the
+guide, `src/inline-tests/` the code. Don't build on TypeScript's compiler API: `typescript@7`, which
+new projects get, hasn't one (use the `tsc` command, or `@codemirror/lang-javascript`'s parser).
 
 #### Inline doc tests
 
@@ -454,7 +456,8 @@ How grouping works (`insert-examples.ts`):
 **Execution model** (`src/live-example/execution.ts`):
 
 - Each code block type (`js`, `test`) runs as a **separate** `AsyncFunction` invocation
-- `import { x } from 'tosijs-ui'` is rewritten to `const { x } = tosijsui` (also works for `'tosijs'` → `tosijs`). `{ named }`, `* as ns` and default forms are all supported, in **either quote style** — single-quote-only was a real trap, because Prettier normalises fenced code in `.md` to double quotes and silently turned every example into a non-running one (#141).
+- `import { x } from 'tosijs-ui'` is rewritten to `const { x } = tosijsui` (also works for `'tosijs'` → `tosijs`). `{ named }`, `* as ns` and default forms are all supported, in **either quote style** — single-quote-only was a real trap, because Prettier normalises fenced code in `.md` to double quotes and silently turned every example into a non-running one (#141). `'tosijs-ui/qr'` and the other parts the root leaves out are the page's own copy too: write the import an app would (#6016)
+- A full build runs `tsc` over the examples (`src/doc-system/site/type-check-examples.ts`), and `strict: true` in our site config makes a mistake fail it. `js` and `test` are checked for names only, `ts` in full; `// @ts-expect-error` marks one that is wrong on purpose
 - `import { x } from 'tosijs'.elements` works — the `.elements` accessor is preserved after rewriting
 - Variables/imports from a `js` block are NOT available in `test` blocks — each block has its own scope
 - The `preview` DOM element is injected as a context variable, shared across blocks in the same example

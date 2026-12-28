@@ -180,6 +180,8 @@ try {
       '```js\n' +
       `import { hello } from 'consumer-smoke'\n` +
       `preview.textContent = hello\n` +
+      '```\n\nAnd one that only works on the page:\n\n```js\n' +
+      `forgotten = tosijsui\n` +
       '```\n'
   )
   /*
@@ -835,6 +837,30 @@ try {
     !/display-only/.test(buildOut),
     buildOut.slice(-500)
   )
+
+  /*
+  The examples' names, checked with the project's own typescript (#6016). A warning, so that
+  upgrading breaks nobody's build, unless the site config says `strict`.
+  */
+  check(
+    'a mistake in an example is a warning, with its file and line',
+    /src\/index\.md:13 \(js\) Cannot find name 'forgotten'/.test(buildOut),
+    buildOut.slice(-800)
+  )
+  {
+    const strict =
+      await $`bun -e ${"const { buildSite } = await import('tosijs-ui/site'); const config = (await import('./site.config.ts')).default; await buildSite({ ...config, strict: true, outputDir: 'strict-docs' })"}`
+        .cwd(proj)
+        .nothrow()
+        .quiet()
+    const said = strict.stdout.toString() + strict.stderr.toString()
+    check(
+      '…and fails the build under `strict`',
+      strict.exitCode !== 0 &&
+        /SiteMisconfiguredError[\s\S]*'forgotten'/.test(said),
+      said.slice(-600)
+    )
+  }
 
   /*
   The hydration bundle must land in the SITE output, and the library tree must stay clean.

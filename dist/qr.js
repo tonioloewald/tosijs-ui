@@ -34,7 +34,7 @@ Type into the field and the code follows:
 
 ```js
 import { elements } from 'tosijs'
-import { tosiQr } from 'tosijs-ui'
+import { tosiQr } from 'tosijs-ui/qr'
 
 const { input, div } = elements
 const qr = tosiQr({ value: 'Hello' })
@@ -139,7 +139,7 @@ The encoder is byte mode, versions 1 to 40, with the mask chosen by the penalty 
 ISO/IEC 18004. Its tests compare it module for module with qrcode-generator at every version and
 level, and read its codes back with jsQR.
 */
-/*{ "headTitle": "<tosi-qr> QR codes in SVG — tosijs-ui", "parent": "Components", "description": "<tosi-qr> draws text as a QR code in SVG, with error correction L to H, a logo it makes sure the code can read past, and brand colours; tosijs-ui/qr-svg draws the same code without a DOM." }*/
+/*{ "headTitle": "<tosi-qr> QR codes in SVG — tosijs-ui", "parent": "Components", "description": "<tosi-qr> draws text as a QR code in SVG, with error correction L to H, a logo the code still reads past, and brand colours. tosijs-ui/qr-svg needs no DOM." }*/
 import { varDefault, withAttributes } from 'tosijs';
 import { qrSvg } from './qr-svg.js';
 import { localizeAt } from './locale-scope.js';

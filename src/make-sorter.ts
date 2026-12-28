@@ -35,7 +35,7 @@ function person({first, last, age}) {
 }
 
 const list = ul()
-sortPicker = select(
+const sortPicker = select(
   option('Sort by first', {value: 'firstSort'}),
   option('Sort by first (desc)', {value: 'firstDescSort'}),
   option('Sort by last, first', {value: 'nameSort'}),

@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="doc-system.css?v=8e7524b4c2ce" data-tosi-doc-system />
+  <link rel="stylesheet" href="doc-system.css?v=2ffca2a5b824" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>Inline tests — tosijs-ui</title>
   <meta name="description" content="Tests and one-line examples beside the TypeScript they test, private functions included. bun test runs them, and none of it ships." />
@@ -43,13 +43,13 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://ui.tosijs.net/og/index.webp" />
   <meta name="twitter:image:alt" content="Inline tests — tosijs-ui" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Inline tests","description":"Tests and one-line examples beside the TypeScript they test, private functions included. bun test runs them, and none of it ships.","url":"https://ui.tosijs.net/inline-tests/","inLanguage":"en","image":"https://ui.tosijs.net/og/index.webp","dateModified":"2026-12-28T19:51:40.079Z","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Inline tests","description":"Tests and one-line examples beside the TypeScript they test, private functions included. bun test runs them, and none of it ships.","url":"https://ui.tosijs.net/inline-tests/","inLanguage":"en","image":"https://ui.tosijs.net/og/index.webp","dateModified":"2026-12-28T20:17:00.031Z","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Helper Libraries","item":"https://ui.tosijs.net/helper-libraries/"},{"@type":"ListItem","position":2,"name":"Inline tests","item":"https://ui.tosijs.net/inline-tests/"}]}</script>
   <link rel="icon" href="favicon.svg" />
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="docs.json?v=e877744e9a3d" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
+  <tosi-doc-system docs="docs.json?v=965064b44696" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
   <article class="doc-content" data-doc="inline-tests.md">
 <h1 id="inline-tests">Inline tests</h1>
 <!--{ "parent": "Helper Libraries", "description": "Tests and one-line examples beside the TypeScript they test, private functions included. bun test runs them, and none of it ships." }-->
@@ -102,7 +102,8 @@ literal: a string, a number, <code>true</code>, <code>null</code>, or an array o
 </code></pre>
 <p>It is compared as <code>toEqual</code> does, and a promise is awaited first. Editors show the example when you
 point at the function, so it documents the function and can&#39;t go out of date. Any other <code>@example</code>
-is left alone.</p>
+is left alone. A comment isn&#39;t something <code>tsc</code> checks, but <a href="/doc-site-system/#names-and-types"><code>buildSite</code></a>
+does.</p>
 <h2 id="fixtures">Fixtures</h2>
 <p>What the tests of a file share is a <code>const</code> inside the guard. <code>beforeAll</code>, <code>beforeEach</code>,
 <code>afterEach</code>, <code>afterAll</code> and <code>describe</code> are there too, and they apply to that file only.</p>
@@ -133,7 +134,7 @@ still works, but carries the tests, so check the result:</p>
 <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token function">shipsInlineTests</span><span class="token punctuation">(</span><span class="token keyword">await</span> Bun<span class="token punctuation">.</span><span class="token function">file</span><span class="token punctuation">(</span><span class="token string">'dist/main.js'</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token function">text</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
   <span class="token keyword">throw</span> <span class="token keyword">new</span> <span class="token class-name">Error</span><span class="token punctuation">(</span><span class="token string">'the bundle has inline tests in it'</span><span class="token punctuation">)</span>
 </code></pre>
-<p>For a library that <code>tsc</code> writes, call <code>stripInlineTests(&#39;dist&#39;)</code> from <code>tosijs-ui/site</code> afterwards.
+<p>For a library that <code>tsc</code> writes, call <code>await stripInlineTests(&#39;dist&#39;)</code> from <code>tosijs-ui/site</code> afterwards.
 It cuts the tests out and leaves their lines empty, so comments and source maps stay right. It
 returns the places it had to leave, such as a guard inside a function.</p>
 <p>If your package publishes its <code>src/</code> folder, the tests are in there.</p>
@@ -272,6 +273,6 @@ one <a href="/component/">live examples</a> have, with fewer matchers than Bun&#
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="hydrate-fpq9n8ve.js"></script>
+  <script type="module" src="hydrate-pg83hqqm.js"></script>
 </body>
 </html>

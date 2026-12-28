@@ -50,6 +50,7 @@ import { sourceDates } from './page-dates.js';
 import { DEFAULT_DOC_IGNORES } from './docs.js';
 import { importsFromOutside, NO_MACROS } from './bundle-safety.js';
 import { NO_INLINE_TESTS } from './strip-inline-tests.js';
+import { formatTypeProblems, projectTsc, typeCheckExamples, } from './type-check-examples.js';
 import { writesOutsideOutputDir } from './host-preset.js';
 import { generateSite } from './generate-site.js';
 import { servedBundleProblem } from './restamp.js';
@@ -254,6 +255,45 @@ async function checkExamplesInChild(docsJson, importPrefix, contextKeys = [], li
         const corpus = JSON.parse(await Bun.file(docsJson).text());
         return checkExamples(corpus, options);
     }
+}
+/**
+ * Type-check the examples (#6016): a warning, or a failed build under `strict`. On a full build
+ * only: it needs the library's own declarations, which a dev server's rebuild may not have made
+ * yet, and takes a second or two.
+ */
+async function checkExampleTypes(config, docsJson) {
+    const check = config.checkExamples;
+    if (check === false || (typeof check === 'object' && check.types === false))
+        return;
+    const root = path.resolve('.');
+    const tsc = projectTsc(root);
+    if (!tsc) {
+        console.log(`ℹ️  This project has no \`typescript\`, so the names and types in its examples weren't checked.`);
+        return;
+    }
+    const { problems, unchecked } = await typeCheckExamples(JSON.parse(await Bun.file(docsJson).text()), {
+        root,
+        tsc,
+        contextKeys: (typeof check === 'object' && check.contextKeys) || [],
+        liveExamples: config.liveExamples,
+        overriddenDialects: normalizeDialectNames(config.dialects),
+    });
+    if (unchecked.length)
+        console.log(`ℹ️  ${unchecked.join('\n   ')}`);
+    if (problems.length)
+        misconfigured(config.strict, `⚠️  ${problems.length} mistake(s) in the examples. They may run on the page, and fail for ` +
+            `whoever pastes them into a module:\n\n${formatTypeProblems(problems)}\n\n` +
+            `   One that is wrong on purpose says so with \`// @ts-expect-error\` on the line above ` +
+            `(checkExamples: { types: false } turns this check off).\n`);
+}
+/**
+ * Whether this is a build of the whole project from the command line or CI, and not one of a dev
+ * server's, which happens at every save.
+ */
+function isFullBuild(opts) {
+    const holder = currentHolder('.');
+    return (!opts.skipAudit &&
+        !(holder?.pid === process.pid && holder.role === 'dev-server'));
 }
 /**
  * Gzip-size a file IN A CHILD. zlib's gzip is native and strands memory the JS heap
@@ -585,6 +625,8 @@ export async function buildSite(config, opts = {}) {
         const holder = lock.holder;
         if (canDelegateTo(holder)) {
             const delegated = await delegateBuild(holder, config.outputDir ?? 'docs', configFingerprint(config));
+            if (delegated && isFullBuild(opts))
+                await checkExampleTypes(config, config.docsJson ?? 'demo/docs.json');
             if (delegated !== null)
                 return delegated;
         }
@@ -1070,6 +1112,9 @@ export async function buildSite(config, opts = {}) {
                             : `use \`libraryTsconfig\` with "emitDeclarationOnly": true so tsc emits only the .d.ts files.`));
                 }
             }
+            // After the library, whose declarations its own examples are checked against.
+            if (!libraryBuildFailed && isFullBuild(opts))
+                await checkExampleTypes(config, DOCS_JSON);
             // The hydration bundle. If bundleEntry is set we build it (IIFE), else pages
             // load config.scriptUrl (default /iife.js) — a prebuilt/CDN bundle the
             // consumer supplies (e.g. via staticDirs or an absolute URL).
@@ -1877,13 +1922,11 @@ export async function buildSite(config, opts = {}) {
             the first full build in a process, never under a dev server, and not when
             TOSIJS_A11Y_AUDIT=off asks a build to skip them while the mode stays on (#3585).
             */
-            const lockHolder = currentHolder('.');
             const a11yChecksOff = process.env.TOSIJS_A11Y_AUDIT?.toLowerCase() === 'off';
             const accessibilityRelease = !!config.accessibility &&
-                !opts.skipAudit &&
+                isFullBuild(opts) &&
                 !a11yChecksOff &&
-                !auditedAccessibility &&
-                !(lockHolder?.pid === process.pid && lockHolder.role === 'dev-server');
+                !auditedAccessibility;
             if (config.accessibility && a11yChecksOff && !auditedAccessibility) {
                 auditedAccessibility = true;
                 console.log('♿ TOSIJS_A11Y_AUDIT=off: no axe audit and no Ace check on this build, so the ePub claims no conformance');

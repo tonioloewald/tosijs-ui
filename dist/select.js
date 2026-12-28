@@ -13,8 +13,10 @@ built in `<select>` element that addresses its various shortcomings.
 - available options are set via the `options` attribute or the element's `options` property (not `<option>` elements)
 
 ```js
-const { tosiSelect } = tosijsui
-const { icons } = tosijsui
+import { elements } from 'tosijs'
+import { tosiSelect, icons } from 'tosijs-ui'
+
+const { div } = elements
 
 const simpleSelect = tosiSelect({
   title: 'simple select',
@@ -45,7 +47,6 @@ const iconsOnly = tosiSelect({
   placeholder: 'pick an icon'
 })
 
-const { div } = tosijs.elements
 preview.append(
   div(
     {
@@ -224,7 +225,7 @@ You can look at the console to see the events triggered by the second example.
 options.
 
 ```js
-const { tosiSelect } = tosijsui
+import { tosiSelect } from 'tosijs-ui'
 
 preview.append(
   tosiSelect({

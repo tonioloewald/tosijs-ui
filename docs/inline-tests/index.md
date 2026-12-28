@@ -68,7 +68,8 @@ const cents = (euros: number): number => Math.round(euros * 100)
 
 It is compared as `toEqual` does, and a promise is awaited first. Editors show the example when you
 point at the function, so it documents the function and can't go out of date. Any other `@example`
-is left alone.
+is left alone. A comment isn't something `tsc` checks, but [`buildSite`](/doc-site-system/#names-and-types)
+does.
 
 ## Fixtures
 
@@ -114,7 +115,7 @@ if (shipsInlineTests(await Bun.file('dist/main.js').text()))
   throw new Error('the bundle has inline tests in it')
 ```
 
-For a library that `tsc` writes, call `stripInlineTests('dist')` from `tosijs-ui/site` afterwards.
+For a library that `tsc` writes, call `await stripInlineTests('dist')` from `tosijs-ui/site` afterwards.
 It cuts the tests out and leaves their lines empty, so comments and source maps stay right. It
 returns the places it had to leave, such as a guard inside a function.
 

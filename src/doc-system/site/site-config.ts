@@ -424,6 +424,8 @@ export interface SiteConfig {
    *   the corpus has executable fences and it does not register `<tosi-example>`.
    * - The corpus has live `tjs`/`ts` examples but `tjs-lang/browser` cannot be resolved, so
    *   they would load a CDN copy at tosijs-ui's pinned version instead of yours.
+   * - An example uses a name it never declares, imports one that isn't exported, or (in `ts`)
+   *   has a type error.
    */
   strict?: boolean
   /**
@@ -511,8 +513,12 @@ export interface SiteConfig {
    * library — and with the guard off, broken snippets ship: one adopter published a page
    * teaching its own core contract with a hard `SyntaxError` in the example, plus ten pages
    * importing a symbol their barrel did not export (tosijs-ui#71).
+   *
+   * A full build also checks the examples' names and types with your project's `typescript`,
+   * and warns (or fails, under `strict`): an example can run on the page and still fail when it
+   * is pasted into a module. `types: false` turns that part off.
    */
-  checkExamples?: boolean | { contextKeys?: string[] }
+  checkExamples?: boolean | { contextKeys?: string[]; types?: boolean }
 
   /**
    * Opt in to the import-resolver service worker (tjs-lang 0.11+): live examples can

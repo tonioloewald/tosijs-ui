@@ -65,7 +65,7 @@ form.submitCallback = (value, isValid) => {
   if (!isValid) return
   TosiNotification.maxVisible = maxVisible()
   if (value.type.startsWith('progress')) {
-    startTime = Date.now()
+    const startTime = Date.now()
     const { message, duration, icon } = value
     close = postNotification({
       message,

@@ -513,7 +513,7 @@ it at each release, so the change reads release over release rather than since w
 
 | field           | default | purpose                                                                                                   |
 | --------------- | ------- | --------------------------------------------------------------------------------------------------------- |
-| `checkExamples` | `true`  | transpile every executable example at build time; `{ contextKeys: [...] }` extends the resolvable imports |
+| `checkExamples` | `true`  | transpile every executable example at build time, and check its names and types; `{ contextKeys: [...] }` extends the resolvable imports, `{ types: false }` leaves the names and types out |
 
 Every ` ```js ` / ` ```ts ` / ` ```tjs ` / ` ```test ` block is compiled during the build, on
 every page, so a syntax error or a bad import is caught once rather than when a reader opens
@@ -533,6 +533,39 @@ checkExamples: { contextKeys: ['my-lib'] }   // ADDED to the defaults, not subst
 `checkExamples: false` disables it entirely. Worth knowing what that costs: with the guard
 off, one adopter published a page teaching its own core contract with a hard `SyntaxError` in
 the example, plus ten pages importing a symbol their barrel did not export.
+
+#### Names and types
+
+An example can run on the page and still fail for whoever pastes it into a module: it uses a
+variable it never declared, or a name that only your site's bundle has. So a full build
+(`bun run build`, not a dev server's rebuild) also runs your project's `tsc` over the examples,
+and warns with the file and the line:
+
+```
+⚠️  2 mistake(s) in the examples. They may run on the page, and fail for whoever pastes them into a module:
+
+  src/make-sorter.ts:45 (js) Cannot find name 'sortPicker'.
+      | sortPicker = select(
+  src/qr.ts:37 (js) Module '"tosijs-ui"' has no exported member 'tosiQr'.
+      | import { tosiQr } from 'tosijs-ui'
+```
+
+Under [`strict`](#strict-builds-strict) they fail the build.
+
+- **A `ts` example is checked in full**, as strictly as your `tsconfig.json` says.
+- **A `js` example or a `test` is checked for names only**: undeclared ones, and imports that
+  aren't exported. JavaScript has no way to say what `querySelector` returned, so its types aren't.
+- **A one-line [`@example`](/inline-tests/)** is checked in its own file, if your `tsconfig.json`
+  includes that.
+- **One that is wrong on purpose** says so as TypeScript does, with `// @ts-expect-error` on the
+  line above.
+- **A global your pages have**, such as a map library from a `<script>`, is one you declare in a
+  `.d.ts` file your `tsconfig.json` includes.
+- `checkExamples: { types: false }` turns it off. Without `typescript` in the project the build
+  says that nothing was checked.
+
+What the root of tosijs-ui leaves out is imported from its part, as in an app:
+`import { tosiQr } from 'tosijs-ui/qr'`. On the page that is the copy the page already has.
 
 ### Static assets
 
@@ -2210,6 +2243,8 @@ exported from `tosijs-ui/site`, and the previous build output is restored):
   [`restampSite`](#bundles--live-examples-read-this) after replacing it. That one throws from
   `restampSite`, before it writes anything, so there is no build output to restore.
 
+- **An example has a mistake in it**: a name it never declares, an import that isn't exported, or
+  in `ts` a type error. See [names and types](#names-and-types).
 - **A local image cannot be bound into the ePub** (missing, outside the site, or not an ePub
   image type; see [the book](#the-book-epub--the-book-manifest)). The warning lists them.
 

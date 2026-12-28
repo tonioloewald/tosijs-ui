@@ -3,6 +3,7 @@ import {
   rewriteContextImports,
   AsyncFunction,
   contextParamNames,
+  type TEST_GLOBALS,
 } from './code-transform.js'
 import {
   firstUserStackFrame,
@@ -381,9 +382,7 @@ export async function runTests(
   const results: TestResult[] = []
   const testContext = createTestContext(results)
 
-  const fullContext = {
-    preview,
-    ...context,
+  const testGlobals: Record<(typeof TEST_GLOBALS)[number], unknown> = {
     expect: testContext.expect,
     test: testContext.test,
     describe: testContext.describe,
@@ -391,6 +390,7 @@ export async function runTests(
     waitFor: (selector: string, timeout?: number) =>
       waitFor(preview, selector, timeout),
   }
+  const fullContext = { preview, ...context, ...testGlobals }
 
   try {
     const code = rewriteContextImports(testCode, context)

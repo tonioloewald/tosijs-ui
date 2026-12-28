@@ -11,9 +11,6 @@ Each theme builds out from one colour, and every link of the chain can be overri
 the root colour and everything derived from it follows; override a link and what hangs from
 it follows the override instead.
 
-In an app, import the editor from `tosijs-ui/theme-editor`. (The examples here import from
-`tosijs-ui` because doc pages run against the full bundle.)
-
 ## Material 3 tokens
 
 Material's own token names (`--md-sys-color-primary`, `--md-sys-shape-corner-*`,
@@ -110,7 +107,7 @@ primary colour.
 </div>
 ```
 ```js
-import { tosiThemeEditor } from 'tosijs-ui'
+import { tosiThemeEditor } from 'tosijs-ui/theme-editor'
 
 preview.querySelector('.md-stage').prepend(
   tosiThemeEditor({
@@ -221,7 +218,7 @@ and field follow in the browser because they are mixed from the tint.
 </div>
 ```
 ```js
-import { tosiThemeEditor } from 'tosijs-ui'
+import { tosiThemeEditor } from 'tosijs-ui/theme-editor'
 
 preview.querySelector('.glass-stage').prepend(
   tosiThemeEditor({

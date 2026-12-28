@@ -8,14 +8,13 @@ It is how a doc site's dev server asks a person to try something an agent cannot
 changed. Saving the answer is up to you.
 
 In an app, import it from `tosijs-ui/checklist`: it is not in the root barrel, so an app that
-does not use it ships none of it. (The example below imports from `tosijs-ui` because doc pages
-run against the full bundle.)
+does not use it ships none of it.
 
 A list has a `title` and either `items` or `sections`, each with a `title` and `items`. An item
 is text, or `{ id, text, url, steps }`. Items without an `id` are numbered (`s1-1`, `s1-2`, …).
 
 ```js
-import { tosiChecklist } from 'tosijs-ui'
+import { tosiChecklist } from 'tosijs-ui/checklist'
 
 const list = tosiChecklist({
   value: {

@@ -33,7 +33,7 @@ Type into the field and the code follows:
 
 ```js
 import { elements } from 'tosijs'
-import { tosiQr } from 'tosijs-ui'
+import { tosiQr } from 'tosijs-ui/qr'
 
 const { input, div } = elements
 const qr = tosiQr({ value: 'Hello' })

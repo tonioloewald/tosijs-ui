@@ -260,15 +260,14 @@ export function createTestContext(results, timeout = TEST_TIMEOUT) {
 export async function runTests(testCode, preview, context, transform) {
     const results = [];
     const testContext = createTestContext(results);
-    const fullContext = {
-        preview,
-        ...context,
+    const testGlobals = {
         expect: testContext.expect,
         test: testContext.test,
         describe: testContext.describe,
         waitMs,
         waitFor: (selector, timeout) => waitFor(preview, selector, timeout),
     };
+    const fullContext = { preview, ...context, ...testGlobals };
     try {
         const code = rewriteContextImports(testCode, context);
         const transformedCode = (await transform(code, { transforms: ['typescript'] })).code;

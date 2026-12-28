@@ -1467,7 +1467,7 @@ rather than `before`/`after` to avoid the native `Element.before()`/`after()`
 methods.)
 
 ```js
-const { tosiDiff } = tosijsui
+import { tosiDiff } from 'tosijs-ui'
 
 preview.append(
   tosiDiff({
@@ -1495,7 +1495,7 @@ reviewing a suggestion, and the component's own vocabulary is original/modified 
 is hardcoded. Pass already-localized strings; the host owns that choice.
 
 ```js
-const { tosiDiff } = tosijsui
+import { tosiDiff } from 'tosijs-ui'
 
 const diff = tosiDiff({
   original: 'The cat sat on the mat.\nIt was a sunny day.\nThe end.',
@@ -1514,7 +1514,7 @@ preview.append(diff, result)
 ```
 
 ```test
-const { tosiDiff } = tosijsui
+import { tosiDiff } from 'tosijs-ui'
 const el = tosiDiff({
   original: 'a\nKEEP\nc\nDROP\ne',
   modified: 'a\nNEW1\nc\nNEW2\ne',
@@ -1970,7 +1970,7 @@ Here a tiny `run` dialect is registered and an example is created in it. The exa
 its code with its `<>` button (not this example's) to see its **Docs** tab beside its source.
 
 ```js
-import { registerDialect, liveExample } from 'tosijs-ui'
+import { registerDialect, liveExample } from 'tosijs-ui/live-example'
 
 registerDialect('reverse', {
   label: 'Reverse',
@@ -2621,7 +2621,7 @@ great place to start: its SVGs drop straight into `defineIcons()` (see
 [Need More Icons?](#need-more-icons)).
 
 ```js
-const  { tosi, elements } = tosijs
+import { tosi, elements } from 'tosijs'
 import { icons, svgIcon, postNotification } from 'tosijs-ui'
 
 const { div, span, input, select, option } = elements
@@ -4941,7 +4941,7 @@ form.submitCallback = (value, isValid) => {
   if (!isValid) return
   TosiNotification.maxVisible = maxVisible()
   if (value.type.startsWith('progress')) {
-    startTime = Date.now()
+    const startTime = Date.now()
     const { message, duration, icon } = value
     close = postNotification({
       message,
@@ -5630,7 +5630,7 @@ Type into the field and the code follows:
 
 ```js
 import { elements } from 'tosijs'
-import { tosiQr } from 'tosijs-ui'
+import { tosiQr } from 'tosijs-ui/qr'
 
 const { input, div } = elements
 const qr = tosiQr({ value: 'Hello' })
@@ -7294,7 +7294,7 @@ reads which from the container, and changes its cursor and orientation to match.
 }
 ```
 ```test
-const { TosiSplitter } = tosijsui
+import { TosiSplitter } from 'tosijs-ui'
 const splitter = preview.querySelector('.split-row tosi-splitter')
 test('a splitter in a row is a vertical separator', () => {
   expect(splitter instanceof TosiSplitter).toBe(true)
@@ -9354,7 +9354,7 @@ These components can be used directly in a standard `<form>` element with full s
 }
 ```
 ```js
-const { TosiDialog } = tosijsui
+import { TosiDialog } from 'tosijs-ui'
 const form = preview.querySelector('#native-form')
 
 form.addEventListener('submit', (e) => {
@@ -9454,7 +9454,7 @@ and validation without needing the hidden input workaround that `tosi-field` use
 }
 ```
 ```js
-const { TosiDialog } = tosijsui
+import { TosiDialog } from 'tosijs-ui'
 const tosiForm = preview.querySelector('#tosi-form')
 
 // Set up submit callback
@@ -9632,7 +9632,7 @@ These prevent the user from changing the displayed month. This example is `reado
 }
 ```
 ```js
-const { TosiDialog } = tosijsui
+import { TosiDialog } from 'tosijs-ui'
 const form = preview.querySelector('#date-form')
 
 form.addEventListener('submit', (e) => {
@@ -9951,7 +9951,7 @@ Source: https://ui.tosijs.net/password-strength/
 that renders a rating using icons.
 
 ```js
-const { tosiRating } = tosijsui
+import { tosiRating } from 'tosijs-ui'
 preview.append(
   tosiRating({ value: 3.4 }),
   tosiRating({ min: 0, value: 3.4, step: 0.5, hollow: true }),
@@ -10612,8 +10612,10 @@ built in `<select>` element that addresses its various shortcomings.
 - available options are set via the `options` attribute or the element's `options` property (not `<option>` elements)
 
 ```js
-const { tosiSelect } = tosijsui
-const { icons } = tosijsui
+import { elements } from 'tosijs'
+import { tosiSelect, icons } from 'tosijs-ui'
+
+const { div } = elements
 
 const simpleSelect = tosiSelect({
   title: 'simple select',
@@ -10644,7 +10646,6 @@ const iconsOnly = tosiSelect({
   placeholder: 'pick an icon'
 })
 
-const { div } = tosijs.elements
 preview.append(
   div(
     {
@@ -10823,7 +10824,7 @@ You can look at the console to see the events triggered by the second example.
 options.
 
 ```js
-const { tosiSelect } = tosijsui
+import { tosiSelect } from 'tosijs-ui'
 
 preview.append(
   tosiSelect({
@@ -11122,14 +11123,13 @@ It is how a doc site's dev server asks a person to try something an agent cannot
 changed. Saving the answer is up to you.
 
 In an app, import it from `tosijs-ui/checklist`: it is not in the root barrel, so an app that
-does not use it ships none of it. (The example below imports from `tosijs-ui` because doc pages
-run against the full bundle.)
+does not use it ships none of it.
 
 A list has a `title` and either `items` or `sections`, each with a `title` and `items`. An item
 is text, or `{ id, text, url, steps }`. Items without an `id` are numbered (`s1-1`, `s1-2`, …).
 
 ```js
-import { tosiChecklist } from 'tosijs-ui'
+import { tosiChecklist } from 'tosijs-ui/checklist'
 
 const list = tosiChecklist({
   value: {
@@ -11727,7 +11727,8 @@ const cents = (euros: number): number => Math.round(euros * 100)
 
 It is compared as `toEqual` does, and a promise is awaited first. Editors show the example when you
 point at the function, so it documents the function and can't go out of date. Any other `@example`
-is left alone.
+is left alone. A comment isn't something `tsc` checks, but [`buildSite`](/doc-site-system/#names-and-types)
+does.
 
 ## Fixtures
 
@@ -11773,7 +11774,7 @@ if (shipsInlineTests(await Bun.file('dist/main.js').text()))
   throw new Error('the bundle has inline tests in it')
 ```
 
-For a library that `tsc` writes, call `stripInlineTests('dist')` from `tosijs-ui/site` afterwards.
+For a library that `tsc` writes, call `await stripInlineTests('dist')` from `tosijs-ui/site` afterwards.
 It cuts the tests out and leaves their lines empty, so comments and source maps stay right. It
 returns the places it had to leave, such as a guard inside a function.
 
@@ -12543,7 +12544,7 @@ function person({first, last, age}) {
 }
 
 const list = ul()
-sortPicker = select(
+const sortPicker = select(
   option('Sort by first', {value: 'firstSort'}),
   option('Sort by first (desc)', {value: 'firstDescSort'}),
   option('Sort by last, first', {value: 'nameSort'}),
@@ -13244,11 +13245,10 @@ at the top, then each variable you declare, for one mode at a time. What you cha
 the page as you change it, and `value` is the theme, ready to save as JSON.
 
 In an app, import it from `tosijs-ui/theme-editor`: as of 1.19.0 it is not in the root barrel,
-so an app that does not use it ships none of it. (The examples here import from `tosijs-ui`
-because doc pages run against the full bundle.)
+so an app that does not use it ships none of it.
 
 ```js
-import { tosiThemeEditor } from 'tosijs-ui'
+import { tosiThemeEditor } from 'tosijs-ui/theme-editor'
 
 const editor = tosiThemeEditor({
   applyId: 'theme-editor-demo',
@@ -13607,9 +13607,6 @@ Each theme builds out from one colour, and every link of the chain can be overri
 the root colour and everything derived from it follows; override a link and what hangs from
 it follows the override instead.
 
-In an app, import the editor from `tosijs-ui/theme-editor`. (The examples here import from
-`tosijs-ui` because doc pages run against the full bundle.)
-
 ## Material 3 tokens
 
 Material's own token names (`--md-sys-color-primary`, `--md-sys-shape-corner-*`,
@@ -13706,7 +13703,7 @@ primary colour.
 </div>
 ```
 ```js
-import { tosiThemeEditor } from 'tosijs-ui'
+import { tosiThemeEditor } from 'tosijs-ui/theme-editor'
 
 preview.querySelector('.md-stage').prepend(
   tosiThemeEditor({
@@ -13817,7 +13814,7 @@ and field follow in the browser because they are mixed from the tint.
 </div>
 ```
 ```js
-import { tosiThemeEditor } from 'tosijs-ui'
+import { tosiThemeEditor } from 'tosijs-ui/theme-editor'
 
 preview.querySelector('.glass-stage').prepend(
   tosiThemeEditor({
@@ -14936,7 +14933,7 @@ it at each release, so the change reads release over release rather than since w
 
 | field           | default | purpose                                                                                                   |
 | --------------- | ------- | --------------------------------------------------------------------------------------------------------- |
-| `checkExamples` | `true`  | transpile every executable example at build time; `{ contextKeys: [...] }` extends the resolvable imports |
+| `checkExamples` | `true`  | transpile every executable example at build time, and check its names and types; `{ contextKeys: [...] }` extends the resolvable imports, `{ types: false }` leaves the names and types out |
 
 Every ` ```js ` / ` ```ts ` / ` ```tjs ` / ` ```test ` block is compiled during the build, on
 every page, so a syntax error or a bad import is caught once rather than when a reader opens
@@ -14956,6 +14953,39 @@ checkExamples: { contextKeys: ['my-lib'] }   // ADDED to the defaults, not subst
 `checkExamples: false` disables it entirely. Worth knowing what that costs: with the guard
 off, one adopter published a page teaching its own core contract with a hard `SyntaxError` in
 the example, plus ten pages importing a symbol their barrel did not export.
+
+#### Names and types
+
+An example can run on the page and still fail for whoever pastes it into a module: it uses a
+variable it never declared, or a name that only your site's bundle has. So a full build
+(`bun run build`, not a dev server's rebuild) also runs your project's `tsc` over the examples,
+and warns with the file and the line:
+
+```
+⚠️  2 mistake(s) in the examples. They may run on the page, and fail for whoever pastes them into a module:
+
+  src/make-sorter.ts:45 (js) Cannot find name 'sortPicker'.
+      | sortPicker = select(
+  src/qr.ts:37 (js) Module '"tosijs-ui"' has no exported member 'tosiQr'.
+      | import { tosiQr } from 'tosijs-ui'
+```
+
+Under [`strict`](#strict-builds-strict) they fail the build.
+
+- **A `ts` example is checked in full**, as strictly as your `tsconfig.json` says.
+- **A `js` example or a `test` is checked for names only**: undeclared ones, and imports that
+  aren't exported. JavaScript has no way to say what `querySelector` returned, so its types aren't.
+- **A one-line [`@example`](/inline-tests/)** is checked in its own file, if your `tsconfig.json`
+  includes that.
+- **One that is wrong on purpose** says so as TypeScript does, with `// @ts-expect-error` on the
+  line above.
+- **A global your pages have**, such as a map library from a `<script>`, is one you declare in a
+  `.d.ts` file your `tsconfig.json` includes.
+- `checkExamples: { types: false }` turns it off. Without `typescript` in the project the build
+  says that nothing was checked.
+
+What the root of tosijs-ui leaves out is imported from its part, as in an app:
+`import { tosiQr } from 'tosijs-ui/qr'`. On the page that is the copy the page already has.
 
 ### Static assets
 
@@ -16628,6 +16658,8 @@ exported from `tosijs-ui/site`, and the previous build output is restored):
   [`restampSite`](#bundles--live-examples-read-this) after replacing it. That one throws from
   `restampSite`, before it writes anything, so there is no build output to restore.
 
+- **An example has a mistake in it**: a name it never declares, an import that isn't exported, or
+  in `ts` a type error. See [names and types](#names-and-types).
 - **A local image cannot be bound into the ePub** (missing, outside the site, or not an ePub
   image type; see [the book](#the-book-epub--the-book-manifest)). The warning lists them.
 

@@ -249,6 +249,56 @@ describe('#141: quote style must not decide whether an example runs', () => {
     expect(rewriteImports(tpl.replace(/%Q/g, '"'), CTX)).toBe(expected)
   })
 
+  test('a part of tosijs-ui is the page’s own copy of it (#6016)', () => {
+    // What an app writes for what the root leaves out, so the example can be pasted.
+    expect(rewriteImports(`import { tosiQr } from 'tosijs-ui/qr'`, CTX)).toBe(
+      'const { tosiQr } = tosijsui'
+    )
+    expect(
+      rewriteImports(
+        `import * as f from "tosijs-ui/schema-form/fields.js"`,
+        CTX
+      )
+    ).toBe('const f = tosijsui')
+    // The resolver would fetch a second copy, and register every element twice.
+    expect(
+      rewriteImports(`import { tosiQr } from 'tosijs-ui/qr'`, CTX, '/lib/')
+    ).toBe('const { tosiQr } = tosijsui')
+    expect(() =>
+      assertContextProvided(`import { tosiQr } from 'tosijs-ui/qr'`, {
+        'tosijs-ui': undefined,
+      })
+    ).toThrow(/imports from 'tosijs-ui'/)
+  })
+
+  test('but not what no page has, nor a part of any other package', () => {
+    for (const from of [
+      'tosijs-ui/site',
+      'tosijs-ui/test-setup',
+      'tosijs-ui/inline-tests',
+      'tosijs-uix',
+      'tosijs/state',
+    ])
+      expect(() => rewriteImports(`import { a } from '${from}'`, CTX)).toThrow(
+        /not in the example context/
+      )
+    // `three/examples/…` is not `three`.
+    expect(
+      rewriteImports(
+        `import { O } from 'three/examples/O.js'`,
+        ['three'],
+        '/lib/'
+      )
+    ).toBe(`const { O } = await import('/lib/three/examples/O.js')`)
+  })
+
+  test('a part the site provides itself is that', () => {
+    const own = [...CTX, 'tosijs-ui/mine']
+    expect(rewriteImports(`import { a } from 'tosijs-ui/mine'`, own)).toBe(
+      'const { a } = tosijsuimine'
+    )
+  })
+
   test('the error names the specifier, not the grammar', () => {
     // A package the context does not carry: say THAT, and say which ones it does.
     let msg = ''

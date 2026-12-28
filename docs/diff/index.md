@@ -10,7 +10,7 @@ rather than `before`/`after` to avoid the native `Element.before()`/`after()`
 methods.)
 
 ```js
-const { tosiDiff } = tosijsui
+import { tosiDiff } from 'tosijs-ui'
 
 preview.append(
   tosiDiff({
@@ -38,7 +38,7 @@ reviewing a suggestion, and the component's own vocabulary is original/modified 
 is hardcoded. Pass already-localized strings; the host owns that choice.
 
 ```js
-const { tosiDiff } = tosijsui
+import { tosiDiff } from 'tosijs-ui'
 
 const diff = tosiDiff({
   original: 'The cat sat on the mat.\nIt was a sunny day.\nThe end.',
@@ -57,7 +57,7 @@ preview.append(diff, result)
 ```
 
 ```test
-const { tosiDiff } = tosijsui
+import { tosiDiff } from 'tosijs-ui'
 const el = tosiDiff({
   original: 'a\nKEEP\nc\nDROP\ne',
   modified: 'a\nNEW1\nc\nNEW2\ne',

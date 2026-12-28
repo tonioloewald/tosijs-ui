@@ -83,6 +83,24 @@ export function contextParamNames(keys) {
         return name;
     });
 }
+/*
+A subpath of tosijs-ui is the page's own copy of it: `import { tosiQr } from 'tosijs-ui/qr'` is
+what an app writes, for what the root leaves out, and the page's bundle has them all by name. Not
+so for any other module, whose subpaths may be anything (`three/examples/…`). The three left out
+are for building and testing, and no page has them.
+*/
+const specifierPattern = (key) => key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') +
+    (key === 'tosijs-ui'
+        ? '(?:/(?!(?:site|test-setup|inline-tests)\\b)[\\w./-]+)?'
+        : '');
+/** What a `test` block is given beside `preview` and the context's modules. */
+export const TEST_GLOBALS = [
+    'expect',
+    'test',
+    'describe',
+    'waitMs',
+    'waitFor',
+];
 /**
  * Rewrite import statements (from the example context) to const bindings:
  *   import { x } from 'tosijs'        -> const { x } = tosijs
@@ -154,7 +172,7 @@ export function assertContextProvided(code, context) {
     for (const [moduleName, value] of Object.entries(context)) {
         if (value != null)
             continue;
-        const m = moduleName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const m = specifierPattern(moduleName);
         // A real import STATEMENT: `import` opening a statement, then `from 'mod'` before any
         // quote or semicolon. A commented-out import, or the words inside a string, are not one —
         // and an example carrying either ran fine before this check existed, so it must still.
@@ -185,9 +203,10 @@ export function rewriteImports(code, contextKeys,
 // Omitted + no SW → the old behavior: a non-context import is unsupported.
 importPrefix = resolverPrefix()) {
     let result = code;
-    for (const moduleName of contextKeys) {
+    // The longest first: a subpath the site provides itself is that, and not part of its package.
+    for (const moduleName of [...contextKeys].sort((a, b) => b.length - a.length)) {
         const js = contextVarName(moduleName);
-        const m = moduleName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const m = specifierPattern(moduleName);
         // import { a, b } from 'mod'
         result = result.replace(new RegExp(`import\\s*\\{([^}]*)\\}\\s*from\\s*['"]${m}['"]`, 'g'), (_, names) => `const { ${names.replace(/\s+/g, ' ').trim()} } = ${js}`);
         // import * as X from 'mod'

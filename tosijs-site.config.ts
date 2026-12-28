@@ -12,6 +12,9 @@ export default defineSiteConfig({
     'Simple, robust web-components for use with tosijs or anything else.',
   baseUrl: 'https://ui.tosijs.net',
 
+  // What a build would only warn about fails ours: a mistake in an example, among others.
+  strict: true,
+
   // Used for the logo and the view-source link.
   projectLinks: {
     tosijs: 'https://tosijs.net',

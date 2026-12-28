@@ -5,7 +5,7 @@
 that renders a rating using icons.
 
 ```js
-const { tosiRating } = tosijsui
+import { tosiRating } from 'tosijs-ui'
 preview.append(
   tosiRating({ value: 3.4 }),
   tosiRating({ min: 0, value: 3.4, step: 0.5, hollow: true }),

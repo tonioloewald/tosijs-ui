@@ -339,7 +339,7 @@ Here a tiny `run` dialect is registered and an example is created in it. The exa
 its code with its `<>` button (not this example's) to see its **Docs** tab beside its source.
 
 ```js
-import { registerDialect, liveExample } from 'tosijs-ui'
+import { registerDialect, liveExample } from 'tosijs-ui/live-example'
 
 registerDialect('reverse', {
   label: 'Reverse',

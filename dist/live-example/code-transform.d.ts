@@ -46,6 +46,8 @@ export declare function contextVarName(key: string): string;
  * replaces.
  */
 export declare function contextParamNames(keys: string[]): string[];
+/** What a `test` block is given beside `preview` and the context's modules. */
+export declare const TEST_GLOBALS: readonly ["expect", "test", "describe", "waitMs", "waitFor"];
 /**
  * Fail with a sentence, not a destructuring error, when an example imports a module the site
  * listed in its context but never supplied (#210 item 4).

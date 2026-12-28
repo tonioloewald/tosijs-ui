@@ -262,7 +262,7 @@ These components can be used directly in a standard `<form>` element with full s
 }
 ```
 ```js
-const { TosiDialog } = tosijsui
+import { TosiDialog } from 'tosijs-ui'
 const form = preview.querySelector('#native-form')
 
 form.addEventListener('submit', (e) => {
@@ -362,7 +362,7 @@ and validation without needing the hidden input workaround that `tosi-field` use
 }
 ```
 ```js
-const { TosiDialog } = tosijsui
+import { TosiDialog } from 'tosijs-ui'
 const tosiForm = preview.querySelector('#tosi-form')
 
 // Set up submit callback

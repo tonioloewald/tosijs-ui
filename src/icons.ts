@@ -18,7 +18,7 @@ great place to start: its SVGs drop straight into `defineIcons()` (see
 [Need More Icons?](#need-more-icons)).
 
 ```js
-const  { tosi, elements } = tosijs
+import { tosi, elements } from 'tosijs'
 import { icons, svgIcon, postNotification } from 'tosijs-ui'
 
 const { div, span, input, select, option } = elements

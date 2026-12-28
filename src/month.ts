@@ -136,7 +136,7 @@ These prevent the user from changing the displayed month. This example is `reado
 }
 ```
 ```js
-const { TosiDialog } = tosijsui
+import { TosiDialog } from 'tosijs-ui'
 const form = preview.querySelector('#date-form')
 
 form.addEventListener('submit', (e) => {

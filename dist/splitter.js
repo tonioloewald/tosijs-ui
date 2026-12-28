@@ -42,7 +42,7 @@ reads which from the container, and changes its cursor and orientation to match.
 }
 ```
 ```test
-const { TosiSplitter } = tosijsui
+import { TosiSplitter } from 'tosijs-ui'
 const splitter = preview.querySelector('.split-row tosi-splitter')
 test('a splitter in a row is a vertical separator', () => {
   expect(splitter instanceof TosiSplitter).toBe(true)
