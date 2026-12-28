@@ -58,6 +58,9 @@ let showTimeout = null;
 let currentTarget = null;
 // Shown (or about to be) for the element with the focus, so the pointer moving about elsewhere leaves it.
 let shownForFocus = false;
+// What it says, and what tells us that its element now says something else.
+let shownText = '';
+let textWatcher = null;
 const TOOLTIP_CLASS = 'tosi-tooltip';
 const tooltipStyleSpec = {
     [`.${TOOLTIP_CLASS}`]: {
@@ -131,6 +134,7 @@ function hideTooltip() {
     }
     currentTarget = null;
     shownForFocus = false;
+    textWatcher?.disconnect();
 }
 function arrowClass(position) {
     if (position.startsWith('s'))
@@ -213,6 +217,12 @@ function showTooltip(target, text, useLocalize) {
     ensureTooltipStyles();
     hideTooltip();
     currentTarget = target;
+    shownText = text;
+    textWatcher ??= new MutationObserver(followText);
+    textWatcher.observe(target, {
+        attributes: true,
+        attributeFilter: ['title', 'data-tooltip'],
+    });
     const { top, left, width } = target.getBoundingClientRect();
     const cx = left + width * 0.5;
     const h = window.innerHeight;
@@ -233,6 +243,21 @@ function showTooltip(target, text, useLocalize) {
             positionArrow(content, target, position);
         }
     });
+}
+/** A button that said "Mute" says "Unmute" now: so does the tooltip that is showing for it. */
+function followText() {
+    if (!currentTarget || !tooltipFloat)
+        return;
+    const text = tooltipOf(currentTarget);
+    if (text === shownText)
+        return;
+    const target = currentTarget;
+    const forFocus = shownForFocus;
+    if (text)
+        showTooltip(target, text, settings.localize);
+    else
+        hideTooltip();
+    shownForFocus = forFocus && currentTarget === target;
 }
 // A title in text being edited is part of the text: held back, it was missing from a rich text
 // editor's `value`. The browser shows those.
@@ -315,7 +340,7 @@ let since = 0;
 function titleChanged() {
     if (!held)
         return;
-    const { node, title: was } = held;
+    const { node } = held;
     releaseTitle(true);
     const now = performance.now();
     if (now - since > 1000) {
@@ -327,14 +352,8 @@ function titleChanged() {
         argued = node;
     else if (title)
         holdTitle(node, title);
-    if (title === was || currentTarget !== node || !tooltipFloat)
-        return;
-    const forFocus = shownForFocus;
-    if (title)
-        showTooltip(node, title, settings.localize);
-    else
-        hideTooltip();
-    shownForFocus = forFocus && currentTarget === node;
+    // Until now the title held back was the old one, so that is what the tooltip went by.
+    followText();
 }
 /** The control with the focus and the description its tooltip gave it, which leaves with it. */
 let described = null;
