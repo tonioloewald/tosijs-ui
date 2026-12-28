@@ -7,6 +7,9 @@
 - **A tooltip that is showing follows its text.** One shown for the keyboard kept the old text when
   the button's `title` or `data-tooltip` changed, as from "Mute" to "Unmute". One under the pointer
   followed its `title` only.
+- **An editable `<tosi-select>` can take the focus as soon as it is on the page.** Its field was hidden
+  until the first render, a frame later, so `focus()` before that did nothing, as in a dialog that
+  opens on it.
 - A request that fails over the tunnel gets a plain "Something went wrong". Bun's own error page
   could show a stranger your project's path and some of its source. We know of no address in
   1.21.2 that led to it.

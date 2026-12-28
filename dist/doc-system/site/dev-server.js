@@ -2255,13 +2255,15 @@ export async function devServer(config, opts = {}) {
     
         After the exchange above, so that a browser holding an edit pass arrives with an edit session:
         asked first, it was given a view session and a view pass in place of the ones it had. Only a
-        page load, or an <img> on any site could use up the questions.
+        page load, and not one in a frame: with an <img> or an <iframe>, any site could use up its
+        reader's questions.
         */
         if (askAboutVisitor &&
             viaTunnel &&
             !linkToken &&
             reqUrl.pathname === '/__enter' &&
-            isNavigation(request)) {
+            isNavigation(request) &&
+            (request.headers.get('sec-fetch-dest') ?? 'document') === 'document') {
             const origin = `https://${passHost(request.headers.get('host'))}`;
             let to = '/';
             try {
