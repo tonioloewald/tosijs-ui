@@ -4,6 +4,7 @@ import { tmpdir } from 'os'
 import * as path from 'path'
 import {
   resolveVisitorSettings,
+  visitorAddress,
   visitorCheck,
   visitorSignInUrl,
 } from './visitor-check'
@@ -83,7 +84,7 @@ describe('the command that vouches for a visitor', () => {
       quick
     )
     for (const key of ['', 'short', '--help', `${KEY}k`, `${KEY.slice(1)} `])
-      expect(await ask(key, ORIGIN)).toEqual({ refused: 'not a key' })
+      expect(await ask(key, ORIGIN)).toBe('refused')
     expect(readFileSync(ran, 'utf8')).toBe('')
   })
 
@@ -96,6 +97,49 @@ describe('the command that vouches for a visitor', () => {
     expect(await ask(KEY, ORIGIN)).toBe('busy')
     await Bun.sleep(400)
     expect(await ask(KEY, ORIGIN)).toEqual({ refused: 'exit 1' })
+  })
+})
+
+describe('one visitor', () => {
+  const [A, B] = ['203.0.113.7', '203.0.113.8']
+
+  test('can’t take every place, or use up everybody’s questions', async () => {
+    const ran = path.join(dir, 'ran-for')
+    writeFileSync(ran, '')
+    const ask = visitorCheck(
+      command(
+        `require('fs').appendFileSync(${JSON.stringify(ran)}, 'x')
+         process.exit(args[1].startsWith('g') ? 0 : 1)`
+      ),
+      { ...quick, badKeysMs: 3000 }
+    )
+    const both = await Promise.all([
+      ask(KEY, ORIGIN, A),
+      ask(KEY, ORIGIN, A),
+      ask(KEY, ORIGIN, B),
+    ])
+    expect(both).toEqual([{ refused: 'exit 1' }, 'busy', { refused: 'exit 1' }])
+
+    const GOOD = 'g'.repeat(43)
+    const started = Date.now()
+    for (let bad = 1; bad < 5; bad++) {
+      await Bun.sleep(5)
+      expect(await ask(KEY, ORIGIN, A)).toEqual({ refused: 'exit 1' })
+    }
+    await Bun.sleep(5)
+    expect(await ask(GOOD, ORIGIN, A)).toBe('refused')
+    expect(readFileSync(ran, 'utf8')).toHaveLength(6)
+    // Somebody else is let in meanwhile, and so is this one a minute later.
+    expect(await ask(GOOD, ORIGIN, B)).toEqual({ name: 'someone' })
+    await Bun.sleep(Math.max(0, started + 3000 - Date.now()) + 50)
+    expect(await ask(GOOD, ORIGIN, A)).toEqual({ name: 'someone' })
+  })
+
+  test('is known by the address the proxy saw, not one they wrote', () => {
+    expect(visitorAddress(`1.2.3.4, ${A}`)).toBe(A)
+    expect(visitorAddress(null)).toBe(undefined)
+    expect(visitorAddress('2001:db8:1:2:3:4:5:6')).toBe('2001:db8:1:2::/64')
+    expect(visitorAddress('2001:DB8:1:2::9')).toBe('2001:db8:1:2::/64')
   })
 })
 

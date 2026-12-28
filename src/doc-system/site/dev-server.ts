@@ -94,6 +94,7 @@ import {
 import { readLocalSecret } from './local-secrets.js'
 import {
   resolveVisitorSettings,
+  visitorAddress,
   visitorCheck,
   visitorSignInUrl,
 } from './visitor-check.js'
@@ -2678,15 +2679,17 @@ export async function devServer(
         return new Response(null, { status: 302, headers: reply })
       const answer = await askAboutVisitor(
         reqUrl.searchParams.get('token') ?? '',
-        origin
+        origin,
+        visitorAddress(request.headers.get('x-forwarded-for'))
       )
       if (answer === 'busy')
         return new Response('Busy — try again.', {
           status: 503,
           headers: { 'Retry-After': '2', 'Cache-Control': 'no-store' },
         })
-      if ('refused' in answer) {
-        console.warn(`⚠️  a visitor was not let in: ${answer.refused}`)
+      if (answer === 'refused' || 'refused' in answer) {
+        if (answer !== 'refused')
+          console.warn(`⚠️  a visitor was not let in: ${answer.refused}`)
         return invite(401, 'none', undefined, origin + to)
       }
       const now = Date.now()

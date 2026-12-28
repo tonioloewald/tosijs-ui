@@ -22,6 +22,12 @@ const AT_ONCE = 4
 const TIMEOUT_MS = 10_000
 /** How long a refusal keeps its place, so that guessing is slow. */
 const REFUSED_MS = 1000
+/**
+ * After this many bad keys in a minute, a visitor's next ones are refused without asking. The
+ * service may allow only so many questions, and a stranger could otherwise use them all up.
+ */
+const BAD_KEYS = 5
+const BAD_KEYS_MS = 60_000
 
 export interface VisitorSettings {
   /** The command and its first arguments. */
@@ -61,19 +67,43 @@ export const visitorSignInUrl = (
   url: string
 ): string | undefined => signIn?.replaceAll('{url}', encodeURIComponent(url))
 
-export type VisitorAnswer = { name: string } | { refused: string } | 'busy'
+/**
+ * Who is asking, from `X-Forwarded-For`: the last address, which the tunnel's proxy wrote. A visitor
+ * can write the ones before it. An IPv6 connection has a whole /64 to ask from, so that is the name.
+ */
+export function visitorAddress(
+  forwardedFor: string | null
+): string | undefined {
+  const last = (forwardedFor ?? '').split(',').pop()!.trim().toLowerCase()
+  if (!last.includes(':')) return last || undefined
+  return last.split('::')[0].split(':').slice(0, 4).join(':') + '::/64'
+}
+
+/** `'refused'`: without asking. */
+export type VisitorAnswer =
+  { name: string } | { refused: string } | 'refused' | 'busy'
 
 /** One line of a command's output, fit for a terminal. */
 const line = (text: string): string =>
   (text.trim().split('\n')[0] ?? '').replace(/[^\p{L}\p{N}\p{P}\p{S} ]/gu, '')
 
-/** Asks the command, a few at a time. */
+/** Asks the command, a few at a time and one for each visitor. */
 export function visitorCheck(
   command: string[],
-  { timeoutMs = TIMEOUT_MS, refusedMs = REFUSED_MS } = {}
-): (key: string, origin: string) => Promise<VisitorAnswer> {
+  {
+    timeoutMs = TIMEOUT_MS,
+    refusedMs = REFUSED_MS,
+    badKeysMs = BAD_KEYS_MS,
+  } = {}
+): (key: string, origin: string, visitor?: string) => Promise<VisitorAnswer> {
   let asking = 0
-  const ask = async (key: string, origin: string): Promise<VisitorAnswer> => {
+  const askingFor = new Set<string>()
+  /** When each visitor's bad keys came. */
+  const badKeys = new Map<string, number[]>()
+  const ask = async (
+    key: string,
+    origin: string
+  ): Promise<{ name: string } | { refused: string }> => {
     // No shell: the key and the origin are arguments, whatever is in them. Its own process group, so
     // that the time limit ends whatever it started too: one of those would hold the output open.
     const child = Bun.spawn([...command, key, origin], {
@@ -102,19 +132,35 @@ export function visitorCheck(
           : line(err).slice(0, 200) || `exit ${exit}`,
     }
   }
-  return async (key, origin) => {
-    if (!KEY.test(key)) return { refused: 'not a key' }
-    if (asking >= AT_ONCE) return 'busy'
+  return async (key, origin, visitor) => {
+    if (!KEY.test(key)) return 'refused'
+    const since = Date.now() - badKeysMs
+    for (const [who, times] of badKeys) {
+      const recent = times.filter((time) => time > since)
+      if (recent.length) badKeys.set(who, recent)
+      else badKeys.delete(who)
+    }
+    if (visitor && (badKeys.get(visitor)?.length ?? 0) >= BAD_KEYS)
+      return 'refused'
+    if (asking >= AT_ONCE || (visitor && askingFor.has(visitor))) return 'busy'
+    const done = () => {
+      asking -= 1
+      if (visitor) askingFor.delete(visitor)
+    }
     asking += 1
-    let answer: VisitorAnswer
+    if (visitor) askingFor.add(visitor)
+    let answer: { name: string } | { refused: string }
     try {
       answer = await ask(key, origin)
     } catch (error) {
       answer = { refused: `could not run ${command[0]}: ${String(error)}` }
     }
-    if (typeof answer === 'object' && 'refused' in answer)
-      setTimeout(() => (asking -= 1), refusedMs)
-    else asking -= 1
+    if ('name' in answer) done()
+    else {
+      if (visitor)
+        badKeys.set(visitor, [...(badKeys.get(visitor) ?? []), Date.now()])
+      setTimeout(done, refusedMs)
+    }
     return answer
   }
 }
