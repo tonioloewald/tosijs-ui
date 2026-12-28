@@ -43,13 +43,13 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://ui.tosijs.net/og/index.webp" />
   <meta name="twitter:image:alt" content="Doc-Site System — tosijs-ui" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Doc-Site System","description":"How tosijs-ui's static, pre-rendered, hydrating documentation-site system works — and how to adopt it (tosijs-ui/site) in your own project.","url":"https://ui.tosijs.net/doc-site-system/","inLanguage":"en","image":"https://ui.tosijs.net/og/index.webp","dateModified":"2026-12-24T01:06:00+02:00","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Doc-Site System","description":"How tosijs-ui's static, pre-rendered, hydrating documentation-site system works — and how to adopt it (tosijs-ui/site) in your own project.","url":"https://ui.tosijs.net/doc-site-system/","inLanguage":"en","image":"https://ui.tosijs.net/og/index.webp","dateModified":"2026-12-28T21:07:06.571Z","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Documentation System","item":"https://ui.tosijs.net/documentation-system/"},{"@type":"ListItem","position":2,"name":"Doc-Site System","item":"https://ui.tosijs.net/doc-site-system/"}]}</script>
   <link rel="icon" href="../favicon.svg" />
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="../docs.json?v=57f4f02500bf" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
+  <tosi-doc-system docs="../docs.json?v=ee1e374e72a7" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
   <article class="doc-content" data-doc="doc-site-system.md">
 <!--{"order":30,"title":"Doc-Site System","description":"How tosijs-ui's static, pre-rendered, hydrating documentation-site system works — and how to adopt it (tosijs-ui/site) in your own project.","parent":"Documentation System"}-->
 
@@ -1152,7 +1152,8 @@ it is numbered (<code>s1-2</code>). Its <code>url</code> must be a site path or 
 waiting&quot;. The settings menu gains <strong>Test Checklist…</strong> too. The reader answers each item with 👍 or
 👎 and an optional comment, on any device that can open the site: this machine, a trusted LAN
 device, or the tunnel with an edit session. These are the same people who may save files, because
-reading and answering go through the same gate as <code>/__docstore/data</code>. Answers are saved as they
+reading and answering go through the same gate as <code>/__docstore/data</code>. The one addition is a visitor
+<a href="#let-another-service-vouch-for-a-visitor">another service vouched for</a>. Answers are saved as they
 are given, and the panel reopens after a reload.</p>
 <p><strong>Each verdict carries a schematic of the page.</strong> The page draws an SVG of what is on screen at
 that moment: a labelled box for each visible element (tag, id, part, role, accessible name) and
@@ -1916,6 +1917,27 @@ link&#39;s kind, for the rest of its day, across restarts, until you delete the 
 hard to steal as the session cookie beside it (<code>HttpOnly</code>, <code>Secure</code>); anyone who can read the
 secret file can sign passes of their own, which is why it is owner-only and outside the served
 folder. A granting (<code>--global</code>) link does not set one: its key cookie already outlasts restarts.</p>
+<h4 id="let-another-service-vouch-for-a-visitor">Let another service vouch for a visitor</h4>
+<p>If your people are already signed in to a service of your own, it can let them in, in place of a
+link and a code. It is off unless you set it, on the machine that runs the dev server, beside your
+other preview settings (<code>~/local-secrets/tosijs-preview.env</code>, or the environment):</p>
+<pre><code class="language-bash" data-highlighted><span class="token assign-left variable">PREVIEW_VISITOR_CHECK</span><span class="token operator">=</span><span class="token operator">&lt;</span>a command<span class="token operator">></span>
+<span class="token assign-left variable">PREVIEW_VISITOR_SIGN_IN</span><span class="token operator">=</span>https://who.example.com/?open<span class="token operator">=</span><span class="token punctuation">{</span>url<span class="token punctuation">}</span>   <span class="token comment"># optional</span>
+</code></pre>
+<ol>
+<li>The service sends its visitor to <code>https://&lt;workspace&gt;/__enter?token=&lt;key&gt;&amp;to=&lt;path&gt;</code>, where the
+key is 32 random bytes in base64url.</li>
+<li>The dev server runs your command with the key and the workspace&#39;s origin as its last two
+arguments. Exit 0 lets the visitor in, and the first line it prints is the name in the log. Any
+other exit doesn&#39;t, and neither does ten seconds without an answer.</li>
+<li>The visitor goes on to <code>&lt;path&gt;</code>, with the key gone from the address.</li>
+</ol>
+<p><strong>It opens the pages and the <a href="#test-checklists">test checklist</a>, and nothing else.</strong> Saving a file
+runs code on your machine, so that still takes an edit link. Access lasts a day, across restarts,
+and then the visitor comes through the service again. With <code>PREVIEW_VISITOR_SIGN_IN</code> set, the page
+that asks for a link has a <strong>Sign in</strong> button too.</p>
+<p><strong>Your command is the lock.</strong> It should accept a key once, for a minute or so, only for the origin
+it was made for, and only from people you mean to let in.</p>
 <h4 id="the-token-is-eight-letters-and-you-can-type-it">The token is eight letters, and you can type it</h4>
 <p><code>--link</code> prints the URL <strong>and the code on its own line</strong>, because on the device this exists
 for you are not pasting anything — you are reading characters off one screen and entering

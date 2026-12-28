@@ -15148,7 +15148,8 @@ While a list is waiting, every page the dev server serves shows a badge, such as
 waiting". The settings menu gains **Test Checklist…** too. The reader answers each item with 👍 or
 👎 and an optional comment, on any device that can open the site: this machine, a trusted LAN
 device, or the tunnel with an edit session. These are the same people who may save files, because
-reading and answering go through the same gate as `/__docstore/data`. Answers are saved as they
+reading and answering go through the same gate as `/__docstore/data`. The one addition is a visitor
+[another service vouched for](#let-another-service-vouch-for-a-visitor). Answers are saved as they
 are given, and the panel reopens after a reload.
 
 **Each verdict carries a schematic of the page.** The page draws an SVG of what is on screen at
@@ -15975,6 +15976,32 @@ link's kind, for the rest of its day, across restarts, until you delete the secr
 hard to steal as the session cookie beside it (`HttpOnly`, `Secure`); anyone who can read the
 secret file can sign passes of their own, which is why it is owner-only and outside the served
 folder. A granting (`--global`) link does not set one: its key cookie already outlasts restarts.
+
+#### Let another service vouch for a visitor
+
+If your people are already signed in to a service of your own, it can let them in, in place of a
+link and a code. It is off unless you set it, on the machine that runs the dev server, beside your
+other preview settings (`~/local-secrets/tosijs-preview.env`, or the environment):
+
+```bash
+PREVIEW_VISITOR_CHECK=<a command>
+PREVIEW_VISITOR_SIGN_IN=https://who.example.com/?open={url}   # optional
+```
+
+1. The service sends its visitor to `https://<workspace>/__enter?token=<key>&to=<path>`, where the
+   key is 32 random bytes in base64url.
+2. The dev server runs your command with the key and the workspace's origin as its last two
+   arguments. Exit 0 lets the visitor in, and the first line it prints is the name in the log. Any
+   other exit doesn't, and neither does ten seconds without an answer.
+3. The visitor goes on to `<path>`, with the key gone from the address.
+
+**It opens the pages and the [test checklist](#test-checklists), and nothing else.** Saving a file
+runs code on your machine, so that still takes an edit link. Access lasts a day, across restarts,
+and then the visitor comes through the service again. With `PREVIEW_VISITOR_SIGN_IN` set, the page
+that asks for a link has a **Sign in** button too.
+
+**Your command is the lock.** It should accept a key once, for a minute or so, only for the origin
+it was made for, and only from people you mean to let in.
 
 #### The token is eight letters, and you can type it
 

@@ -51,7 +51,9 @@ lastingCommand,
  * likely a typo. The page says so and puts it back in the box, so fixing one letter on a headset does
  * not mean typing all eight again.
  */
-mistypedCode) {
+mistypedCode, 
+/** Where this browser can sign in instead, on a server that takes another service's word. */
+signInUrl) {
     // Folded as the server looked it up, and only what a code can hold (letters and digits, at
     // most 16) goes back into the page.
     const typed = normalizeLinkToken(mistypedCode ?? '')
@@ -68,6 +70,13 @@ mistypedCode) {
             ? `<p class="mistyped"><b>No live link has the code <code>${typed || '(empty)'}</code>.</b> Check it for a typo and try again: a code is eight letters, and case ` +
                 `does not matter. Each code opens the workspace that printed it.</p>`
             : explain(rejection)) +
+        (signInUrl
+            ? `<p><a class="sign-in" href="${signInUrl
+                .replace(/&/g, '&amp;')
+                .replace(/"/g, '&quot;')
+                .replace(/</g, '&lt;')}" style="display:inline-block;padding:.6em 1.1em;` +
+                `border-radius:6px;background:#0064d2;color:#fff;text-decoration:none">Sign in</a></p>`
+            : '') +
         `<form method="GET" action="/" style="margin:1.5em 0">` +
         `<label for="t" style="display:block;margin-bottom:.4em">Have a code? Type it here:</label>` +
         /*

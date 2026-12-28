@@ -27,8 +27,9 @@ import { invitePageHtml } from './invite-page.js';
 import { checklistDirFor } from './checklist-store.js';
 import { checklistHandler } from './checklist-handler.js';
 import { CHECKLIST_ENDPOINT_SNIPPET } from '../checklist-client.js';
-import { TUNNEL_LINK_CMD, resolveLinkArrival, linkRejection, isLockedDown, hasTunnel, isLoopbackAddressForAuth as isLoopbackAddress, mayReadSite, shouldInterceptLinkToken, createAuthState, issueLink, globalKeyCookie, grantCookies, readPass, revokeDeviceSessions, mintDeviceId, cleanDeviceLabel, grantDomainFor, takeSessionGrant, outstandingGrants, MAX_OUTSTANDING_GRANTS, resolveShareTtlMs, resolveGrantTtlMs, readCookie, LINK_PASS_COOKIE, redeemThroughGate, createRedemptionGate, resolveLinkSettings, sessionCookie, urlWithoutToken, sameOriginPath, isSameOriginRequest, validSessionCookie, sessionRejection, haltijaBridgeAdmission, isProxiedRequest, sourceRequestAdmission, trustLanRefusalHint, trustLanWriteRecord, resolveLanTrust, describeLanTrust, resolveGlobalKeys, globalKeyAccess, globalKeyExchange, globalKeyRefresh, liveProbeOrigin, issueSession, cookieMayWrite, keyedSessionTtlMs, linkPassCookie, readLinkPass, SESSION_COOKIE, } from './dev-auth.js';
+import { TUNNEL_LINK_CMD, resolveLinkArrival, linkRejection, isLockedDown, hasTunnel, isLoopbackAddressForAuth as isLoopbackAddress, mayReadSite, shouldInterceptLinkToken, createAuthState, issueLink, globalKeyCookie, grantCookies, readPass, revokeDeviceSessions, mintDeviceId, cleanDeviceLabel, grantDomainFor, takeSessionGrant, outstandingGrants, MAX_OUTSTANDING_GRANTS, resolveShareTtlMs, resolveGrantTtlMs, readCookie, LINK_PASS_COOKIE, redeemThroughGate, createRedemptionGate, resolveLinkSettings, sessionCookie, urlWithoutToken, sameOriginPath, isSameOriginRequest, validSessionCookie, sessionRejection, haltijaBridgeAdmission, isProxiedRequest, sourceRequestAdmission, trustLanRefusalHint, trustLanWriteRecord, resolveLanTrust, describeLanTrust, resolveGlobalKeys, globalKeyAccess, globalKeyExchange, globalKeyRefresh, liveProbeOrigin, issueSession, cookieMayWrite, keyedSessionTtlMs, linkPassCookie, LINK_PASS_TTL_MS, passHost, readLinkPass, visitorMayAnswer, SESSION_COOKIE, } from './dev-auth.js';
 import { readLocalSecret } from './local-secrets.js';
+import { resolveVisitorSettings, visitorCheck, visitorSignInUrl, } from './visitor-check.js';
 import { assertSecretNotServed, ensureSessionSecret, readSessionSecret, sessionSecretPath, } from './session-secret.js';
 import { revocationList, startRevocationSweep } from './device-revocation.js';
 import { resolveDataStore, resolveDataFile, resolveThemeFile, dataContentProblem, listDataFiles, saveDataFile, dataHistory, readDataAt, isGitWorkTree, MAX_DATA_BYTES, } from './data-store.js';
@@ -937,6 +938,13 @@ export async function devServer(config, opts = {}) {
                 readLocalSecret('PREVIEW_EDIT_TOKEN'),
         })
         : { keys: {}, problems: [] };
+    // Another service that may vouch for a visitor (visitor-check.ts); only over the tunnel.
+    const visitors = config.preview?.tunnel
+        ? resolveVisitorSettings((name) => process.env[name] ?? readLocalSecret(name))
+        : { settings: null, problems: [] };
+    for (const problem of visitors.problems)
+        console.warn(`⚠️  ${problem}`);
+    const askAboutVisitor = visitors.settings && visitorCheck(visitors.settings.check);
     /*
     Device passes are checked against the box's revoked list (device-revocation.ts). `passCheck`
     reads the pass a request carries and the list for its domain, and ends the sessions of any
@@ -2033,6 +2041,8 @@ export async function devServer(config, opts = {}) {
         const session = issueSession(auth, keyOpts.now, ttlMs, grant === 'view');
         if (device)
             auth.sessionDevices.set(session, device);
+        if (keyOpts.linkPass?.checklists)
+            auth.checklists.add(session);
         const setCookie = sessionCookie(session, ttlMs);
         const headers = new Headers(request.headers);
         const others = (headers.get('cookie') ?? '')
@@ -2188,6 +2198,56 @@ export async function devServer(config, opts = {}) {
         401's own advice was unrunnable. Two gates, two different predicates for the same
         question. One predicate now.
         */
+        const invite = (status, rejection, mistyped, goingTo = `https://${passHost(request.headers.get('host'))}${sameOriginPath(request.url)}`) => new Response(invitePageHtml(rejection, TUNNEL_LINK_CMD, globalKeys.keys.edit ? `${TUNNEL_LINK_CMD} --global` : undefined, mistyped, viaTunnel && visitors.settings
+            ? visitorSignInUrl(visitors.settings, goingTo)
+            : undefined), {
+            status,
+            headers: {
+                'Content-Type': 'text/html; charset=utf-8',
+                'Cache-Control': 'no-store',
+                'Referrer-Policy': 'no-referrer',
+            },
+        });
+        /*
+        Somebody another service vouches for (visitor-check.ts), with the key it gave them. In the URL,
+        as a link's code is, so it is spent and gone before the page they came for loads.
+        */
+        if (askAboutVisitor &&
+            viaTunnel &&
+            request.method === 'GET' &&
+            reqUrl.pathname === '/__enter') {
+            const origin = `https://${passHost(request.headers.get('host'))}`;
+            const to = sameOriginPath(new URL((reqUrl.searchParams.get('to') ?? '/').replace(/^[/\\]*/, '/'), origin).href);
+            const reply = new Headers({
+                Location: to,
+                'Referrer-Policy': 'no-referrer',
+                'Cache-Control': 'no-store',
+            });
+            const held = readCookie(request.headers.get('cookie'), SESSION_COOKIE);
+            // Never less than they had: an edit session stays one.
+            if (validSessionCookie(auth, held, Date.now()) &&
+                cookieMayWrite(auth, held))
+                return new Response(null, { status: 302, headers: reply });
+            const answer = await askAboutVisitor(reqUrl.searchParams.get('token') ?? '', origin);
+            if (answer === 'busy')
+                return new Response('Busy — try again.', {
+                    status: 503,
+                    headers: { 'Retry-After': '2', 'Cache-Control': 'no-store' },
+                });
+            if ('refused' in answer) {
+                console.warn(`⚠️  a visitor was not let in: ${answer.refused}`);
+                return invite(401, 'none', undefined, origin + to);
+            }
+            const now = Date.now();
+            const session = issueSession(auth, now, LINK_PASS_TTL_MS, true);
+            auth.checklists.add(session);
+            reply.append('Set-Cookie', sessionCookie(session, LINK_PASS_TTL_MS));
+            const secret = linkSecretFile ? linkSecret(ensureSessionSecret) : null;
+            if (secret)
+                reply.append('Set-Cookie', linkPassCookie('view', request.headers.get('host') ?? '', secret, now, true));
+            console.log(`🔓 ${answer.name} let in, to view and answer checklists`);
+            return new Response(null, { status: 302, headers: reply });
+        }
         /*
         A global key becomes a session on a page load (dev-auth.ts): issue it and reload the same
         URL with the cookie, exactly like a redeemed link, so every gate below sees a session and
@@ -2211,6 +2271,8 @@ export async function devServer(config, opts = {}) {
                 const session = issueSession(auth, keyOpts.now, ttlMs, grant === 'view');
                 if (device)
                     auth.sessionDevices.set(session, device);
+                if (keyOpts.linkPass?.checklists)
+                    auth.checklists.add(session);
                 console.log(`🔓 ${grant} session issued for a key or link pass`);
                 return new Response(null, {
                     status: 302,
@@ -2245,14 +2307,7 @@ export async function devServer(config, opts = {}) {
                 sentence differs, and that sentence was the entire report.
                 */
                 const rejection = sessionRejection(readCookie(request.headers.get('cookie'), SESSION_COOKIE), Date.now());
-                return new Response(invitePageHtml(rejection, TUNNEL_LINK_CMD, globalKeys.keys.edit ? `${TUNNEL_LINK_CMD} --global` : undefined), {
-                    status: 401,
-                    headers: {
-                        'Content-Type': 'text/html; charset=utf-8',
-                        'Cache-Control': 'no-store',
-                        'Referrer-Policy': 'no-referrer',
-                    },
-                });
+                return invite(401, rejection);
             }
         }
         if (linkToken) {
@@ -2563,6 +2618,8 @@ export async function devServer(config, opts = {}) {
             const handled = await checklistHandler({
                 dir: CHECKLIST_DIR,
                 admit: (r) => {
+                    if (visitorMayAnswer(r, { viaTunnel, auth, now: Date.now() }))
+                        return true;
                     const admitted = admit(r, reqPath, srv, viaTunnel);
                     return admitted instanceof Response ? admitted : true;
                 },

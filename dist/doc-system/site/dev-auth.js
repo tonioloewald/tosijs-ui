@@ -209,6 +209,7 @@ export function createAuthState() {
         links: new Map(),
         sessions: new Map(),
         readOnly: new Set(),
+        checklists: new Set(),
         grants: new Map(),
         sessionGrants: new Map(),
         sessionDevices: new Map(),
@@ -223,6 +224,7 @@ left its grant and its device behind, where nothing ever removed them (#4381).
 function dropSession(state, session) {
     state.sessions.delete(session);
     state.readOnly.delete(session);
+    state.checklists.delete(session);
     state.sessionGrants.delete(session);
     state.sessionDevices.delete(session);
 }
@@ -533,8 +535,13 @@ export function signLinkPass(pass, secret) {
     return signPayload({ t: 'link', ...pass }, secret);
 }
 /** The Set-Cookie for a pass of `kind`, issued now on `host`. */
-export function linkPassCookie(kind, host, secret, now) {
-    const value = signLinkPass({ kind, host: passHost(host), exp: now + LINK_PASS_TTL_MS }, secret);
+export function linkPassCookie(kind, host, secret, now, checklists = false) {
+    const value = signLinkPass({
+        kind,
+        ...(checklists ? { checklists } : {}),
+        host: passHost(host),
+        exp: now + LINK_PASS_TTL_MS,
+    }, secret);
     return `${LINK_PASS_COOKIE}=${value}; Path=/; Max-Age=${Math.floor(LINK_PASS_TTL_MS / 1000)}; HttpOnly; Secure; SameSite=Lax`;
 }
 /**
@@ -554,7 +561,12 @@ export function readLinkPass(cookieHeader, secret, host, now) {
         // A pass claiming more than a day was not minted here.
         pass.exp > now + LINK_PASS_TTL_MS)
         return null;
-    return { kind: pass.kind, host: pass.host, exp: pass.exp };
+    return {
+        kind: pass.kind,
+        ...(pass.checklists === true ? { checklists: true } : {}),
+        host: pass.host,
+        exp: pass.exp,
+    };
 }
 /** End every session minted from a pass for a device that is now revoked. */
 export function revokeDeviceSessions(state, revoked) {
@@ -995,6 +1007,17 @@ export function sourceRequestAdmission(request, opts) {
     if (opts.viaTunnel)
         return 'session';
     return isLoopbackAddressForAuth(opts.peer) ? 'loopback' : 'lan';
+}
+/**
+ * Whether a request without edit access may see and answer the test checklist: over the tunnel, on
+ * a session let in for that, from the workspace's own page (as for a save, see above).
+ */
+export function visitorMayAnswer(request, opts) {
+    const session = readCookie(request.headers.get('cookie'), SESSION_COOKIE);
+    return (opts.viaTunnel &&
+        validSessionCookie(opts.auth, session, opts.now) &&
+        opts.auth.checklists.has(parseSessionCookie(session).token) &&
+        isSameOriginRequest(request));
 }
 /**
  * Whether to tell a refused source request about `trustLan`: only a direct, unproxied device on
