@@ -318,7 +318,9 @@ function rewriteImport(
   }
   if (!importPrefix) return null
   const url = /^(\.|\/|https?:)/.test(from) ? from : importPrefix + from
-  const module = `await import('${url}')`
+  // Quoted apart from the `import`, or the shipped code reads as importing `${url}` itself.
+  const quoted = `'${url}'`
+  const module = `await import(${quoted})`
   if (!binds) return module
   const { byDefault, namespace, named } = binds
   if (namespace)
