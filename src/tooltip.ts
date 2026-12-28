@@ -430,14 +430,21 @@ export function initTooltips({
   settings = { convertTitles, delay, localize }
   if (listening) return
 
+  let waiting: HTMLElement | null = null
   const showSoon = (target: HTMLElement, forFocus: boolean): void => {
     shownForFocus = forFocus
-    showTimeout = setTimeout(() => {
-      // Asked now: it may have changed since.
-      const text = tooltipOf(target)
-      if (text) showTooltip(target, text, settings!.localize)
-      shownForFocus = forFocus
-    }, settings!.delay)
+    waiting = target
+    showTimeout = setTimeout(
+      () => {
+        showTimeout = null
+        // Asked now: it may have changed since.
+        const text = tooltipOf(target)
+        if (text) showTooltip(target, text, settings!.localize)
+        shownForFocus = forFocus
+      },
+      // Time for the scroll that brings it into view to begin, and to go on, frame by frame.
+      Math.max(settings!.delay, forFocus ? 100 : 0)
+    )
   }
 
   document.addEventListener('pointermove', (event: PointerEvent) => {
@@ -516,5 +523,14 @@ export function initTooltips({
     },
     true
   )
-  window.addEventListener('scroll', hideTooltip, true)
+  window.addEventListener(
+    'scroll',
+    () => {
+      // The browser scrolls to what the keyboard reached, so that tooltip waits for the page to be still.
+      const next = shownForFocus && showTimeout !== null ? waiting : null
+      hideTooltip()
+      if (next) showSoon(next, true)
+    },
+    true
+  )
 }
