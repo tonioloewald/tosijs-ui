@@ -572,6 +572,12 @@ const linkPassFrom = (reply: Reply) => {
   const set = [reply.headers['set-cookie'] ?? []].flat()
   return set.find((c) => c.startsWith('__Host-tosi_link_pass='))
 }
+/** The session a pass was traded for: it lives as long as the pass has left, not a day. */
+const sessionFromPass = (reply: Reply) =>
+  [reply.headers['set-cookie'] ?? []]
+    .flat()
+    .find((c) => c.startsWith('tosi_dev_session='))!
+    .split(';')[0]
 const redeemPlain = async (query = '') => {
   const redeemed = await navigate(
     '',
@@ -685,16 +691,17 @@ test('a secret gone bad turns link passes off, and nothing else', async () => {
 })
 
 // #6042: a service the reader is signed in to vouches for them, in place of a link and a code.
-test('a visitor another service knows can view and answer the checklist, and write nothing', async () => {
-  const GOOD = 'g'.repeat(43)
-  // The service's command: good once, for this workspace.
+/** A key the stand-in for the service's command takes, once: 43 of a letter from g to k. */
+const keyOf = (letter: string) => letter.repeat(43)
+const visitorSettings = () => {
   const check = path.join(dir, 'check.ts')
   writeFileSync(
     check,
-    `import { existsSync, writeFileSync } from 'fs'
-     const [key, origin] = process.argv.slice(2)
-     const spent = ${JSON.stringify(path.join(dir, 'spent'))}
-     if (key !== '${GOOD}' || origin !== 'https://${HOST}' || existsSync(spent)) {
+    `import { appendFileSync, existsSync, writeFileSync } from 'fs'
+     const [key, origin] = process.argv.slice(-2)
+     appendFileSync(${JSON.stringify(path.join(dir, 'asked'))}, key[0])
+     const spent = ${JSON.stringify(path.join(dir, 'spent-'))} + key[0]
+     if (!/^([g-k])\\1+$/.test(key) || origin !== 'https://${HOST}' || existsSync(spent)) {
        console.error('not a good key'); process.exit(1)
      }
      writeFileSync(spent, ''); console.log('Reader')`
@@ -702,33 +709,52 @@ test('a visitor another service knows can view and answer the checklist, and wri
   mkdirSync(path.join(dir, 'checklist'), { recursive: true })
   execFileSync(
     'bun',
-    [path.join(REPO, 'bin/checklist.ts'), 'post', '-', '--dir=checklist'],
+    [
+      path.join(REPO, 'bin/checklist.ts'),
+      'post',
+      '-',
+      '--dir=checklist',
+      '--replace',
+    ],
     {
       cwd: dir,
       input: JSON.stringify({ title: 'T', items: [{ id: 'a', text: 'A' }] }),
       env: { ...process.env, DEV_CHECKLIST_DIR: path.join(dir, 'checklist') },
     }
   )
-  const settings = {
+  return {
     PREVIEW_VISITOR_CHECK: `bun ${check}`,
     PREVIEW_VISITOR_SIGN_IN: 'https://who.example.test/?open={url}',
   }
-  const own = { origin: `https://${HOST}`, 'content-type': 'application/json' }
-  const list = (cookie: string, headers: Record<string, string> = {}) =>
-    viaTunnel('/__checklist', { headers: { cookie, ...own, ...headers } })
-  const answer = async (cookie: string, headers = {}) => {
-    const { body } = await list(cookie)
-    return viaTunnel('/__checklist/answer', {
-      method: 'POST',
-      headers: { cookie, ...own, ...headers },
-      body: JSON.stringify({
-        listId: body.startsWith('{') ? JSON.parse(body).list?.id : '',
-        itemId: 'a',
-        verdict: 'pass',
-        comment: '',
-      }),
-    })
+}
+/** The first letters of the keys the command has been asked about. */
+const asked = () => {
+  try {
+    return readFileSync(path.join(dir, 'asked'), 'utf8')
+  } catch {
+    return ''
   }
+}
+const own = { origin: `https://${HOST}`, 'content-type': 'application/json' }
+const list = (cookie: string, headers: Record<string, string> = {}) =>
+  viaTunnel('/__checklist', { headers: { cookie, ...own, ...headers } })
+const answer = async (cookie: string, headers = {}) => {
+  const { body } = await list(cookie)
+  return viaTunnel('/__checklist/answer', {
+    method: 'POST',
+    headers: { cookie, ...own, ...headers },
+    body: JSON.stringify({
+      listId: body.startsWith('{') ? JSON.parse(body).list?.id : '',
+      itemId: 'a',
+      verdict: 'pass',
+      comment: '',
+    }),
+  })
+}
+
+test('a visitor another service knows can view and answer the checklist, and write nothing', async () => {
+  const GOOD = keyOf('g')
+  const settings = visitorSettings()
 
   // Not set up: there is no such door, and the gate doesn't mention one.
   const closed = await navigate('', `/__enter?token=${GOOD}`)
@@ -788,10 +814,56 @@ test('a visitor another service knows can view and answer the checklist, and wri
   // Across a restart, for the day: still the checklist, still no files.
   await stopServer()
   await startServer({}, settings)
-  const back = [(await navigate(pass)).headers['set-cookie'] ?? []]
-    .flat()
-    .find((c) => c.startsWith('tosi_dev_session='))!
-    .split(';')[0]
+  const back = sessionFromPass(await navigate(pass))
   expect((await answer(back)).status).toBe(200)
   expect((await save(back, `https://${HOST}`)).status).toBe(403)
+})
+
+test('coming in by another service never costs what a browser had', async () => {
+  const settings = visitorSettings()
+  await stopServer()
+  await startServer({}, settings)
+  const edit = await redeemPlain()
+
+  // After a restart the edit session is dead and its pass is not: that comes first.
+  await stopServer()
+  await startServer({}, settings)
+  const before = asked()
+  const both = `${edit.pass}; ${edit.session}`
+  const door = `/__enter?token=${keyOf('h')}&to=/menu/`
+  const back = await navigate(both, door)
+  expect(back.status).toBe(302)
+  expect(back.headers.location).toBe(door)
+  expect(linkPassFrom(back)).toBeUndefined()
+  const session = sessionFromPass(back)
+  const through = await navigate(`${edit.pass}; ${session}`, door)
+  expect(through.headers.location).toBe('/menu/')
+  expect(through.headers['set-cookie']).toBeUndefined()
+  expect((await save(session, `https://${HOST}`)).status).toBe(200)
+  expect(asked()).toBe(before)
+
+  // A page load only: an <img> on somebody's site can't ask, and nor can what is not an address.
+  const image = await viaTunnel(`/__enter?token=${keyOf('i')}`, {
+    headers: { 'sec-fetch-mode': 'no-cors', 'sec-fetch-site': 'cross-site' },
+  })
+  expect(image.status).toBe(401)
+  const odd = await navigate('', '/__enter?to=%09//x:99999999/')
+  expect(odd.status).toBe(401)
+  expect(asked()).toBe(before)
+
+  // A second tap, with the key spent: they are in already.
+  const visitor = await navigate('', `/__enter?token=${keyOf('i')}`)
+  const inside = sessionFrom(visitor)
+  const again = await navigate(inside, `/__enter?token=${keyOf('i')}&to=/menu/`)
+  expect(again.status).toBe(302)
+  expect(again.headers.location).toBe('/menu/')
+  expect((await answer(inside)).status).toBe(200)
+
+  // Turned off, a pass from before opens the pages, as a view link's does, and no checklist.
+  const pass = linkPassFrom(visitor)!.split(';')[0]
+  await stopServer()
+  await startServer()
+  const after = sessionFromPass(await navigate(pass))
+  expect((await navigate(after)).status).toBe(200)
+  expect((await answer(after)).status).toBe(403)
 })

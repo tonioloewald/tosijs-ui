@@ -265,9 +265,10 @@ export interface AuthState {
   readOnly: Set<string>
   /**
    * Read-only sessions that may answer the test checklist all the same: a visitor another service
-   * vouched for (visitor-check.ts). A session that may write can answer it anyway.
+   * vouched for (visitor-check.ts), and until when, in ms since the epoch. A session that may
+   * write can answer it anyway.
    */
-  checklists: Set<string>
+  checklists: Map<string, number>
   /**
    * Link tokens that also hand over a global key (see {@link GlobalGrant}). Such a link is
    * spent on first use, whatever `linkPolicy` says: it gives the browser a key that outlives
@@ -307,7 +308,7 @@ export function createAuthState(): AuthState {
     links: new Map(),
     sessions: new Map(),
     readOnly: new Set(),
-    checklists: new Set(),
+    checklists: new Map(),
     grants: new Map(),
     sessionGrants: new Map(),
     sessionDevices: new Map(),
@@ -1324,7 +1325,8 @@ export function visitorMayAnswer(
   return (
     opts.viaTunnel &&
     validSessionCookie(opts.auth, session, opts.now) &&
-    opts.auth.checklists.has(parseSessionCookie(session)!.token) &&
+    opts.now <
+      (opts.auth.checklists.get(parseSessionCookie(session)!.token) ?? 0) &&
     isSameOriginRequest(request)
   )
 }

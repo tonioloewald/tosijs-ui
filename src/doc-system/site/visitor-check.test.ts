@@ -30,7 +30,7 @@ describe('the command that vouches for a visitor', () => {
       quick
     )
     expect(await ask(KEY, ORIGIN)).toEqual({
-      name: `visitor|${KEY}|${ORIGIN}`.slice(0, 60),
+      name: `visitor|--|${KEY}|${ORIGIN}`.slice(0, 60),
     })
   })
 
@@ -74,6 +74,47 @@ describe('the command that vouches for a visitor', () => {
     expect(Date.now() - asked).toBeLessThan(3000)
   })
 
+  test('late is a no, even from a command that exits 0 when it is stopped', async () => {
+    const ask = visitorCheck(
+      command(
+        `process.on('SIGTERM', () => process.exit(0)); console.log('Late'); await Bun.sleep(60_000)`
+      ),
+      { ...quick, timeoutMs: 500 }
+    )
+    expect(await ask(KEY, ORIGIN)).toEqual({ refused: 'no answer in 0.5 s' })
+  })
+
+  test('a yes doesn’t wait for what the command left running', async () => {
+    const ask = visitorCheck(
+      command(
+        `Bun.spawn(['sleep', '4'], { stdout: 'inherit', stderr: 'inherit' }).unref()
+         console.log('Reader'); process.exit(0)`
+      ),
+      quick
+    )
+    const asked = Date.now()
+    expect(await ask(KEY, ORIGIN)).toEqual({ name: 'Reader' })
+    expect(Date.now() - asked).toBeLessThan(3000)
+  })
+
+  test('a key can’t be read as an option', async () => {
+    // As a shell script reads its options: -h prints help, and exits 0.
+    const file = path.join(dir, 'options.sh')
+    writeFileSync(
+      file,
+      `while getopts h o; do echo usage; exit 0; done
+       shift $((OPTIND - 1)); echo "no: $1" >&2; exit 1`
+    )
+    const key = `-${'h'.repeat(42)}`
+    const ask = visitorCheck(['sh', file], quick)
+    expect(await ask(key, ORIGIN)).toEqual({ refused: `no: ${key}` })
+  })
+
+  test('an exit 0 that names nobody is not a yes', async () => {
+    const ask = visitorCheck(command(`process.exit(0)`), quick)
+    expect(await ask(KEY, ORIGIN)).toHaveProperty('refused')
+  })
+
   test('is not run for what can’t be a key', async () => {
     const ran = path.join(dir, 'ran')
     writeFileSync(ran, '')
@@ -109,7 +150,8 @@ describe('one visitor', () => {
     const ask = visitorCheck(
       command(
         `require('fs').appendFileSync(${JSON.stringify(ran)}, 'x')
-         process.exit(args[1].startsWith('g') ? 0 : 1)`
+         if (!args.at(-2).startsWith('g')) process.exit(1)
+         console.log('G')`
       ),
       { ...quick, badKeysMs: 3000 }
     )
@@ -130,9 +172,9 @@ describe('one visitor', () => {
     expect(await ask(GOOD, ORIGIN, A)).toBe('refused')
     expect(readFileSync(ran, 'utf8')).toHaveLength(6)
     // Somebody else is let in meanwhile, and so is this one a minute later.
-    expect(await ask(GOOD, ORIGIN, B)).toEqual({ name: 'someone' })
+    expect(await ask(GOOD, ORIGIN, B)).toEqual({ name: 'G' })
     await Bun.sleep(Math.max(0, started + 3000 - Date.now()) + 50)
-    expect(await ask(GOOD, ORIGIN, A)).toEqual({ name: 'someone' })
+    expect(await ask(GOOD, ORIGIN, A)).toEqual({ name: 'G' })
   })
 
   test('is known by the address the proxy saw, not one they wrote', () => {
