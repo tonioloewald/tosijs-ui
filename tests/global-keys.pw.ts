@@ -842,11 +842,21 @@ test('coming in by another service never costs what a browser had', async () => 
   expect((await save(session, `https://${HOST}`)).status).toBe(200)
   expect(asked()).toBe(before)
 
-  // A page load only: an <img> on somebody's site can't ask, and nor can what is not an address.
-  const image = await viaTunnel(`/__enter?token=${keyOf('i')}`, {
-    headers: { 'sec-fetch-mode': 'no-cors', 'sec-fetch-site': 'cross-site' },
-  })
-  expect(image.status).toBe(401)
+  // A page load only: an <img> or an <iframe> on somebody's site can't ask, and nor can what is
+  // not an address.
+  for (const [mode, dest] of [
+    ['no-cors', 'image'],
+    ['navigate', 'iframe'],
+  ]) {
+    const embedded = await viaTunnel(`/__enter?token=${keyOf('i')}`, {
+      headers: {
+        'sec-fetch-mode': mode,
+        'sec-fetch-dest': dest,
+        'sec-fetch-site': 'cross-site',
+      },
+    })
+    expect(embedded.status).toBe(401)
+  }
   const odd = await navigate('', '/__enter?to=%09//x:99999999/')
   expect(odd.status).toBe(401)
   expect(asked()).toBe(before)

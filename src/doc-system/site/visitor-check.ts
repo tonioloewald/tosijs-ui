@@ -28,7 +28,7 @@ const REFUSED_MS = 1000
  * After this many bad keys in a minute, a visitor's next ones are refused without asking. The
  * service may allow only so many questions, and a stranger could otherwise use them all up.
  */
-const BAD_KEYS = 5
+const BAD_KEYS = 3
 const BAD_KEYS_MS = 60_000
 
 export interface VisitorSettings {
@@ -93,7 +93,8 @@ export function visitorAddress(
   forwardedFor: string | null
 ): string | undefined {
   const last = (forwardedFor ?? '').split(',').pop()!.trim().toLowerCase()
-  if (!last.includes(':')) return last || undefined
+  const v4 = last.replace(/^::ffff:(?=\d+\.)/, '')
+  if (!v4.includes(':')) return v4 || undefined
   return last.split('::')[0].split(':').slice(0, 4).join(':') + '::/64'
 }
 
@@ -104,6 +105,19 @@ export type VisitorAnswer =
 /** One line of a command's output, fit for a terminal. */
 const line = (text: string): string =>
   (text.trim().split('\n')[0] ?? '').replace(/[^\p{L}\p{N}\p{P}\p{S} ]/gu, '')
+
+/** The checks that are running, which have groups of their own and would outlive the server. */
+const running = new Set<number>()
+const endGroup = (pid: number): void => {
+  try {
+    process.kill(-pid, 'SIGKILL')
+  } catch {
+    // it has just ended
+  }
+}
+
+/** What a check came to. `failed`: it gave no answer, so the key was not refused. */
+type Asked = { name: string } | { refused: string; failed?: true }
 
 /** Asks the command, a few at a time and one for each visitor. */
 export function visitorCheck(
@@ -118,10 +132,8 @@ export function visitorCheck(
   const askingFor = new Set<string>()
   /** When each visitor's bad keys came. */
   const badKeys = new Map<string, number[]>()
-  const ask = async (
-    key: string,
-    origin: string
-  ): Promise<{ name: string } | { refused: string }> => {
+  process.on('exit', () => running.forEach(endGroup))
+  const ask = async (key: string, origin: string): Promise<Asked> => {
     /*
     No shell, and `--` first: a key can begin with a dash, and a stranger chooses it. Read as an
     option, it could make a command print its help and exit 0. Its own process group, so that the
@@ -140,21 +152,21 @@ export function visitorCheck(
     const limit = setTimeout(() => {
       late = true
       child.kill('SIGKILL')
-      try {
-        process.kill(-child.pid, 'SIGKILL')
-      } catch {
-        // the group has just ended
-      }
+      endGroup(child.pid)
     }, timeoutMs)
+    running.add(child.pid)
     const exit = await child.exited
+    running.delete(child.pid)
     clearTimeout(limit)
-    if (late) return { refused: `no answer in ${timeoutMs / 1000} s` }
-    await Promise.race([
-      Promise.all([out.ended, err.ended]),
-      Bun.sleep(LINGER_MS),
-    ])
+    if (!late)
+      await Promise.race([
+        Promise.all([out.ended, err.ended]),
+        Bun.sleep(LINGER_MS),
+      ])
     out.stop()
     err.stop()
+    if (late)
+      return { refused: `no answer in ${timeoutMs / 1000} s`, failed: true }
     const name = line(out.text()).slice(0, 80)
     if (exit === 0)
       return name ? { name } : { refused: 'exit 0, but it named nobody' }
@@ -177,18 +189,23 @@ export function visitorCheck(
     }
     asking += 1
     if (visitor) askingFor.add(visitor)
-    let answer: { name: string } | { refused: string }
+    let answer: Asked
     try {
       answer = await ask(key, origin)
     } catch (error) {
-      answer = { refused: `could not run ${command[0]}: ${String(error)}` }
+      answer = {
+        refused: `could not run ${command[0]}: ${String(error)}`,
+        failed: true,
+      }
     }
-    if ('name' in answer) done()
-    else {
-      if (visitor)
+    if ('name' in answer) {
+      done()
+      return answer
+    } else {
+      if (visitor && !answer.failed)
         badKeys.set(visitor, [...(badKeys.get(visitor) ?? []), Date.now()])
       setTimeout(done, refusedMs)
+      return { refused: answer.refused }
     }
-    return answer
   }
 }

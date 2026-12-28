@@ -74,6 +74,35 @@ describe('the command that vouches for a visitor', () => {
     expect(Date.now() - asked).toBeLessThan(3000)
   })
 
+  test('a check still running ends with the server', async () => {
+    const file = path.join(dir, 'server.ts')
+    const pidFile = path.join(dir, 'pid')
+    const [bun, check] = command(
+      `require('fs').writeFileSync(${JSON.stringify(pidFile)}, String(process.pid))
+       await Bun.sleep(60_000)`
+    )
+    writeFileSync(
+      file,
+      `import { visitorCheck } from ${JSON.stringify(path.join(import.meta.dir, 'visitor-check.ts'))}
+       import { existsSync } from 'fs'
+       void visitorCheck(${JSON.stringify([bun, check])})('${KEY}', '${ORIGIN}')
+       while (!existsSync(${JSON.stringify(pidFile)})) await Bun.sleep(20)
+       await Bun.sleep(50)
+       process.exit(0)`
+    )
+    await Bun.spawn([bun, file]).exited
+    const pid = Number(readFileSync(pidFile, 'utf8'))
+    const alive = () => {
+      try {
+        return process.kill(pid, 0)
+      } catch {
+        return false
+      }
+    }
+    for (let tries = 0; alive() && tries < 50; tries++) await Bun.sleep(20)
+    expect(alive()).toBe(false)
+  })
+
   test('late is a no, even from a command that exits 0 when it is stopped', async () => {
     const ask = visitorCheck(
       command(
@@ -164,21 +193,30 @@ describe('one visitor', () => {
 
     const GOOD = 'g'.repeat(43)
     const started = Date.now()
-    for (let bad = 1; bad < 5; bad++) {
+    for (let bad = 1; bad < 3; bad++) {
       await Bun.sleep(5)
       expect(await ask(KEY, ORIGIN, A)).toEqual({ refused: 'exit 1' })
     }
     await Bun.sleep(5)
     expect(await ask(GOOD, ORIGIN, A)).toBe('refused')
-    expect(readFileSync(ran, 'utf8')).toHaveLength(6)
+    expect(readFileSync(ran, 'utf8')).toHaveLength(4)
     // Somebody else is let in meanwhile, and so is this one a minute later.
     expect(await ask(GOOD, ORIGIN, B)).toEqual({ name: 'G' })
     await Bun.sleep(Math.max(0, started + 3000 - Date.now()) + 50)
     expect(await ask(GOOD, ORIGIN, A)).toEqual({ name: 'G' })
   })
 
+  test('isn’t blamed for a service that doesn’t answer', async () => {
+    const ask = visitorCheck(['no-such-command-here'], quick)
+    for (let tries = 0; tries < 5; tries++) {
+      expect(await ask(KEY, ORIGIN, A)).toHaveProperty('refused')
+      await Bun.sleep(5)
+    }
+  })
+
   test('is known by the address the proxy saw, not one they wrote', () => {
     expect(visitorAddress(`1.2.3.4, ${A}`)).toBe(A)
+    expect(visitorAddress(`::ffff:${A}`)).toBe(A)
     expect(visitorAddress(null)).toBe(undefined)
     expect(visitorAddress('2001:db8:1:2:3:4:5:6')).toBe('2001:db8:1:2::/64')
     expect(visitorAddress('2001:DB8:1:2::9')).toBe('2001:db8:1:2::/64')
