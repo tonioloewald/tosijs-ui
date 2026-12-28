@@ -1560,3 +1560,15 @@ gap, recorded rather than hidden.
   Its code says otherwise: an allow-list strips the attribute (#5985). Read the consumer's code
   before calling it exposed.
 - Published and verified in one run, `dist/` identical to the tag.
+
+## 1.21.2 (2026-12-28) — a tooltip for a control the keyboard scrolls to
+
+- One fix, #5986: what 1.21.1's report listed as missed. It failed in WebKit too, which the card
+  had not checked, and again on the live site in all three engines before it was called done.
+- **The first test was wrong in Firefox, not the fix.** Firefox makes a box that scrolls a Tab stop
+  of its own, so the focus was one stop short.
+- **npm sign-ins last two hours.** The login from the evening before got a 401, so nothing here could
+  see npm's validation. publish-watch's fallback (file the card after 15 minutes, unchecked) is what
+  to rely on: no sign-in just to read a status.
+- Dry run, tag, publish and verification each passed the first time. `dist/` identical to the tag,
+  checksum on npm's staging area identical to the run's tarball.
