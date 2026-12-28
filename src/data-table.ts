@@ -2505,7 +2505,7 @@ export class TosiTable extends withAttributes({
 
     this.rowData = tosi({
       [this.instanceId]: this.rowData,
-    })[this.instanceId]
+    })[this.instanceId] as any
   }
 
   get array(): any[] {
