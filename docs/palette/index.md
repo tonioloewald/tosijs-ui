@@ -101,7 +101,8 @@ test('opens a centred modal, ranks results and closes on a choice', async () => 
   Mac and Ctrl elsewhere). Empty by default: a page decides whether it wants a global shortcut.
   The modifiers are `mod`, `meta` (also `cmd`), `ctrl`, `shift` and `alt` (also `option`); a
   shortcut naming any other is ignored, with a console warning, rather than binding the bare
-  key. When two palettes share a shortcut, the first to see the keystroke opens.
+  key. When two palettes share a shortcut, the first to see the keystroke opens. One with no
+  modifier, such as `/`, is left alone while somebody is typing in a field.
 - `multiline` — the query is a growing text box: Enter chooses, Shift+Enter starts a new line,
   and ↑/↓ move through results only from the first or last line. For a prompt rather than a
   search.

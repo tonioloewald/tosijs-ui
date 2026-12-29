@@ -257,7 +257,8 @@ import {
   SubMenu,
   removeLastMenu,
   resolveMenuItems,
-  findShortcutAction,
+  mayBeShortcut,
+  type MenuAction,
   startSteeringMenu,
   steerMenu,
 } from './menu.js'
@@ -265,6 +266,7 @@ import { TosiLocalized } from './localize.js'
 import { localizeAt } from './locale-scope.js'
 import { splitCaptionIcon } from './caption-icon.js'
 import { accessibleName, keepNamed, passFocusIn, setAttr } from './a11y.js'
+import { matchShortcut } from './match-shortcut.js'
 
 const { button, div, span, input } = elements
 
@@ -291,6 +293,25 @@ const selectFieldWidth = varDefault.tosiSelectFieldWidth('140px')
 const selectIconPaddingStart = varDefault.tosiSelectIconPaddingStart(
   'calc(var(--tosi-spacing-sm, 8px) * 2)'
 )
+
+// The options themselves are asked: making menu items of them at each keystroke cost a long list.
+const optionWithShortcut = (
+  options: SelectOptions,
+  event: KeyboardEvent
+): SelectOption | undefined => {
+  for (const option of options) {
+    if (!option || typeof option === 'string') continue
+    const { shortcut } = option as SelectOption
+    if (shortcut) {
+      if (matchShortcut(event, shortcut)) return option as SelectOption
+      continue
+    }
+    const { options: more } = option as SelectOptionSubmenu
+    const found = more && optionWithShortcut(more, event)
+    if (found) return found
+  }
+  return undefined
+}
 
 // What works the list from an editable select's field (steerMenu).
 const STEERING_KEYS = [
@@ -845,15 +866,12 @@ export class TosiSelect extends withAttributes({
   click does: one code path for consumers.
   */
   handleShortcut = (event: KeyboardEvent) => {
-    if (this.disabled) return
-    const match = findShortcutAction(
-      this.selectOptions.map(this.buildOptionMenuItem),
-      event
-    )
-    if (!match) return
+    if (this.disabled || !mayBeShortcut(event)) return
+    const option = optionWithShortcut(this.selectOptions, event)
+    if (!option) return
     event.preventDefault()
     event.stopImmediatePropagation()
-    const { action } = match.action
+    const { action } = this.buildOptionMenuItem(option) as MenuAction
     if (action instanceof Function) {
       action()
     }

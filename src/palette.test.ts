@@ -54,6 +54,10 @@ test('shortcuts match the key and exactly its modifiers', () => {
   // aliases name real modifiers
   expect(matchesShortcut(key('k', { metaKey: true }), 'cmd+k')).toBe(true)
   expect(matchesShortcut(key('k', { altKey: true }), 'option+k')).toBe(true)
+  // ⌥K types ˚ on a Mac
+  expect(
+    matchesShortcut(key('˚', { altKey: true, code: 'KeyK' }), 'option+k')
+  ).toBe(true)
 })
 
 test('an unknown modifier never binds the bare key, and says so once', () => {

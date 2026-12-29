@@ -353,6 +353,12 @@ e.g.
 - `⇧P` for `shift-P`
 - `^F` or `ctrl-f`
 - `⌥x`, `⎇x`, `alt-x` or `option-x`
+- `⌘⇧1`, `⌘-`, `^space`
+
+A shortcut is the key, whatever the modifiers make of it: on a Mac, Option+X types ≈. A key that
+types something is left alone while somebody is typing in a field, so a shortcut `x` doesn't take
+the x out of their text, and nor does `⌥x` on a Mac. `⌘` and `^` shortcuts, and keys such as `F2`,
+work there too.
 
 ## Theming ONE component's menus
 
@@ -842,6 +848,7 @@ import { localize } from './localize.js'
 import { scopedLocale } from './locale-scope.js'
 import { accessibleName, setAttr } from './a11y.js'
 import { matchShortcut, displayShortcut } from './match-shortcut.js'
+import { isTextEntry, isTyping } from './pressed-key.js'
 import { isTypeAllowed, stringToTypes } from './drag-and-drop.js'
 
 export type ActionCallback = () => void | Promise<void>
@@ -1655,23 +1662,6 @@ const deepActiveElement = (): Element | null => {
   return el
 }
 
-const NOT_TYPED_INTO = [
-  'button',
-  'checkbox',
-  'radio',
-  'submit',
-  'reset',
-  'image',
-  'file',
-  'color',
-  'range',
-]
-/** Is someone typing here? A menu that opens beside a field leaves the typing alone. */
-const isTextEntry = (el: Element | null): boolean =>
-  el instanceof HTMLTextAreaElement ||
-  (el instanceof HTMLInputElement && !NOT_TYPED_INTO.includes(el.type)) ||
-  (el instanceof HTMLElement && el.isContentEditable)
-
 const enabledItems = (menuEl: Element): HTMLElement[] =>
   Array.from(menuEl.querySelectorAll<HTMLElement>('.tosi-menu-item')).filter(
     (item) => !item.hasAttribute('disabled')
@@ -1975,6 +1965,19 @@ export const popDropMenu = (options: PopDropMenuOptions): void => {
   })
 }
 
+const MODIFIERS = ['Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'CapsLock']
+
+/**
+ * Could this keydown be a shortcut? Asked first, because looking for one goes through every menu
+ * on the page and builds the submenus that are made on demand.
+ * @internal
+ */
+export const mayBeShortcut = (event: KeyboardEvent): boolean =>
+  !!event.key &&
+  !event.isComposing &&
+  !MODIFIERS.includes(event.key) &&
+  !isTyping(event)
+
 interface ShortcutMatch {
   action: MenuAction
   path: SubMenu[]
@@ -2164,6 +2167,7 @@ export class TosiMenu extends withAttributes({
   }
 
   handleShortcut = async (event: KeyboardEvent) => {
+    if (!mayBeShortcut(event)) return
     const match = findShortcutAction(this.menuItems, event)
     if (!match) return
 

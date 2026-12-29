@@ -128,6 +128,12 @@ export interface PopDropMenuOptions extends Omit<PopMenuOptions, '_dropMode' | '
 }
 export declare const popMenu: (options: PopMenuOptions) => void;
 export declare const popDropMenu: (options: PopDropMenuOptions) => void;
+/**
+ * Could this keydown be a shortcut? Asked first, because looking for one goes through every menu
+ * on the page and builds the submenus that are made on demand.
+ * @internal
+ */
+export declare const mayBeShortcut: (event: KeyboardEvent) => boolean;
 interface ShortcutMatch {
     action: MenuAction;
     path: SubMenu[];

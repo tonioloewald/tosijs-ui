@@ -102,7 +102,8 @@ test('opens a centred modal, ranks results and closes on a choice', async () => 
   Mac and Ctrl elsewhere). Empty by default: a page decides whether it wants a global shortcut.
   The modifiers are `mod`, `meta` (also `cmd`), `ctrl`, `shift` and `alt` (also `option`); a
   shortcut naming any other is ignored, with a console warning, rather than binding the bare
-  key. When two palettes share a shortcut, the first to see the keystroke opens.
+  key. When two palettes share a shortcut, the first to see the keystroke opens. One with no
+  modifier, such as `/`, is left alone while somebody is typing in a field.
 - `multiline` — the query is a growing text box: Enter chooses, Shift+Enter starts a new line,
   and ↑/↓ move through results only from the first or last line. For a prompt rather than a
   search.
@@ -145,10 +146,9 @@ import { icons } from './icon-core.js';
 import { search as searchIcon } from './icons/search.js';
 import { loader as loaderIcon } from './icons/loader.js';
 import { x as xIcon } from './icons/x.js';
+import { isKey, isMac, isTyping } from './pressed-key.js';
 import { chainElevation, chainRadius, chainSurface, chainSurfaceFilter, chainText, } from './theme-chain.js';
 const { button, span, kbd, div, dialog, input, textarea, mark } = elements;
-const isMac = () => typeof navigator !== 'undefined' &&
-    /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 const MODIFIERS = ['mod', 'meta', 'ctrl', 'shift', 'alt'];
 const MODIFIER_ALIASES = {
     cmd: 'meta',
@@ -176,9 +176,7 @@ export function matchesShortcut(event, shortcut) {
         }
         return false;
     }
-    // A keydown can have no key (Chrome's autofill fires one).
-    const key = event.key?.toLowerCase();
-    if (!wanted || !key || key !== wanted)
+    if (!wanted || !isKey(event, wanted))
         return false;
     const want = new Set(modifiers);
     const mod = want.has('mod');
@@ -584,7 +582,10 @@ export class TosiPalette extends withAttributes({
         // Another palette (or the page) already took this keystroke: one shortcut opens one dialog.
         if (event.defaultPrevented)
             return;
-        if (!this.shortcut || !matchesShortcut(event, this.shortcut))
+        // `/` in a field is a slash.
+        if (!this.shortcut || isTyping(event))
+            return;
+        if (!matchesShortcut(event, this.shortcut))
             return;
         event.preventDefault();
         if (this.dialogElement?.open)

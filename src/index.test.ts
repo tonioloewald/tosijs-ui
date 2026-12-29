@@ -149,6 +149,10 @@ test('#133/F9: no heavy source reaches a bundle built from the barrel', async ()
     Raised 118kB → 121kB at 1.21.1: names, roles, keys and focus for a screen reader in fourteen
     components (tests/screen-reader.pw.ts), the calendar grid's the largest: 115.9kB → 119.1kB
     measured, +3.2kB, and no new dependency. ~1.6% headroom.
+
+    Raised 121kB → 123kB for 1.22.0: popups and drags that work in a modal dialog (#4357) and
+    shortcuts that go by the key (#4358): 120.4kB → 121.3kB measured, +0.9kB, past a ceiling
+    1.21.1 had left 0.6kB under. ~1.4% headroom.
     */
     const gzipped = Bun.gzipSync(
       await readFile(join(out, 'entry.js'))
@@ -157,7 +161,7 @@ test('#133/F9: no heavy source reaches a bundle built from the barrel', async ()
       gzipped,
       `the barrel bundle is ${gzipped} bytes gzipped. Something heavy joined the root barrel: ` +
         `find it in the sourcemap and move it behind a subpath.`
-    ).toBeLessThan(121_000)
+    ).toBeLessThan(123_000)
   } finally {
     await rm(dir, { recursive: true, force: true })
   }

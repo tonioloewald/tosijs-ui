@@ -353,6 +353,12 @@ e.g.
 - `⇧P` for `shift-P`
 - `^F` or `ctrl-f`
 - `⌥x`, `⎇x`, `alt-x` or `option-x`
+- `⌘⇧1`, `⌘-`, `^space`
+
+A shortcut is the key, whatever the modifiers make of it: on a Mac, Option+X types ≈. A key that
+types something is left alone while somebody is typing in a field, so a shortcut `x` doesn't take
+the x out of their text, and nor does `⌥x` on a Mac. `⌘` and `^` shortcuts, and keys such as `F2`,
+work there too.
 
 ## Theming ONE component's menus
 
@@ -827,6 +833,7 @@ import { localize } from './localize.js';
 import { scopedLocale } from './locale-scope.js';
 import { accessibleName, setAttr } from './a11y.js';
 import { matchShortcut, displayShortcut } from './match-shortcut.js';
+import { isTextEntry, isTyping } from './pressed-key.js';
 import { isTypeAllowed, stringToTypes } from './drag-and-drop.js';
 export const resolveMenuItems = (provider) => typeof provider === 'function' ? provider() : provider;
 const { div, button, span, a, tosiSlot } = elements;
@@ -1487,21 +1494,6 @@ const deepActiveElement = () => {
         el = el.shadowRoot.activeElement;
     return el;
 };
-const NOT_TYPED_INTO = [
-    'button',
-    'checkbox',
-    'radio',
-    'submit',
-    'reset',
-    'image',
-    'file',
-    'color',
-    'range',
-];
-/** Is someone typing here? A menu that opens beside a field leaves the typing alone. */
-const isTextEntry = (el) => el instanceof HTMLTextAreaElement ||
-    (el instanceof HTMLInputElement && !NOT_TYPED_INTO.includes(el.type)) ||
-    (el instanceof HTMLElement && el.isContentEditable);
 const enabledItems = (menuEl) => Array.from(menuEl.querySelectorAll('.tosi-menu-item')).filter((item) => !item.hasAttribute('disabled'));
 const focusItem = (item) => {
     if (!item)
@@ -1722,6 +1714,16 @@ export const popDropMenu = (options) => {
         _dataTypes: dataTypes,
     });
 };
+const MODIFIERS = ['Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'CapsLock'];
+/**
+ * Could this keydown be a shortcut? Asked first, because looking for one goes through every menu
+ * on the page and builds the submenus that are made on demand.
+ * @internal
+ */
+export const mayBeShortcut = (event) => !!event.key &&
+    !event.isComposing &&
+    !MODIFIERS.includes(event.key) &&
+    !isTyping(event);
 export function findShortcutAction(items, event, path = []) {
     for (const item of items) {
         if (!item)
@@ -1882,6 +1884,8 @@ export class TosiMenu extends withAttributes({
         setAttr(this.parts.trigger, 'aria-label', accessibleName(this));
     }
     handleShortcut = async (event) => {
+        if (!mayBeShortcut(event))
+            return;
         const match = findShortcutAction(this.menuItems, event);
         if (!match)
             return;

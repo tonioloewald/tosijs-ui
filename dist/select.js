@@ -240,11 +240,12 @@ preview.append(
 import { elements, vars, varDefault, throttle, withAttributes, } from 'tosijs';
 import { icons } from './icon-core.js';
 import { chevronDown as chevronDownIcon } from './icons/chevronDown.js';
-import { popMenu, removeLastMenu, resolveMenuItems, findShortcutAction, startSteeringMenu, steerMenu, } from './menu.js';
+import { popMenu, removeLastMenu, resolveMenuItems, mayBeShortcut, startSteeringMenu, steerMenu, } from './menu.js';
 import { TosiLocalized } from './localize.js';
 import { localizeAt } from './locale-scope.js';
 import { splitCaptionIcon } from './caption-icon.js';
 import { accessibleName, keepNamed, passFocusIn, setAttr } from './a11y.js';
+import { matchShortcut } from './match-shortcut.js';
 const { button, div, span, input } = elements;
 /*
 The select's variables are read with a default, never declared on the element (#5667). A
@@ -261,6 +262,24 @@ const selectFieldWidth = varDefault.tosiSelectFieldWidth('140px');
 // Where a select that shows icons puts its icon: where a caption's text starts in one that
 // doesn't (padding plus value padding), so stacked selects line up whatever they lead with.
 const selectIconPaddingStart = varDefault.tosiSelectIconPaddingStart('calc(var(--tosi-spacing-sm, 8px) * 2)');
+// The options themselves are asked: making menu items of them at each keystroke cost a long list.
+const optionWithShortcut = (options, event) => {
+    for (const option of options) {
+        if (!option || typeof option === 'string')
+            continue;
+        const { shortcut } = option;
+        if (shortcut) {
+            if (matchShortcut(event, shortcut))
+                return option;
+            continue;
+        }
+        const { options: more } = option;
+        const found = more && optionWithShortcut(more, event);
+        if (found)
+            return found;
+    }
+    return undefined;
+};
 // What works the list from an editable select's field (steerMenu).
 const STEERING_KEYS = [
     'ArrowDown',
@@ -745,14 +764,14 @@ export class TosiSelect extends withAttributes({
     click does: one code path for consumers.
     */
     handleShortcut = (event) => {
-        if (this.disabled)
+        if (this.disabled || !mayBeShortcut(event))
             return;
-        const match = findShortcutAction(this.selectOptions.map(this.buildOptionMenuItem), event);
-        if (!match)
+        const option = optionWithShortcut(this.selectOptions, event);
+        if (!option)
             return;
         event.preventDefault();
         event.stopImmediatePropagation();
-        const { action } = match.action;
+        const { action } = this.buildOptionMenuItem(option);
         if (action instanceof Function) {
             action();
         }

@@ -1,5 +1,5 @@
-const isMacOS = typeof navigator !== 'undefined' &&
-    /Mac|iPhone|iPad|iPod/.test(navigator.platform || '');
+import { isKey, isMac } from './pressed-key.js';
+const isMacOS = isMac();
 export const modifierKeys = isMacOS
     ? { meta: '⌘', ctrl: '⌃', alt: '⌥', shift: '⇧', escape: '⎋' }
     : { meta: 'Meta', ctrl: 'Ctrl', alt: 'Alt', shift: 'Shift', escape: 'Esc' };
@@ -44,14 +44,14 @@ export const parseShortcut = (shortcut) => {
             remaining = remaining.replace(pattern, '');
         }
     }
-    // Strip any remaining hyphens from between modifiers and key
-    remaining = remaining.replace(/^-+/, '');
+    // Strip any remaining hyphens from between modifiers and key, but not the key itself (`⌘-`)
+    remaining = remaining.replace(/^-+(?=.)/, '');
     result.key = remaining.toLowerCase();
     return result;
 };
 export const matchShortcut = (event, shortcut) => {
     const parsed = parseShortcut(shortcut);
-    return (event.key.toLowerCase() === parsed.key &&
+    return (isKey(event, parsed.key) &&
         event.metaKey === parsed.metaKey &&
         event.ctrlKey === parsed.ctrlKey &&
         event.altKey === parsed.altKey &&

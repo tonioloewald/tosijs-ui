@@ -75,6 +75,29 @@ describe('matchShortcut', () => {
     )
   })
 
+  test('a key the modifiers changed is still that key', () => {
+    const option = evt('≈', { alt: true, code: 'KeyX' })
+    expect(matchShortcut(option, '⌥x')).toBe(true)
+    expect(matchShortcut(option, 'x')).toBe(false)
+    const one = evt('!', { meta: true, shift: true, code: 'Digit1' })
+    expect(matchShortcut(one, '⌘⇧1')).toBe(true)
+    expect(matchShortcut(one, '⌘1')).toBe(false)
+  })
+
+  test('the minus and the space bar', () => {
+    const minus = evt('-', { meta: true, code: 'Minus' })
+    expect(matchShortcut(minus, '⌘-')).toBe(true)
+    expect(matchShortcut(minus, 'meta--')).toBe(true)
+    expect(displayShortcut('⌘-')).toMatch(/-$/)
+    expect(matchShortcut(evt(' ', { ctrl: true }), '^space')).toBe(true)
+  })
+
+  test('a keydown with no key, which Chrome’s autofill sends', () => {
+    expect(matchShortcut({ ...evt('x'), key: undefined as any }, 'x')).toBe(
+      false
+    )
+  })
+
   test('multi-character key names', () => {
     expect(
       matchShortcut(

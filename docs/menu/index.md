@@ -352,6 +352,12 @@ e.g.
 - `⇧P` for `shift-P`
 - `^F` or `ctrl-f`
 - `⌥x`, `⎇x`, `alt-x` or `option-x`
+- `⌘⇧1`, `⌘-`, `^space`
+
+A shortcut is the key, whatever the modifiers make of it: on a Mac, Option+X types ≈. A key that
+types something is left alone while somebody is typing in a field, so a shortcut `x` doesn't take
+the x out of their text, and nor does `⌥x` on a Mac. `⌘` and `^` shortcuts, and keys such as `F2`,
+work there too.
 
 ## Theming ONE component's menus
 
