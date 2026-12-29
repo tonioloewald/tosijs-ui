@@ -9,9 +9,14 @@ Ingests SVG files from icon directories and generates an icon-data module
 
 ## Usage
 
-    bun run bin/make-icon-data.js [options]
+    bunx tosijs-make-icons [options]
+
+(In tosijs-ui itself, `bun bin/make-icon-data.js`.)
 
 ### Options
+
+A value follows its option, or an `=`: `--input ./my-icons` or `--input=./my-icons`. `--help` lists
+them, and an option it doesn't know is an error; neither writes anything.
 
 - `--input <dir1,dir2,...>` — directories to scan (default: `./icons`)
 - `--output <path>` — output file (default: `./src/icon-data.ts`)
@@ -28,9 +33,9 @@ Ingests SVG files from icon directories and generates an icon-data module
 
 ### Examples
 
-    bun run bin/make-icon-data.js
-    bun run bin/make-icon-data.js --input ./my-icons --output ./dist/icons.js
-    bun run bin/make-icon-data.js --optimize false
+    bunx tosijs-make-icons
+    bunx tosijs-make-icons --input ./my-icons --output ./dist/icons.js
+    bunx tosijs-make-icons --optimize false
 
 ## Directory conventions
 
@@ -43,7 +48,11 @@ Folder names control CSS classes on the generated SVGs:
 - `filled/` — fill-only icons (class `filled`, stroke styles removed)
 - a folder that is both (`stroked/filled/`) — classes `stroked filled`; fill colours are
   removed (the renderer supplies the fill), but an element's own `fill="none"` (or
-  `fill:none` in its style) is kept, because that is what keeps an arc or arrowhead open
+  `fill:none` in its style) is kept, because that is what keeps an arc or arrowhead open, and so
+  is its `stroke="none"`
+
+A folder counts when one of the words in its name is one of these (`filled`, `filled-icons`), if it
+is in your project or in the `--input` folder: `~/watercolor/icons/` colors nothing.
 
 ### Directional folders
 
@@ -72,10 +81,12 @@ variant suffixes in order.
 ## SVG processing
 
 The tool automatically:
-- Strips XML declarations, namespaces, IDs, and comments
+- Strips XML declarations, namespaces, comments, and the IDs that nothing in the icon refers to
+  (a gradient's or a clip path's is kept)
 - Removes redundant attributes (default fills, strokes)
 - Collapses whitespace
-- Rounds coordinates based on viewBox size (larger viewBox = fewer decimals)
+- Rounds coordinates based on viewBox size (larger viewBox = fewer decimals), and leaves gradients,
+  transforms, and opacities as they are
 - Converts filenames to camelCase (`arrow-right.svg` → `arrowRight`)
 
 ## Output formatting
@@ -103,40 +114,54 @@ byte-identical files, so it never shows up as spurious diff noise.
 import fs from 'fs'
 import path from 'path'
 
-// Default values for options
+import { parseArgv } from './resolve-site-config.ts'
+
 const defaultOptions = {
   input: './icons',
   output: './src/icon-data.ts',
-  optimize: true, // Optimize coordinate precision based on viewBox size
+  optimize: 'true', // Round coordinates to suit the size of the viewBox
   modules: '', // A directory to also write one module per icon into
   creators: '', // A directory to also write one creator module per icon into
   core: 'tosijs-ui/icon-core', // Where creator modules import iconCreator from
 }
-const flags = Object.keys(defaultOptions)
+const optionNames = Object.keys(defaultOptions)
 
-// Parse command-line arguments
-const args = process.argv.slice(2)
-const parsedArgs = {}
-for (let i = 0; i < args.length; i++) {
-  const arg = args[i]
-  if (arg.startsWith('--')) {
-    const key = arg.substring(2)
-    const value = args[i + 1]
-    if (value && !value.startsWith('--')) {
-      parsedArgs[key] = value
-      i++ // Skip the value in the next iteration
-    } else {
-      parsedArgs[key] = true // Handle boolean flags (though not used for these options currently)
-    }
+// `--input ./icons`, as this command has always been written, is `--input=./icons`.
+const argv = []
+for (const arg of process.argv.slice(2)) {
+  const last = argv.at(-1)
+  if (
+    last?.startsWith('--') &&
+    optionNames.includes(last.slice(2)) &&
+    !arg.startsWith('--')
+  ) {
+    argv[argv.length - 1] = `${last}=${arg}`
+  } else {
+    argv.push(arg)
   }
 }
+const args = parseArgv(argv, {
+  bin: 'tosijs-make-icons',
+  summary: 'turn folders of SVG files into an icon-data module',
+  flags: ['optimize'],
+  values: optionNames,
+  usage:
+    `  --input <dir,dir,…>   folders of SVG files (${defaultOptions.input})\n` +
+    `  --output <file>       the module to write, .ts or .js (${defaultOptions.output})\n` +
+    `  --optimize false      leave coordinates as they are\n` +
+    `  --modules <dir>       also write one module per icon\n` +
+    `  --creators <dir>      with --modules, also write one per icon that draws it\n` +
+    `  --core <specifier>    what those import iconCreator from (${defaultOptions.core})\n\n` +
+    `Folder names and file names say how an icon is drawn and what it is called:\n` +
+    `https://ui.tosijs.net/make-icon-data/`,
+})
+const options = Object.fromEntries(
+  optionNames.map((name) => [name, args.flag(name) ?? defaultOptions[name]])
+)
 
-// Combine default options with parsed arguments
-const options = { ...defaultOptions }
-for (const flag of flags) {
-  if (parsedArgs[flag] !== undefined) {
-    options[flag] = parsedArgs[flag]
-  }
+const fail = (message) => {
+  console.error(`tosijs-make-icons: ${message}`)
+  process.exit(1)
 }
 
 // Destructure options for easier use
@@ -149,7 +174,8 @@ const {
   core: coreSpecifier,
 } = options
 const isTypescript = outputFilePath.endsWith('.ts')
-const shouldOptimize = optimize === true || optimize === 'true'
+const shouldOptimize = optimize === 'true'
+if (creatorsDir && !modulesDir) fail('--creators needs --modules')
 
 // Calculate appropriate decimal precision based on viewBox size
 // Larger viewBox = fewer decimal places needed
@@ -159,13 +185,20 @@ function getPrecisionForViewBox(viewBoxSize) {
   return 2
 }
 
-// Round numbers in SVG content based on viewBox-appropriate precision
+/*
+Round the numbers in SVG content to suit its viewBox. Those that aren't coordinates are left alone:
+a gradient's stop at 0.4 of the way was at 0 in a large icon, and a scale or an opacity of 0.4 was
+nothing at all.
+*/
+const ROUNDED_OR_NOT =
+  /<(?:linearGradient|radialGradient|stop)\b[^>]*>|\b\w*transform="[^"]*"|opacity(?:="|:)\s*[\d.]+|\d+\.\d+/gi
 function optimizeCoordinates(svgSource, precision) {
-  return svgSource.replace(/\d+\.\d+/g, (number) => {
-    const rounded = Number(number).toFixed(precision)
-    // Remove trailing zeros and unnecessary decimal point
-    return parseFloat(rounded).toString()
-  })
+  return svgSource.replace(ROUNDED_OR_NOT, (found) =>
+    /^\d/.test(found)
+      ? // parseFloat drops the trailing zeros
+        parseFloat(Number(found).toFixed(precision)).toString()
+      : found
+  )
 }
 
 // Extract viewBox size from SVG
@@ -217,8 +250,62 @@ function getDirectionConfig(dir) {
   return DIRECTION_FOLDERS[dirName] || null
 }
 
-// Stands in for an element's `fill="none"` while the strips run (see keepsOpenPaths).
-const OPEN_PATH_MARK = 'data-tosi-open-path'
+// `chevronRight2` turned by `90r` is `chevronRight2_90r`: without the `_` it is `chevronRight`
+// turned by 290 (icon-suffixes.ts, and safeIconSuffix in icon-core.ts).
+const variant = (name, suffix) =>
+  (/\d$/.test(name) ? `${name}_` : name) + suffix
+
+/*
+In a folder that is BOTH stroked and filled, a fill is a knockout (the renderer sets it on the
+root) and an element's own `none` is what keeps a path OPEN, an arc or an arrowhead, or a shape
+WITHOUT an outline. The strips below remove every fill and stroke, so an open arc painted a lens
+over whatever it crossed (tosijs-ui#249), and a plain shape got an outline (#3980). Such elements
+are marked first; the mark survives the strips and becomes `fill="none"` again at the end. The
+root <svg> is not one of them: its fill is the folder's to decide.
+*/
+const NONES = ['fill', 'stroke'].map((paint) => ({
+  mark: `data-tosi-no-${paint}`,
+  attribute: `${paint}="none"`,
+  inAttribute: new RegExp(`\\s?(?<![\\w-])${paint}="none"`),
+  inStyle: new RegExp(`(?<![\\w-])${paint}\\s*:\\s*none\\s*;?`),
+}))
+const markNones = (svgSource) =>
+  svgSource.replace(/<(?!svg\b)\w+\b[^>]*>/g, (tag) =>
+    NONES.reduce(
+      (tag, { mark, inAttribute, inStyle }) =>
+        inAttribute.test(tag) || inStyle.test(tag)
+          ? tag
+              .replace(inAttribute, '')
+              .replace(inStyle, '')
+              .replace(/^<\w+/, (open) => `${open} ${mark}`)
+          : tag,
+      tag
+    )
+  )
+const restoreNones = (svgSource) =>
+  NONES.reduce(
+    (svgSource, { mark, attribute }) => svgSource.replaceAll(mark, attribute),
+    svgSource
+  )
+
+/*
+What the names of the folders say about the icons in them. The project's own folders and those of
+`--input`, not the ones it happens to be in: every icon of a project called watercolor-app was a
+color icon (#4366).
+*/
+function folderWords(root, dir) {
+  const inProject = path.relative(process.cwd(), path.resolve(root))
+  const above =
+    inProject.startsWith('..') || path.isAbsolute(inProject)
+      ? path.basename(path.resolve(root))
+      : inProject
+  return new Set(
+    path
+      .join(above, path.relative(root, dir))
+      .toLowerCase()
+      .split(/[^a-z]+/)
+  )
+}
 
 function generateDirectionalRedirects(name, dirConfig) {
   // Find the base direction word in the camelCase name
@@ -228,13 +315,13 @@ function generateDirectionalRedirects(name, dirConfig) {
   for (const [targetDir, suffix] of Object.entries(dirConfig.variants)) {
     const redirectName = name.replace(baseDir, targetDir)
     if (redirectName !== name) {
-      iconRedirects[redirectName] = name + suffix
+      iconRedirects[redirectName] = variant(name, suffix)
     }
   }
 }
 
-function findIcons(dirs, ignore = []) {
-  function traverseDirectory(dir) {
+function findIcons(dirs) {
+  function traverseDirectory(dir, root) {
     if (!fs.existsSync(dir)) {
       console.warn(`Warning: Directory not found: ${dir}. Skipping.`)
       return
@@ -243,49 +330,27 @@ function findIcons(dirs, ignore = []) {
     // entries in filesystem order, which differs by OS and otherwise produces
     // spurious reordering diffs in the generated icon-data on every build.
     const files = fs.readdirSync(dir).sort()
-    if (ignore.includes(dir)) {
-      return
-    }
+    const styles = folderWords(root, dir)
+    const inColor = styles.has('color')
+    const isStroked = styles.has('stroked')
+    const isFilled = styles.has('filled')
 
     files.forEach((file) => {
       const filePath = path.join(dir, file)
       const stats = fs.statSync(filePath)
 
       if (stats.isDirectory()) {
-        traverseDirectory(filePath)
+        traverseDirectory(filePath, root)
       } else if (path.extname(file) === '.svg') {
         const content = fs.readFileSync(filePath, 'utf8')
         const rawName = file.split('.')[0]
-        const names = rawName
-          .split(',')
-          .map((n) =>
-            n
-              .trim()
-              .replace(/-([a-z0-9])/g, (_, char) => char.toLocaleUpperCase())
-          )
-        const name = names[0]
-        /*
-        In a folder that is BOTH stroked and filled, a fill is a knockout (the renderer sets
-        it on the root) and an element's own `fill="none"` is what keeps a path OPEN: an arc,
-        an arrowhead. Every strip below removes fills, so such an element filled with the
-        knockout colour, and an open arc painted a lens over whatever it crossed
-        (tosijs-ui#249). Mark those elements first; the mark survives the strips and becomes
-        `fill="none"` again at the end. The root <svg> is not an element here: its fill is
-        the folder's to decide.
-        */
-        const keepsOpenPaths = dir.includes('stroked') && dir.includes('filled')
-        let svgSource = (
-          keepsOpenPaths
-            ? content.replace(/<(?!svg\b)(\w+)\b[^>]*>/g, (tag) =>
-                /\bfill="none"|\bfill\s*:\s*none/.test(tag)
-                  ? tag
-                      .replace(/\s?\bfill="none"/, '')
-                      .replace(/\bfill\s*:\s*none\s*;?/, '')
-                      .replace(/^<\w+/, (open) => `${open} ${OPEN_PATH_MARK}`)
-                  : tag
-              )
-            : content
+        const names = rawName.split(',').map((n) =>
+          // Not toLocaleUpperCase: `log-in` is `logİn` on a Turkish machine (#4319).
+          n.trim().replace(/-([a-z0-9])/g, (_, char) => char.toUpperCase())
         )
+        const name = names[0]
+        const keepsNones = isStroked && isFilled
+        let svgSource = (keepsNones ? markNones(content) : content)
           .replace(/(<\?xml.*?>|<!DOCTYPE.*?>)\s?/g, '')
           .replace(/<svg.*?>/, (a) =>
             a.replace(
@@ -294,15 +359,20 @@ function findIcons(dirs, ignore = []) {
             )
           )
           .replace(
-            /\s?\b(opacity:1;|fill="#000000"|fill="#000"|fill="none"|class="[^"]+"|stroke="currentColor"|stroke="#000000"|stroke-linejoin="[^"]+"|stroke-width="[^"]+"|(stroke-)?stroke-linecap="[^"]+")/g,
+            /\s?\b((?:(?:fill|stroke|stop)-)?opacity:1;|fill="#000000"|fill="#000"|fill="none"|class="[^"]+"|stroke="currentColor"|stroke="#000000"|stroke-linejoin="[^"]+"|stroke-width="[^"]+"|(stroke-)?stroke-linecap="[^"]+")/g,
             ''
           )
           .replace(/stroke-stroke/g, 'stroke')
           .replace(/fill-fill/g, 'fill')
           .replace(/\s+/g, ' ')
           .replace(/>\s+</g, '><')
-          .replace(/\s(id)="[^"]+"/g, '')
           .replace(/<!--.*?-->/g, '')
+          // Its namespace went with the root's attributes, and it is `href` now.
+          .replace(/\sxlink:href=/g, ' href=')
+          .replace(
+            /url\(\s*(?:'|"|&quot;)?#([^'"&)\s]+)(?:'|"|&quot;)?\s*\)/g,
+            'url(#$1)'
+          )
 
         // Optimize coordinate precision based on viewBox size
         if (shouldOptimize) {
@@ -311,7 +381,7 @@ function findIcons(dirs, ignore = []) {
           svgSource = optimizeCoordinates(svgSource, precision)
         }
         const classes = []
-        if (dir.includes('color')) {
+        if (inColor) {
           classes.push('color')
         } else {
           /*
@@ -333,20 +403,29 @@ function findIcons(dirs, ignore = []) {
         // Same rule as above, and the reason it took two goes to fix: `fill-rule` was
         // stripped in THREE places, not one. `-rule` is topology, never colour, so it
         // survives every strip. `clip-rule` likewise.
-        if (dir.includes('stroked')) {
+        if (isStroked) {
           classes.push('stroked')
           svgSource = svgSource.replace(/(fill)(?!-rule)(-\w+)?:[^;"]+;?/g, '')
         }
-        if (dir.includes('filled')) {
+        if (isFilled) {
           classes.push('filled')
           svgSource = svgSource.replace(
             /(stroke)(?!-rule)(-\w+)?:[^;"]+;?/g,
             ''
           )
         }
-        if (keepsOpenPaths) {
-          svgSource = svgSource.replaceAll(OPEN_PATH_MARK, 'fill="none"')
-        }
+        if (keepsNones) svgSource = restoreNones(svgSource)
+        // An id is for a reference, and only what is left of those counts: with every id gone,
+        // a gradient, a clip path or a mask was a reference to nothing (#4366).
+        const used = new Set(
+          Array.from(
+            svgSource.matchAll(/url\(#([^)]+)\)|\shref="#([^"]+)"/g),
+            ([, inUrl, inHref]) => inUrl ?? inHref
+          )
+        )
+        svgSource = svgSource.replace(/\sid="([^"]+)"/g, (attribute, id) =>
+          used.has(id) ? attribute : ''
+        )
         // A style that held only colours is empty now.
         svgSource = svgSource.replace(/\sstyle=""/g, '')
         if (classes.length) {
@@ -364,7 +443,7 @@ function findIcons(dirs, ignore = []) {
         if (names.length > 1 && dirConfig) {
           const suffixes = Object.values(dirConfig.variants)
           for (let n = 1; n < names.length && n - 1 < suffixes.length; n++) {
-            iconRedirects[names[n]] = name + suffixes[n - 1]
+            iconRedirects[names[n]] = variant(name, suffixes[n - 1])
           }
         }
 
@@ -377,11 +456,16 @@ function findIcons(dirs, ignore = []) {
   }
 
   dirs.forEach((dir) => {
-    traverseDirectory(dir)
+    traverseDirectory(dir, dir)
   })
 }
 
-findIcons(iconDirectories.split(','))
+const inputs = iconDirectories.split(',')
+if (!inputs.some((dir) => fs.existsSync(dir))) {
+  // Going on would replace the icon data with none.
+  fail(`no such folder: ${inputs.join(', ')}. Nothing was written.`)
+}
+findIcons(inputs)
 
 // Manual redirects for icons that don't fit folder conventions
 const manualRedirects = {
@@ -450,6 +534,8 @@ function quote(str) {
     .replace(/\\/g, '\\\\')
     .replace(new RegExp(q, 'g'), '\\' + q)
     .replace(/\n/g, '\\n')
+    .replace(/\r/g, '\\r')
+    .replace(/\t/g, '\\t')
   return q + escaped + q
 }
 
@@ -488,17 +574,25 @@ formatting, and the file being ignored is the point.
 the same code works against prettier 2 — where `format` is sync — and prettier 3, where
 it returns a promise. Awaiting a non-promise is a no-op.
 */
-try {
-  const mod = await import('prettier')
-  const prettier = mod.default ?? mod
-  const config =
-    (await prettier.resolveConfig(path.resolve(outputFilePath))) || {}
-  source = await prettier.format(source, {
-    ...config,
-    parser: isTypescript ? 'typescript' : 'babel',
-  })
-} catch {
-  // No prettier, or a version whose API differs — the emitted source is already clean.
+const prettier = await import('prettier').then(
+  (module) => module.default ?? module,
+  () => null
+)
+if (prettier) {
+  try {
+    const config =
+      (await prettier.resolveConfig(path.resolve(outputFilePath))) || {}
+    source = await prettier.format(source, {
+      ...config,
+      parser: isTypescript ? 'typescript' : 'babel',
+    })
+  } catch (error) {
+    // A plugin of the project's config that isn't there, or a version too old for the syntax.
+    console.warn(
+      `tosijs-make-icons: prettier could not format ${outputFilePath}, so it is written as it is: ` +
+        String(error?.message ?? error).split('\n')[0]
+    )
+  }
 }
 
 // Only when it changes, for the same reason as the icon index below (a watched path).
@@ -520,7 +614,7 @@ Files in the directory that are not icons any more are removed, but only ones th
 writes (a module that starts `export const` or an index of `export {` lines), so a stray file
 of someone else's survives.
 */
-if (typeof modulesDir === 'string' && modulesDir !== '') {
+if (modulesDir) {
   const ext = isTypescript ? '.ts' : '.js'
   fs.mkdirSync(modulesDir, { recursive: true })
   /*
@@ -590,7 +684,7 @@ if (typeof modulesDir === 'string' && modulesDir !== '') {
   ) {
     fs.writeFileSync(indexFile, indexText, 'utf8')
   }
-  if (typeof creatorsDir === 'string' && creatorsDir !== '') {
+  if (creatorsDir) {
     writeCreators(creatorsDir, names, exportName, ext)
   }
 }
@@ -623,9 +717,6 @@ function redirectTargets(name) {
 }
 
 function writeCreators(dir, names, exportName, ext) {
-  if (typeof modulesDir !== 'string' || modulesDir === '') {
-    throw new Error('make-icon-data: --creators needs --modules')
-  }
   fs.mkdirSync(dir, { recursive: true })
   let dataPath = path.relative(dir, modulesDir).split(path.sep).join('/')
   if (!dataPath.startsWith('.')) dataPath = './' + dataPath
