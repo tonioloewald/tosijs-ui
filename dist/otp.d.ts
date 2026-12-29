@@ -134,7 +134,7 @@ export declare class TosiOtp extends TosiOtp_base {
         ':host input.masked': {
             '-webkit-text-security': string;
         };
-        ':host([disabled]) [part="field"]': {
+        ':host(:disabled) [part="field"]': {
             opacity: number;
         };
         ':host [part="error"]': {
@@ -172,6 +172,7 @@ export declare class TosiOtp extends TosiOtp_base {
     private stopListeningForSms;
     attachShadow(init: ShadowRootInit): ShadowRoot;
     connectedCallback(): void;
+    formDisabledCallback(): void;
     disconnectedCallback(): void;
     render(): void;
 }
