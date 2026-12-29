@@ -11,8 +11,6 @@ had started holding the output open, and the wait went on until that let go: 60 
 not waited for because something it left behind still has its output.
 */
 
-import { spawn } from 'bun'
-
 export interface BoundedResult {
   stdout: string
   stderr: string
@@ -107,7 +105,8 @@ export async function runBounded(
     finishesAlone = false,
   }: BoundedOptions
 ): Promise<BoundedResult> {
-  const child = spawn(argv, {
+  // The global, not an import of 'bun': the checklist store is read under Node, which hasn't one.
+  const child = Bun.spawn(argv, {
     cwd,
     env,
     stdin: 'ignore',
