@@ -135,6 +135,11 @@
       "import": "./dist/doc-system/site/index.js",
       "default": "./dist/doc-system/site/index.js"
     },
+    "./site.js": {
+      "types": "./dist/doc-system/site/index.d.ts",
+      "import": "./dist/doc-system/site/index.js",
+      "default": "./dist/doc-system/site/index.js"
+    },
     "./icons": {
       "types": "./dist/icons.d.ts",
       "import": "./dist/icons.js",
@@ -155,7 +160,17 @@
       "import": "./dist/live-example/index.js",
       "default": "./dist/live-example/index.js"
     },
+    "./live-example.js": {
+      "types": "./dist/live-example/index.d.ts",
+      "import": "./dist/live-example/index.js",
+      "default": "./dist/live-example/index.js"
+    },
     "./doc-browser": {
+      "types": "./dist/doc-browser-entry.d.ts",
+      "import": "./dist/doc-browser-entry.js",
+      "default": "./dist/doc-browser-entry.js"
+    },
+    "./doc-browser.js": {
       "types": "./dist/doc-browser-entry.d.ts",
       "import": "./dist/doc-browser-entry.js",
       "default": "./dist/doc-browser-entry.js"
@@ -190,7 +205,17 @@
       "import": "./dist/doc-system/checklist-client.js",
       "default": "./dist/doc-system/checklist-client.js"
     },
+    "./checklist-client.js": {
+      "types": "./dist/doc-system/checklist-client.d.ts",
+      "import": "./dist/doc-system/checklist-client.js",
+      "default": "./dist/doc-system/checklist-client.js"
+    },
     "./checklist-panel": {
+      "types": "./dist/doc-system/checklist-panel.d.ts",
+      "import": "./dist/doc-system/checklist-panel.js",
+      "default": "./dist/doc-system/checklist-panel.js"
+    },
+    "./checklist-panel.js": {
       "types": "./dist/doc-system/checklist-panel.d.ts",
       "import": "./dist/doc-system/checklist-panel.js",
       "default": "./dist/doc-system/checklist-panel.js"
@@ -206,6 +231,11 @@
       "default": "./dist/test-setup.js"
     },
     "./inline-tests": {
+      "types": "./dist/inline-tests/index.d.ts",
+      "import": "./dist/inline-tests/index.js",
+      "default": "./dist/inline-tests/index.js"
+    },
+    "./inline-tests.js": {
       "types": "./dist/inline-tests/index.d.ts",
       "import": "./dist/inline-tests/index.js",
       "default": "./dist/inline-tests/index.js"

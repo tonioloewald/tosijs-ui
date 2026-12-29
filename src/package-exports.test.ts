@@ -20,6 +20,25 @@ test('every concrete export target resolves to an existing file', () => {
   expect(missing).toEqual([])
 })
 
+/*
+An import may be written with its extension, as this repo writes its own. A path that maps to a file
+of another name fell through to the `./*.js` wildcard, which gave `tosijs-ui/doc-browser.js` a module
+that registers nothing, and `tosijs-ui/site.js` a file that doesn't exist (#4369).
+*/
+test('every subpath is the same module with `.js` after it', () => {
+  // Read from the map: Bun's resolver guesses its way to some of these, and Node's doesn't.
+  const wrong = Object.entries(pkg.exports)
+    .filter(([subpath, target]) => {
+      if (target === null || subpath === '.' || /\*|\.js$/.test(subpath)) return
+      const spelled = pkg.exports[`${subpath}.js`]
+      return spelled
+        ? !Bun.deepEquals(spelled, target)
+        : (target as any).import !== `./dist/${subpath.slice(2)}.js`
+    })
+    .map(([subpath]) => subpath)
+  expect(wrong).toEqual([])
+})
+
 test('the "./*" wildcard exposes per-component dist files', () => {
   const star = pkg.exports['./*'] as Record<string, string>
   expect(star).toBeDefined()
