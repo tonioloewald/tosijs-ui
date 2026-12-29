@@ -107,11 +107,21 @@ const DOMAIN = 'dev.example.invalid'
 let sb: string
 let bin: string
 const box = (file: string) => join(sb, 'box', file)
+/**
+ * A port nobody has, with the next one free too. Below the range a system hands out by itself
+ * (from 32768 on Linux): one from there can be some browser's outgoing connection a moment later.
+ */
 const free = (): number => {
-  const server = Bun.serve({ port: 0, fetch: () => new Response() })
-  const { port } = server
-  server.stop(true)
-  return port!
+  for (;;) {
+    const port = 20_000 + Math.floor(Math.random() * 12_000)
+    try {
+      for (const p of [port, port + 1])
+        Bun.serve({ port: p, fetch: () => new Response() }).stop(true)
+      return port
+    } catch {
+      /* taken */
+    }
+  }
 }
 beforeAll(() => {
   sb = realpathSync(mkdtempSync(join(tmpdir(), 'open-tunnel-')))
@@ -416,7 +426,7 @@ describe('a dev server opens its own tunnel', () => {
     'nor over another copy of the same project, which somebody may be looking at',
     async () => {
       const copy = Bun.serve({
-        port: 0,
+        port: free(),
         hostname: '127.0.0.1',
         fetch: () => new Response(null, { status: 404 }),
       })
@@ -454,17 +464,14 @@ describe('a dev server opens its own tunnel', () => {
   test(
     'on any free port when PORT + 1 is taken, and a code still works',
     async () => {
+      const port = free()
       const neighbour = Bun.serve({
-        port: 0,
+        port: port + 1,
         hostname: '127.0.0.1',
         fetch: () => new Response(),
       })
       try {
-        start(
-          { name: 'crowded', preview: { tunnel: {} } },
-          {},
-          neighbour.port! - 1
-        )
+        start({ name: 'crowded', preview: { tunnel: {} } }, {}, port)
         await until('Tunnel listener on')
         const at = /127\.0\.0\.1:(\d+)/.exec(output)![1]
         expect(at).not.toBe(String(neighbour.port))
