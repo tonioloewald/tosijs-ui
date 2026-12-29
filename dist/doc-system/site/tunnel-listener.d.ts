@@ -1,4 +1,10 @@
 import { type LockHolder } from './build-lock.js';
+/**
+ * What a dev server answers when `/__alive?reach=<nonce>` asks which one it is: something only
+ * the server with this id can say, and nobody can repeat, since each asker brings a nonce of its
+ * own. Servers before 1.21.4 answer any question there with an empty 204.
+ */
+export declare const reachAnswer: (id: string, nonce: string) => string;
 export interface TunnelListenerFacts {
     /** this project's lock holder, or null when nothing live holds it */
     holder: LockHolder | null;

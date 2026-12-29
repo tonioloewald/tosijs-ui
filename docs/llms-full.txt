@@ -15777,8 +15777,8 @@ tunnel itself. It takes two settings, one from each side:
 1. **The project allows a public address**, in its site config: `preview: { tunnel: {} }`. Nothing
    more is needed. The address is `<name>.edit.<the box's domain>`, from the config's `name`, and the
    ports are found for you.
-2. **The machine opens tunnels by itself**, set once beside `PREVIEW_HOST`, in
-   `~/local-secrets/tosijs-preview.env` or the environment:
+2. **The machine opens tunnels by itself**, set once beside `PREVIEW_HOST` in
+   `~/local-secrets/tosijs-preview.env`:
 
 ```bash
 PREVIEW_TUNNEL=auto
@@ -15796,18 +15796,29 @@ It takes a few seconds, and a little longer the first time, when the address get
 The line comes when the address really leads to this server. It prints no link and no code, so its
 output is safe in an agent's transcript. Everything else about the tunnel is as described below: who
 gets in, what a link opens, and how to take a code by hand. The tunnel closes when the dev server
-does, reopens by itself after a dropped connection, and `tosijs-tunnel --close` closes it for now.
+does, reopens by itself after a dropped connection, and `tosijs-tunnel --close` closes it until the
+next start.
 
-Both sides have to agree because neither should decide alone. A repo must not open connections from
-the machine of whoever clones it, so a host that only the repo names is never used here. And an
-address makes the project's name public: see "What the hostname discloses" below.
+**What the machine's yes covers.** Every project you run here that allows a tunnel, a repo you have
+just cloned too. So it opens only what stays locked, and only on your own box:
+
+- A site that anyone may read (`requireToken: false`) isn't opened.
+- An address in the config that isn't under your box's domain isn't used, and neither is a host
+  that only the repo names.
+- The machine's settings are read from that file and not from the environment, where a project's own
+  `.env` would count as yours.
+
+An address makes the project's name public: see "What the hostname discloses" below. To take one
+back, remove its route from the box: `/srv/preview/_sites/<name>-tunnel.caddy`, then
+`systemctl reload caddy`.
 
 It is not opened in CI, in a test run, with `DEV_NO_TUNNEL` set, or when `PORT` is in the
 environment: that is how a second server is started, for a test lane say, and it would take the
 address from the first. The dev server says so, and `tosijs-tunnel` still opens it.
 
-**Tell another tool that it is open**, a board that links to your workspaces, say, with a command. It
-is run once at each launch, without a shell, and `{name}` and `{url}` are the project's:
+**Tell another tool that it is open**, a board that links to your workspaces, say, with a command
+beside the others. It is run once at each launch, without a shell, and `{name}` and `{url}` are the
+project's:
 
 ```bash
 PREVIEW_TUNNEL_OPENED=my-board address {name} "Dev server" {url}
@@ -15844,7 +15855,7 @@ omits them.
 | `tunnel.linkPolicy`     | `'window'`                    | `'window'` — a link is redeemable repeatedly until it ages out; `'single-use'` — spent on first redemption |
 | `tunnel.linkTtlMinutes` | `5`                           | how long an EDIT link stays redeemable (write-capable, so keep it short)                                    |
 | `tunnel.shareTtlMinutes`| `1440`                        | how long a `--share` link stays redeemable; read-only, capped at 7 days                                     |
-| `tunnel.remotePort`     | a free one                    | loopback port on the box. It starts from the project name, and skips one that is in use or that another project's address points at |
+| `tunnel.remotePort`     | a free one                    | loopback port on the box, used if no other project has it. There is seldom a reason to set it |
 | `tunnel.localPort`      | `port + 1`, or a free one     | the loopback port the tunnel forwards to                                                                   |
 
 **The tunnel forwards only to this project's own listener.** The dev server opens its tunnel
@@ -15857,10 +15868,15 @@ number, the dev server listens on any free port. `tosijs-tunnel --status` prints
 would refuse. An explicit `--local-port=` is forwarded as given, for a site served by something
 other than the dev server, and the bin says that it did not check it.
 
-**An address leads to one project.** The tunnel is forwarded first, on a port that no other project
-has, and only then does the address point at it. An address that is another project's is refused.
-Last, the address itself is asked, and you are told if this project's dev server isn't what
-answers. If the connection drops, the tunnel opens again by itself.
+**An address leads to one project.** The tunnel is forwarded first, on a port that no other project's
+address points at, and only then does the address point at it. That goes for a port you set too: if
+another project has it, a free one is used, and you are told. An address that is another project's is
+refused. Then the address itself is asked, and it is announced when this very dev server answers.
+Projects on versions before 1.21.4 don't check, so upgrade every project that uses the box.
+
+**It follows the dev server.** The tunnel closes when the server stops, opens again when it is back,
+on whatever port, and reconnects by itself after a dropped connection. There is one for each
+checkout, which `--status` and `--close` mean, whatever else is running.
 
 #### Global keys — one link for every workspace
 

@@ -43,13 +43,13 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://ui.tosijs.net/og/index.webp" />
   <meta name="twitter:image:alt" content="Doc-Site System — tosijs-ui" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Doc-Site System","description":"How tosijs-ui's static, pre-rendered, hydrating documentation-site system works — and how to adopt it (tosijs-ui/site) in your own project.","url":"https://ui.tosijs.net/doc-site-system/","inLanguage":"en","image":"https://ui.tosijs.net/og/index.webp","dateModified":"2026-12-29T11:32:51+02:00","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Doc-Site System","description":"How tosijs-ui's static, pre-rendered, hydrating documentation-site system works — and how to adopt it (tosijs-ui/site) in your own project.","url":"https://ui.tosijs.net/doc-site-system/","inLanguage":"en","image":"https://ui.tosijs.net/og/index.webp","dateModified":"2026-12-29T12:12:46+02:00","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Documentation System","item":"https://ui.tosijs.net/documentation-system/"},{"@type":"ListItem","position":2,"name":"Doc-Site System","item":"https://ui.tosijs.net/doc-site-system/"}]}</script>
   <link rel="icon" href="../favicon.svg" />
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="../docs.json?v=e62ab05d265f" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
+  <tosi-doc-system docs="../docs.json?v=dbae1b4cb75a" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
   <article class="doc-content" data-doc="doc-site-system.md">
 <!--{"order":30,"title":"Doc-Site System","description":"How tosijs-ui's static, pre-rendered, hydrating documentation-site system works — and how to adopt it (tosijs-ui/site) in your own project.","parent":"Documentation System"}-->
 
@@ -1696,8 +1696,8 @@ tunnel itself. It takes two settings, one from each side:</p>
 <li><strong>The project allows a public address</strong>, in its site config: <code>preview: { tunnel: {} }</code>. Nothing
 more is needed. The address is <code>&lt;name&gt;.edit.&lt;the box&#39;s domain&gt;</code>, from the config&#39;s <code>name</code>, and the
 ports are found for you.</li>
-<li><strong>The machine opens tunnels by itself</strong>, set once beside <code>PREVIEW_HOST</code>, in
-<code>~/local-secrets/tosijs-preview.env</code> or the environment:</li>
+<li><strong>The machine opens tunnels by itself</strong>, set once beside <code>PREVIEW_HOST</code> in
+<code>~/local-secrets/tosijs-preview.env</code>:</li>
 </ol>
 <pre><code class="language-bash" data-highlighted><span class="token assign-left variable">PREVIEW_TUNNEL</span><span class="token operator">=</span>auto
 </code></pre>
@@ -1710,15 +1710,26 @@ ports are found for you.</li>
 The line comes when the address really leads to this server. It prints no link and no code, so its
 output is safe in an agent&#39;s transcript. Everything else about the tunnel is as described below: who
 gets in, what a link opens, and how to take a code by hand. The tunnel closes when the dev server
-does, reopens by itself after a dropped connection, and <code>tosijs-tunnel --close</code> closes it for now.</p>
-<p>Both sides have to agree because neither should decide alone. A repo must not open connections from
-the machine of whoever clones it, so a host that only the repo names is never used here. And an
-address makes the project&#39;s name public: see &quot;What the hostname discloses&quot; below.</p>
+does, reopens by itself after a dropped connection, and <code>tosijs-tunnel --close</code> closes it until the
+next start.</p>
+<p><strong>What the machine&#39;s yes covers.</strong> Every project you run here that allows a tunnel, a repo you have
+just cloned too. So it opens only what stays locked, and only on your own box:</p>
+<ul>
+<li>A site that anyone may read (<code>requireToken: false</code>) isn&#39;t opened.</li>
+<li>An address in the config that isn&#39;t under your box&#39;s domain isn&#39;t used, and neither is a host
+that only the repo names.</li>
+<li>The machine&#39;s settings are read from that file and not from the environment, where a project&#39;s own
+<code>.env</code> would count as yours.</li>
+</ul>
+<p>An address makes the project&#39;s name public: see &quot;What the hostname discloses&quot; below. To take one
+back, remove its route from the box: <code>/srv/preview/_sites/&lt;name&gt;-tunnel.caddy</code>, then
+<code>systemctl reload caddy</code>.</p>
 <p>It is not opened in CI, in a test run, with <code>DEV_NO_TUNNEL</code> set, or when <code>PORT</code> is in the
 environment: that is how a second server is started, for a test lane say, and it would take the
 address from the first. The dev server says so, and <code>tosijs-tunnel</code> still opens it.</p>
-<p><strong>Tell another tool that it is open</strong>, a board that links to your workspaces, say, with a command. It
-is run once at each launch, without a shell, and <code>{name}</code> and <code>{url}</code> are the project&#39;s:</p>
+<p><strong>Tell another tool that it is open</strong>, a board that links to your workspaces, say, with a command
+beside the others. It is run once at each launch, without a shell, and <code>{name}</code> and <code>{url}</code> are the
+project&#39;s:</p>
 <pre><code class="language-bash" data-highlighted><span class="token assign-left variable">PREVIEW_TUNNEL_OPENED</span><span class="token operator">=</span>my-board address <span class="token punctuation">{</span>name<span class="token punctuation">}</span> <span class="token string">"Dev server"</span> <span class="token punctuation">{</span>url<span class="token punctuation">}</span>
 </code></pre>
 <h5 id="by-hand">By hand</h5>
@@ -1780,7 +1791,7 @@ omits them.</p>
 <tr>
 <td><code>tunnel.remotePort</code></td>
 <td>a free one</td>
-<td>loopback port on the box. It starts from the project name, and skips one that is in use or that another project&#39;s address points at</td>
+<td>loopback port on the box, used if no other project has it. There is seldom a reason to set it</td>
 </tr>
 <tr>
 <td><code>tunnel.localPort</code></td>
@@ -1797,10 +1808,14 @@ you whose server answers. When <code>port + 1</code> is taken, as it is beside a
 number, the dev server listens on any free port. <code>tosijs-tunnel --status</code> prints the reason it
 would refuse. An explicit <code>--local-port=</code> is forwarded as given, for a site served by something
 other than the dev server, and the bin says that it did not check it.</p>
-<p><strong>An address leads to one project.</strong> The tunnel is forwarded first, on a port that no other project
-has, and only then does the address point at it. An address that is another project&#39;s is refused.
-Last, the address itself is asked, and you are told if this project&#39;s dev server isn&#39;t what
-answers. If the connection drops, the tunnel opens again by itself.</p>
+<p><strong>An address leads to one project.</strong> The tunnel is forwarded first, on a port that no other project&#39;s
+address points at, and only then does the address point at it. That goes for a port you set too: if
+another project has it, a free one is used, and you are told. An address that is another project&#39;s is
+refused. Then the address itself is asked, and it is announced when this very dev server answers.
+Projects on versions before 1.21.4 don&#39;t check, so upgrade every project that uses the box.</p>
+<p><strong>It follows the dev server.</strong> The tunnel closes when the server stops, opens again when it is back,
+on whatever port, and reconnects by itself after a dropped connection. There is one for each
+checkout, which <code>--status</code> and <code>--close</code> mean, whatever else is running.</p>
 <h4 id="global-keys--one-link-for-every-workspace">Global keys — one link for every workspace</h4>
 <p>The links above hand one workspace to one device, so every extra project means another
 redemption, and a link only brings its browser back after a restart for a day. With several

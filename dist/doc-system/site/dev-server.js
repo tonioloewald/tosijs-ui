@@ -21,6 +21,7 @@ import { auditDependencies, reportAudit } from './audit-guard.js';
 import { openDevBrowser } from './open-browser.js';
 import { resolveTunnelLocalPort } from './site-config.js';
 import { acquireBuildLock, describeHolder, recordInLock } from './build-lock.js';
+import { reachAnswer } from './tunnel-listener.js';
 import { sinkPathFor, appendToSink, MAX_BODY_BYTES as MAX_SINK_BODY_BYTES, } from './debug-sink.js';
 import { haltijaRelayHandlers } from './haltija-relay.js';
 import { invitePageHtml } from './invite-page.js';
@@ -837,12 +838,10 @@ export async function devServer(config, opts = {}) {
     */
     const redeemGate = createRedemptionGate();
     const LINK_PARAM = 't';
-    /*
-    Where the tunnel shows this workspace: the config's address, or the one it was given, which
-    whoever opened the tunnel tells us (openTunnel below, or `tosijs-tunnel` in /__devlink).
-    */
+    /** Where the tunnel shows this workspace: the config's address, or the one ours got (openTunnel). */
     let workspaceUrl = config.preview?.tunnel?.url;
-    /** Known to whoever can read our build lock, so that a tunnel can tell it leads to us. */
+    const linkBase = () => workspaceUrl ?? `https://localhost:${PORT}`;
+    /** In our build lock, so that a tunnel can tell whether it leads to us (reachAnswer). */
     const reachId = crypto.randomUUID();
     /**
      * Print a fresh edit link. Called on demand (SIGUSR2) and by --link.
@@ -854,7 +853,7 @@ export async function devServer(config, opts = {}) {
      */
     const printLink = (link = {}) => {
         if (link.grant)
-            return printGrantLink(link.grant).url;
+            return printGrantLink(link.grant, link.base).url;
         const settings = resolveLinkSettings(config.preview?.tunnel);
         const policy = link.share ? 'window' : settings.policy;
         /*
@@ -872,7 +871,7 @@ export async function devServer(config, opts = {}) {
             ? resolveShareTtlMs(config.preview?.tunnel, link.ttlMinutes)
             : settings.ttlMs;
         const token = issueLink(auth, Date.now(), ttlMs, { readOnly: link.share });
-        const base = workspaceUrl ?? `https://localhost:${PORT}`;
+        const base = link.base ?? linkBase();
         const url = `${base}/?${LINK_PARAM}=${token}`;
         const minutes = Math.round(ttlMs / 60000);
         if (link.share) {
@@ -901,7 +900,7 @@ export async function devServer(config, opts = {}) {
     (resolveGrantTtlMs): the cookie is what lasts, not the code. The key never appears here, only
     the code.
     */
-    const printGrantLink = (grant) => {
+    const printGrantLink = (grant, base = linkBase()) => {
         // An edit grant becomes a pass for one device, which can be revoked on its own.
         if (grant.key === 'edit' && !grant.device)
             grant = { ...grant, device: mintDeviceId() };
@@ -910,7 +909,6 @@ export async function devServer(config, opts = {}) {
             readOnly: grant.key === 'view',
             grant,
         });
-        const base = workspaceUrl ?? `https://localhost:${PORT}`;
         const url = `${base}/?${LINK_PARAM}=${token}`;
         const minutes = Math.round(ttlMs / 60000);
         console.log(`\n🔗 Single-use ${grant.key === 'edit' ? 'edit' : 'READ-ONLY'} link (valid ${minutes} min): opens this workspace, and keeps that browser in every workspace on ${grant.domain} for 30 days${grant.device ? ` (device ${grant.device})` : ''}:\n   ${url}\n\n   code:  ${token}   (case-insensitive)\n`);
@@ -2095,13 +2093,14 @@ export async function devServer(config, opts = {}) {
         const { pathname, searchParams } = new URL(request.url);
         if (pathname === '/__alive') {
             // `tosijs-tunnel` asks the public address, to know that it leads to this server and not to
-            // another project's.
+            // another one.
             const reach = searchParams.get('reach');
-            if (reach !== null)
-                return new Response(null, {
-                    status: reach === reachId ? 204 : 404,
-                    headers: { ...NO_CACHE },
-                });
+            if (reach !== null && viaTunnel)
+                return /^[0-9a-f]{16,64}$/.test(reach)
+                    ? new Response(reachAnswer(reachId, reach), {
+                        headers: { ...NO_CACHE },
+                    })
+                    : new Response(null, { status: 404, headers: { ...NO_CACHE } });
             /*
             The box's list asks each workspace whether it is up and what the reader may do there.
             Only that origin may read the answer, and only over the tunnel; everyone else gets the
@@ -2759,10 +2758,13 @@ export async function devServer(config, opts = {}) {
             */
             const params = new URL(request.url).searchParams;
             const share = params.get('share') === '1';
-            // The address `tosijs-tunnel` gave this workspace, where the config names none.
-            const workspace = params.get('workspace');
-            if (!workspaceUrl && workspace && /^[a-z0-9.-]+$/.test(workspace))
-                workspaceUrl = `https://${workspace}`;
+            // The address `tosijs-tunnel` gives this workspace, where we know of none. For this link
+            // only: whoever asks next says it again.
+            const given = params.get('workspace') ?? '';
+            const base = workspaceUrl ??
+                (/^([a-z0-9-]+\.)+[a-z0-9-]+$/.test(given)
+                    ? `https://${given}`
+                    : undefined);
             const rawTtl = Number(params.get('ttl'));
             const ttlMinutes = Number.isFinite(rawTtl) && rawTtl > 0 ? rawTtl : undefined;
             /*
@@ -2775,7 +2777,7 @@ export async function devServer(config, opts = {}) {
             if (global !== null) {
                 const workspaceHost = (() => {
                     try {
-                        return new URL(workspaceUrl ?? '').hostname;
+                        return new URL(base ?? '').hostname;
                     }
                     catch {
                         return '';
@@ -2812,8 +2814,8 @@ export async function devServer(config, opts = {}) {
                 };
             }
             return new Response(JSON.stringify(grant
-                ? printGrantLink(grant)
-                : { url: printLink({ share, ttlMinutes }) }), {
+                ? printGrantLink(grant, base)
+                : { url: printLink({ share, ttlMinutes, base }) }), {
                 headers: {
                     'Content-Type': 'application/json',
                     'Cache-Control': 'no-store',
@@ -3031,6 +3033,7 @@ export async function devServer(config, opts = {}) {
         hasTunnel: hasTunnel(config),
         projectHost: config.preview?.host,
         testMode,
+        requireToken: isLockedDown(config),
         env: process.env,
         readSecret: readLocalSecret,
     });
@@ -3040,8 +3043,8 @@ export async function devServer(config, opts = {}) {
             host: auto.host,
             opened: auto.opened,
             projectName: config.name ?? 'site',
-            localPort: tunnelPort,
-            reachId,
+            checkout: path.resolve('.'),
+            server: { port: tunnelPort, id: reachId },
             url: tunnel.url,
             remotePort: tunnel.remotePort,
             staticUrl: preview.url,
@@ -3051,7 +3054,6 @@ export async function devServer(config, opts = {}) {
             workspaceUrl = url;
             for (const line of openLines({
                 url,
-                requireToken: isLockedDown(config),
                 visitors: Boolean(visitors.settings),
                 signIn: visitors.settings?.signIn,
             }))

@@ -15,7 +15,14 @@ why it could not. Forward only to a port a live holder vouches for.
 
 DOM-free and I/O-free, so every case is a unit test; the bin passes in what it read.
 */
+import { createHash } from 'crypto';
 import { currentHolder, lockPathFor } from './build-lock.js';
+/**
+ * What a dev server answers when `/__alive?reach=<nonce>` asks which one it is: something only
+ * the server with this id can say, and nobody can repeat, since each asker brings a nonce of its
+ * own. Servers before 1.21.4 answer any question there with an empty 204.
+ */
+export const reachAnswer = (id, nonce) => createHash('sha256').update(`${id} ${nonce}`).digest('hex');
 /** The first live holder among `roots` (the config's directory, then the cwd), or null. */
 export function findProjectHolder(roots, lookup = currentHolder) {
     for (const root of roots) {
