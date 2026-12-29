@@ -28,6 +28,7 @@ never import this from browser code.
 */
 
 import { existsSync, readFileSync } from 'node:fs'
+import { runBounded } from './bounded-child.js'
 import * as path from 'node:path'
 import {
   runtimeReachable,
@@ -330,29 +331,13 @@ export const auditRunner =
     timeoutMs: number = AUDIT_TIMEOUT_MS
   ): AuditRunner =>
   async () => {
-    const proc = Bun.spawn(command, {
-      stdout: 'pipe',
-      stderr: 'pipe',
-    })
-    let timer: ReturnType<typeof setTimeout> | undefined
-    const timeout = new Promise<'timeout'>((resolve) => {
-      timer = setTimeout(() => resolve('timeout'), timeoutMs)
-      timer.unref?.()
-    })
-    const exitOrTimeout = await Promise.race([proc.exited, timeout])
-    if (timer) clearTimeout(timer)
-    if (exitOrTimeout === 'timeout') {
-      try {
-        proc.kill()
-      } catch {
-        // already exited
-      }
-      throw new Error('bun audit timed out')
-    }
-    // Bun drains a child's pipes as it writes, so reading after exit loses nothing (measured: 40MB)
-    const stdout = await new Response(proc.stdout).text()
-    const stderr = await new Response(proc.stderr).text()
-    const exitCode = exitOrTimeout
+    const {
+      stdout,
+      stderr,
+      code: exitCode,
+      timedOut,
+    } = await runBounded(command, { timeoutMs, graceMs: 0 })
+    if (timedOut) throw new Error('bun audit timed out')
     // 0 = clean, 1 = advisories found. Both print JSON. Anything else — or a
     // "success" with no output at all — is a failed run, not a clean one: throw so
     // the caller takes the honest fail-OPEN path (ran:false) and warns.

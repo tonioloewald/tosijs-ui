@@ -349,6 +349,52 @@ describe('versions', () => {
     expect(head()).toBe(before)
   })
 
+  const hook = (name: string, script: string) =>
+    fs.writeFileSync(
+      path.join(root, '.git/hooks', name),
+      `#!/bin/sh\n${script}\n`,
+      {
+        mode: 0o755,
+      }
+    )
+  const saveOcean = (s: DataStore, content: string) =>
+    saveDataFile(s, target(s, 'static/levels/ocean.json'), content, 'x')
+
+  test('a hook that leaves something running doesn’t hold up a save (#4380)', async () => {
+    // The commit was made, and the save said it was stopped, with every later one waiting.
+    hook('pre-commit', 'sleep 9.411 &')
+    const s = { ...versioned(), commitTimeoutMs: 30_000 }
+    const started = performance.now()
+    const saved = await saveOcean(s, '{"v":4}')
+    expect(saved).toEqual({ commit: head() })
+    expect(git('show', 'HEAD:static/levels/ocean.json')).toBe('{"v":4}')
+    expect(performance.now() - started).toBeLessThan(6_000)
+  }, 60_000)
+
+  test('a commit is stopped at its limit, hook and all, and the next one works (#4380)', async () => {
+    const before = head()
+    hook('pre-commit', 'sleep 41.412')
+    const s = { ...versioned(), commitTimeoutMs: 400 }
+    const started = performance.now()
+    const stopped = await saveOcean(s, '{"v":5}')
+    expect(stopped.commit).toBe(null)
+    expect(stopped.commitError).toContain('git commit took over 0.4s')
+    expect(performance.now() - started).toBeLessThan(6_000)
+    expect(Bun.spawnSync(['pgrep', '-f', '^sleep 41\\.412$']).exitCode).toBe(1)
+    expect(head()).toBe(before)
+    fs.rmSync(path.join(root, '.git/hooks/pre-commit'))
+    expect((await saveOcean(versioned(), '{"v":6}')).commit).toBe(head())
+    expect(head()).not.toBe(before)
+  }, 60_000)
+
+  test('a commit that was made is said to be, though a hook after it was stopped (#4380)', async () => {
+    hook('post-commit', 'sleep 41.413')
+    const s = { ...versioned(), commitTimeoutMs: 2_000 }
+    const saved = await saveOcean(s, '{"v":7}')
+    expect(saved).toEqual({ commit: head() })
+    expect(git('show', 'HEAD:static/levels/ocean.json')).toBe('{"v":7}')
+  }, 60_000)
+
   test('never commits into a rebase, merge, cherry-pick, revert, bisect or detached HEAD', async () => {
     const s = versioned()
     const file = 'static/levels/ocean.json'

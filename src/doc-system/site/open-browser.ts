@@ -23,7 +23,8 @@ Note (macOS): controlling another app by AppleScript triggers a one-time
 the same prompt create-react-app users see. Approve it once per browser.
 */
 
-import { $, spawn } from 'bun'
+import { spawn } from 'bun'
+import { outputOf } from './bounded-child.js'
 
 declare global {
   var Bun: any
@@ -251,7 +252,7 @@ export function osascriptArgv(script: string): string[] {
 
 async function detectRunningApps(): Promise<string[]> {
   try {
-    const out = await $`ps -Ao comm=`.quiet().text()
+    const out = await outputOf(['ps', '-Ao', 'comm='])
     return out.split('\n').filter(Boolean)
   } catch {
     return []

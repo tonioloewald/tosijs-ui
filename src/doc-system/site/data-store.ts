@@ -22,6 +22,7 @@ FAILS CLOSED: anything unexpected is a refusal with a reason, never a best effor
 
 import * as fs from 'fs'
 import * as path from 'path'
+import { runBounded } from './bounded-child.js'
 
 /** Formats a data folder may hold. Text only: the endpoint takes and returns strings. */
 export const DATA_EXTENSIONS = [
@@ -55,6 +56,8 @@ export interface DataStore {
   dirs: { real: string; name: string }[]
   extensions: string[]
   commit: boolean
+  /** how long a commit, and its hooks, may take (20 s) */
+  commitTimeoutMs?: number
 }
 
 /*
@@ -284,25 +287,18 @@ async function git(
   args: string[],
   timeoutMs = 20_000
 ): Promise<string> {
-  const proc = Bun.spawn(['git', ...args], {
-    cwd: root,
-    stdout: 'pipe',
-    stderr: 'pipe',
-    stdin: 'ignore',
-    // A signing prompt or an editor must fail, not wait for a terminal nobody is watching.
-    env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_EDITOR: 'false' },
-  })
-  let timedOut = false
-  const timer = setTimeout(() => {
-    timedOut = true
-    proc.kill()
-  }, timeoutMs)
-  const [out, err, code] = await Promise.all([
-    new Response(proc.stdout).text(),
-    new Response(proc.stderr).text(),
-    proc.exited,
-  ])
-  clearTimeout(timer)
+  const { stdout, stderr, code, timedOut } = await runBounded(
+    ['git', ...args],
+    {
+      cwd: root,
+      timeoutMs,
+      // Told to stop, git takes its lock away; killed, it leaves it, and no save after commits.
+      graceMs: 2_000,
+      finishesAlone: true,
+      // A signing prompt or an editor must fail, not wait for a terminal nobody is watching.
+      env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_EDITOR: 'false' },
+    }
+  )
   if (timedOut)
     throw new Error(
       `git ${args[0]} took over ${
@@ -311,12 +307,12 @@ async function git(
     )
   if (code !== 0)
     throw new Error(
-      (err.trim() || out.trim() || `git ${args[0]} exited ${code}`).slice(
+      (stderr.trim() || stdout.trim() || `git ${args[0]} exited ${code}`).slice(
         0,
         500
       )
     )
-  return out
+  return stdout
 }
 
 /** Whether `root` is in a git work tree, for `commit: true` to be checked at launch. */
@@ -365,15 +361,31 @@ async function commitFile(
     rel,
   ])
   if (!changed.trim()) return null
-  await git(store.root, [
-    'commit',
-    '-m',
-    `data: save ${rel}`,
-    '-m',
-    `Saved through the dev server by ${savedBy}.`,
-    '--',
-    rel,
-  ])
+  try {
+    await git(
+      store.root,
+      [
+        'commit',
+        '-m',
+        `data: save ${rel}`,
+        '-m',
+        `Saved through the dev server by ${savedBy}.`,
+        '--',
+        rel,
+      ],
+      store.commitTimeoutMs
+    )
+  } catch (error) {
+    // A hook that runs after the commit can fail, or be stopped, with the commit made (#4380).
+    const left = await git(store.root, [
+      'diff',
+      'HEAD',
+      '--name-only',
+      '--',
+      rel,
+    ])
+    if (left.trim()) throw error
+  }
   return (await git(store.root, ['rev-parse', 'HEAD'])).trim()
 }
 

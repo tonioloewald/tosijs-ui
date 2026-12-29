@@ -18,7 +18,8 @@ import { brotliCompressSync, constants as zlibConstants } from 'node:zlib'
 import type { SiteConfig } from './site-config.js'
 import { buildSite } from './orchestrator.js'
 import { buildRequestRefusal, configFingerprint } from './config-fingerprint.js'
-import { preflight } from './preflight.js'
+import { descendantsOf, preflight } from './preflight.js'
+import { outputOf } from './bounded-child.js'
 import { auditDependencies, reportAudit } from './audit-guard.js'
 import { openDevBrowser } from './open-browser.js'
 import { resolveTunnelLocalPort } from './site-config.js'
@@ -597,9 +598,7 @@ export async function killStrayServer(
   */
   let refusal: string | null = null
 
-  const pids = await $`lsof -ti:${port} -sTCP:LISTEN`
-    .quiet()
-    .text()
+  const pids = await outputOf(['lsof', `-ti:${port}`, '-sTCP:LISTEN'])
     .then((out) =>
       out
         .trim()
@@ -611,9 +610,7 @@ export async function killStrayServer(
     .catch(() => [] as number[]) // nothing listening — the normal case
 
   for (const pid of pids) {
-    const comm = await $`ps -p ${pid} -o comm=`
-      .quiet()
-      .text()
+    const comm = await outputOf(['ps', '-p', String(pid), '-o', 'comm='])
       .then((s) => s.trim())
       .catch(() => '')
     if (!/\b(bun|node|deno)\b/.test(comm)) {
@@ -635,9 +632,15 @@ export async function killStrayServer(
     or no lsof) we skip rather than guess: refusing to start with a clear message costs a
     developer ten seconds, and shooting the wrong process costs them an afternoon.
     */
-    const theirCwd = await $`lsof -a -d cwd -p ${pid} -Fn`
-      .quiet()
-      .text()
+    const theirCwd = await outputOf([
+      'lsof',
+      '-a',
+      '-d',
+      'cwd',
+      '-p',
+      String(pid),
+      '-Fn',
+    ])
       .then((out) =>
         out
           .split('\n')
@@ -3643,9 +3646,20 @@ export async function devServer(
         return false
       }
     }
+    // A look that takes longer than the time between two, on a machine in trouble, is not joined by
+    // another: each starts processes of its own (#4380).
+    let looking = false
     const timer = setInterval(async () => {
       checkMemory(false) // exits if we are over the ceiling
-
+      if (looking) return
+      looking = true
+      try {
+        await look()
+      } finally {
+        looking = false
+      }
+    }, TICK_MS)
+    const look = async (): Promise<void> => {
       if (!(await listenerAnswers())) {
         missedProbes += 1
         if (missedProbes >= 2) {
@@ -3688,7 +3702,7 @@ export async function devServer(
         clearInterval(timer)
         shutdown(1)
       }
-    }, TICK_MS)
+    }
     // Never let the health check itself be the thing keeping the process alive.
     timer.unref?.()
   }
@@ -3719,22 +3733,6 @@ export async function devServer(
      * collected BEFORE the wrapper dies: once it's gone, Electron is reparented to init
      * and `pgrep -P` can no longer find it.
      */
-    const descendantsOf = async (pid: number): Promise<number[]> => {
-      const out = await $`pgrep -P ${pid}`
-        .quiet()
-        .text()
-        .catch(() => '')
-      const kids = out
-        .trim()
-        .split('\n')
-        .filter(Boolean)
-        .map(Number)
-        .filter((n) => Number.isInteger(n) && n > 0)
-      const all = [...kids]
-      for (const kid of kids) all.push(...(await descendantsOf(kid)))
-      return all
-    }
-
     const stopHaltija = async (): Promise<void> => {
       if (!haltija?.pid) return
       const tree = await descendantsOf(haltija.pid)
