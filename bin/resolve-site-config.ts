@@ -13,6 +13,7 @@ Resolution order, first hit wins:
   3. ./tosijs-site.config.ts      what this repo and its siblings use
   4. ./site.config.ts             what doc-site-system.md's quick-start suggests
   5. ./tosijs-site.config.js / ./site.config.js
+  6. the one ./<name>-site.config.ts there is, for a project that named it after itself (#6095)
 
 Deliberately does NOT walk up the tree. These commands deploy and expose a workspace;
 silently picking up a parent directory's config would mean publishing the wrong project,
@@ -20,7 +21,7 @@ and "it found something" is not the same as "it found yours".
 */
 
 import { $ } from 'bun'
-import { existsSync } from 'fs'
+import { existsSync, readdirSync } from 'fs'
 import * as path from 'path'
 
 export interface PreviewConfig {
@@ -57,7 +58,16 @@ const CANDIDATES = [
 
 /** Where would we look? Exported so a failure message can list it. */
 export function candidatePaths(cwd = process.cwd()): string[] {
-  return CANDIDATES.map((c) => path.resolve(cwd, c))
+  const named = existsSync(cwd)
+    ? readdirSync(cwd).filter(
+        (file) =>
+          /-site\.config\.[tj]s$/.test(file) && !CANDIDATES.includes(file)
+      )
+    : []
+  // With two of them there is no saying which project was meant.
+  return [...CANDIDATES, ...(named.length === 1 ? named : [])].map((c) =>
+    path.resolve(cwd, c)
+  )
 }
 
 export async function resolveSiteConfig(
@@ -82,7 +92,9 @@ export async function resolveSiteConfig(
     console.error(
       `\n🛑 No site config found in ${cwd}\n\n` +
         `   Looked for:\n` +
-        CANDIDATES.map((c) => `     ${c}`).join('\n') +
+        [...CANDIDATES, '<name>-site.config.ts, if there is just one']
+          .map((c) => `     ${c}`)
+          .join('\n') +
         `\n\n   Pass one explicitly with --config=<path>, or set TOSIJS_SITE_CONFIG.\n` +
         `   (Parent directories are deliberately NOT searched — these commands deploy\n` +
         `   and expose a workspace, and picking up a neighbour's config silently would\n` +
@@ -424,6 +436,8 @@ export async function registerCaddyFragment(opts: {
   body: string
   /** what this fragment routes, for the success line */
   describe: string
+  /** no success line */
+  quiet?: boolean
 }): Promise<boolean> {
   // The name is a filename here and on the box, and goes through the remote shell (#5409).
   if (opts.name !== previewSlug(opts.name)) {
@@ -509,7 +523,7 @@ export async function registerCaddyFragment(opts: {
     )
     return false
   }
-  console.log(`   registered ${opts.describe}`)
+  if (!opts.quiet) console.log(`   registered ${opts.describe}`)
   return true
 }
 
@@ -672,7 +686,10 @@ export function parseArgv(argv: string[], spec: ArgvSpec): Argv {
  * Refresh the host's index so a deploy, or a newly registered tunnel, shows up immediately.
  * Shared by `tosijs-deploy` and `tosijs-tunnel`.
  */
-export async function refreshHostIndex(host: string): Promise<void> {
+export async function refreshHostIndex(
+  host: string,
+  { quiet = false } = {}
+): Promise<void> {
   const remote = `/tmp/tosi-build-index-${process.pid}.sh`
   /*
   Resolve the script against THIS PACKAGE, not the adopter's cwd.
@@ -709,7 +726,7 @@ export async function refreshHostIndex(host: string): Promise<void> {
     return
   }
   const out = run.stdout.toString().trim()
-  if (out) console.log(`   ${out}`)
+  if (out && !quiet) console.log(`   ${out}`)
 }
 
 /** What the box says about its global keys: its domain, and a fingerprint of each key. */

@@ -78,14 +78,6 @@ describe('tunnelListenerProblem (#4604, GitHub #254)', () => {
     ).toContain('recorded no tunnel listener')
   })
 
-  test('the listener is on another port than the one this would forward: refuses', () => {
-    const problem = tunnelListenerProblem(
-      facts({ holder: devServer({ tunnel: { port: 8146 } }) })
-    )
-    expect(problem).toContain('127.0.0.1:8146')
-    expect(problem).toContain('--local-port=8146')
-  })
-
   test('the dev server is on another port than the bin resolved: refuses', () => {
     // A neighbour on the resolved dev port would mint the links (`--link` asks it).
     expect(

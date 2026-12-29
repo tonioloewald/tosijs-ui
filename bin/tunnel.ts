@@ -33,6 +33,12 @@ always requires a session.
 import { $ } from 'bun'
 import * as path from 'path'
 import {
+  derivePort,
+  dnsLabel,
+  forwardPattern,
+  keepTunnelOpen,
+} from './open-tunnel.ts'
+import {
   devServerProblem,
   findProjectHolder,
   tunnelListenerProblem,
@@ -49,8 +55,6 @@ import {
   previewBoxKeys,
   previewRootFor,
   readLocalSecret,
-  registerCaddyFragment,
-  refreshHostIndex,
   resolveGlobalKeys,
   resolveDevPort,
   resolvePreviewHost,
@@ -62,7 +66,6 @@ import {
   DEVICE_LISTING_SEPARATOR,
   DEVICE_ID_PATTERN,
   tunnelFlagProblems,
-  previewSlug,
   previewHostWithSource,
 } from './resolve-site-config.ts'
 
@@ -115,72 +118,34 @@ const siteConfig = await resolveSiteConfig()
 
 const preview = siteConfig.preview
 const host = resolvePreviewHost(flag('host'), preview?.host)
-const localPort = Number(
-  flag('port') ?? resolveDevPort(siteConfig, process.env)
-)
 const projectName = String(siteConfig.name ?? 'site')
 
 /*
-Derive a per-project remote port instead of defaulting every project to 9787.
-
-A flat default collides the moment two projects share a host: B's `tosijs-tunnel` sees
-A's forward, prints "tunnel already up" and exits 0 having exposed nothing — and B's
-`--close` kills A's tunnel. Where the local ports differ it is worse: B's Caddy fragment
-routes B's public hostname at A's workspace.
-
-FNV-1a over the project name into 9000-9899. Deterministic (the same project gets the
-same port on every machine and across restarts, so a stale fragment still matches), and
-an explicit `remotePort` always wins.
-*/
-function derivePort(name: string): number {
-  let h = 0x811c9dc5
-  for (let i = 0; i < name.length; i++) {
-    h ^= name.charCodeAt(i)
-    h = Math.imul(h, 0x01000193) >>> 0
-  }
-  return 9000 + (h % 900)
-}
-const remotePort = Number(
-  flag('remote-port') ?? preview?.tunnel?.remotePort ?? derivePort(projectName)
-)
-// Forward to the dedicated LOOPBACK listener, not the TLS dev port. Arriving there is
-// what marks a request as remote, so writes require a session — an unforgeable signal,
-// unlike a header. It is plain HTTP, which also removes the proxy's need to skip TLS
-// verification against a self-signed dev cert.
-// ONE resolver, shared with the dev server (#39) — a matching-but-separate copy is how
-// these drifted in the first place. An explicit --local-port still wins.
-/*
-`process.env`, NOT `{}`.
-
-The empty object was written to silence a type error and quietly defeated the resolver's
-own `process.env` default — so the bin ignored `PORT` (and `--port=`) while the dev server
-honoured it, re-creating the exact drift the shared resolver was introduced to abolish,
-inside the commit that claimed it could not happen again. `--status` printed two
-inconsistent numbers because the line above DID read the env.
-*/
-const tunnelLocalPort = Number(
-  flag('local-port') ??
-    resolveTunnelLocalPort({ ...siteConfig, port: localPort }, {})
-)
-const publicUrl = flag('url') ?? preview?.tunnel?.url
-// Set by the registration step below; no public URL means there is no route to fail.
-let routed = true
-
-/*
-The link logic lives in tunnel-links.ts, with everything that reaches the network passed in, so
-it can be tested without a box. These are the real ones.
-*/
-const askForLink = (query: string) => askDevServer(localPort, query)
-
-/*
-Whose dev server, and whose tunnel listener, are on the ports above? The build lock answers by
-PROJECT; a port probe answers for whoever holds the port. See tunnel-listener.ts (#4604).
+Whose dev server, and whose tunnel listener? The build lock answers by PROJECT; a port probe
+answers for whoever holds the port. See tunnel-listener.ts (#4604). It also says which ports they
+are on, which need not be the ones the config gives (another PORT, or PORT + 1 taken).
 The dev server locks the directory it was started in, which is normally the config's.
 */
 const projectRoots = [
   ...new Set([path.dirname(siteConfig.__configPath), process.cwd()]),
 ]
 const { holder, root: lockRoot } = findProjectHolder(projectRoots)
+
+const localPort = Number(
+  flag('port') ?? holder?.port ?? resolveDevPort(siteConfig, process.env)
+)
+// Forward to the dedicated LOOPBACK listener, not the TLS dev port. Arriving there is
+// what marks a request as remote, so writes require a session — an unforgeable signal,
+// unlike a header. It is plain HTTP, which also removes the proxy's need to skip TLS
+// verification against a self-signed dev cert.
+const tunnelLocalPort = Number(
+  flag('local-port') ??
+    holder?.tunnel?.port ??
+    resolveTunnelLocalPort({ ...siteConfig, port: localPort }, {})
+)
+const configuredRemotePort =
+  flag('remote-port') ?? preview?.tunnel?.remotePort ?? undefined
+
 const listenerFacts = {
   holder,
   root: lockRoot,
@@ -191,6 +156,28 @@ const listenerFacts = {
 // An explicit --local-port may name a listener that is not a devServer (GitHub #254: a site
 // served by its own preview server). It is forwarded as given, and the bin says so.
 const explicitLocalPort = flag('local-port') !== undefined
+
+/** The workspace's address: the config's, or the one its name gives it on this box. */
+let publicUrl = flag('url') ?? preview?.tunnel?.url
+const findPublicUrl = async () => {
+  if (publicUrl) return
+  const { domain } = await previewBoxKeys(host!)
+  if (domain) publicUrl = `https://${dnsLabel(projectName)}.edit.${domain}`
+}
+
+/*
+The link logic lives in tunnel-links.ts, with everything that reaches the network passed in, so
+it can be tested without a box. These are the real ones. The dev server is told the workspace's
+address, which it can't know when the config doesn't say.
+*/
+const askForLink = async (query: string) => {
+  await findPublicUrl()
+  const workspace = publicUrl && new URL(publicUrl).hostname
+  return askDevServer(
+    localPort,
+    workspace ? `${query}${query ? '&' : '?'}workspace=${workspace}` : query
+  )
+}
 
 /*
 DEVICES (board #3416). Each --global edit link is a pass for one device. The box keeps the
@@ -227,7 +214,6 @@ const globalLinks = (kinds?: LinkKind[]) =>
     },
     kinds
   )
-let startLinks: Awaited<ReturnType<typeof globalLinks>> | undefined
 
 /*
 Say where this is going, and where the address came from, BEFORE acting on it.
@@ -248,23 +234,28 @@ if (!host) {
   process.exit(1)
 }
 
-/*
-pgrep pattern that matches only OUR forward, so --close can't kill someone else's.
-
-`host` is interpolated into a REGEX, so it must be escaped: it is user config
-(`user@box.example.com`), and an unescaped `.` matches any character while `+`, `(` or
-`*` change the pattern's meaning outright. Unescaped, `me@a.b` also matches `me@axb`.
-*/
-const rx = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 console.log(`🔌 tunnel host: ${host}  (from ${hostSource})`)
 
-const pattern = `ssh .*-R ${remotePort}:localhost:${tunnelLocalPort} ${rx(
-  String(host)
-)}`
+const pattern = forwardPattern({
+  projectName,
+  remotePort: Number(configuredRemotePort ?? derivePort(projectName)),
+  localPort: tunnelLocalPort,
+  host,
+})
 
+const ps = async (pid: number, what: string): Promise<string> =>
+  (await $`ps -p ${pid} -o ${what}=`.nothrow().quiet().text()).trim()
+
+/*
+The pattern matches an argv SUBSTRING, so anything whose command line holds it does too: a shell
+running an `echo` of the command, an editor with a log open. Only ssh itself counts.
+*/
 async function running(): Promise<number[]> {
   const out = await $`pgrep -f ${pattern}`.nothrow().quiet().text()
-  return out.trim().split('\n').filter(Boolean).map(Number)
+  const pids: number[] = []
+  for (const pid of out.trim().split('\n').filter(Boolean).map(Number))
+    if (/(^|\/)ssh$/.test(await ps(pid, 'comm'))) pids.push(pid)
+  return pids
 }
 
 if (has('devices')) {
@@ -446,10 +437,11 @@ if (has('link')) {
 
 if (has('status')) {
   const pids = await running()
+  if (pids.length) await findPublicUrl()
   console.log(
     pids.length
       ? `tunnel UP (pid ${pids.join(', ')}) — ${
-          publicUrl ?? `remote :${remotePort}`
+          publicUrl ?? `127.0.0.1:${tunnelLocalPort}`
         }`
       : 'tunnel down'
   )
@@ -463,9 +455,7 @@ if (has('status')) {
   gives the consumer smoke lane something real to assert on.
   */
   console.log(
-    `  forwards localhost:${tunnelLocalPort} → ${
-      host ?? '<no host configured>'
-    } :${remotePort}  (dev server on :${localPort})`
+    `  forwards 127.0.0.1:${tunnelLocalPort} → ${host}  (dev server on :${localPort})`
   )
   const problem = explicitLocalPort
     ? null
@@ -476,36 +466,24 @@ if (has('status')) {
 
 if (has('close')) {
   /*
-  Confirm identity before signalling, and leave a receipt.
+  Leave a receipt: `killStrayServer` in dev-server.ts set the norm ("reclaiming a port is
+  destructive, so the log says exactly which pid/comm").
 
-  `pgrep -f` matches an argv SUBSTRING, so anything whose command line happens to contain
-  this pattern matches — a shell running an `echo` of the command, an editor holding a log
-  path, another agent tailing output. Signalling on a substring match alone is how a tool
-  kills something it never started.
-
-  `killStrayServer` in dev-server.ts already set this norm ("reclaiming a port is
-  destructive, so the log says exactly which pid/comm"), but the discipline lived in
-  another file and did not travel. Same rule here: check `comm` is really ssh, say what
-  was signalled, and name what was skipped and why.
+  The one to end is what opened it, which would otherwise open it again (keepTunnelOpen). An ssh
+  from a version before 1.21.4, or one whose parent is gone, is ended itself.
   */
-  const pids = await running()
   const closed: number[] = []
-  for (const pid of pids) {
-    const comm = (
-      await $`ps -p ${pid} -o comm=`.nothrow().quiet().text()
-    ).trim()
-    if (!/(^|\/)ssh$/.test(comm)) {
-      console.warn(
-        `⚠️  pid ${pid} matched the tunnel pattern but is ${
-          comm || 'unknown'
-        }, not ssh — leaving it alone.`
-      )
-      continue
-    }
+  for (const ssh of await running()) {
+    const parent = Number(await ps(ssh, 'ppid'))
+    const opener = await ps(parent, 'command')
+    const pid =
+      parent > 1 && /tosijs-tunnel|bin\/tunnel(-auto)?\.ts/.test(opener)
+        ? parent
+        : ssh
     try {
       process.kill(pid, 'SIGTERM')
       closed.push(pid)
-      console.log(`  SIGTERM → pid ${pid} (${comm})`)
+      console.log(`  SIGTERM → pid ${pid} (${pid === ssh ? 'ssh' : opener})`)
     } catch {
       /* already gone between pgrep and here */
     }
@@ -521,6 +499,7 @@ if (has('close')) {
 // presents as "my edits go to the wrong machine".
 const existing = await running()
 if (existing.length) {
+  await findPublicUrl()
   console.log(
     `Tunnel already up (pid ${existing.join(', ')}). ` +
       `Use --close first, or --status.\n${publicUrl ?? ''}`
@@ -583,138 +562,26 @@ if (tunnelUp.exitCode !== 0) {
   process.exit(1)
 }
 
-/*
-Self-register this workspace's hostname, exactly as a static deploy does.
+const closing = new AbortController()
+process.on('SIGINT', () => closing.abort())
+process.on('SIGTERM', () => closing.abort())
 
-Writes /srv/preview/_sites/<name>-tunnel.caddy and reloads only if the whole config
-still validates — so a bad fragment leaves the previous good routing serving rather than
-breaking every project on the box. Before this, tunnelled hosts were the one thing still
-hand-edited into the shared Caddyfile (tosijs-ui#29).
-*/
-// The offline page's text from config: a name or URL with a quote or a tag stays text (#5460).
-const escapeHtml = (text: string): string =>
-  text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
-
-if (publicUrl) {
-  let hostname = ''
-  try {
-    hostname = new URL(publicUrl).hostname
-  } catch {
-    /* not a URL — skip registration rather than write nonsense */
-  }
-  if (hostname) {
-    /*
-    An edit host with no tunnel behind it must EXPLAIN itself, not 502 and not quietly
-    serve something else.
-
-    The fragment outlives the tunnel — it stays registered so the hostname keeps its
-    certificate and its identity — so the common state is "this host exists, the
-    workspace is not running". A bare 502 says nothing. Falling back to the static
-    preview would be worse: you would think you were looking at live work when you were
-    looking at a snapshot, which is precisely the confusion /version.json exists to
-    prevent. So: say the workspace is offline, and link to the preview that IS there.
-    */
-    const staticUrl = preview?.url ?? ''
-    const offline =
-      `<!doctype html><meta charset=utf-8><title>Workspace offline</title>` +
-      `<style>body{font:16px/1.6 system-ui;margin:15vh auto;max-width:32rem;padding:0 1.5rem;color:#222}` +
-      `@media(prefers-color-scheme:dark){body{background:#16171a;color:#e8e8ea}}` +
-      `code{background:#8881;padding:.1em .4em;border-radius:4px}</style>` +
-      `<h1>${escapeHtml(projectName)} workspace is offline</h1>` +
-      `<p>This is a <em>live</em> workspace — it only answers while its dev server and ` +
-      `tunnel are running. Nothing is being served from here right now.</p>` +
-      (staticUrl
-        ? `<p>The last deployed snapshot is at <a href="${escapeHtml(staticUrl)}">${escapeHtml(staticUrl)}</a>.</p>`
-        : '') +
-      `<p>To bring it back, on the machine that hosts it: <code>bun start</code> then ` +
-      `<code>tosijs-tunnel</code>.</p>`
-    const fragment =
-      `# Generated by \`tosijs-tunnel\` for ${previewSlug(projectName)}. Do not hand-edit.\n` +
-      `${hostname} {\n` +
-      `\treverse_proxy http://127.0.0.1:${remotePort}\n` +
-      `\thandle_errors {\n` +
-      `\t\theader Content-Type "text/html; charset=utf-8"\n` +
-      `\t\theader Cache-Control "no-store"\n` +
-      `\t\trespond ${JSON.stringify(offline)} 503\n` +
-      `\t}\n` +
-      `\timport tunnel_site\n` +
-      `}\n`
-    const previewRoot = previewRootFor(
-      preview?.path ?? '/srv/preview/placeholder',
-      preview?.caddySitesDir
-    )
-    routed = await registerCaddyFragment({
-      host: host!,
-      previewRoot,
-      name: `${previewSlug(projectName)}-tunnel`,
-      formerName: `${projectName}-tunnel`,
-      describe: `${hostname} → this workspace`,
-      body: fragment,
-    })
-    if (routed) {
-      // The root's list of live workspaces is read from these fragments.
-      await refreshHostIndex(host!)
-      startLinks = await globalLinks()
-    }
-  }
-}
-
-console.log(`\n🔌 ${host}  :${remotePort} → localhost:${tunnelLocalPort}`)
-/*
-Only claim the URL works if the route was actually registered.
-
-Printing a public URL over a failed registration is the same lie as printing ✅ over a
-failed deploy: it sends you to a hostname that will not resolve to this workspace, and the
-natural conclusion is that the tunnel is broken rather than the routing.
-*/
-if (publicUrl) {
-  console.log(
-    routed
-      ? `   ${publicUrl}`
-      : `   ${publicUrl}  ⚠️  NOT routed — registration failed above; this URL will not reach here`
-  )
-  if (startLinks)
-    for (const line of startLinkLines(startLinks)) console.log(line)
-}
-console.log(`   Ctrl-C to close.\n`)
-
-// -N: forwarding only, no remote command.
-// ExitOnForwardFailure: if the remote port is taken, fail loudly instead of sitting
-// there forwarding nothing while the URL 502s.
-// ServerAliveInterval: NAT and hotel wifi drop idle connections silently.
-const proc = Bun.spawn(
-  [
-    'ssh',
-    '-N',
-    '-o',
-    'ExitOnForwardFailure=yes',
-    '-o',
-    'ServerAliveInterval=30',
-    '-o',
-    'ServerAliveCountMax=3',
-    '-R',
-    `${remotePort}:localhost:${tunnelLocalPort}`,
+process.exit(
+  await keepTunnelOpen({
     host,
-  ],
-  { stdout: 'inherit', stderr: 'inherit' }
+    root: devicesRoot(),
+    projectName,
+    localPort: tunnelLocalPort,
+    url: publicUrl,
+    remotePort: configuredRemotePort ? Number(configuredRemotePort) : undefined,
+    staticUrl: preview?.url,
+    reachId: explicitLocalPort ? undefined : holder?.tunnel?.id,
+    signal: closing.signal,
+    onUp: async (url) => {
+      publicUrl = url
+      console.log(`\n🔌 ${url} → 127.0.0.1:${tunnelLocalPort}`)
+      for (const line of startLinkLines(await globalLinks())) console.log(line)
+      console.log(`   Ctrl-C to close.\n`)
+    },
+  })
 )
-
-const close = () => {
-  try {
-    proc.kill()
-  } catch {
-    /* already gone */
-  }
-}
-process.on('SIGINT', () => {
-  close()
-  process.exit(0)
-})
-process.on('SIGTERM', () => {
-  close()
-  process.exit(0)
-})
-
-const code = await proc.exited
-if (code !== 0) console.error(`\nssh exited ${code}`)
-process.exit(code ?? 0)

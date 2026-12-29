@@ -1,5 +1,43 @@
 # Changelog
 
+## 1.21.4
+
+> **`bun start` can put your dev server online by itself.** If you have a preview host, set
+> `PREVIEW_TUNNEL=auto` beside `PREVIEW_HOST`, once, and `preview: { tunnel: {} }` in the site
+> config. There is no address or port to choose and no second command to keep running. **Off unless
+> you set both.**
+>
+> **If you tunnel several projects from one machine, upgrade.** A tunnel could lead your address to
+> another project's dev server.
+
+### Fixed
+
+- **`tosijs-tunnel` could lead your address to another project** (#6098, #1599), in two ways:
+  - It forwarded to `localhost`, which `ssh` tries over IPv6 first. Another project's dev server on
+    the same port number answered there. It now forwards to 127.0.0.1, where this project listens.
+  - It pointed the address at a port on the box before it had the port. Two projects that came to
+    the same one, by name or by hand, crossed. It now takes a port that no other project has, and
+    points the address at it only once it is open. An address that is another project's is refused.
+- **A dropped tunnel opens again by itself**, and says so in one line. A stopped dev server behind it
+  is one line too, not one for every request (#1509).
+- **A tunnel can't outlive what opened it.** Its `ssh` could be left running with nobody behind it.
+- A dev server whose tunnel port (`PORT` + 1) is taken listens on a free one, instead of having no
+  tunnel.
+- The commands find a site config named after its project, like `my-project-site.config.ts`, if there
+  is just one (#6095).
+
+### New
+
+- **A tunnel that opens with the dev server** (#6097). It says where the site is, who gets in, and how
+  to get a code, and prints no link or code itself. See
+  [A tunnel that opens with the dev server](https://ui.tosijs.net/doc-site-system/#a-tunnel-that-opens-with-the-dev-server).
+  - Who gets in is what it was. Links and codes work on it as on one you open yourself.
+  - `PREVIEW_TUNNEL_OPENED` runs a command of yours when it opens.
+- `tunnel.url` is optional: without it the address is `<name>.edit.<the box's domain>`.
+- The dev server names `tosijs-checklist` when it starts, so that an agent that hasn't met
+  [test checklists](https://ui.tosijs.net/doc-site-system/#test-checklists) finds them.
+- `preview.caddySitesDir`, which the commands already read, is in `SiteConfig`'s type.
+
 ## 1.21.3
 
 ### Fixed

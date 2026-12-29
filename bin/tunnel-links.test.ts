@@ -445,7 +445,8 @@ describe('the bin: tosijs-tunnel --link --global', () => {
     )
     // A forward is "running", so --link exits 0 once it has printed.
     writeFileSync(join(bin, 'pgrep'), '#!/bin/sh\necho 4242\n')
-    for (const f of ['ssh', 'pgrep']) chmodSync(join(bin, f), 0o755)
+    writeFileSync(join(bin, 'ps'), '#!/bin/sh\necho ssh\n')
+    for (const f of ['ssh', 'pgrep', 'ps']) chmodSync(join(bin, f), 0o755)
     writeFileSync(
       join(sb, 'tosijs-site.config.ts'),
       `export default { name: 'ui', preview: { path: '/srv/preview/ui' } }\n`

@@ -179,8 +179,11 @@ async function startServer(
     {
       cwd: dir,
       env: {
-        ...process.env,
-        // The developer's own ~/local-secrets must not reach this server.
+        // The developer's own settings must not reach this server: neither ~/local-secrets, nor
+        // the same ones exported by their shell.
+        ...Object.fromEntries(
+          Object.entries(process.env).filter(([k]) => !k.startsWith('PREVIEW_'))
+        ),
         HOME: dir,
         PORT: String(port),
         PREVIEW_EDIT_TOKEN: EDIT,

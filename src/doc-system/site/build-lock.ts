@@ -49,7 +49,12 @@ export interface LockHolder {
    * alone cannot tell this project's listener from a neighbour's: two projects on adjacent dev
    * ports collide on PORT + 1 by construction (board #4604, GitHub #254).
    */
-  tunnel?: { port: number; error?: string }
+  tunnel?: {
+    port: number
+    error?: string
+    /** what `/__alive?reach=` answers to on this server, since 1.21.4 */
+    id?: string
+  }
 }
 
 /** A stable per-project lock path. Two checkouts of one project lock independently. */
