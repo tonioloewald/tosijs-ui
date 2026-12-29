@@ -463,22 +463,29 @@ export interface CaddyFragment {
   quiet?: boolean
   /** more options for ssh and scp */
   ssh?: string[]
+  /** where a failure is reported; console.warn */
+  warn?: (text: string) => void
 }
+
+/** ssh and scp end with 255 when the connection was the trouble, not what was asked of the box. */
+const wentUnheard = (run: { exitCode: number; stderr: Uint8Array }): boolean =>
+  run.exitCode === 255 && !/Permission denied/.test(String(run.stderr))
 
 /** `unreached`: the box, not the route, was the trouble, and trying again may help. */
 export async function placeCaddyFragment(
   opts: CaddyFragment
 ): Promise<'routed' | 'refused' | 'unreached'> {
   const ssh = [...SSH_PATIENCE, ...(opts.ssh ?? [])]
+  const warn = opts.warn ?? ((text: string) => console.warn(text))
   // The name is a filename here and on the box, and goes through the remote shell (#5409).
   if (opts.name !== previewSlug(opts.name)) {
-    console.warn(
+    warn(
       `⚠️  "${opts.name}" is not a plain fragment name (letters, digits, . _ -) — routing unchanged.`
     )
     return 'refused'
   }
   if (!/^[A-Za-z0-9._/-]+$/.test(opts.previewRoot)) {
-    console.warn(
+    warn(
       `⚠️  "${opts.previewRoot}" is not a plain path (letters, digits, . _ - /) — routing unchanged.`
     )
     return 'refused'
@@ -493,22 +500,22 @@ export async function placeCaddyFragment(
     .nothrow()
     .quiet()
   if (mk.exitCode !== 0) {
-    console.warn(
+    warn(
       `⚠️  could not create ${sitesDir} on ${opts.host} — routing unchanged.\n` +
         `   ${mk.stderr.toString().trim().slice(0, 200)}`
     )
-    return 'unreached'
+    return wentUnheard(mk) ? 'unreached' : 'refused'
   }
   // Staged under a name the `*.caddy` import doesn't match, until the script below places it.
   const put = await $`scp -q ${ssh} ${local} ${`${opts.host}:${remote}.new`}`
     .nothrow()
     .quiet()
   if (put.exitCode !== 0) {
-    console.warn(
+    warn(
       `⚠️  could not copy the Caddy fragment to ${remote} — routing unchanged.\n` +
         `   ${put.stderr.toString().trim().slice(0, 200)}`
     )
-    return 'unreached'
+    return wentUnheard(put) ? 'unreached' : 'refused'
   }
 
   const placed = await $`ssh ${ssh} ${opts.host} ${placeFragmentScript({
@@ -522,7 +529,7 @@ export async function placeCaddyFragment(
   const said = placed.stderr.toString() || placed.stdout.toString()
   const detail = said.trim().split('\n').slice(-4).join('\n')
   if (placed.exitCode === ALREADY_INVALID) {
-    console.error(
+    warn(
       `\n🛑 The Caddy config on ${opts.host} is invalid WITHOUT this project's fragment, so\n` +
         `   ${opts.describe} was not registered, and nothing was reloaded. The previous\n` +
         `   config keeps serving. The problem is in another fragment in ${sitesDir}, or in\n` +
@@ -531,7 +538,7 @@ export async function placeCaddyFragment(
     return 'refused'
   }
   if (placed.exitCode === NOT_RELOADED) {
-    console.warn(
+    warn(
       `⚠️  \`systemctl reload caddy\` failed on ${opts.host}, so ${opts.describe} is not live,\n` +
         `   and the route was put back as it was.\n${detail}`
     )
@@ -539,14 +546,14 @@ export async function placeCaddyFragment(
   }
   // ssh's own exit code: the connection failed, or ended before the script did.
   if (placed.exitCode === 255) {
-    console.warn(
+    warn(
       `⚠️  lost ${opts.host} while registering ${opts.describe}.\n   ${detail.slice(0, 200)}`
     )
     return 'unreached'
   }
   if (placed.exitCode !== 0) {
     // NOT reloaded: one bad fragment would fail the reload for EVERY project on the box.
-    console.error(
+    warn(
       `\n🛑 Caddy config invalid after registering ${opts.describe} — NOT reloading.\n` +
         `   The previous config keeps serving, and the fragment was taken back out. What was\n` +
         `   tried is in ${remote}.invalid on the host.\n` +

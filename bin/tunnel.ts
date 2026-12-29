@@ -133,7 +133,11 @@ The dev server locks the directory it was started in, which is normally the conf
 const projectRoots = [
   ...new Set([path.dirname(siteConfig.__configPath), process.cwd()]),
 ]
-const { holder, root: lockRoot } = findProjectHolder(projectRoots)
+const { holder, root: lockRoot } = findProjectHolder(
+  projectRoots,
+  undefined,
+  projectName
+)
 
 const localPort = Number(
   flag('port') ?? holder?.port ?? resolveDevPort(siteConfig, process.env)
@@ -251,17 +255,17 @@ interface RunningTunnel {
   url?: string
   /** or it is waiting to reconnect */
   open: boolean
+  /** the address has been seen to lead to our dev server */
+  confirmed: boolean
 }
 
 /** What keeps this checkout's tunnel open. */
 async function running(): Promise<RunningTunnel[]> {
-  for (const root of projectRoots) {
-    const keeper = tunnelHolder(root)
-    // The record says who; the process says whether that is still what it is.
-    if (keeper && isTunnelCommand(await ps(keeper.pid, 'command'))) {
-      const url = keeper.tunnel?.url
-      return [{ pid: keeper.pid, url, open: Boolean(url) }]
-    }
+  const keeper = tunnelHolder(projectRoots, projectName)
+  // The record says who; the process says whether that is still what it is.
+  if (keeper && isTunnelCommand(await ps(keeper.pid, 'command'))) {
+    const { url, confirmed = false } = keeper.tunnel ?? {}
+    return [{ pid: keeper.pid, url, open: Boolean(url), confirmed }]
   }
   /*
   One from a version before 1.21.4 is only an ssh. The pattern matches an argv SUBSTRING, so
@@ -276,7 +280,7 @@ async function running(): Promise<RunningTunnel[]> {
   const found: RunningTunnel[] = []
   for (const pid of out.trim().split('\n').filter(Boolean).map(Number))
     if (/(^|\/)ssh$/.test(await ps(pid, 'comm')))
-      found.push({ pid, open: true })
+      found.push({ pid, open: true, confirmed: true })
   return found
 }
 
@@ -444,11 +448,19 @@ if (has('link')) {
 
   `running()` is the same predicate `--status` uses.
   */
-  if (!(await running()).some((tunnel) => tunnel.open)) {
+  const open = (await running()).filter((tunnel) => tunnel.open)
+  if (!open.length) {
     console.error(
       `⚠️  No tunnel is open, so that link will answer 503.\n` +
         `    The token is real — nothing is listening on the far side yet.\n` +
         `    Start one with \`tosijs-tunnel\` (or \`bun run tunnel\`), then use the link.\n`
+    )
+    process.exit(1)
+  }
+  if (!open.some((tunnel) => tunnel.confirmed)) {
+    console.error(
+      `⚠️  The tunnel is open, but its address doesn't lead to this dev server yet, so the link\n` +
+        `    won't work until it does. \`tosijs-tunnel --status\` says when.\n`
     )
     process.exit(1)
   }
@@ -465,6 +477,10 @@ if (has('status')) {
           .map(({ pid }) => pid)
           .join(', ')}) — ${
           tunnel.url ?? publicUrl ?? `127.0.0.1:${tunnelLocalPort}`
+        }${
+          tunnel.open && !tunnel.confirmed
+            ? "\n  but the address doesn't lead to this dev server yet"
+            : ''
         }`
       : 'tunnel down'
   )
@@ -579,7 +595,14 @@ if (tunnelUp.exitCode !== 0) {
 }
 
 const held = holdTunnel(lockRoot)
+if (!held.ok) {
+  console.log(
+    `Tunnel already up (pid ${held.holder?.pid}): it has just been opened.`
+  )
+  process.exit(0)
+}
 process.on('exit', held.release)
+noteTunnel(lockRoot, projectName)
 
 const closing = new AbortController()
 process.on('SIGINT', () => closing.abort())
@@ -596,7 +619,8 @@ process.exit(
     */
     server: () => {
       if (explicitLocalPort) return { port: tunnelLocalPort }
-      const now = findProjectHolder(projectRoots).holder
+      // Of this project only: another one's, in the folder this was started in, isn't it.
+      const now = findProjectHolder([lockRoot], undefined, projectName).holder
       return now?.role === 'dev-server' && now.tunnel && !now.tunnel.error
         ? now.tunnel
         : null
@@ -605,7 +629,8 @@ process.exit(
     remotePort: configuredRemotePort ? Number(configuredRemotePort) : undefined,
     staticUrl: preview?.url,
     signal: closing.signal,
-    onChange: (url) => noteTunnel(lockRoot, url),
+    onChange: (url, confirmed) =>
+      noteTunnel(lockRoot, projectName, url, confirmed),
     onUp: async (url) => {
       publicUrl = url
       console.log(`\n🔌 ${url} is this dev server`)

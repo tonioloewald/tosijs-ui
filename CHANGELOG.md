@@ -19,8 +19,9 @@
   - It forwarded to `localhost`, which `ssh` tries over IPv6 first: another project's dev server on
     the same port number answered at your address. It now forwards to 127.0.0.1.
   - The port on the box was picked blind, and the address pointed at it before it was had, so two
-    projects could cross. It now takes a port that no other project has, even when you set one, and
-    points the address at it only once it is open. An address that is another project's is refused.
+    projects could cross. It now takes a port that no other project has, and points the address at
+    it only once it is open. A port set by hand is used only if no other project's address points at
+    it. An address that is another project's is refused.
 - **A tunnel is announced when its address leads to this dev server**, which it asks, and not before.
 - **A dropped tunnel opens again by itself**, and a stopped dev server behind it is one line, not one
   for every request (#1509). It follows a dev server that comes back on another port, and closes
@@ -42,12 +43,21 @@
   where the site is, who gets in, and how to get a code, and prints neither link nor code. See
   [A tunnel that opens with the dev server](https://ui.tosijs.net/doc-site-system/#a-tunnel-that-opens-with-the-dev-server).
   - Who gets in is what it was. Links and codes work on it as on one you open yourself.
-  - It opens only what stays locked, and only on your own box.
+  - It opens only what stays locked, and only on your own box. Its settings, keys, and visitor check
+    come from your own settings file, not from the environment, where a project's `.env` is.
   - `PREVIEW_TUNNEL_OPENED` runs a command of yours when it opens.
 - `tunnel.url` is optional: without it the address is `<name>.edit.<the box's domain>`.
 - The dev server names `tosijs-checklist` when it starts, so that an agent that hasn't met
   [test checklists](https://ui.tosijs.net/doc-site-system/#test-checklists) finds them.
 - `preview.caddySitesDir`, which the commands already read, is in `SiteConfig`'s type.
+
+### What moved in the tunnel's security
+
+- A dev server can open an `ssh` connection by itself, when you have set it to.
+- `/__alive?reach=…`, over the tunnel, answers with a proof of which dev server it is. It needs no
+  session, and says nothing else.
+- `/__devlink`, which is for this machine only, takes the address a link is for.
+- Who gets in, and what an edit link, a view link, or a visitor may do, didn't change.
 
 ## 1.21.3
 

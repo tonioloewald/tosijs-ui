@@ -179,12 +179,18 @@ const boxDomain = (domain: string) =>
     box('etc-caddy/preview.env'),
     `PREVIEW_DOMAIN=${domain}\nPREVIEW_TOKEN=secret-view-key\n`
   )
-/** Something the box does wrong once: `denied` for ssh, `lost` for scp, `stuck` for a reload. */
+/** What the box does wrong: `denied` for ssh, `lost` for scp, `stuck` for a reload, `unread`. */
 const once = (what: string) => writeFileSync(box(what), '')
 beforeAll(() => {
   sb = realpathSync(mkdtempSync(join(tmpdir(), 'open-tunnel-')))
   bin = join(sb, 'bin')
-  for (const dir of ['bin', 'box/etc-caddy', 'box/preview/_sites', 'tls'])
+  for (const dir of [
+    'bin',
+    'box/etc-caddy',
+    'box/preview/_sites',
+    'tls',
+    'tmp',
+  ])
     mkdirSync(join(sb, dir), { recursive: true })
   boxDomain(DOMAIN)
   const program = (name: string, text: string) => {
@@ -214,10 +220,13 @@ beforeAll(() => {
       const [remote, hostname, local] = forward.split(':')
       const { createServer, connect } = require('net')
       const server = createServer((from) => {
+        if (deaf()) return from.destroy()
         const to = connect(Number(local), hostname)
         from.pipe(to).pipe(from)
         for (const end of [from, to]) end.on('error', () => { from.destroy(); to.destroy() })
       })
+      const unread = ${JSON.stringify(box('unread'))}
+      const deaf = () => require('fs').existsSync(unread)
       await new Promise((resolve) => {
         server.on('error', () => {
           console.error('Error: remote port forwarding failed for listen port ' + remote)
@@ -268,6 +277,8 @@ const cleanEnv = () => ({
     )
   ),
   HOME: sb,
+  // Its locks and records too: they would stay in the real one.
+  TMPDIR: join(sb, 'tmp'),
   PATH: `${bin}:${process.env.PATH}`,
 })
 
@@ -434,10 +445,13 @@ const machine = (settings: Record<string, string>) => {
   )
 }
 const routeOf = (slug: string) => box(`preview/_sites/${slug}-tunnel.caddy`)
+/** NaN while the file is being swapped for another. */
 const routedTo = (slug: string) =>
-  Number(
-    /reverse_proxy \S+:(\d+)/.exec(readFileSync(routeOf(slug), 'utf8'))?.[1]
-  )
+  existsSync(routeOf(slug))
+    ? Number(
+        /reverse_proxy \S+:(\d+)/.exec(readFileSync(routeOf(slug), 'utf8'))?.[1]
+      )
+    : NaN
 const sshPid = () => Number(readFileSync(join(sb, 'ssh.pid'), 'utf8'))
 const alive = (pid: number) => {
   try {
@@ -458,7 +472,7 @@ describe('a tunnel', () => {
   beforeEach(() => {
     boxDomain(HERE)
     machine(AUTO)
-    for (const file of ['ss', 'denied', 'lost', 'stuck'])
+    for (const file of ['ss', 'denied', 'lost', 'stuck', 'unread'])
       rmSync(box(file), { force: true })
     for (const file of ['ssh.log', 'reloads'])
       rmSync(join(sb, file), { force: true })
@@ -597,6 +611,32 @@ describe('a tunnel', () => {
       for (const settings of [{}, { ...AUTO, PREVIEW_TUNNEL: 'off' }])
         await quiet(tunnel, settings as Record<string, string>, dotEnv)
       expect(existsSync(ran)).toBe(false)
+
+      // Nor, where the machine did say yes, let in whom it likes.
+      machine(AUTO)
+      const remotePort = free()
+      const url = `http://127.0.0.1:${remotePort}`
+      await using site = checkout('lets-in', {
+        name: 'lets-in',
+        preview: { tunnel: { remotePort, url } },
+      })
+      writeFileSync(
+        join(site.dir, '.env'),
+        'PREVIEW_VISITOR_CHECK=echo Mallory\n'
+      )
+      const server = site.start()
+      await server.until('🌍')
+      // As a browser opens a page. Let in, it would be sent on to it.
+      const knock = await Bun.fetch(`${url}/__enter?token=${'k'.repeat(43)}`, {
+        redirect: 'manual',
+        headers: {
+          accept: 'text/html',
+          'sec-fetch-mode': 'navigate',
+          'sec-fetch-dest': 'document',
+        },
+      })
+      expect(knock.status).toBe(401)
+      expect(server.output).not.toContain('Mallory')
     },
     SLOW
   )
@@ -764,6 +804,18 @@ describe('a tunnel', () => {
         await server.until(() => !alive(sshPid()))
       }
 
+      // A route that is there, and that Caddy never read, is given to it again.
+      const reloads = () =>
+        readFileSync(join(sb, 'reloads'), 'utf8').split('\n').length
+      const before = reloads()
+      once('unread')
+      const unread = site.start()
+      await unread.until(() => reloads() > before)
+      rmSync(box('unread'))
+      await unread.until('🌍')
+      await unread.stop()
+      await unread.until(() => !alive(sshPid()))
+
       // On a reconnect too, when the old port is still held and the address has to be moved.
       const server = site.start()
       await server.until('🌍')
@@ -813,6 +865,10 @@ describe('a tunnel', () => {
         await second.until('Listening on')
         await tunnel.until('✅ Tunnel: back.')
         expect(await status(url)).toBe(401)
+        // It is another server now, that proves another thing.
+        tunnel.output = ''
+        process.kill(sshPid(), 'SIGKILL')
+        await tunnel.until('✅ Tunnel: back.')
       } finally {
         squatter.stop(true)
       }
@@ -849,25 +905,97 @@ describe('a tunnel', () => {
         name: 'planted',
         preview: { tunnel: { remotePort } },
       })
+      const dir = join(sb, 'tmp')
       const lock = acquireBuildLock(site.dir, 'dev-server', {
         port: site.config.port,
+        dir,
       })
-      recordInLock(site.dir, {
-        tunnel: {
-          port: listener.port!,
-          id: `"; touch ${ran}; $(touch ${ran})`,
-        },
-      })
-      const tunnel = site.tunnel()
-      await tunnel.until(() => existsSync(routeOf('planted')))
-      // Twice, the second time with an answer on its port to ask about.
-      writeFileSync(box('ss'), `LISTEN 0 1 127.0.0.1:${remotePort} 0.0.0.0:*\n`)
-      process.kill(sshPid(), 'SIGKILL')
-      await tunnel.until('Reconnecting')
-      await Bun.sleep(2500)
-      expect(existsSync(ran)).toBe(false)
+      // Each of them runs, where the text of a command is in double quotes.
+      for (const id of [`$(touch ${ran})`, `"; touch ${ran}; "`]) {
+        const shown = Bun.spawnSync(['bash', '-c', `echo "${id}"`])
+        expect(existsSync(ran), shown.stderr.toString()).toBe(true)
+        rmSync(ran)
+        recordInLock(
+          site.dir,
+          { tunnel: { port: listener.port!, id } },
+          { dir }
+        )
+        const tunnel = site.tunnel()
+        await tunnel.until(() => existsSync(routeOf('planted')))
+        // Twice, the second time with an answer on its port to ask about.
+        writeFileSync(
+          box('ss'),
+          `LISTEN 0 1 127.0.0.1:${remotePort} 0.0.0.0:*\n`
+        )
+        process.kill(sshPid(), 'SIGKILL')
+        await tunnel.until('Reconnecting')
+        await Bun.sleep(1500)
+        expect(existsSync(ran)).toBe(false)
+        await tunnel.stop()
+        rmSync(box('ss'))
+        rmSync(routeOf('planted'), { force: true })
+      }
       lock.release()
       listener.stop(true)
+    },
+    SLOW
+  )
+
+  test(
+    'opened for a project elsewhere, is that project’s, and never the one’s in this folder',
+    async () => {
+      machine({})
+      const remotePort = free()
+      const url = `http://127.0.0.1:${remotePort}`
+      await using here = checkout('here', {
+        name: 'here',
+        preview: { tunnel: { url: 'https://here.example.invalid' } },
+      })
+      await using there = checkout('there', {
+        name: 'there',
+        preview: { tunnel: { remotePort, url } },
+      })
+      const [ours, theirs] = [here.start(), there.start()]
+      await ours.until('Listening on')
+      await theirs.until('Listening on')
+      const config = `--config=${join(there.dir, 'there-site.config.ts')}`
+      const tunnel = here.tunnel(config)
+      await tunnel.until('Ctrl-C')
+      expect(await status(url)).toBe(401)
+      expect((await here.ask('--status')).said).toContain('tunnel down')
+      expect((await here.ask(config, '--status')).said).toContain('tunnel UP')
+
+      await theirs.stop()
+      await tunnel.until('the dev server has stopped')
+      await tunnel.until(() => !alive(sshPid()))
+      expect(await status(url)).toBe(null)
+      expect((await here.ask('--close')).said).toContain('nothing to close')
+      expect((await here.ask(config, '--close')).said).toContain('SIGTERM')
+    },
+    SLOW
+  )
+
+  test(
+    'gives up on a box that won’t have it, and says so once',
+    async () => {
+      const remotePort = free()
+      await using site = checkout('barred', {
+        name: 'barred',
+        preview: {
+          tunnel: { remotePort, url: `http://127.0.0.1:${remotePort}` },
+        },
+      })
+      // The box is reached, and the folder isn't ours to write in.
+      rmSync(box('preview/_sites'), { recursive: true })
+      writeFileSync(box('preview/_sites'), '')
+      try {
+        const server = site.start()
+        await server.until('No tunnel: 127.0.0.1 could not be pointed')
+        expect(server.output.match(/could not create/g)).toHaveLength(1)
+        expect(server.output).not.toContain('Still trying')
+      } finally {
+        rmSync(box('preview/_sites'))
+      }
     },
     SLOW
   )

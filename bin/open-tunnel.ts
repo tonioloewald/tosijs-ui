@@ -28,7 +28,10 @@ import type {
   AcquiredLock,
   LockHolder,
 } from '../dist/doc-system/site/build-lock.js'
-import { reachAnswer } from '../dist/doc-system/site/tunnel-listener.js'
+import {
+  findProjectHolder,
+  reachAnswer,
+} from '../dist/doc-system/site/tunnel-listener.js'
 import {
   placeCaddyFragment,
   previewSlug,
@@ -70,9 +73,16 @@ export function holdTunnel(root: string): AcquiredLock {
   return acquireBuildLock(root, 'tunnel', { dir: RECORDS })
 }
 
-/** Who keeps the tunnel of `root` open, if anyone; with `tunnel.url` while it is. */
-export const tunnelHolder = (root: string): LockHolder | null =>
-  currentHolder(root, { dir: RECORDS })
+/** Who keeps the tunnel of this project open, if anyone; with `tunnel.url` while it is. */
+export const tunnelHolder = (
+  roots: string[],
+  projectName: string
+): LockHolder | null =>
+  findProjectHolder(
+    roots,
+    (root) => currentHolder(root, { dir: RECORDS }),
+    projectName
+  ).holder
 
 const FIRST_PORT = 9000
 const PORTS = 900
@@ -349,8 +359,8 @@ export interface TunnelToOpen {
   say?: (line: string) => void
   /** once, the first time the address leads to our server */
   onUp: (url: string) => unknown
-  /** whenever it opens, with its address, and closes, without */
-  onChange?: (url?: string) => void
+  /** whenever it opens, with its address, is seen to lead here, and closes, without */
+  onChange?: (url?: string, confirmed?: boolean) => void
   /** stop, and close what is open */
   signal: AbortSignal
 }
@@ -419,6 +429,8 @@ export async function keepTunnelOpen(tunnel: TunnelToOpen): Promise<number> {
   let failures = 0
   let saidDown = false
   let saidPort = false
+  /** How often in a row the box was reached and the route didn't get there. */
+  let misplaced = 0
 
   const stop = (why: string): number => {
     say(`\n🛑 No tunnel: ${why}\n`)
@@ -592,6 +604,10 @@ export async function keepTunnelOpen(tunnel: TunnelToOpen): Promise<number> {
         body,
         quiet: auto,
         ssh,
+        // The same trouble at every try is said once.
+        warn: (text) => {
+          if (!misplaced) say(text)
+        },
       })
       // The root's list of live workspaces is read from these files.
       if (placed === 'routed')
@@ -610,10 +626,16 @@ export async function keepTunnelOpen(tunnel: TunnelToOpen): Promise<number> {
           return stop(
             `${hostname} could not be pointed at this workspace (above).`
           )
+        // Caddy may be on its way up again; if it isn't, asking for good won't help it.
+        if (++misplaced > 5)
+          return stop(
+            `${hostname} could not be pointed at this workspace, ${misplaced} times in a row (above).`
+          )
         if (await again('the address could not be pointed here')) continue
         return signal.aborted ? 0 : 1
       }
     }
+    misplaced = 0
     wasOpen = true
     const since = Date.now()
     tunnel.onChange?.(url)
@@ -629,6 +651,7 @@ export async function keepTunnelOpen(tunnel: TunnelToOpen): Promise<number> {
       const instead = server.id ? await whoAnswers(url, id ?? '', either) : null
       if (either.aborted) break
       if (!instead) {
+        tunnel.onChange?.(url, true)
         if (!announced) {
           announced = true
           await tunnel.onUp(url)
@@ -660,6 +683,15 @@ export async function keepTunnelOpen(tunnel: TunnelToOpen): Promise<number> {
 }
 
 /** Write the tunnel's address in its record while it is open, for `--status`. */
-export const noteTunnel = (root: string, url?: string): void => {
-  recordInLock(root, { tunnel: { port: 0, url } }, { dir: RECORDS })
+export const noteTunnel = (
+  root: string,
+  project: string,
+  url?: string,
+  confirmed?: boolean
+): void => {
+  recordInLock(
+    root,
+    { tunnel: { port: 0, project, url, confirmed } },
+    { dir: RECORDS }
+  )
 }

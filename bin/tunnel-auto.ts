@@ -45,6 +45,7 @@ if (!held.ok) {
   process.exit(TUNNEL_NOT_OURS)
 }
 process.on('exit', held.release)
+noteTunnel(facts.checkout, facts.projectName)
 
 const code = await keepTunnelOpen({
   ...facts,
@@ -55,7 +56,8 @@ const code = await keepTunnelOpen({
   ),
   auto: true,
   signal: closing.signal,
-  onChange: (url) => noteTunnel(facts.checkout, url),
+  onChange: (url, confirmed) =>
+    noteTunnel(facts.checkout, facts.projectName, url, confirmed),
   onUp: (url) => {
     process.send!({ url })
     void runOpened(facts.opened, facts.projectName, url).then((problem) => {

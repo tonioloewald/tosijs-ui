@@ -40,14 +40,21 @@ export interface TunnelListenerFacts {
   hasTunnelConfig: boolean
 }
 
-/** The first live holder among `roots` (the config's directory, then the cwd), or null. */
+/**
+ * The first live holder among `roots` (the config's directory, then the cwd), or null. One that says
+ * it is another project's is passed over: with `--config` for a project elsewhere, the cwd's own
+ * dev server isn't the one that was asked for.
+ */
 export function findProjectHolder(
   roots: string[],
-  lookup: (root: string) => LockHolder | null = currentHolder
+  lookup: (root: string) => LockHolder | null = currentHolder,
+  projectName?: string
 ): { holder: LockHolder | null; root: string } {
   for (const root of roots) {
     const holder = lookup(root)
-    if (holder) return { holder, root }
+    const project = holder?.tunnel?.project
+    if (holder && (!project || !projectName || project === projectName))
+      return { holder, root }
   }
   return { holder: null, root: roots[0] ?? '.' }
 }

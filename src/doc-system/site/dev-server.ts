@@ -1192,21 +1192,30 @@ export async function devServer(
   The preview host's global keys (see dev-auth.ts). Only a tunnelled workspace can be reached
   through the box, so without a tunnel there is nothing to read.
   */
+  const auto = autoTunnel({
+    hasTunnel: hasTunnel(config),
+    projectHost: config.preview?.host,
+    testMode,
+    requireToken: isLockedDown(config),
+    env: process.env,
+    readSecret: readLocalSecret,
+  })
+  /*
+  One that opens by itself has its keys from this machine's own file, like the yes to opening it: a
+  project's `.env` is in the environment, and could let in whoever it liked.
+  */
+  const machineSetting = (name: string) =>
+    (auto.open ? undefined : process.env[name]) ?? readLocalSecret(name)
   const globalKeys = config.preview?.tunnel
     ? resolveGlobalKeys(config.preview.tunnel.globalKeys, {
-        PREVIEW_TOKEN:
-          process.env.PREVIEW_TOKEN ?? readLocalSecret('PREVIEW_TOKEN'),
-        PREVIEW_EDIT_TOKEN:
-          process.env.PREVIEW_EDIT_TOKEN ??
-          readLocalSecret('PREVIEW_EDIT_TOKEN'),
+        PREVIEW_TOKEN: machineSetting('PREVIEW_TOKEN'),
+        PREVIEW_EDIT_TOKEN: machineSetting('PREVIEW_EDIT_TOKEN'),
       })
     : { keys: {}, problems: [] }
 
   // Another service that may vouch for a visitor (visitor-check.ts); only over the tunnel.
   const visitors = config.preview?.tunnel
-    ? resolveVisitorSettings(
-        (name) => process.env[name] ?? readLocalSecret(name)
-      )
+    ? resolveVisitorSettings(machineSetting)
     : { settings: null, problems: [] }
   for (const problem of visitors.problems) console.warn(`⚠️  ${problem}`)
   const askAboutVisitor =
@@ -3541,7 +3550,9 @@ export async function devServer(
         }
       })()
       // tosijs-tunnel forwards only to a listener this project's lock vouches for (#4604).
-      recordInLock('.', { tunnel: { port: tunnelPort!, id: reachId } })
+      recordInLock('.', {
+        tunnel: { port: tunnelPort!, id: reachId, project: config.name },
+      })
       console.log(
         `Tunnel listener on http://127.0.0.1:${tunnelPort} (loopback only; writes require a session)`
       )
@@ -3556,7 +3567,9 @@ export async function devServer(
       const reason = e instanceof Error ? e.message : String(e)
       // Recorded so tosijs-tunnel can say WHY it will not forward, rather than probing the
       // port and finding whoever else holds it (#4604).
-      recordInLock('.', { tunnel: { port: wanted, error: reason } })
+      recordInLock('.', {
+        tunnel: { port: wanted, error: reason, project: config.name },
+      })
       console.warn(
         `⚠️  Could not bind the tunnel listener on 127.0.0.1:${wanted} (${reason}).\n` +
           `   Serving normally; \`tosijs-tunnel\` will refuse until it can bind. ` +
@@ -3609,14 +3622,6 @@ export async function devServer(
     )
   }
   if (!testMode) console.log(CHECKLIST_LINE)
-  const auto = autoTunnel({
-    hasTunnel: hasTunnel(config),
-    projectHost: config.preview?.host,
-    testMode,
-    requireToken: isLockedDown(config),
-    env: process.env,
-    readSecret: readLocalSecret,
-  })
   if (auto.open && tunnelPort) {
     const { tunnel, ...preview } = config.preview!
     openTunnel(
