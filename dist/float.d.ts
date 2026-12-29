@@ -27,6 +27,17 @@ export declare class TosiFloat extends TosiFloat_base {
         ':host': {
             position: string;
         };
+        ':host([popover])': {
+            inset: string;
+            width: string;
+            height: string;
+            margin: number;
+            border: number;
+            padding: number;
+            overflow: string;
+            color: string;
+            background: string;
+        };
     };
     reposition: (event: Event) => void;
     connectedCallback(): void;

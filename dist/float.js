@@ -122,6 +122,19 @@ export class TosiFloat extends withAttributes({
         ':host': {
             position: 'fixed',
         },
+        // Over a modal dialog it is a popover (top-layer.ts), which browsers give a frame, a
+        // background and a place of its own.
+        ':host([popover])': {
+            inset: 'auto',
+            width: 'auto',
+            height: 'auto',
+            margin: 0,
+            border: 0,
+            padding: 0,
+            overflow: 'visible',
+            color: 'inherit',
+            background: 'none',
+        },
     };
     reposition = (event) => {
         if (event instanceof MouseEvent && event.button !== 0) {

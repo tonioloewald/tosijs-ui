@@ -102,3 +102,44 @@ test('dialogWillClose returning false vetoes an Escape', async ({ page }) => {
   expect(result).toEqual({ settled: true, value: 'cancel' })
   expect(await page.locator('#veto').count()).toBe(0)
 })
+
+test('a dialog shown again as soon as it closes stays open', async ({
+  page,
+}) => {
+  await open(page)
+  const result = await page.evaluate(async () => {
+    const { tosiDialog } = (window as any).xinjsui
+    const d = tosiDialog({ id: 'again' })
+    document.body.append(d)
+    const first = d.showModal()
+    d.close('confirm')
+    const answer = await first
+    let second = 'pending'
+    void d.showModal().then((reason: string) => (second = reason))
+    // The browser says that the first one closed only now.
+    await new Promise((r) => setTimeout(r, 200))
+    return { answer, second }
+  })
+  expect(result).toEqual({ answer: 'confirm', second: 'pending' })
+  await expect(page.locator('#again dialog')).toBeVisible()
+})
+
+test('dismissing a file picker in a dialog leaves the dialog open', async ({
+  page,
+}) => {
+  await open(page)
+  await page.evaluate(() => {
+    const { xinjs, xinjsui } = window as any
+    const d = xinjsui.tosiDialog(
+      { id: 'files' },
+      xinjs.elements.input({ type: 'file' })
+    )
+    document.body.append(d)
+    void d.showModal()
+    // What a browser sends when the picker is dismissed. Playwright can't dismiss one.
+    d.querySelector('input').dispatchEvent(
+      new Event('cancel', { bubbles: true })
+    )
+  })
+  await expect(page.locator('#files dialog')).toBeVisible()
+})

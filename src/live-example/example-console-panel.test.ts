@@ -464,6 +464,31 @@ describe('REPL autocomplete (Tab)', () => {
     })
   })
 
+  test('a resize closes the list, and the prompt says so', async () => {
+    await quietly(async () => {
+      const example = await ready()
+      const view = example.buildConsoleView()
+      document.body.append(view)
+      const field = view.querySelector('textarea') as HTMLTextAreaElement
+      field.value = 'words.re'
+      field.setSelectionRange(8, 8)
+      await example.updateCompletions()
+      field.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })
+      )
+      expect(field.hasAttribute('aria-activedescendant')).toBe(true)
+      window.dispatchEvent(new Event('resize'))
+      await Promise.resolve()
+      expect(
+        document.querySelector('.tosi-example-completions [role="option"]')
+      ).toBe(null)
+      expect(field.getAttribute('aria-expanded')).toBe('false')
+      expect(field.hasAttribute('aria-activedescendant')).toBe(false)
+      view.remove()
+      example.remove()
+    })
+  })
+
   test('Tab with nothing to complete is not intercepted (focus can move on)', async () => {
     await quietly(async () => {
       const example = await ready()

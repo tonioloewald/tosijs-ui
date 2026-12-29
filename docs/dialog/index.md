@@ -54,6 +54,8 @@ own whose focus starts past the text that matters, set `describedBy` to the elem
 
 ## Closing
 
+Escape closes a menu or a list that is open in the dialog first, and the dialog the next time.
+
 Every way a dialog closes — the OK button, `close(reason)`, a background click when
 `closeOnBackgroundClick` is set, **Escape**, or a `<form method="dialog">` — goes through the
 same path: `dialogWillClose(reason)` is called, the `showModal()` promise resolves with the

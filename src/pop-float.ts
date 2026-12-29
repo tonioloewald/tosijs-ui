@@ -245,6 +245,17 @@ preview.append(button(
 }
 ```
 
+
+## Where it goes
+
+A float is put at the end of `<body>`, so it is not inside what it was popped from, and CSS set there
+doesn't reach it. Popped from inside a modal dialog, an open popover or a full-screen element, it goes
+in that instead, and above it: a modal dialog covers the rest of the page and blocks it. This holds for
+menus, `<tosi-select>`'s list, a search field's hints and tooltips too, and when the dialog closes they
+go with it.
+
+A dialog in a component's shadow root works when what you pop from is slotted into it. If the target is
+in the shadow root too, the float goes on `<body>`, behind the dialog.
 */
 
 /*{ "parent": "Components", "description": "popFloat() pops a floating element up beside a target, placing it to stay on screen, for popovers, pickers and other one-off overlays." }*/
@@ -257,6 +268,7 @@ import {
   type RemainOnScroll,
 } from './float.js'
 import { bringToFront } from './track-drag.js'
+import { mountOverlay } from './top-layer.js'
 import { scopedLocale } from './locale-scope.js'
 
 export type FloatPosition =
@@ -309,11 +321,11 @@ export const popFloat = (options: PopFloatOptions): TosiFloat => {
   if (options.class) {
     float.setAttribute('class', options.class)
   }
-  // On <body>, a float has left the part of the page it came from: it keeps that part's
+  // On <body>, or in a dialog, a float has left the part of the page it came from: it keeps that part's
   // language (#5323), so a menu popped in a payer's view is in the payer's language.
   const lang = scopedLocale(target)
   if (lang !== undefined && !float.hasAttribute('lang')) float.lang = lang
-  document.body.append(float)
+  mountOverlay(float, target)
   return float
 }
 

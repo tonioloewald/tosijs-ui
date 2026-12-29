@@ -278,13 +278,18 @@ function showTooltip(
   const content = renderText(text, useLocalize, target)
   content.classList.add(arrowClass(position))
 
-  tooltipFloat = popFloat({
+  const float = popFloat({
     content,
     target,
     position,
     remainOnScroll: 'remove',
     remainOnResize: 'remove',
   })
+  tooltipFloat = float
+  // Taken away by a resize, it is forgotten, so that pointing at the same thing shows it again.
+  float.whenRemoved = () => {
+    if (tooltipFloat === float) hideTooltip()
+  }
 
   requestAnimationFrame(() => {
     if (tooltipFloat && currentTarget) {

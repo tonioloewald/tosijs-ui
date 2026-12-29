@@ -638,7 +638,7 @@ export class TosiSearchField extends withAttributes({
         ensureHintStyles();
         this.hintList.style.minWidth = `${this.offsetWidth}px`;
         if (!this.hintsOpen) {
-            this.float = popFloat({
+            const float = popFloat({
                 content: this.hintList,
                 target: this,
                 position: 's',
@@ -646,24 +646,20 @@ export class TosiSearchField extends withAttributes({
                 remainOnScroll: 'remove',
                 remainOnResize: 'remove',
             });
+            this.float = float;
             /*
             The float can also remove ITSELF (a scroll that moves the field, a resize). Notice, and
             close properly: otherwise the input kept aria-expanded="true" and an
             aria-activedescendant naming an option no longer on the page (1.16.3 review F2).
             */
-            this.floatWatcher?.disconnect();
-            this.floatWatcher = new MutationObserver(() => {
-                if (this.float && !this.float.isConnected)
+            float.whenRemoved = () => {
+                if (this.float === float)
                     this.closeHints();
-            });
-            this.floatWatcher.observe(document.body, { childList: true });
+            };
         }
         this.input().setAttribute('aria-expanded', 'true');
     }
-    floatWatcher;
     closeHints() {
-        this.floatWatcher?.disconnect();
-        this.floatWatcher = undefined;
         this.float?.remove();
         this.float = undefined;
         this.active = -1;

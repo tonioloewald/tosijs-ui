@@ -1821,7 +1821,7 @@ export class LiveExample extends withAttributes({
     )
     if (!this.completionsOpen) {
       ensureCompletionStyles()
-      this.completionFloat = popFloat({
+      const float = popFloat({
         content: this.completionList,
         target: field,
         // above the prompt (which sits at the panel's bottom), from its left edge
@@ -1829,6 +1829,11 @@ export class LiveExample extends withAttributes({
         remainOnScroll: 'remove',
         remainOnResize: 'remove',
       })
+      this.completionFloat = float
+      // A scroll or a resize takes it away without us: the prompt has to hear that it is closed.
+      float.whenRemoved = () => {
+        if (this.completionFloat === float) this.closeCompletions()
+      }
     }
     field.setAttribute('aria-expanded', 'true')
     field.removeAttribute('aria-activedescendant')

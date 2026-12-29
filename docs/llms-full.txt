@@ -1310,6 +1310,8 @@ own whose focus starts past the text that matters, set `describedBy` to the elem
 
 ## Closing
 
+Escape closes a menu or a list that is open in the dialog first, and the dialog the next time.
+
 Every way a dialog closes — the OK button, `close(reason)`, a background click when
 `closeOnBackgroundClick` is set, **Escape**, or a `<form method="dialog">` — goes through the
 same path: `dialogWillClose(reason)` is called, the `showModal()` promise resolves with the
@@ -4441,9 +4443,9 @@ set. `--menu-item-color`, `--menu-item-hover-bg`, `--menu-item-active-bg` and
 Menu metrics are all theme variables — `--menu-item-height`, `--menu-item-padding`,
 `--menu-bg`, `--menu-inset`, `--menu-separator-margin`, `--menu-item-gap`. Setting them on
 your component **does not work**, and it is worth knowing why rather than concluding they are
-broken: the popup is built per-invocation and mounted in a body-level `<tosi-float>`, so it is
-not a descendant of whatever opened it. Custom properties inherit down the DOM, so there is
-nothing for them to inherit from.
+broken: the popup is built per-invocation and mounted in a `<tosi-float>` at the end of the page
+(or of the modal dialog it is opened in), so it is not a descendant of whatever opened it. Custom
+properties inherit down the DOM, so there is nothing for them to inherit from.
 
 The only selector that reaches it is `:root` — which restyles **every** menu on the page,
 including the doc system's own if your component is documented on a `tosijs-ui/site` site. A
@@ -5613,6 +5615,18 @@ preview.append(button(
     inset -1px -1px 0 1px var(--tearoff-shadow);
 }
 ```
+
+
+## Where it goes
+
+A float is put at the end of `<body>`, so it is not inside what it was popped from, and CSS set there
+doesn't reach it. Popped from inside a modal dialog, an open popover or a full-screen element, it goes
+in that instead, and above it: a modal dialog covers the rest of the page and blocks it. This holds for
+menus, `<tosi-select>`'s list, a search field's hints and tooltips too, and when the dialog closes they
+go with it.
+
+A dialog in a component's shadow root works when what you pop from is slotted into it. If the target is
+in the shadow root too, the float goes on `<body>`, behind the dialog.
 
 Source: https://ui.tosijs.net/pop-float/
 

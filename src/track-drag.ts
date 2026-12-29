@@ -1,4 +1,5 @@
 import { elements } from 'tosijs'
+import { mountOverlay } from './top-layer.js'
 
 type TrackerCallback = (
   dx: number,
@@ -116,6 +117,13 @@ const TRACKER = elements.div({
     left: 0,
     right: 0,
     bottom: 0,
+    // As a popover, over a modal dialog, it would have a frame and a background.
+    width: 'auto',
+    height: 'auto',
+    margin: 0,
+    border: 0,
+    padding: 0,
+    background: 'none',
   },
 })
 
@@ -161,7 +169,7 @@ export const trackDrag = (
 
     TRACKER.style.cursor = cursor
     bringToFront(TRACKER)
-    document.body.append(TRACKER)
+    mountOverlay(TRACKER, event.target instanceof Element ? event.target : null)
 
     const wrappedCallback = (moveEvent: any) => {
       const dx = moveEvent.clientX - origX

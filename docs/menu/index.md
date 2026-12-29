@@ -363,9 +363,9 @@ set. `--menu-item-color`, `--menu-item-hover-bg`, `--menu-item-active-bg` and
 Menu metrics are all theme variables — `--menu-item-height`, `--menu-item-padding`,
 `--menu-bg`, `--menu-inset`, `--menu-separator-margin`, `--menu-item-gap`. Setting them on
 your component **does not work**, and it is worth knowing why rather than concluding they are
-broken: the popup is built per-invocation and mounted in a body-level `<tosi-float>`, so it is
-not a descendant of whatever opened it. Custom properties inherit down the DOM, so there is
-nothing for them to inherit from.
+broken: the popup is built per-invocation and mounted in a `<tosi-float>` at the end of the page
+(or of the modal dialog it is opened in), so it is not a descendant of whatever opened it. Custom
+properties inherit down the DOM, so there is nothing for them to inherit from.
 
 The only selector that reaches it is `:root` — which restyles **every** menu on the page,
 including the doc system's own if your component is documented on a `tosijs-ui/site` site. A

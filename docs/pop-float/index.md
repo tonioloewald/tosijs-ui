@@ -243,3 +243,15 @@ preview.append(button(
     inset -1px -1px 0 1px var(--tearoff-shadow);
 }
 ```
+
+
+## Where it goes
+
+A float is put at the end of `<body>`, so it is not inside what it was popped from, and CSS set there
+doesn't reach it. Popped from inside a modal dialog, an open popover or a full-screen element, it goes
+in that instead, and above it: a modal dialog covers the rest of the page and blocks it. This holds for
+menus, `<tosi-select>`'s list, a search field's hints and tooltips too, and when the dialog closes they
+go with it.
+
+A dialog in a component's shadow root works when what you pop from is slotted into it. If the target is
+in the shadow root too, the float goes on `<body>`, behind the dialog.

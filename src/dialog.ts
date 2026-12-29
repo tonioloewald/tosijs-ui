@@ -55,6 +55,8 @@ own whose focus starts past the text that matters, set `describedBy` to the elem
 
 ## Closing
 
+Escape closes a menu or a list that is open in the dialog first, and the dialog the next time.
+
 Every way a dialog closes — the OK button, `close(reason)`, a background click when
 `closeOnBackgroundClick` is set, **Escape**, or a `<form method="dialog">` — goes through the
 same path: `dialogWillClose(reason)` is called, the `showModal()` promise resolves with the
@@ -302,7 +304,8 @@ export class TosiDialog extends Component<DialogParts> {
       background: vars.dialogBackground,
       color: vars.dialogColor,
     },
-    ':host > dialog > *': {
+    // Not a menu popped in it, which is put here too (top-layer.ts).
+    ':host > dialog > :where(:not(tosi-float))': {
       padding: '0 20px',
     },
     ':host > dialog > header': {
@@ -563,6 +566,8 @@ export class TosiDialog extends Component<DialogParts> {
   which is also what lets dialogWillClose veto it.
   */
   handleCancel = (event: Event) => {
+    // Not that of a file input in the dialog, whose picker was dismissed: it bubbles.
+    if (event.target !== this.parts.dialog) return
     event.preventDefault()
     this.close('cancel')
   }
@@ -573,7 +578,8 @@ export class TosiDialog extends Component<DialogParts> {
   directly. Too late to veto, so tell dialogWillClose and settle, rather than hang the caller.
   */
   handleNativeClose = () => {
-    if (this.#settled) {
+    // It comes a moment after the closing, so if the dialog is open, it has been shown again since.
+    if (this.#settled || this.parts.dialog.open) {
       return
     }
     const reason = this.parts.dialog.returnValue || 'cancel'

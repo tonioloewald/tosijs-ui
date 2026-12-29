@@ -144,3 +144,22 @@ test('a tooltip that is showing follows its text', async ({
   await change(`delete far.dataset.tooltip; far.removeAttribute('title')`)
   await expect(tooltip).toHaveCount(0)
 })
+
+test('a tooltip a resize took away comes back when pointed at again', async ({
+  page,
+}) => {
+  await build(page, '{"delay": 0}')
+  // One that is on the screen: scrolling to it would hide its tooltip.
+  const first = page.locator('#first')
+  await first.evaluate((el: HTMLElement) => (el.dataset.tooltip = 'About it'))
+  const tooltip = page.locator('.tosi-tooltip')
+  await first.hover()
+  await expect(tooltip).toBeVisible()
+  const { width, height } = page.viewportSize()!
+  await page.setViewportSize({ width, height: height - 20 })
+  await expect(tooltip).toHaveCount(0)
+  const { x, y } = (await first.boundingBox())!
+  await page.mouse.move(x + 3, y + 3)
+  await page.mouse.move(x + 6, y + 6)
+  await expect(tooltip).toBeVisible()
+})
