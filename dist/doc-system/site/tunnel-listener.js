@@ -23,11 +23,16 @@ import { currentHolder, lockPathFor } from './build-lock.js';
  * own. Servers before 1.21.4 answer any question there with an empty 204.
  */
 export const reachAnswer = (id, nonce) => createHash('sha256').update(`${id} ${nonce}`).digest('hex');
-/** The first live holder among `roots` (the config's directory, then the cwd), or null. */
-export function findProjectHolder(roots, lookup = currentHolder) {
+/**
+ * The first live holder among `roots` (the config's directory, then the cwd), or null. One that says
+ * it is another project's is passed over: with `--config` for a project elsewhere, the cwd's own
+ * dev server isn't the one that was asked for.
+ */
+export function findProjectHolder(roots, lookup = currentHolder, projectName) {
     for (const root of roots) {
         const holder = lookup(root);
-        if (holder)
+        const project = holder?.tunnel?.project;
+        if (holder && (!project || !projectName || project === projectName))
             return { holder, root };
     }
     return { holder: null, root: roots[0] ?? '.' };

@@ -23,11 +23,14 @@ export interface LockHolder {
      */
     tunnel?: {
         port: number;
+        /** the project's name in its site config, since 1.21.4: a folder can hold two */
+        project?: string;
         error?: string;
         /** what this server proves it knows, when `/__alive?reach=` asks (reachAnswer), since 1.21.4 */
         id?: string;
-        /** in a tunnel's own record: its address, while it is open */
+        /** in a tunnel's own record: its address, while it is open, and whether that leads here */
         url?: string;
+        confirmed?: boolean;
     };
 }
 /** A stable per-project lock path. Two checkouts of one project lock independently. */

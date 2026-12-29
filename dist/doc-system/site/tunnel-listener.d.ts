@@ -17,8 +17,12 @@ export interface TunnelListenerFacts {
     /** the site config has a `preview.tunnel` block (the dev server opens a listener only then) */
     hasTunnelConfig: boolean;
 }
-/** The first live holder among `roots` (the config's directory, then the cwd), or null. */
-export declare function findProjectHolder(roots: string[], lookup?: (root: string) => LockHolder | null): {
+/**
+ * The first live holder among `roots` (the config's directory, then the cwd), or null. One that says
+ * it is another project's is passed over: with `--config` for a project elsewhere, the cwd's own
+ * dev server isn't the one that was asked for.
+ */
+export declare function findProjectHolder(roots: string[], lookup?: (root: string) => LockHolder | null, projectName?: string): {
     holder: LockHolder | null;
     root: string;
 };
