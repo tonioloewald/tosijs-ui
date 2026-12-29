@@ -155,6 +155,7 @@ import type { IconElement } from './icon-types.js'
 import { tosiSelect, TosiSelect } from './select.js'
 import { spacer as layoutSpacer } from './layout.js'
 import { accessibleName, keepNamed, passFocusIn, setAttr } from './a11y.js'
+import { isDisabled } from './form-control.js'
 import { localizeAt } from './locale-scope.js'
 
 const { tosiSlot, div, button } = elements
@@ -266,6 +267,7 @@ export class RichText extends withAttributes({
   widgets: 'default' as 'none' | 'minimal' | 'default',
   name: '',
   required: false,
+  disabled: false,
 })<EditorParts> {
   static preferredTagName = 'tosi-rich-text'
 
@@ -297,11 +299,8 @@ export class RichText extends withAttributes({
   private savedValue = ''
 
   // Form lifecycle callbacks
-  formDisabledCallback(disabled: boolean) {
-    if (this.isInitialized) {
-      this.parts.doc.contentEditable = disabled ? 'false' : 'true'
-      setAttr(this.parts.doc, 'aria-disabled', disabled ? 'true' : null)
-    }
+  formDisabledCallback() {
+    this.queueRender()
   }
 
   formResetCallback() {
@@ -321,6 +320,7 @@ export class RichText extends withAttributes({
       if (this.parts.doc.innerHTML !== docHtml) {
         this.parts.doc.innerHTML = docHtml
       }
+      this.#sent = this.value
     }
     // Notify tosijs of the change for form value updates
     if (oldValue !== docHtml && this.internals) {
@@ -389,14 +389,10 @@ export class RichText extends withAttributes({
     /* no not care */
   }
 
-  private _updatingBlockStyle = false
+  /** The style the toolbar's menu shows because the caret is in it, not because it was picked. */
+  #blockStyle = ''
 
   handleSelectChange = (event: Event) => {
-    // Ignore changes triggered by updateBlockStyle
-    if (this._updatingBlockStyle) {
-      return
-    }
-
     const target = event.target as Element | null
     const select = target?.closest(
       TosiSelect.tagName as string
@@ -404,8 +400,25 @@ export class RichText extends withAttributes({
     if (select == null) {
       return
     }
-
+    // It is a button of ours, and no news to the page's form.
+    event.stopPropagation()
+    if (select.value === this.#blockStyle) return
+    this.#blockStyle = select.value
     this.doCommand(select.value)
+  }
+
+  /** What `change` was last sent for. */
+  #sent = ''
+
+  /*
+  As a <textarea> does: when somebody has edited it and goes elsewhere, not at every letter, which
+  `input` is for, and not for a value the app sets.
+  */
+  #commit = () => {
+    const { value } = this
+    if (value === this.#sent) return
+    this.#sent = value
+    this.dispatchEvent(new Event('change', { bubbles: true, composed: true }))
   }
 
   handleButtonClick = (event: Event) => {
@@ -448,8 +461,9 @@ export class RichText extends withAttributes({
     }
     const args = command.split(',') as string[]
 
-    console.log('execCommand', args[0], false, ...args.slice(1))
     document.execCommand(args[0], false, ...args.slice(1))
+    // From a button that has the focus, the editor isn't going to lose it.
+    if (document.activeElement !== this.parts.doc) this.#commit()
   }
 
   updateBlockStyle() {
@@ -463,9 +477,9 @@ export class RichText extends withAttributes({
       (block) => block.tagName
     )
     blockTags = [...new Set(blockTags)]
-    this._updatingBlockStyle = true
-    select.value = blockTags.length === 1 ? `formatBlock,${blockTags[0]}` : ''
-    this._updatingBlockStyle = false
+    this.#blockStyle =
+      blockTags.length === 1 ? `formatBlock,${blockTags[0]}` : ''
+    select.value = this.#blockStyle
   }
 
   /** Says on each toggle button whether it is on for the selection. */
@@ -523,11 +537,13 @@ export class RichText extends withAttributes({
     }
 
     this.isInitialized = true
+    this.#sent = this.value
 
     content.style.display = 'none'
 
     // Listen for content changes
     doc.addEventListener('input', this.handleInput)
+    doc.addEventListener('blur', this.#commit)
 
     // Initialize validity state
     this.updateValidity()
@@ -564,6 +580,10 @@ export class RichText extends withAttributes({
 
     this.#nameParts()
     setAttr(doc, 'aria-required', this.required ? 'true' : null)
+    const disabled = isDisabled(this)
+    doc.contentEditable = disabled ? 'false' : 'true'
+    setAttr(doc, 'aria-disabled', disabled ? 'true' : null)
+    toolbar.inert = disabled
 
     if (toolbar.children.length === 0) {
       switch (this.widgets) {

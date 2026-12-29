@@ -43,8 +43,7 @@ describe('MapBox #13 — one map, not one per render during CDN load', () => {
           constructed++
         }
         on() {}
-        setCenter() {}
-        setZoom() {}
+        jumpTo() {}
         setStyle() {}
         getCenter() {
           return { lat: 0, lng: 0 }

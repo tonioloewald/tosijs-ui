@@ -297,10 +297,8 @@ export class TosiPasswordStrength extends withAttributes({
     const colors = this.indicatorColors.split(',')
     const descriptionColors = this.descriptionColors.split(',')
     const strength = this.strength(password)
-    if (this.value !== strength) {
-      this.value = strength
-      this.dispatchEvent(new Event('change'))
-    }
+    // Which sends `change`, when it is another.
+    this.value = strength
     level.style.width = `${(strength + 1) * 16.67}%`
     this.style.setProperty('--indicator-color', colors[strength])
     this.style.setProperty('--description-color', descriptionColors[strength])

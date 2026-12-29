@@ -84,6 +84,7 @@ import { elements, ElementCreator, PartsMap, withAttributes } from 'tosijs'
 import { icons } from './icon-core.js'
 import { chainDuration, chainTransition } from './theme-chain.js'
 import { DELEGATES_FOCUS, accessibleName, keepNamed, setAttr } from './a11y.js'
+import { isDisabled, markupValue } from './form-control.js'
 import { localizeAt } from './locale-scope.js'
 // The default icon, drawn by name.
 import './icons/star.js'
@@ -106,6 +107,7 @@ export class TosiRating extends withAttributes({
   emptyStroke: '#ccc',
   emptyFill: '#ccc',
   readonly: false,
+  disabled: false,
   iconSize: 24,
   hollow: false,
   required: false,
@@ -117,12 +119,17 @@ export class TosiRating extends withAttributes({
   value: number | string = ''
 
   // Form-associated lifecycle callbacks
-  formDisabledCallback(disabled: boolean) {
-    this.readonly = disabled
+  formDisabledCallback() {
+    this.queueRender()
   }
 
   formResetCallback() {
-    this.value = ''
+    this.value = markupValue(this)
+  }
+
+  /** Nothing to rate: `readonly` is its author's, and disabled its form's too. */
+  get #still(): boolean {
+    return this.readonly || isDisabled(this)
   }
 
   static shadowStyleSpec = {
@@ -177,9 +184,7 @@ export class TosiRating extends withAttributes({
   }
 
   update = (event: Event) => {
-    if (this.readonly) {
-      return
-    }
+    if (this.#still) return
 
     const { empty } = this.parts as RatingParts
 
@@ -206,7 +211,7 @@ export class TosiRating extends withAttributes({
   }
 
   handleKey = (event: KeyboardEvent) => {
-    if (this.readonly) return
+    if (this.#still) return
     let value = this.value === '' ? NaN : Number(this.value)
     if (isNaN(value)) {
       value = Math.round((this.min + this.max) * 0.5 * this.step) * this.step
@@ -272,11 +277,9 @@ export class TosiRating extends withAttributes({
           max: this.max,
         })
       : localizeAt(this, 'No rating')
-    container.setAttribute('role', this.readonly ? 'img' : 'slider')
-    container.setAttribute(
-      'aria-label',
-      this.readonly ? `${name}: ${said}` : name
-    )
+    const still = this.#still
+    container.setAttribute('role', still ? 'img' : 'slider')
+    container.setAttribute('aria-label', still ? `${name}: ${said}` : name)
     const slider: Record<string, string> = {
       'aria-valuemin': String(this.min),
       'aria-valuemax': String(this.max),
@@ -285,10 +288,10 @@ export class TosiRating extends withAttributes({
       'aria-valuetext': said,
     }
     for (const [attribute, value] of Object.entries(slider))
-      setAttr(container, attribute, this.readonly ? null : value)
+      setAttr(container, attribute, still ? null : value)
   }
 
-  private _renderedIcon = ''
+  #drawn = ''
 
   render() {
     super.render()
@@ -300,7 +303,7 @@ export class TosiRating extends withAttributes({
 
     this.#speak()
     // A picture of a rating is nothing to tab to.
-    if (this.readonly) container.removeAttribute('tabindex')
+    if (this.#still) container.removeAttribute('tabindex')
     else container.tabIndex = 0
 
     // Icons are single fill+stroke SVGs now: empty stars are gray (outlined when
@@ -314,12 +317,11 @@ export class TosiRating extends withAttributes({
     filled.style.setProperty('--tosi-icon-fill', this.ratingFill)
     filled.style.setProperty('--tosi-icon-stroke', this.ratingStroke)
 
-    if (this._renderedIcon !== this.icon) {
-      this._renderedIcon = this.icon
-      for (let i = 0; i < this.max; i++) {
-        empty.append(icons[this.icon]())
-        filled.append(icons[this.icon]())
-      }
+    const { icon, max } = this
+    if (this.#drawn !== `${icon} ${max}`) {
+      this.#drawn = `${icon} ${max}`
+      for (const row of [empty, filled])
+        row.replaceChildren(...Array.from({ length: max }, () => icons[icon]()))
     }
 
     this.displayValue(this.value)

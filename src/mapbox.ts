@@ -178,14 +178,22 @@ form.addEventListener('submit', (e) => {
 
 import { ElementCreator, elements, withAttributes } from 'tosijs'
 import { styleSheet, scriptTag } from './via-tag.js'
+import { isDisabled, markupValue } from './form-control.js'
 
 const { div } = elements
+
+/** `lat,long,zoom` to the digits a value has. */
+const asWritten = (coords: string): string => {
+  const [lat, long, zoom] = coords.split(',').map(Number)
+  return `${lat.toFixed(6)},${(long ?? 0).toFixed(6)},${(zoom ?? 0).toFixed(1)}`
+}
 
 export class MapBox extends withAttributes({
   coords: '65.01715565258993,25.48081004203459,12',
   token: '',
   mapStyle: 'mapbox://styles/mapbox/streets-v12',
   name: '',
+  disabled: false,
 }) {
   static preferredTagName = 'tosi-map'
   static formAssociated = true
@@ -194,14 +202,19 @@ export class MapBox extends withAttributes({
   value = ''
 
   // Form lifecycle callbacks
-  formDisabledCallback(disabled: boolean) {
-    void disabled
+  formDisabledCallback() {
+    this.queueRender()
   }
 
   formResetCallback() {
-    this.value = ''
-    this.coords = '65.01715565258993,25.48081004203459,12'
+    this.value = markupValue(this) || this.#start
   }
+
+  /** Where it was when it came onto the page. */
+  #start = ''
+
+  /** The `value` the map shows. Any other was set by the app, and is somewhere to go. */
+  #at = ''
 
   content = div({ style: { width: '100%', height: '100%' } })
   get map(): any {
@@ -244,6 +257,9 @@ export class MapBox extends withAttributes({
   }
 
   connectedCallback(): void {
+    // Where it starts is a value as good as where it is moved to, and no change.
+    this.#start ||= this.coords
+    if (!this.value) this.value = this.#at = this.coords
     super.connectedCallback()
     if (!this.token) {
       console.error(
@@ -261,6 +277,19 @@ export class MapBox extends withAttributes({
   render(): void {
     super.render()
 
+    const div = this.parts.div as HTMLElement
+    // It can't be dragged, zoomed or tabbed into, and still shows where it is.
+    div.inert = isDisabled(this)
+
+    if (this.value !== this.#at) {
+      this.#at = this.value
+      if (this.value) this.coords = this.value
+      // Somebody may have moved it from those very coordinates.
+      this._lastCoords = ''
+    } else if (!this._map && this.coords !== this.#at) {
+      // No map yet to say so by moving.
+      this.value = this.#at = this.coords
+    }
     if (!this.token) {
       return
     }
@@ -271,8 +300,8 @@ export class MapBox extends withAttributes({
         const [long, lat, zoom] = this.coords
           .split(',')
           .map((x: string) => Number(x))
-        this._map.setCenter([lat, long])
-        this._map.setZoom(zoom)
+        // In one step: each is a move of its own, and the first is to a place nobody asked for.
+        this._map.jumpTo({ center: [lat, long], zoom })
         this._lastCoords = this.coords
       }
       if (this.mapStyle !== this._lastStyle) {
@@ -287,8 +316,6 @@ export class MapBox extends withAttributes({
     // load can't stack a map per render (#13).
     if (this._mapPending) return
     this._mapPending = true
-
-    const { div } = this.parts
 
     MapBox.mapboxAvailable!.then(({ mapboxgl }: { mapboxgl: any }) => {
       console.log(
@@ -317,15 +344,11 @@ export class MapBox extends withAttributes({
       this._map.on('moveend', () => {
         const center = this._map.getCenter()
         const currentZoom = this._map.getZoom()
-        const newValue = `${center.lat.toFixed(6)},${center.lng.toFixed(
-          6
-        )},${currentZoom.toFixed(1)}`
-        if (newValue !== this.value) {
-          // Update form value directly
-          if (this.internals) {
-            this.internals.setFormValue(newValue)
-          }
-        }
+        const newValue = asWritten(`${center.lat},${center.lng},${currentZoom}`)
+        // Where it was told to go is where it is, however it was written.
+        if (asWritten(this.value) === newValue) return
+        // Which sends `change`, and is what the form sends.
+        this.value = this.#at = newValue
       })
     }).catch((err: unknown) => {
       // CDN load / construction failed — clear the flag so a later render can retry

@@ -159,6 +159,7 @@ import type { IconElement } from './icon-types.js'
 import { tosiLocalized } from './localize.js'
 import { splitCaptionIcon } from './caption-icon.js'
 import { DELEGATES_FOCUS, accessibleName, keepNamed, setAttr } from './a11y.js'
+import { isDisabled, markupValue } from './form-control.js'
 
 const { div, slot, span, input } = elements
 
@@ -206,6 +207,7 @@ export class TosiSegmented extends withAttributes({
   placeholder: 'Please specify…',
   localized: false,
   required: false,
+  disabled: false,
 }) {
   static preferredTagName = 'tosi-segmented'
   static formAssociated = true
@@ -228,13 +230,12 @@ export class TosiSegmented extends withAttributes({
   value = ''
 
   // Form-associated lifecycle callbacks
-  formDisabledCallback(disabled: boolean) {
-    // Could add disabled support here
-    void disabled
+  formDisabledCallback() {
+    this.queueRender()
   }
 
   formResetCallback() {
-    this.value = ''
+    this.value = markupValue(this)
   }
 
   get values(): string[] {
@@ -257,6 +258,10 @@ export class TosiSegmented extends withAttributes({
     },
     ':host, :host::part(options)': {
       flexDirection: varDefault.segmentedDirection('row'),
+    },
+    ':host(:disabled)': {
+      pointerEvents: 'none',
+      opacity: varDefault.disabledOpacity(0.6),
     },
     ':host .option': {
       display: 'inline-grid',
@@ -346,6 +351,7 @@ export class TosiSegmented extends withAttributes({
   // segment while `input.checked` (and `value`) are already correct.
   private syncCurrent() {
     const { values, isOtherValue, multiple } = this
+    const disabled = isDisabled(this)
     const all = this.#options()
     let tabStop: HTMLElement | undefined
     for (const option of all) {
@@ -359,7 +365,12 @@ export class TosiSegmented extends withAttributes({
     // Checkboxes are a stop each.
     tabStop ??= all[0]
     for (const option of all) {
-      option.tabIndex = multiple || option === tabStop ? 0 : -1
+      // Disabled, none of them takes the focus: without a tabindex a <span> doesn't.
+      setAttr(
+        option,
+        'tabindex',
+        disabled ? null : multiple || option === tabStop ? '0' : '-1'
+      )
     }
   }
 
@@ -398,7 +409,7 @@ export class TosiSegmented extends withAttributes({
 
   handleClick = (event: Event) => {
     // The click made below, on its way up.
-    if (event.target instanceof HTMLInputElement) return
+    if (event.target instanceof HTMLInputElement || isDisabled(this)) return
     const option = (event.target as Element).closest('.option')
     option?.querySelector('input')?.click()
   }
@@ -406,7 +417,7 @@ export class TosiSegmented extends withAttributes({
   handleKey = (event: KeyboardEvent) => {
     // Not from the field for "other": its arrows move its caret.
     const option = (event.target as HTMLElement).closest('.option')
-    if (!option) return
+    if (!option || isDisabled(this)) return
     const all = this.#options()
     const at = all.indexOf(option as HTMLElement)
     let to = at
@@ -501,10 +512,6 @@ export class TosiSegmented extends withAttributes({
 
     const { options } = this.parts
 
-    if (this.name === '') {
-      this.name = this.instanceId
-    }
-
     options.addEventListener('change', this.handleChange)
     options.addEventListener('keydown', this.handleKey as EventListener)
     options.addEventListener('click', this.handleClick)
@@ -561,6 +568,8 @@ export class TosiSegmented extends withAttributes({
 
     options.setAttribute('role', multiple ? 'group' : 'radiogroup')
     this.#nameGroup()
+    setAttr(options, 'aria-disabled', isDisabled(this) ? 'true' : null)
+    custom.disabled = isDisabled(this)
     setAttr(options, 'aria-required', !multiple && this.required ? 'true' : '')
 
     // Idempotent: rebuild the options ONLY when the choices changed; otherwise reconcile
@@ -601,7 +610,8 @@ export class TosiSegmented extends withAttributes({
             { class: 'option', role: type },
             input({
               type,
-              name: this.name,
+              // Radio buttons are one choice by their name. Only the control's own is sent.
+              name: this.name || this.instanceId,
               value: choice.value,
               checked: isChecked(choice.value),
               tabIndex: -1,

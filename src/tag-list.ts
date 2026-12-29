@@ -196,6 +196,7 @@ not import the menu system with them. Re-exported here, where it has always been
 export { TosiTag, tosiTag } from './tag.js'
 import { TosiTag, tosiTag } from './tag.js'
 import { accessibleName, keepNamed, passFocusIn } from './a11y.js'
+import { isDisabled, markupValue } from './form-control.js'
 
 interface Tag {
   value: string
@@ -381,12 +382,12 @@ export class TosiTagList extends withAttributes({
   }
 
   // Form lifecycle callbacks
-  formDisabledCallback(disabled: boolean): void {
-    this.disabled = disabled
+  formDisabledCallback(): void {
+    this.queueRender()
   }
 
   formResetCallback(): void {
-    this.value = ''
+    this.value = markupValue(this)
   }
 
   addTag = (tag: string) => {
@@ -529,7 +530,7 @@ export class TosiTagList extends withAttributes({
   #refocus = -1
 
   removeTag = (event: Event) => {
-    if (this.editable && !this.disabled) {
+    if (this.editable && !isDisabled(this)) {
       const tag = (event.target as HTMLElement).closest(
         TosiTag.tagName!
       ) as TosiTag
@@ -557,10 +558,10 @@ export class TosiTagList extends withAttributes({
       tagInput: HTMLInputElement
     }
 
-    tagMenu.disabled = this.disabled
+    tagMenu.disabled = isDisabled(this)
     tagInput.value = ''
     tagInput.setAttribute('placeholder', this.placeholder)
-    if (this.editable && !this.disabled) {
+    if (this.editable && !isDisabled(this)) {
       tagMenu.toggleAttribute('hidden', false)
       tagInput.toggleAttribute('hidden', !this.textEntry)
     } else {
@@ -574,7 +575,7 @@ export class TosiTagList extends withAttributes({
       // The caption the menu shows for this tag, as the menu does (#5463); the value stays the key.
       const chip = tosiTag({
         caption: this.#tagFor(tag)?.caption ?? tag,
-        removeable: this.editable && !this.disabled,
+        removeable: this.editable && !isDisabled(this),
         removeCallback: this.removeTag,
       })
       chip.dataset.value = tag

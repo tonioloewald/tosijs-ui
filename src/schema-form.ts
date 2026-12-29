@@ -2480,7 +2480,7 @@ export class TosiSchemaForm extends withAttributes({
     */
     for (const el of this.querySelectorAll('textarea, [data-plugin]')) {
       if (el.tagName !== 'TEXTAREA' && !el.tagName.includes('-')) continue
-      // Components differ in which they implement; `<tosi-rating>` has only `readonly`.
+      // Components differ in which they implement.
       const prop = ['disabled', 'readOnly', 'readonly'].find((p) => p in el)
       if (!prop) continue
       const control = el as any

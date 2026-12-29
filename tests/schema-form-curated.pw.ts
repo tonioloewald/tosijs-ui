@@ -158,7 +158,7 @@ test('readOnly locks a component editor and gives it back', async ({
     page.evaluate(() => {
       const form = document.querySelector('#curated') as any
       return {
-        rating: form.querySelector('[data-plugin="priority"]').readonly,
+        rating: form.querySelector('[data-plugin="priority"]').disabled,
         name: form.querySelector('[data-path="name"]').disabled,
       }
     })
@@ -177,7 +177,7 @@ test('readOnly locks a component editor and gives it back', async ({
   // An editor the author disabled stays disabled when the form is editable.
   await page.evaluate(() => {
     const form = document.querySelector('#curated') as any
-    form.querySelector('[data-plugin="priority"]').readonly = true
+    form.querySelector('[data-plugin="priority"]').disabled = true
     form.readOnly = true
   })
   await page.waitForTimeout(100)
