@@ -1572,3 +1572,23 @@ gap, recorded rather than hidden.
   to rely on: no sign-in just to read a status.
 - Dry run, tag, publish and verification each passed the first time. `dist/` identical to the tag,
   checksum on npm's staging area identical to the run's tarball.
+
+## 1.21.3 (2026-12-29) — another service may vouch for a visitor
+
+- **A new way in was reviewed before it was released, by somebody who hadn't written it.** Two rounds
+  found 19 things; none led from a visitor's session to editing or a file. The worst was in the time
+  limit: a check stopped after ten seconds could exit 0 and let the visitor in. A late answer is
+  always a no now. The docs state what is left: a few addresses can keep the door busy, and any
+  visitor can change any answer.
+- **A flaky-looking test was a real bug.** One menu-focus test failed in Firefox in the full run.
+  Investigating it, not running it again, found that an editable select couldn't take the focus
+  before its first render.
+- **The approval came after the run had stopped waiting** (about 5½ hours), overnight. Nothing was
+  lost: `verify_only` checked the published package afterwards. A red publish run can mean only
+  that; its last line says which.
+- **What the gate missed, all of it older than this release:** a select, menu or tooltip in a modal
+  dialog opens behind it, and a shortcut with no modifier takes its letter out of what is typed in a
+  field (#4357, #4358; fixed for 1.22.0). No test opened a menu in a modal dialog, or typed in a
+  field on a page with shortcuts.
+- `dist/` identical to the tag. Not checked before release: a real person signing in from end to end,
+  which needed the release.
