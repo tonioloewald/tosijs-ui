@@ -67,11 +67,7 @@ export function tunnelListenerProblem(facts) {
     if (tunnel.error)
         return (`This project's dev server (pid ${holder.pid}) could not bind its tunnel listener on\n` +
             `   127.0.0.1:${tunnel.port} (${tunnel.error}).\n` +
-            `   Another process holds that port, often a project on the next dev port. Set\n` +
-            `   \`preview.tunnel.localPort\` to a free port and restart \`bun start\`.`);
-    if (tunnel.port !== tunnelLocalPort)
-        return (`This project's dev server listens for the tunnel on 127.0.0.1:${tunnel.port}, but this\n` +
-            `   would forward 127.0.0.1:${tunnelLocalPort}. Give both the same PORT (or\n` +
-            `   \`preview.tunnel.localPort\`), or pass --local-port=${tunnel.port}.`);
+            `   Another process holds that port. Free it, or change \`preview.tunnel.localPort\`,\n` +
+            `   and restart \`bun start\`.`);
     return null;
 }

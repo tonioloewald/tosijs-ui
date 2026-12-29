@@ -29,6 +29,7 @@ import { checklistHandler } from './checklist-handler.js';
 import { CHECKLIST_ENDPOINT_SNIPPET } from '../checklist-client.js';
 import { TUNNEL_LINK_CMD, resolveLinkArrival, linkRejection, isLockedDown, hasTunnel, isLoopbackAddressForAuth as isLoopbackAddress, mayReadSite, shouldInterceptLinkToken, createAuthState, issueLink, globalKeyCookie, grantCookies, readPass, revokeDeviceSessions, mintDeviceId, cleanDeviceLabel, grantDomainFor, takeSessionGrant, outstandingGrants, MAX_OUTSTANDING_GRANTS, resolveShareTtlMs, resolveGrantTtlMs, readCookie, LINK_PASS_COOKIE, redeemThroughGate, createRedemptionGate, resolveLinkSettings, sessionCookie, urlWithoutToken, sameOriginPath, isSameOriginRequest, validSessionCookie, sessionRejection, haltijaBridgeAdmission, isProxiedRequest, sourceRequestAdmission, trustLanRefusalHint, trustLanWriteRecord, resolveLanTrust, describeLanTrust, resolveGlobalKeys, globalKeyAccess, globalKeyExchange, globalKeyRefresh, liveProbeOrigin, issueSession, cookieMayWrite, keyedSessionTtlMs, isNavigation, linkPassCookie, LINK_PASS_TTL_MS, passHost, readLinkPass, visitorMayAnswer, SESSION_COOKIE, } from './dev-auth.js';
 import { readLocalSecret } from './local-secrets.js';
+import { autoTunnel, CHECKLIST_LINE, openLines, openTunnel, } from './auto-tunnel.js';
 import { resolveVisitorSettings, visitorAddress, visitorCheck, visitorSignInUrl, } from './visitor-check.js';
 import { assertSecretNotServed, ensureSessionSecret, readSessionSecret, sessionSecretPath, } from './session-secret.js';
 import { revocationList, startRevocationSweep } from './device-revocation.js';
@@ -836,6 +837,13 @@ export async function devServer(config, opts = {}) {
     */
     const redeemGate = createRedemptionGate();
     const LINK_PARAM = 't';
+    /*
+    Where the tunnel shows this workspace: the config's address, or the one it was given, which
+    whoever opened the tunnel tells us (openTunnel below, or `tosijs-tunnel` in /__devlink).
+    */
+    let workspaceUrl = config.preview?.tunnel?.url;
+    /** Known to whoever can read our build lock, so that a tunnel can tell it leads to us. */
+    const reachId = crypto.randomUUID();
     /**
      * Print a fresh edit link. Called on demand (SIGUSR2) and by --link.
      *
@@ -864,7 +872,7 @@ export async function devServer(config, opts = {}) {
             ? resolveShareTtlMs(config.preview?.tunnel, link.ttlMinutes)
             : settings.ttlMs;
         const token = issueLink(auth, Date.now(), ttlMs, { readOnly: link.share });
-        const base = config.preview?.tunnel?.url ?? `https://localhost:${PORT}`;
+        const base = workspaceUrl ?? `https://localhost:${PORT}`;
         const url = `${base}/?${LINK_PARAM}=${token}`;
         const minutes = Math.round(ttlMs / 60000);
         if (link.share) {
@@ -902,7 +910,7 @@ export async function devServer(config, opts = {}) {
             readOnly: grant.key === 'view',
             grant,
         });
-        const base = config.preview?.tunnel?.url ?? `https://localhost:${PORT}`;
+        const base = workspaceUrl ?? `https://localhost:${PORT}`;
         const url = `${base}/?${LINK_PARAM}=${token}`;
         const minutes = Math.round(ttlMs / 60000);
         console.log(`\n🔗 Single-use ${grant.key === 'edit' ? 'edit' : 'READ-ONLY'} link (valid ${minutes} min): opens this workspace, and keeps that browser in every workspace on ${grant.domain} for 30 days${grant.device ? ` (device ${grant.device})` : ''}:\n   ${url}\n\n   code:  ${token}   (case-insensitive)\n`);
@@ -2084,7 +2092,16 @@ export async function devServer(config, opts = {}) {
         "is this listener answering", and any additional machinery in the answer is a way for the
         answer to be wrong.
         */
-        if (new URL(request.url).pathname === '/__alive') {
+        const { pathname, searchParams } = new URL(request.url);
+        if (pathname === '/__alive') {
+            // `tosijs-tunnel` asks the public address, to know that it leads to this server and not to
+            // another project's.
+            const reach = searchParams.get('reach');
+            if (reach !== null)
+                return new Response(null, {
+                    status: reach === reachId ? 204 : 404,
+                    headers: { ...NO_CACHE },
+                });
             /*
             The box's list asks each workspace whether it is up and what the reader may do there.
             Only that origin may read the answer, and only over the tunnel; everyone else gets the
@@ -2742,6 +2759,10 @@ export async function devServer(config, opts = {}) {
             */
             const params = new URL(request.url).searchParams;
             const share = params.get('share') === '1';
+            // The address `tosijs-tunnel` gave this workspace, where the config names none.
+            const workspace = params.get('workspace');
+            if (!workspaceUrl && workspace && /^[a-z0-9.-]+$/.test(workspace))
+                workspaceUrl = `https://${workspace}`;
             const rawTtl = Number(params.get('ttl'));
             const ttlMinutes = Number.isFinite(rawTtl) && rawTtl > 0 ? rawTtl : undefined;
             /*
@@ -2754,7 +2775,7 @@ export async function devServer(config, opts = {}) {
             if (global !== null) {
                 const workspaceHost = (() => {
                     try {
-                        return new URL(config.preview?.tunnel?.url ?? '').hostname;
+                        return new URL(workspaceUrl ?? '').hostname;
                     }
                     catch {
                         return '';
@@ -2911,30 +2932,44 @@ export async function devServer(config, opts = {}) {
     construction; an explicit `tunnel.localPort` still wins for the machine that actually
     tunnels.
     */
-    const tunnelPort = config.preview?.tunnel
-        ? resolveTunnelLocalPort(config, process.env)
-        : undefined;
     const configuredTunnelPort = config.preview?.tunnel?.localPort;
-    if (tunnelPort && !testMode && !process.env.DEV_NO_TUNNEL) {
+    /** The tunnel listener's port, once there is one. */
+    let tunnelPort;
+    if (hasTunnel(config) && !testMode && !process.env.DEV_NO_TUNNEL) {
+        const wanted = resolveTunnelLocalPort(config, process.env);
+        const listen = (port) => Bun.serve({
+            port,
+            // Same reasoning as the main listener — a tunnelled load is slower, not faster.
+            idleTimeout: DEV_IDLE_TIMEOUT_SECONDS,
+            maxRequestBodySize: MAX_REQUEST_BODY_BYTES,
+            hostname: '127.0.0.1',
+            fetch: (request, srv) => withKeySession(request, srv, (r, s) => handleRequest(r, s, true)),
+            // Bun's own page for this shows a stranger our paths and source, and logs the URL, which
+            // can hold a code.
+            development: false,
+            error: (error) => {
+                console.error('⚠️  a request over the tunnel failed:', error.stack);
+                return new Response('Something went wrong here.', { status: 500 });
+            },
+            websocket: haltijaWebSocketHandlers,
+        });
         try {
-            Bun.serve({
-                port: tunnelPort,
-                // Same reasoning as the main listener — a tunnelled load is slower, not faster.
-                idleTimeout: DEV_IDLE_TIMEOUT_SECONDS,
-                maxRequestBodySize: MAX_REQUEST_BODY_BYTES,
-                hostname: '127.0.0.1',
-                fetch: (request, srv) => withKeySession(request, srv, (r, s) => handleRequest(r, s, true)),
-                // Bun's own page for this shows a stranger our paths and source, and logs the URL, which
-                // can hold a code.
-                development: false,
-                error: (error) => {
-                    console.error('⚠️  a request over the tunnel failed:', error.stack);
-                    return new Response('Something went wrong here.', { status: 500 });
-                },
-                websocket: haltijaWebSocketHandlers,
-            });
+            /*
+            PORT + 1 is also the port of a project on the next dev port, so when it is taken, any free
+            one will do: `tosijs-tunnel` reads which from the lock. One the config names is meant.
+            */
+            tunnelPort = (() => {
+                try {
+                    return listen(wanted).port;
+                }
+                catch (e) {
+                    if (configuredTunnelPort)
+                        throw e;
+                    return listen(0).port;
+                }
+            })();
             // tosijs-tunnel forwards only to a listener this project's lock vouches for (#4604).
-            recordInLock('.', { tunnel: { port: tunnelPort } });
+            recordInLock('.', { tunnel: { port: tunnelPort, id: reachId } });
             console.log(`Tunnel listener on http://127.0.0.1:${tunnelPort} (loopback only; writes require a session)`);
         }
         catch (e) {
@@ -2948,13 +2983,10 @@ export async function devServer(config, opts = {}) {
             const reason = e instanceof Error ? e.message : String(e);
             // Recorded so tosijs-tunnel can say WHY it will not forward, rather than probing the
             // port and finding whoever else holds it (#4604).
-            recordInLock('.', { tunnel: { port: tunnelPort, error: reason } });
-            console.warn(`⚠️  Could not bind the tunnel listener on 127.0.0.1:${tunnelPort} (${reason}).\n` +
+            recordInLock('.', { tunnel: { port: wanted, error: reason } });
+            console.warn(`⚠️  Could not bind the tunnel listener on 127.0.0.1:${wanted} (${reason}).\n` +
                 `   Serving normally; \`tosijs-tunnel\` will refuse until it can bind. ` +
-                (configuredTunnelPort
-                    ? `Free that port, or set \`preview.tunnel.localPort\` to another.`
-                    : `It defaults to PORT + 1, which a project on the next dev port also uses: ` +
-                        `set \`preview.tunnel.localPort\` to a free port.`));
+                `Free that port, or set \`preview.tunnel.localPort\` to another.`);
         }
     }
     /*
@@ -2993,6 +3025,41 @@ export async function devServer(config, opts = {}) {
     if (globalKeys.keys.edit && globalKeys.keys.editGrants === 'edit') {
         console.log(`Global edit key accepted: the preview host's list opens this workspace for editing.`);
     }
+    if (!testMode)
+        console.log(CHECKLIST_LINE);
+    const auto = autoTunnel({
+        hasTunnel: hasTunnel(config),
+        projectHost: config.preview?.host,
+        testMode,
+        env: process.env,
+        readSecret: readLocalSecret,
+    });
+    if (auto.open && tunnelPort) {
+        const { tunnel, ...preview } = config.preview;
+        openTunnel({
+            host: auto.host,
+            opened: auto.opened,
+            projectName: config.name ?? 'site',
+            localPort: tunnelPort,
+            reachId,
+            url: tunnel.url,
+            remotePort: tunnel.remotePort,
+            staticUrl: preview.url,
+            path: preview.path,
+            caddySitesDir: preview.caddySitesDir,
+        }, (url) => {
+            workspaceUrl = url;
+            for (const line of openLines({
+                url,
+                requireToken: isLockedDown(config),
+                visitors: Boolean(visitors.settings),
+                signIn: visitors.settings?.signIn,
+            }))
+                console.log(line);
+        });
+    }
+    else if (!auto.open && auto.why)
+        console.log(`No tunnel: ${auto.why}.`);
     if (SINK_PATH) {
         console.log(`Debug sink: POST /__debug-sink  ->  tail -f ${SINK_PATH}`);
     }

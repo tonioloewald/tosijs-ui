@@ -23,6 +23,8 @@ export interface LockHolder {
     tunnel?: {
         port: number;
         error?: string;
+        /** what `/__alive?reach=` answers to on this server, since 1.21.4 */
+        id?: string;
     };
 }
 /** A stable per-project lock path. Two checkouts of one project lock independently. */
