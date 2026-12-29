@@ -1,5 +1,16 @@
 import { test, expect, describe } from 'bun:test'
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'fs'
+import { tmpdir } from 'os'
+import * as path from 'path'
 import { shouldCleanDist } from './orchestrator.js'
+import type { SiteConfig } from './site-config.js'
 
 /*
 #130: `buildSite` must not wipe a directory it does not wholly generate.
@@ -56,3 +67,65 @@ describe('shouldCleanDist (#130)', () => {
     expect(shouldCleanDist({ libraryTsconfig: 'tsconfig.lib.json' })).toBe(true)
   })
 })
+
+/** Build a one-page site in a project of its own; what the build said, and its page. */
+function build(config: Partial<SiteConfig>): { said: string; page: string } {
+  const dir = mkdtempSync(path.join(tmpdir(), 'tosi-build-'))
+  try {
+    mkdirSync(path.join(dir, 'src'))
+    writeFileSync(path.join(dir, 'package.json'), '{ "version": "1.0.0" }')
+    writeFileSync(path.join(dir, 'src/index.md'), '# Hello\n\nA page.\n')
+    symlinkSync(
+      path.resolve(import.meta.dir, '../../../node_modules'),
+      path.join(dir, 'node_modules')
+    )
+    const script = `
+      const { buildSite } = await import(${JSON.stringify(
+        path.join(import.meta.dir, 'orchestrator.ts')
+      )})
+      await buildSite(${JSON.stringify({
+        name: 'one-page',
+        docPaths: ['src'],
+        outputDir: 'docs',
+        docsJson: 'docs.json',
+        audit: false,
+        ...config,
+      })}, { skipAudit: true })
+      process.exit(0)`
+    const run = Bun.spawnSync(['bun', '-e', script], { cwd: dir })
+    const said = run.stdout.toString() + run.stderr.toString()
+    if (run.exitCode !== 0) throw new Error(said)
+    return {
+      said,
+      page: readFileSync(path.join(dir, 'docs/index.html'), 'utf8'),
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+
+test('a script from a CDN is not an asset this build forgot (#4375)', () => {
+  // It was looked for in the output folder, so every build of such a site warned.
+  for (const scriptUrl of [
+    'https://cdn.example/npm/tosijs-ui/dist/iife.js',
+    '//cdn.example/iife.js',
+  ]) {
+    const { said, page } = build({ scriptUrl })
+    expect(page).toContain(`src="${scriptUrl}"`)
+    expect(said).not.toContain('asset stamp')
+  }
+}, 60000)
+
+test('a path in both baseUrl and basePath is said on any host (#4375)', () => {
+  const twice = {
+    baseUrl: 'https://someone.github.io/project',
+    basePath: '/project/',
+  }
+  for (const host of [undefined, 'github-pages', 'firebase'] as const) {
+    expect(build({ ...twice, host }).said).toContain(
+      'baseUrl and basePath both carry a path'
+    )
+  }
+  const { said } = build({ ...twice, baseUrl: 'https://someone.github.io' })
+  expect(said).not.toContain('both carry a path')
+}, 60000)

@@ -17,7 +17,11 @@ rewrites the stamp in every page. It is for a site with NO `bundleEntry`: one th
 
 import * as path from 'path'
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'fs'
-import { assetStampInputs, computeAssetStamp } from './asset-stamp.js'
+import {
+  assetStampInputs,
+  computeAssetStamp,
+  isOffSite,
+} from './asset-stamp.js'
 import { bundleRegistrations } from './host-preset.js'
 import { liveFenceLanguages, misconfigured } from './build-warnings.js'
 import { registerSiteDialects } from './orchestrator.js'
@@ -103,7 +107,7 @@ export function servedBundleProblem(
  */
 export async function restampSite(config: SiteConfig): Promise<RestampResult> {
   const scriptUrl = config.scriptUrl ?? '/iife.js'
-  if (/^(https?:)?\/\//.test(scriptUrl)) {
+  if (isOffSite(scriptUrl)) {
     throw new Error(
       `restampSite: scriptUrl is ${scriptUrl}, which this build does not serve; there is no local bundle to stamp.`
     )
@@ -154,7 +158,7 @@ export async function restampSite(config: SiteConfig): Promise<RestampResult> {
   }
 
   const { stamp, missing } = await computeAssetStamp(
-    assetStampInputs(publicDir, scriptName),
+    assetStampInputs(publicDir, scriptUrl),
     previous
   )
   if (missing.length) {
