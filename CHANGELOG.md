@@ -15,13 +15,15 @@
 
 ### Fixed
 
-- **`tosijs-tunnel` could lead your address to another project** (#6098, #1599), in two ways:
+- **`tosijs-tunnel` could lead your address to another project** (#6098, #1599), in three ways:
   - It forwarded to `localhost`, which `ssh` tries over IPv6 first: another project's dev server on
     the same port number answered at your address. It now forwards to 127.0.0.1.
   - The port on the box was picked blind, and the address pointed at it before it was had, so two
     projects could cross. It now takes a port that no other project has, and points the address at
     it only once it is open. A port set by hand is used only if no other project's address points at
     it. An address that is another project's is refused.
+  - A tunnel opened with `--config` for a project elsewhere went over to the dev server of the
+    folder it was started in. An address leads to one project now, wherever it is opened from.
 - **A tunnel is announced when its address leads to this dev server**, which it asks, and not before.
 - **A dropped tunnel opens again by itself**, and a stopped dev server behind it is one line, not one
   for every request (#1509). It follows a dev server that comes back on another port, and closes
