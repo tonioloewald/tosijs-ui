@@ -1,5 +1,5 @@
 import { test, expect } from 'bun:test'
-import { Color } from 'tosijs'
+import { Color, css, type XinStyleRule } from 'tosijs'
 import {
   applyThemeFonts,
   componentThemeGenerator,
@@ -32,6 +32,37 @@ test('invertedColors inverts colours and leaves other values out', () => {
   })
   expect(Object.keys(inverted)).toEqual(['background'])
   expect(Color.fromCss(inverted.background).brightness).toBeLessThan(0.1)
+})
+
+test('a variable is written under its own name, whatever that is (#4367)', () => {
+  // The rule key was made by camelCasing the name, which only some names survive.
+  const names = [
+    'tosi-accent',
+    'h1-scale',
+    'tosi-spacing-2x',
+    'color-red-500',
+    'size-1',
+    'md-sys-elevation-level-1',
+    '_private',
+    '-leading',
+    'a--b',
+  ]
+  const values = Object.fromEntries(names.map((name) => [name, '#ff0000']))
+  const sheet = themeStyleSheet({ light: values })
+  const written = css(sheet)
+  for (const name of names) expect(written).toContain(`  --${name}: #ff0000;`)
+  const [rule] = Object.values(sheet) as XinStyleRule[]
+  expect(ruleValues(rule)).toEqual(values)
+  // The spelling a rule is read by stays what it was.
+  expect(Object.keys(rule).slice(0, 2)).toEqual(['_tosiAccent', '_h1Scale'])
+  expect(Object.keys(invertedColors(values))).toEqual(names)
+
+  // A capital, which css() hyphenates, is a CSS escape: tests/theme-names.pw.ts reads it back.
+  const capital = themeStyleSheet({ light: { 'Brand-Color': 'red' } })
+  expect(css(capital)).toContain('--\\000042rand-\\000043olor: red;')
+  expect(ruleValues(Object.values(capital)[0] as XinStyleRule)).toEqual({
+    'Brand-Color': 'red',
+  })
 })
 
 test('the base generates every mode, and the defaults fill a partial base', () => {

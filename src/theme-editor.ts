@@ -198,6 +198,8 @@ import {
 import { lengthStep, tosiCssValue, type TosiCssValue } from './css-value.js'
 import type { CssValueKind } from './css-value-forms.js'
 import { selectOnFocus } from './select-on-focus.js'
+import { LENGTH_UNITS, splitLength } from './css-resolve.js'
+export { LENGTH_UNITS, splitLength }
 
 // The kinds a value element edits; the rest (fonts, shadows, menus) keep plain controls.
 const VALUE_KINDS = [
@@ -219,21 +221,6 @@ const wellValue = (value: string): string => {
     return '#000000'
   }
 }
-
-/** The units a length field offers. */
-export const LENGTH_UNITS = ['px', 'rem', 'em', '%', 'vw', 'vh', 'ch', 'pt']
-
-/** `16px` → `{ amount: 16, unit: 'px' }`; null for anything else (`calc(…)`, a `var()`). */
-export function splitLength(
-  value: string
-): { amount: number; unit: string } | null {
-  const match = /^(-?\d*\.?\d+)([a-z%]*)$/i.exec(value.trim())
-  if (!match) return null
-  const unit = match[2].toLowerCase() || (Number(match[1]) === 0 ? 'px' : '')
-  return LENGTH_UNITS.includes(unit) ? { amount: Number(match[1]), unit } : null
-}
-
-/** How far one click of the arrows moves a length in `unit`. */
 
 export class TosiThemeEditor extends withAttributes({
   /** the mode being edited */

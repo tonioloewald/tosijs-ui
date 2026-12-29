@@ -93,6 +93,12 @@ import {
   type CssValueKind,
 } from './css-value-forms.js'
 import { selectOnFocus } from './select-on-focus.js'
+import {
+  LENGTH_UNITS,
+  splitLength,
+  resolveColor,
+  resolveLength,
+} from './css-resolve.js'
 
 const { div, select, option, input, span } = elements
 
@@ -128,19 +134,10 @@ const LITERAL_LABELS: Record<CssValueKind, string> = {
 /** Kinds whose typed-in value is words (a font stack, a shadow), given a line of its own. */
 const WORDY_KINDS: CssValueKind[] = ['text', 'shadow', 'font-family']
 
-const LENGTH_UNITS = ['px', 'rem', 'em', '%', 'vw', 'vh', 'ch', 'pt']
-
 const relativeColors = (): boolean =>
   typeof CSS !== 'undefined' &&
   typeof CSS.supports === 'function' &&
   CSS.supports('color', 'oklch(from red l c h)')
-
-const splitLength = (value: string) => {
-  const match = /^(-?\d*\.?\d+)([a-z%]*)$/i.exec(value.trim())
-  if (!match) return null
-  const unit = match[2].toLowerCase() || 'px'
-  return LENGTH_UNITS.includes(unit) ? { amount: match[1], unit } : null
-}
 
 // Fixed defaults, overridable: an editor's controls must stay readable whatever it edits.
 const border = varDefault.cssValueBorder('#bbb')
@@ -544,7 +541,7 @@ export class TosiCssValue extends withAttributes({
       const form = this.form
       if (form.form === 'literal') {
         const length = this.kind === 'length' ? splitLength(form.value) : null
-        target.value = length ? length.amount : form.value
+        target.value = length ? String(length.amount) : form.value
       }
       return
     }
@@ -592,33 +589,12 @@ export class TosiCssValue extends withAttributes({
     text.value = target.value + (current.length === 9 ? current.slice(7) : '')
   }
 
-  private probe(property: 'color' | 'width', value: string): string | null {
-    if (!value) return null
-    const probe = span({ hidden: true })
-    probe.style[property] = value
-    if (!probe.style[property]) return null
-    ;(this.scope ?? this.shadowRoot!).append(probe)
-    const computed = getComputedStyle(probe)[property]
-    probe.remove()
-    return computed || null
-  }
-
   /** What a colour comes to here, as `#rrggbb` or `#rrggbbaa`. */
-  private resolveColor(value: string): string | null {
-    const computed = this.probe('color', value)
-    if (!computed) return null
-    const canvas = document.createElement('canvas').getContext?.('2d')
-    if (!canvas) return null
-    canvas.fillStyle = computed
-    canvas.fillRect(0, 0, 1, 1)
-    const [r, g, b, a] = canvas.getImageData(0, 0, 1, 1).data
-    const hex = (n: number) => n.toString(16).padStart(2, '0')
-    return `#${hex(r)}${hex(g)}${hex(b)}${a < 255 ? hex(a) : ''}`
-  }
+  private resolveColor = (value: string): string | null =>
+    resolveColor(this.scope ?? this.shadowRoot!, value)
 
-  private resolveLength(value: string): string | null {
-    return this.probe('width', value)
-  }
+  private resolveLength = (value: string): string | null =>
+    resolveLength(this.scope ?? this.shadowRoot!, value)
 
   private builtFor = ''
   private listening = false

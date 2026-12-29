@@ -22,6 +22,7 @@ import type {
   ThemeValues,
   ThemeVariable,
 } from './theme-data.js'
+export { resolveColor, resolveLength } from './css-resolve.js'
 
 export interface DiscoveredVariable extends ThemeVariable {
   /** the declared value per mode, as written (`color-mix(in oklab, var(--x) 20%, white)`) */
@@ -169,38 +170,6 @@ export function declaredValues(
   return page
 }
 
-let canvas: CanvasRenderingContext2D | null | undefined
-
-/**
- * What a colour value comes to inside `scope`, as `#rrggbb` (or `#rrggbbaa` when translucent):
- * variables substituted, `color-mix()` mixed, any colour space converted. Null where the
- * browser cannot tell (no canvas).
- */
-export function resolveColor(scope: Element, value: string): string | null {
-  const probe = document.createElement('span')
-  probe.hidden = true
-  probe.style.color = value
-  scope.append(probe)
-  const computed = getComputedStyle(probe).color
-  probe.remove()
-  if (canvas === undefined) {
-    canvas =
-      typeof document.createElement('canvas').getContext === 'function'
-        ? document.createElement('canvas').getContext('2d', {
-            willReadFrequently: true,
-          })
-        : null
-  }
-  if (!canvas || !computed) return null
-  // A canvas pixel converts whatever the browser computed (oklab, display-p3) to sRGB bytes.
-  canvas.clearRect(0, 0, 1, 1)
-  canvas.fillStyle = computed
-  canvas.fillRect(0, 0, 1, 1)
-  const [r, g, b, a] = canvas.getImageData(0, 0, 1, 1).data
-  const hex = (n: number) => n.toString(16).padStart(2, '0')
-  return `#${hex(r)}${hex(g)}${hex(b)}${a < 255 ? hex(a) : ''}`
-}
-
 /**
  * Headings and labels for discovered variables, from their names.
  *
@@ -245,18 +214,6 @@ export function groupVariables(
     })
   })
   return result
-}
-
-/** What a length value comes to inside `scope` (`calc(var(--h) / 2)` → `16px`), or null. */
-export function resolveLength(scope: Element, value: string): string | null {
-  const probe = document.createElement('span')
-  probe.hidden = true
-  probe.style.width = value
-  if (!probe.style.width) return null
-  scope.append(probe)
-  const computed = getComputedStyle(probe).width
-  probe.remove()
-  return computed || null
 }
 
 /** Whether a value is derived from others (refers to a variable), rather than a literal. */
