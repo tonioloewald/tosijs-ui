@@ -7,7 +7,11 @@ wrong tjs-lang for weeks without anyone being told (#210). Warning stays the def
 each of these is a legitimate thing to do on purpose. `strict: true` in the site config is how a
 project that never does them on purpose says so, and then the build fails.
 */
-import { isLiveFence, type ExamplePolicy } from '../example-policy.js'
+import {
+  isLiveFence,
+  normalizeDialectNames,
+  type ExamplePolicy,
+} from '../example-policy.js'
 import { collectCodeTokens } from '../code-fences.js'
 
 /** Thrown by `misconfigured` under `strict`, so a caller can tell it from a crash. */
@@ -52,6 +56,29 @@ export function liveFenceLanguages(
     }
   }
   return langs
+}
+
+/**
+ * What to say to a site whose `tjs` examples run on the built-in dialect, which goes in 1.23
+ * (#5972); null for one that has none, or that declares `tjs` as its own in `dialects`.
+ */
+export function tjsNotice(
+  docs: Array<{ filename?: string; text?: string }>,
+  policy: ExamplePolicy = 'auto',
+  dialects: readonly string[] = []
+): string | null {
+  if (normalizeDialectNames(dialects).includes('tjs')) return null
+  const files = docs
+    .filter((doc) => liveFenceLanguages([doc], policy).has('tjs'))
+    .map((doc) => doc.filename ?? '?')
+  if (!files.length) return null
+  const more = files.length - 5
+  return (
+    `\n⚠️  The built-in \`tjs\` examples go in tosijs-ui 1.23, and ${files.length} page(s) here have some:\n` +
+    `     ${files.slice(0, 5).join(', ')}${more > 0 ? `, and ${more} more` : ''}\n` +
+    `   Write them as \`ts\`, or register the dialect yourself and list it in \`dialects\`:\n` +
+    `   https://ui.tosijs.net/migrating/#1220\n`
+  )
 }
 
 const unescapeAttr = (s: string): string =>

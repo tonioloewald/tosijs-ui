@@ -14,7 +14,11 @@ cause an endless rebuild loop.
 
 import { pageGlobalsHead, siteSwitchProblem } from './page-globals.js'
 import type { ExamplePolicy } from '../example-policy.js'
-import { liveFenceLanguages, misconfigured } from './build-warnings.js'
+import {
+  liveFenceLanguages,
+  misconfigured,
+  tjsNotice,
+} from './build-warnings.js'
 import { TJS_VERSION } from '../../live-example/code-transform.js'
 import {
   BUILT_IN_DIALECTS,
@@ -722,6 +726,7 @@ The metadata lint's last report. A watch rebuild repeats it only when it changed
 forty lines after every keystroke would bury whatever else the build has to say.
 */
 let lastMetadataReport = ''
+let lastTjsNotice: string | null = null
 
 /** The web fonts a saved theme names (`themeFile`); none when it is absent or has none. */
 async function readThemeFonts(themeFile?: string): Promise<string[]> {
@@ -2170,6 +2175,10 @@ export async function buildSite(
       if (metadata && (config.strict || metadata !== lastMetadataReport))
         misconfigured(config.strict, metadata)
       lastMetadataReport = metadata
+      // Not a misconfiguration, so not a failure under `strict`: they still run.
+      const tjs = tjsNotice(docs, config.liveExamples, config.dialects)
+      if (tjs && tjs !== lastTjsNotice) console.warn(tjs)
+      lastTjsNotice = tjs
       const pageCount = await generateSite({
         liveExamples: config.liveExamples,
         docs,

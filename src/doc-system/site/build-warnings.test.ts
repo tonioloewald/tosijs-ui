@@ -2,6 +2,7 @@ import { test, expect, spyOn } from 'bun:test'
 import {
   bareNameLinks,
   liveFenceLanguages,
+  tjsNotice,
   misconfigured,
   missingWikilinks,
   SiteMisconfiguredError,
@@ -134,4 +135,24 @@ test('missingWikilinks reads the targets the renderer marked, and nothing else',
     '<a href="/ok/" class="wikilink">ok</a>' +
     '<a href="/z/" class="-missing">not a wikilink target</a>'
   expect(missingWikilinks(html)).toEqual(['The X & Y'])
+})
+
+test('tjsNotice names the pages that rely on the built-in tjs, and only those (#5972)', () => {
+  const page = (filename: string, text: string) => ({ filename, text })
+  const docs = [
+    page('a.md', '```tjs\nx\n```\n'),
+    page('b.md', '```ts\nx\n```\n\n```tjs:static\nx\n```\n'),
+  ]
+  const said = tjsNotice(docs)!
+  expect(said).toContain('1 page(s)')
+  expect(said).toContain('a.md')
+  expect(said).not.toContain('b.md')
+  // Their own, or none that runs.
+  expect(tjsNotice(docs, 'auto', ['TJS'])).toBeNull()
+  expect(tjsNotice(docs, 'opt-in')).toBeNull()
+  expect(tjsNotice([docs[1]])).toBeNull()
+  const many = Array.from({ length: 7 }, (_, i) =>
+    page(`p${i}.md`, docs[0].text)
+  )
+  expect(tjsNotice(many)).toContain('p4.md, and 2 more')
 })

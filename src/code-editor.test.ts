@@ -9,8 +9,14 @@
  *
  * CodeMirror does mount under happy-dom, so the editor contract is testable here.
  */
-import { test, expect, describe, beforeEach } from 'bun:test'
-import { codeEditor, CodeEditor } from './code-editor.js'
+import { test, expect, describe, beforeEach, afterEach, spyOn } from 'bun:test'
+import { EditorView } from '@codemirror/view'
+import {
+  codeEditor,
+  CodeEditor,
+  registerEditorMode,
+  unregisterEditorModesForTests,
+} from './code-editor.js'
 
 // The editor is a lazy dynamic import; give it a turn to resolve and mount.
 async function mounted(el: CodeEditor): Promise<CodeEditor> {
@@ -254,6 +260,92 @@ describe('the `change` event means the USER changed it', () => {
     await new Promise((r) => setTimeout(r, 20))
     expect(el.canUndo()).toBe(false)
   })
+})
+
+describe('registerEditorMode (#5972)', () => {
+  let warn: ReturnType<typeof spyOn>
+  beforeEach(() => {
+    document.body.innerHTML = ''
+    warn = spyOn(console, 'warn').mockImplementation(() => {})
+  })
+  afterEach(() => warn.mockRestore())
+
+  const open = async (mode: string) => {
+    const el = codeEditor({ mode }) as CodeEditor
+    el.value = 'x'
+    document.body.append(el)
+    await mounted(el)
+    return el
+  }
+  /** What a mode's extension did to the editor: it marks the text's element. */
+  const mark = (el: CodeEditor) =>
+    el.editor!.contentDOM.getAttribute('data-mark')
+  const marking = (name: string) =>
+    EditorView.contentAttributes.of({ 'data-mark': name })
+  const settled = () => new Promise((resolve) => setTimeout(resolve, 60))
+
+  test('an editor opened in the mode gets its extension, now or later', async () => {
+    registerEditorMode('Mine', () => marking('mine'))
+    registerEditorMode('later', async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20))
+      return marking('later')
+    })
+    const mine = await open('mine')
+    const later = await open('later')
+    const other = await open('css')
+    await settled()
+    expect([mark(mine), mark(later), mark(other)]).toEqual([
+      'mine',
+      'later',
+      null,
+    ])
+    // It follows the mode, and one that arrives for a mode the editor has left is dropped.
+    later.mode = 'css'
+    other.mode = 'later'
+    await new Promise((resolve) => requestAnimationFrame(resolve))
+    other.mode = 'mine'
+    await settled()
+    expect([mark(later), mark(other)]).toEqual([null, 'mine'])
+    expect(warn).not.toHaveBeenCalled()
+  })
+
+  test('one that fails is said once, and the editor works', async () => {
+    registerEditorMode('broken', () => {
+      throw new Error('no such language')
+    })
+    const el = await open('broken')
+    await open('broken')
+    await settled()
+    expect(el.value).toBe('x')
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect(String(warn.mock.calls[0])).toContain('no such language')
+  })
+
+  test('the built-in tjs says it is going, once; a site’s own does not', async () => {
+    await open('tjs')
+    await open('ajs')
+    await settled()
+    const said = warn.mock.calls.map(String)
+    expect(said.length).toBe(1)
+    expect(said[0]).toContain('registerEditorMode')
+    warn.mockClear()
+
+    const { tjsEditorExtension } =
+      (await import('tjs-lang/editors/codemirror')) as any
+    for (const mode of ['tjs', 'ajs'])
+      registerEditorMode(mode, () => [
+        tjsEditorExtension({ typescript: true }),
+        marking(mode),
+      ])
+    try {
+      expect(mark(await open('tjs').then(waited))).toBe('tjs')
+      expect(mark(await open('ajs').then(waited))).toBe('ajs')
+      expect(warn).not.toHaveBeenCalled()
+    } finally {
+      unregisterEditorModesForTests()
+    }
+  })
+  const waited = async (el: CodeEditor) => (await settled(), el)
 })
 
 describe('mode="tjs" — the headline 1.7 feature', () => {
