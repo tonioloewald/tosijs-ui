@@ -387,12 +387,13 @@ preview.append(
 )
 ```
 
-`svg2DataUrl(svg: SVGElement, fill?: string, stroke?: string, strokeWidth?: number): string` is provided as a
-utility for converting SVG elements into data-urls (e.g. for incorporation into
-CSS properties. (It's used by the `<tosi-3d>` component to render the XR widget.)
+`svg2DataUrl(svg: SVGElement, fill?: string, stroke?: string, strokeWidth?: number): string` makes a
+`url(…)` for a CSS property from an icon, which it leaves as it was. (The `<tosi-3d>` component
+draws its XR widget with it.)
 
-If you're using `SVGElement`s created using the `icons` proxy, you'll want to provide `fill` and/or
-`stroke` values, because images loaded via css properties cannot be styled.
+The picture looks like the icon does in black on a page with no theme: the page's colors and
+`--tosi-icon-*` variables don't reach an image. Pass a `fill`, `stroke` or `strokeWidth` for all of
+its shapes, or style the icon you give it.
 
 ## Color Icons
 

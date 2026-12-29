@@ -5,6 +5,7 @@ import {
   beforeEach,
   afterEach,
   afterAll,
+  spyOn,
 } from 'bun:test'
 import {
   icons,
@@ -135,6 +136,32 @@ describe('icons', () => {
     test('accepts class attribute', () => {
       const icon = icons.check({ class: 'my-custom-class' })
       expect(icon.classList.contains('my-custom-class')).toBe(true)
+      // Added to the icon's own, which rules for icons are written with (#4365).
+      expect(icon.classList.contains('tosi-icon')).toBe(true)
+      expect(icon.classList.contains('stroked')).toBe(true)
+    })
+
+    test('a placeholder is drawn whatever `square` is, or if it is nothing', () => {
+      // `square` was drawn for no name and for a cycle, and taken to be there (#4365).
+      const data = iconData as Record<string, string>
+      const { square } = data
+      const warn = spyOn(console, 'warn').mockImplementation(() => {})
+      defineIcons({ loopA: 'loopB', loopB: 'loopA' })
+      try {
+        for (const instead of [undefined, 'check', square]) {
+          if (instead === undefined) delete data.square
+          else data.square = instead
+          for (const name of ['', 'loopA']) {
+            const icon = icons[name]()
+            expect(icon.querySelector('rect, path, polyline')).toBeTruthy()
+          }
+        }
+      } finally {
+        data.square = square
+        delete data.loopA
+        delete data.loopB
+        warn.mockRestore()
+      }
     })
   })
 
@@ -945,6 +972,26 @@ describe('icons', () => {
       expect(wrapper.style.opacity).toBe('0.5')
       // Original styles preserved
       expect(wrapper.style.pointerEvents).toBe('none')
+    })
+
+    test('takes the attributes an icon of one drawing takes', () => {
+      // It took the style, the class and the name, and dropped the rest (#4365).
+      for (const name of ['check', 'check$square', 'spin90Loader']) {
+        const icon = icons[name](
+          { id: 'mine', part: 'mark', dataTip: 'hello' },
+          { class: 'a b', style: { opacity: 0.5, _custom: 'x' } }
+        ) as HTMLElement
+        expect(icon.id).toBe('mine')
+        expect(icon.getAttribute('part')).toBe('mark')
+        expect(icon.getAttribute('data-tip')).toBe('hello')
+        expect(icon.classList.contains('b')).toBe(true)
+        expect(icon.style.opacity).toBe('0.5')
+        expect(icon.style.getPropertyValue('--custom')).toBe('x')
+      }
+      const composite = icons.check$square({ class: 'a' }) as HTMLElement
+      expect(composite.classList.contains('tosi-icon-composite')).toBe(true)
+      expect(composite.style.position).toBe('relative')
+      expect(composite.dataset.icon).toBe('check$square')
     })
   })
 

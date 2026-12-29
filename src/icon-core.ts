@@ -8,7 +8,6 @@ import {
   ElementCreator,
   ElementPart,
   XinStyleRule,
-  Color,
   vars,
   varDefault,
   withAttributes,
@@ -72,6 +71,36 @@ export type {
   IconCreator,
 } from './icon-types.js'
 
+/** What a value is where no variable is set: `var(--a, var(--b, 2px))` is `2px`. */
+const unthemed = (value: string): string => {
+  const inner = value.match(/^\s*var\(\s*--[^,)]+(?:,([^]*))?\)\s*$/)
+  return inner ? unthemed(inner[1] ?? '') : value.trim()
+}
+
+// What an inline style can say about a drawing that an attribute can say as well.
+const PAINT = [
+  'fill',
+  'fill-rule',
+  'fill-opacity',
+  'stroke',
+  'stroke-width',
+  'stroke-opacity',
+  'stroke-linecap',
+  'stroke-linejoin',
+  'stroke-miterlimit',
+  'stroke-dasharray',
+  'opacity',
+]
+
+/** Turn an element's inline style into attributes, which mean the same with no page around. */
+function bakeStyle(element: SVGElement): void {
+  for (const name of PAINT) {
+    const value = unthemed(element.style.getPropertyValue(name))
+    if (value) element.setAttribute(name, value)
+  }
+  element.removeAttribute('style')
+}
+
 export const svg2DataUrl = (
   icon: Element,
   fill?: string,
@@ -91,45 +120,37 @@ export const svg2DataUrl = (
     )
   }
 
-  const svg = svgs[0]
+  // A copy: the icon may be on the page.
+  const svg = svgs[0].cloneNode(true) as SVGElement
   svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg')
 
   /*
   Bake inline `style` into presentation ATTRIBUTES first, then let the explicit arguments
-  overwrite them.
+  overwrite them: a data-URL image is its own document, so `var(--tosi-icon-*)` resolves to
+  nothing in it, and an argument set first would be clobbered (tosijs-ui#68).
 
-  A data-URL image is its own document, so the icons' `var(--tosi-icon-*)` styling resolves
-  to nothing inside it — the values have to be written on as attributes to survive.
-
-  Both halves of that were wrong (tosijs-ui#68):
-
-  - the names were camelCase. SVG presentation attributes are kebab-case, so `strokeWidth`
-    is not an attribute at all; the browser ignored it and fell back to UA defaults — 1px
-    strokes and mitred corners where the icon asked for 2px and round. Easy to miss because
-    the icon still renders, just wrong.
-  - this loop ran AFTER the explicit `fill`/`stroke`/`strokeWidth` arguments were applied, so
-    it clobbered them. `stroke: '#f00'` came out `#000000`. Renaming alone would have made
-    that worse rather than better: `stroke-width` from the style would then have overwritten
-    an explicit `strokeWidth` too, breaking the one path that was working.
-
-  Hence the order: computed styling is the baseline, the caller's arguments win over it.
+  The root's too (#4365). An outline icon is drawn by the styles of its <svg>, and so are the
+  suffixes (`star50o`, `chevronRight90r`). Dropping them left the browser's default, no stroke
+  and a black fill: `check` was a black wedge, and `chevronDown` pointed right.
   */
-  const styled = svg.querySelectorAll('[style]')
-  svg.removeAttribute('style')
+  const { transform } = svg.style
+  bakeStyle(svg)
+  for (const item of svg.querySelectorAll<SVGElement>('[style]')) {
+    bakeStyle(item)
+  }
+  if (transform) {
+    // On a group whose box is the drawing's: the root's own box is the image's.
+    const turned = svgElements.g(...svg.childNodes)
+    turned.setAttribute(
+      'style',
+      `transform-box:view-box;transform-origin:50% 50%;transform:${transform}`
+    )
+    svg.append(turned)
+  }
   // About the page it was drawn for, not the picture.
   svg.removeAttribute('aria-hidden')
-  // The root's round ends and corners were variables, which resolve to nothing in here.
   for (const name of ['stroke-linecap', 'stroke-linejoin']) {
     if (!svg.hasAttribute(name)) svg.setAttribute(name, 'round')
-  }
-  for (const item of [...styled] as HTMLElement[]) {
-    const s = item.style
-    if (s.fill) item.setAttribute('fill', Color.fromCss(s.fill).html)
-    if (s.stroke) item.setAttribute('stroke', Color.fromCss(s.stroke).html)
-    if (s.strokeWidth) item.setAttribute('stroke-width', s.strokeWidth)
-    if (s.strokeLinecap) item.setAttribute('stroke-linecap', s.strokeLinecap)
-    if (s.strokeLinejoin) item.setAttribute('stroke-linejoin', s.strokeLinejoin)
-    item.removeAttribute('style')
   }
 
   for (const path of svg.querySelectorAll(
@@ -141,7 +162,11 @@ export const svg2DataUrl = (
       path.setAttribute('stroke-width', String(strokeWidth))
   }
 
-  const text = encodeURIComponent(svg.outerHTML)
+  // Brackets too, which end a CSS url() and which encodeURIComponent leaves: `rotate(90deg)`, or
+  // the `url(#…)` of an icon with a gradient, made the whole value invalid.
+  const text = encodeURIComponent(svg.outerHTML).replace(/[()]/g, (bracket) =>
+    bracket === '(' ? '%28' : '%29'
+  )
   return `url(data:image/svg+xml;charset=UTF-8,${text})`
 }
 
@@ -272,6 +297,30 @@ const iconStrokeLinejoin = varDefault.tosiIconStrokeLinejoin(
 const iconFill = (fallback: string) =>
   varDefault.tosiIconFill(varDefault.tosiIconHostFill(fallback))
 
+/*
+An icon's own styles are defaults: a property the caller's props already set is left alone.
+They used to be assigned over the caller's, so `icons.star({ style: { fill: 'currentColor' } })`
+stayed an outline without a word (#4736).
+*/
+function styleDefault(
+  { style }: HTMLElement | SVGElement,
+  property: string,
+  value: string
+): void {
+  if (!style.getPropertyValue(property)) style.setProperty(property, value)
+}
+
+/** What is drawn for a name nobody registered: `square`, where that is a drawing. */
+const placeholder = (parts: ElementPart[]): SVGElement => {
+  const { square } = iconData
+  return makeIcon(
+    square?.startsWith('<')
+      ? square
+      : '<svg class="stroked" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>',
+    parts
+  )
+}
+
 function makeIcon(spec: string, parts: ElementPart[]): SVGElement {
   const div = elements.div()
   div.innerHTML = spec
@@ -304,22 +353,14 @@ function makeIcon(spec: string, parts: ElementPart[]): SVGElement {
   const classes = new Set(sourceSvg.classList)
   classes.add('tosi-icon')
   const svg = svgElements.svg(
-    {
-      class: Array.from(classes).join(' '),
-      viewBox: sourceSvg.getAttribute('viewBox'),
-    },
+    { viewBox: sourceSvg.getAttribute('viewBox') },
     ...parts,
     ...sourceSvg.children
   )
-  /*
-  The icon's own styles are defaults: a property the caller's props already set is left alone.
-  They used to be assigned over the caller's, so `icons.star({ style: { fill: 'currentColor' } })`
-  stayed an outline without a word (#4736).
-  */
-  const style = (property: string, value: string) => {
-    if (!svg.style.getPropertyValue(property))
-      svg.style.setProperty(property, value)
-  }
+  // Added to the caller's: a `class` among the parts took the place of these (#4365).
+  svg.classList.add(...classes)
+  const style = (property: string, value: string) =>
+    styleDefault(svg, property, value)
   /*
   Each reads the theme's --tosi-icon-* variable, then the private --tosi-icon-host-* one that
   <tosi-icon> sets from the pre-1.6 names, then the default (#5673).
@@ -362,37 +403,15 @@ export function wrapIcon(
   parts: ElementPart[],
   ...children: Element[]
 ): HTMLSpanElement {
-  const wrapper = elements.span(
-    {
-      class: 'tosi-icon-composite',
-      dataIcon: prop,
-      style: {
-        display: 'inline-flex',
-        position: 'relative',
-        pointerEvents: 'none',
-      },
-    },
-    ...children
+  // The caller's attributes, as makeIcon takes them; what they put IN an icon has no place here.
+  const props = parts.filter(
+    (part) => part && typeof part === 'object' && !('nodeType' in part)
   )
-  // Merge any style parts without clobbering the wrapper's own styles
-  for (const part of parts) {
-    if (part && typeof part === 'object' && !('nodeType' in (part as any))) {
-      const props = part as Record<string, any>
-      if (props.style && typeof props.style === 'object') {
-        Object.assign(wrapper.style, props.style)
-      }
-      if (props.class) {
-        wrapper.classList.add(...String(props.class).split(' '))
-      }
-      for (const [key, attribute] of [
-        ['aria-label', 'aria-label'],
-        ['ariaLabel', 'aria-label'],
-        ['title', 'title'],
-      ]) {
-        if (props[key]) wrapper.setAttribute(attribute, String(props[key]))
-      }
-    }
-  }
+  const wrapper = elements.span({ dataIcon: prop }, ...props, ...children)
+  wrapper.classList.add('tosi-icon-composite')
+  styleDefault(wrapper, 'display', 'inline-flex')
+  styleDefault(wrapper, 'position', 'relative')
+  styleDefault(wrapper, 'pointer-events', 'none')
   describeIcon(wrapper)
   return wrapper
 }
@@ -496,7 +515,7 @@ export function resolveIcon(prop: string, parts: ElementPart[]): Element {
     name = spec
     if (seen.has(name)) {
       console.warn(`icon ${prop} redirects in a cycle`)
-      return makeIcon(iconData.square, parts)
+      return placeholder(parts)
     }
   }
   if (name !== prop) {
@@ -520,7 +539,7 @@ export function resolveIcon(prop: string, parts: ElementPart[]): Element {
       }
     }
     console.warn(`icon ${prop} redirects in a cycle`)
-    return makeIcon(iconData.square, parts)
+    return placeholder(parts)
   }
 
   // Stack: foo$bar$baz → baz on bottom, bar on top, foo on top
@@ -567,7 +586,7 @@ export function resolveIcon(prop: string, parts: ElementPart[]): Element {
       expanding.size > 0 ? ` (requested as ${[...expanding].join(' → ')})` : ''
     console.warn(`icon ${prop} does not exist${via}`)
   }
-  return makeIcon(iconData.square, parts)
+  return placeholder(parts)
 }
 
 /*

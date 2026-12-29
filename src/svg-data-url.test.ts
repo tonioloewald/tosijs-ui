@@ -85,3 +85,25 @@ test('a stroked icon has round ends and corners, in the page and in a data URL',
   expect(markup).toContain('stroke-linecap="round"')
   expect(markup).toContain('stroke-linejoin="round"')
 })
+
+test('the icon handed in is left as it was (#4365)', () => {
+  const icon = icons.check({ title: 'Done' }) as unknown as SVGElement
+  const before = icon.outerHTML
+  svg2DataUrl(icon, 'gold', 'orange', 4)
+  expect(icon.outerHTML).toBe(before)
+})
+
+test('the root keeps what it is drawn with: stroke, width, fill, opacity, transform (#4365)', () => {
+  const root = (url: string) => attributes(url).match(/^<svg[^>]*>/)![0]
+  const outline = root(svg2DataUrl(icons.check()))
+  expect(outline).toContain('stroke="currentColor"')
+  expect(outline).toContain('stroke-width="2px"')
+  expect(outline).toContain('fill="none"')
+  const styled = icons.check({ style: { stroke: 'teal', fill: 'gold' } })
+  expect(root(svg2DataUrl(styled))).toContain('stroke="teal"')
+  expect(root(svg2DataUrl(styled))).toContain('fill="gold"')
+  expect(root(svg2DataUrl(icons.check50o()))).toContain('opacity="0.5"')
+  expect(attributes(svg2DataUrl(icons.chevronDown()))).toContain(
+    'rotate(90deg)'
+  )
+})
