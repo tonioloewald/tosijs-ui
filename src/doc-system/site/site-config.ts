@@ -666,9 +666,9 @@ export interface SiteConfig {
      */
     tunnel?: {
       /**
-       * Port to bind on the remote box (loopback there). Defaults to a free one: it starts from
-       * a number derived from the project name, and skips any that is in use or that another
-       * project's address points at.
+       * Port to bind on the remote box (loopback there), if no other project has it. Defaults to
+       * a free one: it starts from a number derived from the project name, and skips any that is
+       * in use or that another project's address points at.
        */
       remotePort?: number
       /**
@@ -681,7 +681,7 @@ export interface SiteConfig {
       /**
        * The authenticated public URL that fronts it. Defaults to `<name>.edit.<domain>`, from the
        * config's `name` and the box's domain, so `tunnel: {}` is a whole configuration. On a machine
-       * with `PREVIEW_TUNNEL=auto` set, `bun start` then opens the tunnel too.
+       * with `PREVIEW_TUNNEL=auto` in its preview settings, `bun start` then opens the tunnel too.
        */
       url?: string
       /**

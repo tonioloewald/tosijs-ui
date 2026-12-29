@@ -2,36 +2,47 @@
 
 ## 1.21.4
 
-> **`bun start` can put your dev server online by itself.** If you have a preview host, set
-> `PREVIEW_TUNNEL=auto` beside `PREVIEW_HOST`, once, and `preview: { tunnel: {} }` in the site
-> config. There is no address or port to choose and no second command to keep running. **Off unless
-> you set both.**
+> **If you tunnel several projects through one box, upgrade all of them.** In every version up to
+> 1.21.3, a tunnel could lead one project's address to another project's dev server. Who gets in was
+> still up to the server they reached. A project on an older version can still take a port that is
+> another one's.
 >
-> **If you tunnel several projects from one machine, upgrade.** A tunnel could lead your address to
-> another project's dev server.
+> **`bun start` can put your dev server online by itself.** If you have a preview host, set
+> `PREVIEW_TUNNEL=auto` beside `PREVIEW_HOST` in `~/local-secrets/tosijs-preview.env`, once, and
+> `preview: { tunnel: {} }` in the site config. There is no address or port to choose and no second
+> command to keep running. **Off unless you set both.** The first covers every project you run on
+> that machine that has the second.
 
 ### Fixed
 
 - **`tosijs-tunnel` could lead your address to another project** (#6098, #1599), in two ways:
-  - It forwarded to `localhost`, which `ssh` tries over IPv6 first. Another project's dev server on
-    the same port number answered there. It now forwards to 127.0.0.1, where this project listens.
-  - It pointed the address at a port on the box before it had the port. Two projects that came to
-    the same one, by name or by hand, crossed. It now takes a port that no other project has, and
+  - It forwarded to `localhost`, which `ssh` tries over IPv6 first: another project's dev server on
+    the same port number answered at your address. It now forwards to 127.0.0.1.
+  - The port on the box was picked blind, and the address pointed at it before it was had, so two
+    projects could cross. It now takes a port that no other project has, even when you set one, and
     points the address at it only once it is open. An address that is another project's is refused.
-- **A dropped tunnel opens again by itself**, and says so in one line. A stopped dev server behind it
-  is one line too, not one for every request (#1509).
-- **A tunnel can't outlive what opened it.** Its `ssh` could be left running with nobody behind it.
-- A dev server whose tunnel port (`PORT` + 1) is taken listens on a free one, instead of having no
+- **A tunnel is announced when its address leads to this dev server**, which it asks, and not before.
+- **A dropped tunnel opens again by itself**, and a stopped dev server behind it is one line, not one
+  for every request (#1509). It follows a dev server that comes back on another port, and closes
+  while there is none.
+- `tosijs-tunnel --close` and `--status` mean the tunnel of the checkout they are run in. Two
+  checkouts of one project could see and close each other's.
+- A tunnel's `ssh` ends with what opened it, however that ends.
+- A dev server whose tunnel port is taken (`PORT` + 1) listens on a free one, instead of having no
   tunnel.
 - The commands find a site config named after its project, like `my-project-site.config.ts`, if there
   is just one (#6095).
+- A route that the box's Caddy didn't take up is put back, so that the next try does it again.
+- A brace in a project's name can't have the box fill in one of its settings on the page it shows
+  while a workspace is offline.
 
 ### New
 
-- **A tunnel that opens with the dev server** (#6097). It says where the site is, who gets in, and how
-  to get a code, and prints no link or code itself. See
+- **A dev server opens its own tunnel** (#6097), when the machine and the project both say so. It says
+  where the site is, who gets in, and how to get a code, and prints neither link nor code. See
   [A tunnel that opens with the dev server](https://ui.tosijs.net/doc-site-system/#a-tunnel-that-opens-with-the-dev-server).
   - Who gets in is what it was. Links and codes work on it as on one you open yourself.
+  - It opens only what stays locked, and only on your own box.
   - `PREVIEW_TUNNEL_OPENED` runs a command of yours when it opens.
 - `tunnel.url` is optional: without it the address is `<name>.edit.<the box's domain>`.
 - The dev server names `tosijs-checklist` when it starts, so that an agent that hasn't met

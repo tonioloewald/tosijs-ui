@@ -33,16 +33,20 @@ always requires a session.
 import { $ } from 'bun'
 import * as path from 'path'
 import {
+  defaultUrl,
   derivePort,
-  dnsLabel,
-  forwardPattern,
+  holdTunnel,
   keepTunnelOpen,
+  noteTunnel,
+  oldTunnelPattern,
+  tunnelHolder,
 } from './open-tunnel.ts'
 import {
   devServerProblem,
   findProjectHolder,
   tunnelListenerProblem,
 } from '../dist/doc-system/site/tunnel-listener.js'
+import { isProcessAlive } from '../dist/doc-system/site/build-lock.js'
 import {
   askDevServer,
   fetchText,
@@ -162,7 +166,7 @@ let publicUrl = flag('url') ?? preview?.tunnel?.url
 const findPublicUrl = async () => {
   if (publicUrl) return
   const { domain } = await previewBoxKeys(host!)
-  if (domain) publicUrl = `https://${dnsLabel(projectName)}.edit.${domain}`
+  if (domain) publicUrl = defaultUrl(projectName, domain)
 }
 
 /*
@@ -236,26 +240,44 @@ if (!host) {
 
 console.log(`🔌 tunnel host: ${host}  (from ${hostSource})`)
 
-const pattern = forwardPattern({
-  projectName,
-  remotePort: Number(configuredRemotePort ?? derivePort(projectName)),
-  localPort: tunnelLocalPort,
-  host,
-})
-
 const ps = async (pid: number, what: string): Promise<string> =>
   (await $`ps -p ${pid} -o ${what}=`.nothrow().quiet().text()).trim()
 
-/*
-The pattern matches an argv SUBSTRING, so anything whose command line holds it does too: a shell
-running an `echo` of the command, an editor with a log open. Only ssh itself counts.
-*/
-async function running(): Promise<number[]> {
+const isTunnelCommand = (command: string): boolean =>
+  /tosijs-tunnel|bin\/tunnel(-auto)?\.ts/.test(command)
+
+interface RunningTunnel {
+  pid: number
+  url?: string
+  /** or it is waiting to reconnect */
+  open: boolean
+}
+
+/** What keeps this checkout's tunnel open. */
+async function running(): Promise<RunningTunnel[]> {
+  for (const root of projectRoots) {
+    const keeper = tunnelHolder(root)
+    // The record says who; the process says whether that is still what it is.
+    if (keeper && isTunnelCommand(await ps(keeper.pid, 'command'))) {
+      const url = keeper.tunnel?.url
+      return [{ pid: keeper.pid, url, open: Boolean(url) }]
+    }
+  }
+  /*
+  One from a version before 1.21.4 is only an ssh. The pattern matches an argv SUBSTRING, so
+  anything whose command line holds it does too, an editor with a log open say: only ssh counts.
+  */
+  const pattern = oldTunnelPattern({
+    remotePort: Number(configuredRemotePort ?? derivePort(projectName)),
+    localPort: tunnelLocalPort,
+    host: host!,
+  })
   const out = await $`pgrep -f ${pattern}`.nothrow().quiet().text()
-  const pids: number[] = []
+  const found: RunningTunnel[] = []
   for (const pid of out.trim().split('\n').filter(Boolean).map(Number))
-    if (/(^|\/)ssh$/.test(await ps(pid, 'comm'))) pids.push(pid)
-  return pids
+    if (/(^|\/)ssh$/.test(await ps(pid, 'comm')))
+      found.push({ pid, open: true })
+  return found
 }
 
 if (has('devices')) {
@@ -420,13 +442,11 @@ if (has('link')) {
   be about to start the tunnel. What changes is that the output says so and the exit code agrees
   — a script that treats 0 as "a usable link was produced" is now telling the truth.
 
-  `running()` is the same predicate `--status` uses, matching this project's own forward by its
-  exact ports and host rather than by an argv substring.
+  `running()` is the same predicate `--status` uses.
   */
-  const forwards = await running()
-  if (forwards.length === 0) {
+  if (!(await running()).some((tunnel) => tunnel.open)) {
     console.error(
-      `⚠️  No tunnel is running, so that link will answer 503.\n` +
+      `⚠️  No tunnel is open, so that link will answer 503.\n` +
         `    The token is real — nothing is listening on the far side yet.\n` +
         `    Start one with \`tosijs-tunnel\` (or \`bun run tunnel\`), then use the link.\n`
     )
@@ -436,12 +456,15 @@ if (has('link')) {
 }
 
 if (has('status')) {
-  const pids = await running()
-  if (pids.length) await findPublicUrl()
+  const tunnels = await running()
+  const [tunnel] = tunnels
+  if (tunnel) await findPublicUrl()
   console.log(
-    pids.length
-      ? `tunnel UP (pid ${pids.join(', ')}) — ${
-          publicUrl ?? `127.0.0.1:${tunnelLocalPort}`
+    tunnel
+      ? `tunnel ${tunnel.open ? 'UP' : 'RECONNECTING'} (pid ${tunnels
+          .map(({ pid }) => pid)
+          .join(', ')}) — ${
+          tunnel.url ?? publicUrl ?? `127.0.0.1:${tunnelLocalPort}`
         }`
       : 'tunnel down'
   )
@@ -468,24 +491,18 @@ if (has('close')) {
   /*
   Leave a receipt: `killStrayServer` in dev-server.ts set the norm ("reclaiming a port is
   destructive, so the log says exactly which pid/comm").
-
-  The one to end is what opened it, which would otherwise open it again (keepTunnelOpen). An ssh
-  from a version before 1.21.4, or one whose parent is gone, is ended itself.
   */
   const closed: number[] = []
-  for (const ssh of await running()) {
-    const parent = Number(await ps(ssh, 'ppid'))
-    const opener = await ps(parent, 'command')
-    const pid =
-      parent > 1 && /tosijs-tunnel|bin\/tunnel(-auto)?\.ts/.test(opener)
-        ? parent
-        : ssh
+  for (const { pid } of await running()) {
+    const command = await ps(pid, 'command')
     try {
       process.kill(pid, 'SIGTERM')
       closed.push(pid)
-      console.log(`  SIGTERM → pid ${pid} (${pid === ssh ? 'ssh' : opener})`)
+      console.log(`  SIGTERM → pid ${pid} (${command})`)
+      // Gone before we say so, or opening one again at once is refused.
+      for (let i = 0; i < 60 && isProcessAlive(pid); i++) await Bun.sleep(50)
     } catch {
-      /* already gone between pgrep and here */
+      /* already gone between looking and here */
     }
   }
   console.log(
@@ -494,15 +511,14 @@ if (has('close')) {
   process.exit(0)
 }
 
-// Refuse to open a second one: two forwards racing for the same remote port means
-// whichever sshd accepted first wins and the other silently does nothing, which
-// presents as "my edits go to the wrong machine".
-const existing = await running()
-if (existing.length) {
+// Refuse to open a second one: it would take the address from the first, which presents as "my
+// edits go to the wrong machine".
+const [existing] = await running()
+if (existing) {
   await findPublicUrl()
   console.log(
-    `Tunnel already up (pid ${existing.join(', ')}). ` +
-      `Use --close first, or --status.\n${publicUrl ?? ''}`
+    `Tunnel already ${existing.open ? 'up' : 'reconnecting'} (pid ${existing.pid}). ` +
+      `Use --close first, or --status.\n${existing.url ?? publicUrl ?? ''}`
   )
   process.exit(0)
 }
@@ -562,6 +578,9 @@ if (tunnelUp.exitCode !== 0) {
   process.exit(1)
 }
 
+const held = holdTunnel(lockRoot)
+process.on('exit', held.release)
+
 const closing = new AbortController()
 process.on('SIGINT', () => closing.abort())
 process.on('SIGTERM', () => closing.abort())
@@ -571,15 +590,25 @@ process.exit(
     host,
     root: devicesRoot(),
     projectName,
-    localPort: tunnelLocalPort,
+    /*
+    Read again whenever it is needed: a dev server can restart on another port, and what has the
+    old one by then is not ours to publish (1.21.4 review).
+    */
+    server: () => {
+      if (explicitLocalPort) return { port: tunnelLocalPort }
+      const now = findProjectHolder(projectRoots).holder
+      return now?.role === 'dev-server' && now.tunnel && !now.tunnel.error
+        ? now.tunnel
+        : null
+    },
     url: publicUrl,
     remotePort: configuredRemotePort ? Number(configuredRemotePort) : undefined,
     staticUrl: preview?.url,
-    reachId: explicitLocalPort ? undefined : holder?.tunnel?.id,
     signal: closing.signal,
+    onChange: (url) => noteTunnel(lockRoot, url),
     onUp: async (url) => {
       publicUrl = url
-      console.log(`\n🔌 ${url} → 127.0.0.1:${tunnelLocalPort}`)
+      console.log(`\n🔌 ${url} is this dev server`)
       for (const line of startLinkLines(await globalLinks())) console.log(line)
       console.log(`   Ctrl-C to close.\n`)
     },

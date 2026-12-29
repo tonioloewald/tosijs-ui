@@ -29,7 +29,8 @@ import { existsSync, readFileSync, writeFileSync, unlinkSync } from 'fs'
 
 export interface LockHolder {
   pid: number
-  role: 'dev-server' | 'build'
+  /** `tunnel`: in a folder of their own, what keeps a tunnel open (bin/open-tunnel.ts) */
+  role: 'dev-server' | 'build' | 'tunnel'
   /** epoch ms. A lock is never stale for being old, only for its process being gone. */
   startedAt: number
   /**
@@ -52,8 +53,10 @@ export interface LockHolder {
   tunnel?: {
     port: number
     error?: string
-    /** what `/__alive?reach=` answers to on this server, since 1.21.4 */
+    /** what this server proves it knows, when `/__alive?reach=` asks (reachAnswer), since 1.21.4 */
     id?: string
+    /** in a tunnel's own record: its address, while it is open */
+    url?: string
   }
 }
 

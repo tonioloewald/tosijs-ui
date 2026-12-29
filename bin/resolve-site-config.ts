@@ -360,11 +360,25 @@ export function previewHostWithSource(
 
 /** `placeFragmentScript`'s exit code when the config fails with this project's fragment out too. */
 const ALREADY_INVALID = 11
+/** And when Caddy, content with the config, would not take it up. */
+const NOT_RELOADED = 12
+
+/** So that a call to a box that has gone quiet ends, instead of waiting for good. */
+export const SSH_PATIENCE = [
+  '-o',
+  'ConnectTimeout=15',
+  '-o',
+  'ServerAliveInterval=10',
+  '-o',
+  'ServerAliveCountMax=3',
+]
 
 const shellQuote = (text: string): string => `'${text.replace(/'/g, `'\\''`)}'`
 
 /*
-Runs on the box: put `<name>.caddy.new` in place, validate, and put everything back if that fails.
+Runs on the box: put `<name>.caddy.new` in place, validate, reload, and put everything back if
+either fails. In one go, so that a file on the box is one that Caddy has read: with the reload in a
+call of its own, one that failed left the file looking done, and the next run skipped both.
 
 Validate with the SAME environment systemd gives Caddy: a bare `caddy validate` does not load the
 EnvironmentFile, so `{env.…}` placeholders resolve empty and a config that is actually fine fails
@@ -397,13 +411,18 @@ function placeFragmentScript(opts: {
     'if [ -f "$f" ]; then mv "$f" "$f.previous" || exit 1; fi',
     'moved=',
     `if [ -n "$old" ] && [ -f "$old" ] && grep -qxF -- ${shellQuote(address)} "$old"; then mv "$old" "$old.replaced" && moved=1; fi`,
-    'mv "$f.new" "$f" && check && { rm -f "$f.previous"; exit 0; }',
+    'why=10',
+    'if mv "$f.new" "$f" && check; then',
+    '  if systemctl reload caddy; then rm -f "$f.previous"; exit 0; fi',
+    `  why=${NOT_RELOADED}`,
+    'fi',
     // Put it all back, then ask whether it was this fragment at all.
     'mv "$f" "$f.invalid"',
     'if [ -f "$f.previous" ]; then mv "$f.previous" "$f"; fi',
     'if [ -n "$moved" ]; then mv "$old.replaced" "$old"; fi',
+    `[ $why = ${NOT_RELOADED} ] && exit $why`,
     `check >/dev/null 2>&1 || exit ${ALREADY_INVALID}`,
-    'exit 10',
+    'exit $why',
   ].join('\n')
 }
 
@@ -425,7 +444,11 @@ doesn't validate is taken back out. And the one this project wrote under its nam
 1.20.11 made the name plain ("My Site-tunnel" → "My-Site-tunnel"), is moved aside when it routes
 the same hostname: with both there Caddy says "ambiguous site definition" (1.21.0 review).
 */
-export async function registerCaddyFragment(opts: {
+export const registerCaddyFragment = async (
+  opts: CaddyFragment
+): Promise<boolean> => (await placeCaddyFragment(opts)) === 'routed'
+
+export interface CaddyFragment {
   host: string
   /** absolute path of the preview root on the host, e.g. /srv/preview */
   previewRoot: string
@@ -438,19 +461,27 @@ export async function registerCaddyFragment(opts: {
   describe: string
   /** no success line */
   quiet?: boolean
-}): Promise<boolean> {
+  /** more options for ssh and scp */
+  ssh?: string[]
+}
+
+/** `unreached`: the box, not the route, was the trouble, and trying again may help. */
+export async function placeCaddyFragment(
+  opts: CaddyFragment
+): Promise<'routed' | 'refused' | 'unreached'> {
+  const ssh = [...SSH_PATIENCE, ...(opts.ssh ?? [])]
   // The name is a filename here and on the box, and goes through the remote shell (#5409).
   if (opts.name !== previewSlug(opts.name)) {
     console.warn(
       `⚠️  "${opts.name}" is not a plain fragment name (letters, digits, . _ -) — routing unchanged.`
     )
-    return false
+    return 'refused'
   }
   if (!/^[A-Za-z0-9._/-]+$/.test(opts.previewRoot)) {
     console.warn(
       `⚠️  "${opts.previewRoot}" is not a plain path (letters, digits, . _ - /) — routing unchanged.`
     )
-    return false
+    return 'refused'
   }
   const { tmpdir } = await import('os')
   const sitesDir = `${opts.previewRoot}/_sites`
@@ -458,16 +489,18 @@ export async function registerCaddyFragment(opts: {
   const local = `${tmpdir()}/${opts.name}.caddy`
   await Bun.write(local, opts.body)
 
-  const mk = await $`ssh ${opts.host} mkdir -p ${sitesDir}`.nothrow().quiet()
+  const mk = await $`ssh ${ssh} ${opts.host} mkdir -p ${sitesDir}`
+    .nothrow()
+    .quiet()
   if (mk.exitCode !== 0) {
     console.warn(
       `⚠️  could not create ${sitesDir} on ${opts.host} — routing unchanged.\n` +
         `   ${mk.stderr.toString().trim().slice(0, 200)}`
     )
-    return false
+    return 'unreached'
   }
   // Staged under a name the `*.caddy` import doesn't match, until the script below places it.
-  const put = await $`scp -q ${local} ${`${opts.host}:${remote}.new`}`
+  const put = await $`scp -q ${ssh} ${local} ${`${opts.host}:${remote}.new`}`
     .nothrow()
     .quiet()
   if (put.exitCode !== 0) {
@@ -475,10 +508,10 @@ export async function registerCaddyFragment(opts: {
       `⚠️  could not copy the Caddy fragment to ${remote} — routing unchanged.\n` +
         `   ${put.stderr.toString().trim().slice(0, 200)}`
     )
-    return false
+    return 'unreached'
   }
 
-  const placed = await $`ssh ${opts.host} ${placeFragmentScript({
+  const placed = await $`ssh ${ssh} ${opts.host} ${placeFragmentScript({
     sitesDir,
     name: opts.name,
     formerName: opts.formerName,
@@ -495,7 +528,21 @@ export async function registerCaddyFragment(opts: {
         `   config keeps serving. The problem is in another fragment in ${sitesDir}, or in\n` +
         `   the Caddyfile:\n${detail}`
     )
-    return false
+    return 'refused'
+  }
+  if (placed.exitCode === NOT_RELOADED) {
+    console.warn(
+      `⚠️  \`systemctl reload caddy\` failed on ${opts.host}, so ${opts.describe} is not live,\n` +
+        `   and the route was put back as it was.\n${detail}`
+    )
+    return 'unreached'
+  }
+  // ssh's own exit code: the connection failed, or ended before the script did.
+  if (placed.exitCode === 255) {
+    console.warn(
+      `⚠️  lost ${opts.host} while registering ${opts.describe}.\n   ${detail.slice(0, 200)}`
+    )
+    return 'unreached'
   }
   if (placed.exitCode !== 0) {
     // NOT reloaded: one bad fragment would fail the reload for EVERY project on the box.
@@ -510,21 +557,11 @@ export async function registerCaddyFragment(opts: {
           : '') +
         detail
     )
-    return false
+    return 'refused'
   }
 
-  const reload = await $`ssh ${opts.host} systemctl reload caddy`
-    .nothrow()
-    .quiet()
-  if (reload.exitCode !== 0) {
-    console.warn(
-      `⚠️  fragment written, but \`systemctl reload caddy\` failed — the route is NOT live.\n` +
-        `   ${reload.stderr.toString().trim().slice(0, 200)}`
-    )
-    return false
-  }
   if (!opts.quiet) console.log(`   registered ${opts.describe}`)
-  return true
+  return 'routed'
 }
 
 /*
@@ -688,8 +725,9 @@ export function parseArgv(argv: string[], spec: ArgvSpec): Argv {
  */
 export async function refreshHostIndex(
   host: string,
-  { quiet = false } = {}
+  { quiet = false, ssh = [] as string[] } = {}
 ): Promise<void> {
+  const options = [...SSH_PATIENCE, ...ssh]
   const remote = `/tmp/tosi-build-index-${process.pid}.sh`
   /*
   Resolve the script against THIS PACKAGE, not the adopter's cwd.
@@ -700,7 +738,9 @@ export async function refreshHostIndex(
   #37 class of bug, one cycle later: a package asset located relative to whoever called us.
   */
   const script = `${import.meta.dir}/../deploy/build-index.sh`
-  const put = await $`scp -q ${script} ${`${host}:${remote}`}`.nothrow().quiet()
+  const put = await $`scp -q ${options} ${script} ${`${host}:${remote}`}`
+    .nothrow()
+    .quiet()
   if (put.exitCode !== 0) {
     // Loudly: the deploy or tunnel itself succeeded, so this must not read as total
     // failure — but a silently stale index is how you conclude it did not land.
@@ -711,8 +751,8 @@ export async function refreshHostIndex(
     )
     return
   }
-  const run = await $`ssh ${host} bash ${remote}`.nothrow().quiet()
-  await $`ssh ${host} rm -f ${remote}`.nothrow().quiet()
+  const run = await $`ssh ${options} ${host} bash ${remote}`.nothrow().quiet()
+  await $`ssh ${options} ${host} rm -f ${remote}`.nothrow().quiet()
   // build-index.sh is `set -euo pipefail`; a non-root user on a root-owned tree dies at
   // mkdir. Discarding this exit code meant the deploy printed ✅ over a failed index.
   if (run.exitCode !== 0) {

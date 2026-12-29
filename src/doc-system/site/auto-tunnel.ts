@@ -7,10 +7,15 @@ alive, and a link that expires in five minutes. So a dev server can open its own
 yeses, and nothing else:
 
   the project    `preview: { tunnel: {} }` in its site config: it may have a public address
-  the machine    PREVIEW_TUNNEL=auto, where PREVIEW_HOST is: dev servers here open theirs
+  the machine    PREVIEW_TUNNEL=auto in ~/local-secrets/tosijs-preview.env: dev servers here open
+                 theirs, for any project that allows it, a cloned one too
 
-Both, because neither may decide alone. A repo must not open connections from whoever clones it,
+Both, because neither may decide alone. A repo must not make connections from whoever clones it,
 and a project's name goes into public certificate logs, which somebody has to have wanted.
+
+The machine's side is read from that file only, never from the environment: Bun puts a project's
+own `.env` in there, so a repo could have said yes for the machine, and named the host and a
+command to run (1.21.4 review).
 
 Who gets in, and to what, is what it was: see dev-auth.ts.
 */
@@ -21,8 +26,10 @@ import * as path from 'path'
 export interface TunnelFacts {
   host: string
   projectName: string
-  localPort: number
-  reachId: string
+  /** the folder this dev server was started in */
+  checkout: string
+  /** its tunnel listener, and what it answers to (reachAnswer) */
+  server: { port: number; id: string }
   url?: string
   remotePort?: number
   staticUrl?: string
@@ -42,14 +49,14 @@ export function autoTunnel(of: {
   hasTunnel: boolean
   /** the config's own `preview.host` */
   projectHost?: string
+  /** a session is needed even to look, as by default */
+  requireToken: boolean
   testMode?: boolean
   env: Record<string, string | undefined>
   readSecret: (name: string) => string | undefined
 }): AutoTunnel {
   const { env, readSecret } = of
-  // An empty value is an unset one, as for PREVIEW_HOST: a CI secret that is missing reads ''.
-  const setting = (name: string) =>
-    env[name]?.trim() || readSecret(name)?.trim() || undefined
+  const setting = (name: string) => readSecret(name)?.trim() || undefined
 
   const wanted = setting('PREVIEW_TUNNEL')
   if (!wanted || wanted === 'off') return { open: false }
@@ -73,9 +80,18 @@ export function autoTunnel(of: {
       open: false,
       why: 'PORT is set, so this may be a second server: `tosijs-tunnel` opens it if it is the one you want',
     }
-  const host = setting('PREVIEW_HOST') ?? setting('PREVIEW_SSH')
+  const host = setting('PREVIEW_HOST')
   if (!host)
-    return { open: false, why: 'PREVIEW_TUNNEL=auto needs PREVIEW_HOST too' }
+    return {
+      open: false,
+      why: 'PREVIEW_TUNNEL=auto needs PREVIEW_HOST beside it, in ~/local-secrets/tosijs-preview.env',
+    }
+  // Its author meant it for an audience. Whether from this machine is for whoever is at it.
+  if (!of.requireToken)
+    return {
+      open: false,
+      why: 'its config lets anyone read it (`requireToken: false`): `tosijs-tunnel` opens it, if that is what you want',
+    }
   const { projectHost } = of
   if (projectHost?.trim() && projectHost.trim() !== host)
     return {
@@ -110,9 +126,15 @@ export async function runOpened(
       stderr: 'pipe',
       timeout: timeoutMs,
     })
-    const said = await new Response(child.stderr).text()
+    // Not for longer than the command itself: one it left running can hold its output open.
+    let said = ''
+    const reading = (async () => {
+      const decoder = new TextDecoder()
+      for await (const chunk of child.stderr) said += decoder.decode(chunk)
+    })().catch(() => {})
     const exit = await child.exited
     if (exit === 0) return null
+    await Promise.race([reading, Bun.sleep(250)])
     return said.trim().split('\n')[0]?.slice(0, 200) || `exit ${exit}`
   } catch (error) {
     return `could not run ${argv[0]}: ${String(error)}`
@@ -122,7 +144,6 @@ export async function runOpened(
 /** What the terminal says about an address once it is open: who gets in, and how the rest do. */
 export function openLines(of: {
   url: string
-  requireToken: boolean
   /** a visitor check is set up (visitor-check.ts) */
   visitors: boolean
   /** where its people sign in */
@@ -130,9 +151,7 @@ export function openLines(of: {
 }): string[] {
   const { url, signIn } = of
   const lines = [`🌍 ${url}`]
-  if (!of.requireToken)
-    lines.push('   Anyone with the address can see the site.')
-  else if (signIn)
+  if (signIn)
     lines.push(
       `   Sign in at ${new URL(signIn).hostname} to see the site and answer its checklists.`
     )
@@ -155,6 +174,11 @@ export const CHECKLIST_LINE =
 
 const CHILD = path.join(import.meta.dir, '../../../bin/tunnel-auto.ts')
 
+/** How that process ends: closed, and no more to say, or */
+export const TUNNEL_CLOSED = 0
+/** somebody else has this checkout's tunnel open, and has been named. */
+export const TUNNEL_NOT_OURS = 3
+
 /** Start the process that keeps the tunnel open. `onUp` gets the address, once. */
 export function openTunnel(
   facts: TunnelFacts,
@@ -167,8 +191,10 @@ export function openTunnel(
     stderr: 'inherit',
     // It has said why it stopped, unless it was closed: `tosijs-tunnel --close`.
     onExit: (_child: unknown, code: number | null) => {
-      if (code === 0)
-        console.log('Tunnel closed. `tosijs-tunnel` opens it again.')
+      if (code === TUNNEL_CLOSED)
+        console.log(
+          'Tunnel closed. `tosijs-tunnel` opens it again, and so does the next start.'
+        )
     },
     ipc: (message: unknown) => {
       const url = (message as { url?: unknown })?.url

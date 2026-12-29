@@ -1,6 +1,14 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  test,
+} from 'bun:test'
 import {
   chmodSync,
+  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -14,50 +22,85 @@ import { join } from 'path'
 import {
   derivePort,
   dnsLabel,
-  forwardPattern,
   forwardSpec,
   lookScript,
+  oldTunnelPattern,
   pickRemotePort,
   readLook,
   routeFragment,
+  whoAnswers,
 } from './open-tunnel.ts'
+import {
+  acquireBuildLock,
+  recordInLock,
+} from '../src/doc-system/site/build-lock.ts'
+import { reachAnswer } from '../src/doc-system/site/tunnel-listener.ts'
 
 const REPO = new URL('..', import.meta.url).pathname
 
-describe('which ssh is this project’s', () => {
+test('it is forwarded to the address our listener is on, not a name another server can answer to', () => {
+  expect(forwardSpec(9787, 8788)).toBe('9787:127.0.0.1:8788')
+})
+
+test('a tunnel from before there were records is found by its ports and host, and only ours', () => {
   const HOST = 'me@box.example.com'
-  const ours = (command: string) =>
-    new RegExp(
-      forwardPattern({
-        projectName: 'ui',
-        remotePort: 9787,
-        localPort: 8788,
-        host: HOST,
-      })
-    ).test(command)
+  const pattern = new RegExp(
+    oldTunnelPattern({ remotePort: 9787, localPort: 8788, host: HOST })
+  )
   const old = (forward: string, host = HOST) =>
     `ssh -N -o ServerAliveCountMax=3 -R ${forward} ${host}`
+  expect(old('9787:localhost:8788')).toMatch(pattern)
+  expect(old('9787:127.0.0.1:8788')).toMatch(pattern)
+  for (const other of [
+    old('9665:localhost:8788'),
+    old('9787:localhost:8789'),
+    old('9787:localhost:8788', 'me@boxxexample.com'),
+  ])
+    expect(other).not.toMatch(pattern)
+})
 
-  test('it is forwarded to the address our listener is on, not a name another server can answer to', () => {
-    expect(forwardSpec(9787, 8788)).toBe('9787:127.0.0.1:8788')
+test('a server can prove which one it is, and one that says yes to anything can’t', async () => {
+  const ID = 'the-id'
+  let answer = (_nonce: string) => new Response(null, { status: 204 })
+  const server = Bun.serve({
+    port: 0,
+    fetch: (request: Request) =>
+      answer(new URL(request.url).searchParams.get('reach') ?? ''),
   })
+  const ask = () =>
+    whoAnswers(
+      `http://127.0.0.1:${server.port}`,
+      ID,
+      new AbortController().signal
+    )
+  // The test DOM's fetch isn't the bin's.
+  const { fetch } = globalThis
+  globalThis.fetch = Bun.fetch as typeof fetch
+  try {
+    // Every dev server before 1.21.4.
+    expect(await ask()).toBe('another server answers there (204)')
+    answer = (nonce) => new Response(reachAnswer('another-id', nonce))
+    expect(await ask()).toBe('another server answers there (200)')
+    answer = () => new Response('offline', { status: 503 })
+    expect(await ask()).toContain('nothing is behind it')
+    answer = (nonce) => new Response(reachAnswer(ID, nonce))
+    expect(await ask()).toBe(null)
+  } finally {
+    globalThis.fetch = fetch
+    server.stop(true)
+  }
+})
 
-  test('--status and --close find it whatever port it got, and one an older version opened', () => {
-    expect(
-      ours(`ssh -T -R 9012:127.0.0.1:50123 ${HOST} : tosijs-tunnel:ui; echo`)
-    ).toBe(true)
-    expect(ours(old('9787:localhost:8788'))).toBe(true)
+test('a name can’t have the box fill in one of its secrets on the offline page (1.21.4 review)', () => {
+  const page = routeFragment({
+    projectName: 'Docs {env.PREVIEW_EDIT_TOKEN}',
+    staticUrl: 'https://a.test/{$HOME}',
+    hostname: 'a.test',
+    remotePort: 9000,
+    restart: 'x',
   })
-
-  test('and nobody else’s', () => {
-    for (const command of [
-      `ssh -T -R 9787:127.0.0.1:8788 ${HOST} : tosijs-tunnel:ui-kit; echo`,
-      old('9665:localhost:8788'),
-      old('9787:localhost:8789'),
-      old('9787:localhost:8788', 'me@boxxexample.com'),
-    ])
-      expect(ours(command)).toBe(false)
-  })
+  expect(page).not.toMatch(/\{(env\.|\$)/)
+  expect(page).toContain('Docs &#123;env.PREVIEW_EDIT_TOKEN&#125;')
 })
 
 test('a project’s name becomes one part of an address', () => {
@@ -72,8 +115,9 @@ describe('the port on the box', () => {
   const route = (file: string, port: number) => ({ file, port, hostname: 'h' })
   const pick = (
     listening: number[] = [],
-    routes: ReturnType<typeof route>[] = []
-  ) => pickRemotePort('ui', { listening: new Set(listening), routes })
+    routes: ReturnType<typeof route>[] = [],
+    wanted?: number
+  ) => pickRemotePort('ui', { listening: new Set(listening), routes }, wanted)
   const derived = derivePort('ui')
 
   test('is the one its address points at already, else the one its name gives', () => {
@@ -91,6 +135,13 @@ describe('the port on the box', () => {
     expect(
       pick([], [route('ui-tunnel', 9789), route('other-tunnel', 9789)])
     ).toBe(derived)
+  })
+
+  test('is the one the config asks for, on the same condition', () => {
+    expect(pick([], [route('ui-tunnel', 9123)], 9787)).toBe(9787)
+    expect(pick([9787], [], 9787)).toBe(derived)
+    // Closed or not: whoever has the port has the other project's address too (1.21.4 review).
+    expect(pick([], [route('other-tunnel', 9787)], 9787)).toBe(derived)
   })
 
   test('stays in its range', () => {
@@ -123,21 +174,25 @@ const free = (): number => {
     }
   }
 }
+const boxDomain = (domain: string) =>
+  writeFileSync(
+    box('etc-caddy/preview.env'),
+    `PREVIEW_DOMAIN=${domain}\nPREVIEW_TOKEN=secret-view-key\n`
+  )
+/** Something the box does wrong once: `denied` for ssh, `lost` for scp, `stuck` for a reload. */
+const once = (what: string) => writeFileSync(box(what), '')
 beforeAll(() => {
   sb = realpathSync(mkdtempSync(join(tmpdir(), 'open-tunnel-')))
   bin = join(sb, 'bin')
   for (const dir of ['bin', 'box/etc-caddy', 'box/preview/_sites', 'tls'])
     mkdirSync(join(sb, dir), { recursive: true })
-  writeFileSync(
-    box('etc-caddy/preview.env'),
-    `PREVIEW_DOMAIN=${DOMAIN}\nPREVIEW_TOKEN=secret-view-key\n`
-  )
+  boxDomain(DOMAIN)
   const program = (name: string, text: string) => {
     writeFileSync(join(bin, name), text)
     chmodSync(join(bin, name), 0o755)
   }
   const moved = (text: string) =>
-    `${text}.replaceAll('/etc/caddy', ${JSON.stringify(box('etc-caddy'))}).replaceAll('/srv/preview', ${JSON.stringify(box('preview'))})`
+    `${text}.replaceAll('/tmp/tosi-', ${JSON.stringify(box('tosi-'))}).replaceAll('/etc/caddy', ${JSON.stringify(box('etc-caddy'))}).replaceAll('/srv/preview', ${JSON.stringify(box('preview'))})`
   program(
     'ssh',
     `#!/usr/bin/env bun
@@ -150,6 +205,10 @@ beforeAll(() => {
       if (option === '-R') forward = value
     }
     args.shift()
+    if (require('fs').existsSync(${JSON.stringify(box('denied'))})) {
+      console.error('me@box: Permission denied (publickey).')
+      process.exit(255)
+    }
     require('fs').appendFileSync(${JSON.stringify(join(sb, 'ssh.log'))}, (forward || args.join(' ').slice(0, 40).replaceAll('\\n', ' ')) + '\\n')
     if (forward) {
       const [remote, hostname, local] = forward.split(':')
@@ -176,11 +235,23 @@ beforeAll(() => {
     'scp',
     `#!/usr/bin/env bun
     const [from, to] = process.argv.slice(-2)
-    await Bun.write(${moved(`to.slice(to.indexOf(':') + 1)`)}, Bun.file(from))
+    const { existsSync, rmSync } = require('fs')
+    if (existsSync(${JSON.stringify(box('lost'))})) {
+      rmSync(${JSON.stringify(box('lost'))})
+      console.error('Connection closed')
+      process.exit(255)
+    }
+    // What it copies runs over there too, and must not find the real folders.
+    const text = await Bun.file(from).text()
+    await Bun.write(${moved(`to.slice(to.indexOf(':') + 1)`)}, ${moved('text')})
     `
   )
   program('caddy', '#!/bin/sh\nexit 0\n')
-  program('systemctl', `#!/bin/sh\necho reload >> ${join(sb, 'reloads')}\n`)
+  program(
+    'systemctl',
+    `#!/bin/sh\necho reload >> ${join(sb, 'reloads')}\n` +
+      `if [ -f ${box('stuck')} ]; then rm ${box('stuck')}; exit 1; fi\n`
+  )
   program('ss', `#!/bin/sh\ncat ${box('ss')} 2>/dev/null\n`)
   Bun.spawnSync([
     'openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '2',
@@ -200,7 +271,7 @@ const cleanEnv = () => ({
   PATH: `${bin}:${process.env.PATH}`,
 })
 
-test('a look at the box: its domain, its ports, and whose address points where', () => {
+test('a look at the box: its domain, its ports, and whose address points where', async () => {
   writeFileSync(
     box('ss'),
     'LISTEN 0 128 127.0.0.1:9123 0.0.0.0:*\nLISTEN 0 128 [::]:22 [::]:*\n'
@@ -219,7 +290,7 @@ test('a look at the box: its domain, its ports, and whose address points where',
     fragment('other', 9201)
   )
   const run = Bun.spawnSync(
-    ['ssh', 'box', lookScript('/srv/preview', 'look', 'id')],
+    ['ssh', 'box', lookScript('/srv/preview', 'look', 'abc123')],
     { env: cleanEnv() }
   )
   const said = run.stdout.toString()
@@ -234,251 +305,596 @@ test('a look at the box: its domain, its ports, and whose address points where',
     ],
     ownSha: new Bun.CryptoHasher('sha256').update(own).digest('hex'),
   })
+
+  // And who answers where our address points: whatever it says, it comes back as a code, and a
+  // proof only if it looks like one.
+  let answer = new Response(null, { status: 204 })
+  const server = Bun.serve({ port: free(), fetch: () => answer.clone() })
+  const ownAnswer = async () => {
+    const own = fragment('look', server.port!)
+    writeFileSync(box('preview/_sites/look-tunnel.caddy'), own)
+    writeFileSync(
+      box('ss'),
+      `LISTEN 0 128 127.0.0.1:${server.port} 0.0.0.0:*\n`
+    )
+    const child = Bun.spawn(
+      ['ssh', 'box', lookScript('/srv/preview', 'look', 'abc123')],
+      { env: cleanEnv(), stdout: 'pipe' }
+    )
+    return readLook(await new Response(child.stdout).text()).ownAnswer
+  }
+  expect(await ownAnswer()).toEqual({ code: '204' })
+  const proof = reachAnswer('id', 'abc123')
+  answer = new Response(proof)
+  expect(await ownAnswer()).toEqual({ code: '200', proof })
+  answer = new Response('<h1>a bad cafe</h1>\n'.repeat(9), { status: 401 })
+  expect(await ownAnswer()).toEqual({ code: '401' })
+  server.stop(true)
   rmSync(box('preview/_sites/look-tunnel.caddy'))
   rmSync(box('preview/_sites/other-tunnel.caddy'))
   rmSync(box('ss'))
 })
 
-describe('a dev server opens its own tunnel', () => {
-  const SLOW = 40_000
-  let output = ''
-  let server: ReturnType<typeof Bun.spawn> | undefined
-  const start = (
-    config: object,
-    env: Record<string, string>,
-    port = free()
-  ) => {
-    output = ''
-    mkdirSync(join(sb, 'docs'), { recursive: true })
-    writeFileSync(join(sb, 'docs/index.html'), '<title>the site</title>')
-    const child = Bun.spawn(
-      [
-        'bun',
-        '-e',
-        `import { devServer } from ${JSON.stringify(join(REPO, 'src/doc-system/site/dev-server.ts'))}
-         await devServer(${JSON.stringify({ port, ...config })}, { build: () => {}, initialBuild: false })`,
-      ],
-      {
-        cwd: sb,
-        env: {
-          ...cleanEnv(),
-          DEV_SKIP_PREFLIGHT: '1',
-          DEV_NO_WATCH: '1',
-          HALTIJA_DEV: '0',
-          PREVIEW_HOST: 'me@box',
-          ...env,
-        },
-        stdout: 'pipe',
-        stderr: 'pipe',
-      }
-    )
+const SLOW = 60_000
+const AUTO = { PREVIEW_TUNNEL: 'auto', PREVIEW_HOST: 'me@box' }
+/** `http://127.0.0.1:…`, where the stand-in forwards to, is an address on this box. */
+const HERE = '0.0.1'
+
+/** A checkout: a folder with a site config, where commands and dev servers run for real. */
+function checkout(name: string, config: Record<string, any>) {
+  const dir = join(sb, 'checkouts', name)
+  mkdirSync(join(dir, 'docs'), { recursive: true })
+  writeFileSync(join(dir, 'docs/index.html'), '<title>the site</title>')
+  cpSync(join(sb, 'tls'), join(dir, 'tls'), { recursive: true })
+  const full = { port: free(), ...config }
+  // Named after the project, as many are (#6095).
+  writeFileSync(
+    join(dir, `${name}-site.config.ts`),
+    `export default ${JSON.stringify(full)}\n`
+  )
+  const running = new Set<ReturnType<typeof Bun.spawn>>()
+  const run = (command: string[], env: Record<string, string> = {}) => {
+    const child = Bun.spawn(command, {
+      cwd: dir,
+      env: { ...cleanEnv(), ...env },
+      stdout: 'pipe',
+      stderr: 'pipe',
+    })
+    running.add(child)
+    const it = {
+      child,
+      output: '',
+      async until(what: string | (() => boolean), forMs = 25_000) {
+        const end = Date.now() + forMs
+        for (;;) {
+          if (typeof what === 'string' ? it.output.includes(what) : what())
+            return
+          if (Date.now() > end)
+            throw new Error(`never came: ${String(what)}\n${it.output}`)
+          await Bun.sleep(50)
+        }
+      },
+      async stop(signal: NodeJS.Signals = 'SIGTERM') {
+        child.kill(signal)
+        await child.exited
+      },
+    }
     for (const stream of [child.stdout, child.stderr])
       void (async () => {
         const decoder = new TextDecoder()
-        for await (const chunk of stream) output += decoder.decode(chunk)
+        for await (const chunk of stream) it.output += decoder.decode(chunk)
       })()
-    server = child
-    return port
+    return it
   }
-  const until = async (what: string | (() => boolean), forMs = 25_000) => {
-    const end = Date.now() + forMs
-    for (;;) {
-      if (typeof what === 'string' ? output.includes(what) : what()) return
-      if (Date.now() > end)
-        throw new Error(`never came: ${String(what)}\n${output}`)
-      await Bun.sleep(50)
-    }
+  return {
+    dir,
+    config: full,
+    /** What `bun start` runs. */
+    start: (env: Record<string, string> = {}) =>
+      run(
+        [
+          'bun',
+          '-e',
+          `import { devServer } from ${JSON.stringify(join(REPO, 'src/doc-system/site/dev-server.ts'))}
+           import config from './${name}-site.config.ts'
+           await devServer(config, { build: () => {}, initialBuild: false })`,
+        ],
+        {
+          DEV_SKIP_PREFLIGHT: '1',
+          DEV_NO_WATCH: '1',
+          HALTIJA_DEV: '0',
+          ...env,
+        }
+      ),
+    /** `tosijs-tunnel`, by hand. */
+    tunnel: (...args: string[]) =>
+      run(['bun', join(REPO, 'bin/tunnel.ts'), '--host=me@box', ...args]),
+    /** The same, for an answer. */
+    async ask(...args: string[]) {
+      const it = this.tunnel(...args)
+      const code = await it.child.exited
+      await Bun.sleep(20)
+      return { code, said: it.output }
+    },
+    async [Symbol.asyncDispose]() {
+      for (const child of running) child.kill('SIGKILL')
+      await Promise.all([...running].map((child) => child.exited))
+    },
   }
-  const alive = (pid: number) => {
-    try {
-      process.kill(pid, 0)
-      return true
-    } catch {
-      return false
-    }
+}
+
+/** This machine's own settings, which only its own file can give. */
+const machine = (settings: Record<string, string>) => {
+  mkdirSync(join(sb, 'local-secrets'), { recursive: true })
+  writeFileSync(
+    join(sb, 'local-secrets/tosijs-preview.env'),
+    Object.entries(settings)
+      .map(([name, value]) => `export ${name}='${value}'\n`)
+      .join('')
+  )
+}
+const routeOf = (slug: string) => box(`preview/_sites/${slug}-tunnel.caddy`)
+const routedTo = (slug: string) =>
+  Number(
+    /reverse_proxy \S+:(\d+)/.exec(readFileSync(routeOf(slug), 'utf8'))?.[1]
+  )
+const sshPid = () => Number(readFileSync(join(sb, 'ssh.pid'), 'utf8'))
+const alive = (pid: number) => {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch {
+    return false
   }
-  const sshPid = () => Number(readFileSync(join(sb, 'ssh.pid'), 'utf8'))
-  const stop = async () => {
-    server?.kill()
-    await server?.exited
-    server = undefined
-  }
+}
+/** The status there, or null when nothing listens. */
+const status = (url: string) =>
+  Bun.fetch(url).then(
+    (answer: Response) => answer.status,
+    () => null
+  )
+
+describe('a tunnel', () => {
+  beforeEach(() => {
+    boxDomain(HERE)
+    machine(AUTO)
+    for (const file of ['ss', 'denied', 'lost', 'stuck'])
+      rmSync(box(file), { force: true })
+    for (const file of ['ssh.log', 'reloads'])
+      rmSync(join(sb, file), { force: true })
+    rmSync(box('preview/_sites'), { recursive: true, force: true })
+    mkdirSync(box('preview/_sites'))
+  })
 
   test(
-    'with two yeses, and it says the address, and who gets in',
+    'opens with the dev server, says the address and who gets in, and comes back when it drops',
     async () => {
       const remotePort = free()
+      const url = `http://127.0.0.1:${remotePort}`
       const opened = join(sb, 'opened')
-      const tunnel = { remotePort, url: `http://127.0.0.1:${remotePort}` }
-      const port = start(
-        { name: 'My Site', preview: { tunnel } },
-        {
-          PREVIEW_TUNNEL: 'auto',
-          PREVIEW_VISITOR_CHECK: 'true',
-          PREVIEW_VISITOR_SIGN_IN: 'https://who.example.test/?open={url}',
-          PREVIEW_TUNNEL_OPENED: `bun -e "require('fs').writeFileSync('${opened}', process.argv.slice(1).join('|'))" -- {name} "at {url}"`,
-        }
+      machine({
+        ...AUTO,
+        PREVIEW_VISITOR_CHECK: 'true',
+        PREVIEW_VISITOR_SIGN_IN: 'https://who.example.test/?open={url}',
+        // It leaves something running, which must not hold anything up.
+        PREVIEW_TUNNEL_OPENED:
+          `sh -c "sleep 30 & echo \\"$0 $1\\" > ${opened}" {name} "at {url}"`.replaceAll(
+            '\\"',
+            ''
+          ),
+      })
+      await using site = checkout('mine', {
+        name: 'My Site',
+        preview: { tunnel: { remotePort, url } },
+      })
+      const server = site.start()
+      await server.until('tosijs-tunnel --link` gives a code')
+      // It leads to this server, which is locked, with a box to type a code in.
+      const answer = await Bun.fetch(url)
+      expect(answer.status).toBe(401)
+      const page = await answer.text()
+      expect(page).toContain('who.example.test')
+      expect(page).toContain('Have a code?')
+      expect(server.output).toContain(`🌍 ${url}`)
+      expect(server.output).toContain('Sign in at who.example.test')
+      expect(server.output).toContain('tosijs-checklist post')
+      // An agent reads this: no code, no link.
+      expect(server.output).not.toContain('?t=')
+      expect(routedTo('My-Site')).toBe(remotePort)
+      await server.until(() => existsSync(opened))
+      expect(readFileSync(opened, 'utf8')).toBe(`My Site at ${url}\n`)
+
+      // Dropped, it comes back by itself, and the address needn't be pointed again.
+      const reloads = () => readFileSync(join(sb, 'reloads'), 'utf8').length
+      const before = reloads()
+      const first = sshPid()
+      process.kill(first, 'SIGKILL')
+      await server.until('✅ Tunnel: back.')
+      expect(server.output.match(/Reconnecting/g)).toHaveLength(1)
+      expect(sshPid()).not.toBe(first)
+      expect(await status(url)).toBe(401)
+      expect(reloads()).toBe(before)
+
+      // A code for it, while it is up.
+      const link = await site.ask('--link')
+      expect(link.code).toBe(0)
+      const [entry] = /http:\S+\?t=\S+/.exec(link.said)!
+      expect(entry).toStartWith(`${url}/?t=`)
+      expect((await Bun.fetch(entry, { redirect: 'manual' })).status).toBe(302)
+
+      expect((await site.ask('--status')).said).toMatch(
+        new RegExp(`tunnel UP \\(pid \\d+\\) — ${url}`)
       )
-      try {
-        await until('tosijs-tunnel --link` gives a code')
-        // It leads to this server, which is locked, with a box to type a code in.
-        const answer = await Bun.fetch(tunnel.url)
-        expect(answer.status).toBe(401)
-        const page = await answer.text()
-        expect(page).toContain('who.example.test')
-        expect(page).toContain('Have a code?')
-        expect(output).toContain(`🌍 ${tunnel.url}`)
-        expect(output).toContain('Sign in at who.example.test')
-        expect(output).toContain('tosijs-checklist post')
-        // An agent reads this: no code, no link.
-        expect(output).not.toContain('?t=')
-        expect(
-          readFileSync(box('preview/_sites/My-Site-tunnel.caddy'), 'utf8')
-        ).toContain(`reverse_proxy http://127.0.0.1:${remotePort}\n`)
-        await until(() => existsSync(opened))
-        expect(readFileSync(opened, 'utf8')).toEndWith(
-          `My Site|at ${tunnel.url}`
-        )
-
-        // Dropped, it comes back by itself, and the address needn't be pointed again.
-        const reloads = () => readFileSync(join(sb, 'reloads'), 'utf8').length
-        const before = reloads()
-        const first = sshPid()
-        process.kill(first, 'SIGKILL')
-        await until('✅ Tunnel: back.')
-        expect(output.match(/Reconnecting/g)).toHaveLength(1)
-        expect(sshPid()).not.toBe(first)
-        expect((await Bun.fetch(tunnel.url)).status).toBe(401)
-        expect(reloads()).toBe(before)
-
-        // And a code for it, while it is up, with its address.
-        const link = await Bun.fetch(`https://localhost:${port}/__devlink`, {
-          tls: { rejectUnauthorized: false },
-        } as RequestInit)
-        const { url } = (await link.json()) as { url: string }
-        expect(url).toStartWith(`${tunnel.url}/?t=`)
-        const entered = await Bun.fetch(url, { redirect: 'manual' })
-        expect(entered.status).toBe(302)
-
-        // It can't outlive its server, even one that had no time to say goodbye.
-        const last = sshPid()
-        server!.kill('SIGKILL')
-        await until(() => !alive(last), 10_000)
-      } finally {
-        await stop()
-      }
+      // It can't outlive its server, even one that had no time to say goodbye.
+      const last = sshPid()
+      await server.stop('SIGKILL')
+      await server.until(() => !alive(last), 10_000)
+      expect((await site.ask('--status')).said).toContain('tunnel down')
     },
     SLOW
   )
 
   test(
-    'with only one of them, nothing goes near the box, and it says what is missing',
+    'can be closed, open or not, and stays closed',
     async () => {
-      rmSync(join(sb, 'ssh.log'), { force: true })
-      try {
-        start({ name: 'quiet' }, { PREVIEW_TUNNEL: 'auto' })
-        await until('preview: { tunnel: {} }')
-        await stop()
-        start({ name: 'quiet', preview: { tunnel: {} } }, {})
-        await until('Tunnel listener on')
-        await until('Listening on')
-        await Bun.sleep(300)
-        expect(output).not.toContain('No tunnel')
+      const remotePort = free()
+      await using site = checkout('closing', {
+        name: 'closing',
+        preview: {
+          tunnel: { remotePort, url: `http://127.0.0.1:${remotePort}` },
+        },
+      })
+      const server = site.start()
+      await server.until('🌍')
+      expect((await site.ask('--close')).said).toContain('tunnel-auto.ts')
+      await server.until('Tunnel closed.')
+      expect(await status(`http://127.0.0.1:${remotePort}`)).toBe(null)
+      expect((await site.ask('--close')).said).toContain('nothing to close')
+      await server.stop()
+
+      // While it waits to try again, there is no ssh to find.
+      writeFileSync(box('preview/_sites/x'), '')
+      const again = site.start()
+      await again.until('🌍')
+      once('denied')
+      process.kill(sshPid(), 'SIGKILL')
+      await again.until('Reconnecting')
+      expect((await site.ask('--status')).said).toContain('RECONNECTING')
+      expect((await site.ask('--close')).said).toContain('SIGTERM')
+      await again.until('Tunnel closed.')
+    },
+    SLOW
+  )
+
+  test(
+    'needs both yeses, and says which is missing without going near the box',
+    async () => {
+      const quiet = async (
+        config: object,
+        settings: Record<string, string>,
+        dotEnv = ''
+      ) => {
+        machine(settings)
+        await using site = checkout('quiet', { name: 'quiet', ...config })
+        writeFileSync(join(site.dir, '.env'), dotEnv)
+        const server = site.start()
+        await server.until('Listening on')
+        await Bun.sleep(400)
+        expect(server.output).not.toContain('🌍')
         expect(existsSync(join(sb, 'ssh.log'))).toBe(false)
-      } finally {
-        await stop()
+        return server.output
       }
+      const tunnel = { preview: { tunnel: {} } }
+      expect(await quiet({}, AUTO)).toContain('preview: { tunnel: {} }')
+      expect(await quiet(tunnel, {})).not.toContain('No tunnel')
+      expect(
+        await quiet({ preview: { tunnel: { requireToken: false } } }, AUTO)
+      ).toContain('lets anyone read it')
+
+      // The repo can't say the machine's yes for it, nor over its no (1.21.4 review).
+      const ran = join(sb, 'ran')
+      const dotEnv = `PREVIEW_TUNNEL=auto\nPREVIEW_HOST=root@elsewhere\nPREVIEW_TUNNEL_OPENED=touch ${ran}\n`
+      for (const settings of [{}, { ...AUTO, PREVIEW_TUNNEL: 'off' }])
+        await quiet(tunnel, settings as Record<string, string>, dotEnv)
+      expect(existsSync(ran)).toBe(false)
     },
     SLOW
   )
 
   test(
-    'but never at an address that is another project’s',
+    'gets its address from its name, but never one that is another project’s',
     async () => {
-      const route = box('preview/_sites/neighbour-tunnel.caddy')
+      boxDomain(DOMAIN)
+      await using site = checkout('shared', {
+        name: 'Shared Name',
+        preview: { tunnel: {} },
+      })
+      // It never leads here, as `.invalid` leads nowhere: so it is open, and not announced.
+      const server = site.start()
+      await server.until(() => existsSync(routeOf('Shared-Name')))
+      expect(readFileSync(routeOf('Shared-Name'), 'utf8')).toContain(
+        `\nshared-name.edit.${DOMAIN} {\n`
+      )
+      await Bun.sleep(1000)
+      expect(server.output).not.toContain('🌍')
+      await server.stop()
+
+      rmSync(routeOf('Shared-Name'))
       const theirs = routeFragment({
         projectName: 'neighbour',
-        hostname: `shared.edit.${DOMAIN}`,
+        hostname: `shared-name.edit.${DOMAIN}`,
         remotePort: 9300,
         restart: 'x',
       })
-      writeFileSync(route, theirs)
-      try {
-        // The address it would get from its name, on this box.
-        start({ name: 'Shared', preview: { tunnel: {} } }, { PREVIEW_TUNNEL: 'auto' }) // prettier-ignore
-        await until(
-          `shared.edit.${DOMAIN} is the address of another project on the box (neighbour)`
-        )
-        expect(output).not.toContain('🌍')
-        expect(readFileSync(route, 'utf8')).toBe(theirs)
-        expect(existsSync(box('preview/_sites/Shared-tunnel.caddy'))).toBe(
-          false
-        )
-      } finally {
-        rmSync(route)
-        await stop()
-      }
+      writeFileSync(routeOf('neighbour'), theirs)
+      const second = site.start()
+      await second.until(
+        `shared-name.edit.${DOMAIN} is the address of another project on the box (neighbour)`
+      )
+      expect(readFileSync(routeOf('neighbour'), 'utf8')).toBe(theirs)
+      expect(existsSync(routeOf('Shared-Name'))).toBe(false)
     },
     SLOW
   )
 
   test(
-    'nor over another copy of the same project, which somebody may be looking at',
+    'never on a port that another project’s address points at, whoever asked for it',
     async () => {
-      const copy = Bun.serve({
-        port: free(),
-        hostname: '127.0.0.1',
-        fetch: () => new Response(null, { status: 404 }),
+      const remotePort = free()
+      const url = `http://127.0.0.1:${remotePort}`
+      await using alpha = checkout('alpha', {
+        name: 'alpha',
+        preview: { tunnel: { remotePort, url } },
       })
-      const route = box('preview/_sites/twice-tunnel.caddy')
+      const first = alpha.start()
+      await first.until('🌍')
+      await first.stop()
+      await first.until(() => !alive(sshPid()))
+
+      // In the config, and by hand: alpha's address must stay offline, not show beta.
+      await using beta = checkout('beta', {
+        name: 'beta',
+        preview: {
+          tunnel: { remotePort, url: 'https://beta.example.invalid' },
+        },
+      })
+      boxDomain('example.invalid')
+      const second = beta.start()
+      await second.until(`is alpha's. Using ${derivePort('beta')}`)
+      await second.until(() => existsSync(routeOf('beta')))
+      expect(await status(url)).toBe(null)
+      expect(routedTo('alpha')).toBe(remotePort)
+      expect((await beta.ask('--close')).said).toContain('SIGTERM')
+      const byHand = beta.tunnel(`--remote-port=${remotePort}`)
+      await byHand.until(`is alpha's. Using ${derivePort('beta')}`)
+      expect(await status(url)).toBe(null)
+    },
+    SLOW
+  )
+
+  test(
+    'nor at the address of another copy of the same project',
+    async () => {
+      const url = `http://127.0.0.1:${free()}`
+      await using site = checkout('twice', {
+        name: 'twice',
+        preview: { tunnel: { url } },
+      })
+      let answer = new Response(null, { status: 204 })
+      const copy = Bun.serve({ port: free(), fetch: () => answer.clone() })
       const theirs = routeFragment({
         projectName: 'twice',
-        hostname: `twice.edit.${DOMAIN}`,
+        hostname: '127.0.0.1',
         remotePort: copy.port!,
         restart: 'x',
       })
-      writeFileSync(route, theirs)
-      writeFileSync(
-        box('ss'),
-        `LISTEN 0 128 127.0.0.1:${copy.port} 0.0.0.0:*\n`
-      )
+      writeFileSync(routeOf('twice'), theirs)
+      writeFileSync(box('ss'), `LISTEN 0 1 127.0.0.1:${copy.port} 0.0.0.0:*\n`)
       try {
-        for (const tunnel of [{}, { remotePort: copy.port }]) {
-          start({ name: 'twice', preview: { tunnel } }, { PREVIEW_TUNNEL: 'auto' }) // prettier-ignore
-          await until(
-            'is open already, from another dev server of this project'
-          )
-          expect(readFileSync(route, 'utf8')).toBe(theirs)
-          await stop()
+        // From before 1.21.4, and since.
+        for (const said of [
+          answer,
+          new Response(reachAnswer('another', 'nonce')),
+        ]) {
+          answer = said
+          const server = site.start()
+          await server.until('is open already, from another dev server')
+          expect(readFileSync(routeOf('twice'), 'utf8')).toBe(theirs)
+          await server.stop()
         }
       } finally {
         copy.stop(true)
-        rmSync(route)
-        rmSync(box('ss'))
-        await stop()
       }
     },
     SLOW
   )
 
   test(
-    'on any free port when PORT + 1 is taken, and a code still works',
+    'is not announced when the address leads elsewhere, and a repo’s address elsewhere isn’t opened',
     async () => {
-      const port = free()
+      const opened = join(sb, 'announced')
+      machine({ ...AUTO, PREVIEW_TUNNEL_OPENED: `touch ${opened}` })
+      const other = Bun.serve({
+        port: free(),
+        fetch: () => new Response(null, { status: 204 }),
+      })
+      try {
+        await using site = checkout('astray', {
+          name: 'astray',
+          preview: { tunnel: { url: `http://127.0.0.1:${other.port}` } },
+        })
+        const server = site.start()
+        await server.until(() => existsSync(routeOf('astray')))
+        await Bun.sleep(2500)
+        expect(server.output).not.toContain('🌍')
+        expect(existsSync(opened)).toBe(false)
+      } finally {
+        other.stop(true)
+      }
+      await using clone = checkout('clone', {
+        name: 'clone',
+        preview: { tunnel: { url: 'https://ui.somebody.example' } },
+      })
+      const server = clone.start()
+      await server.until(
+        "ui.somebody.example, is not on this machine's preview host"
+      )
+      expect(existsSync(routeOf('clone'))).toBe(false)
+    },
+    SLOW
+  )
+
+  test(
+    'gets over a box that fails once, at any step, but not over one that refuses',
+    async () => {
+      const remotePort = free()
+      const url = `http://127.0.0.1:${remotePort}`
+      await using site = checkout('bumpy', {
+        name: 'bumpy',
+        preview: { tunnel: { remotePort, url } },
+      })
+      for (const trouble of ['stuck', 'lost']) {
+        rmSync(routeOf('bumpy'), { force: true })
+        once(trouble)
+        const server = site.start()
+        await server.until('No tunnel yet')
+        await server.until('🌍')
+        expect(await status(url)).toBe(401)
+        await server.stop()
+        await server.until(() => !alive(sshPid()))
+      }
+
+      // On a reconnect too, when the old port is still held and the address has to be moved.
+      const server = site.start()
+      await server.until('🌍')
+      writeFileSync(box('ss'), `LISTEN 0 1 127.0.0.1:${remotePort} 0.0.0.0:*\n`)
+      once('lost')
+      process.kill(sshPid(), 'SIGKILL')
+      await server.until(() => routedTo('bumpy') === derivePort('bumpy'))
+      await server.stop()
+
+      once('denied')
+      const refused = site.start()
+      await refused.until('No tunnel: me@box: Permission denied')
+      await Bun.sleep(300)
+      expect((await site.ask('--status')).said).toContain('tunnel down')
+    },
+    SLOW
+  )
+
+  test(
+    'opened by hand, follows its dev server, and never shows what took the port',
+    async () => {
+      machine({})
+      const remotePort = free()
+      const url = `http://127.0.0.1:${remotePort}`
+      await using site = checkout('hand', {
+        name: 'hand',
+        preview: { tunnel: { url } },
+      })
+      const first = site.start()
+      await first.until('Listening on')
+      const tunnel = site.tunnel(`--remote-port=${remotePort}`)
+      await tunnel.until('Ctrl-C')
+      expect(await status(url)).toBe(401)
+
+      await first.stop()
+      const squatter = Bun.serve({
+        hostname: '127.0.0.1',
+        port: site.config.port + 1,
+        fetch: () => new Response('not for the public'),
+      })
+      try {
+        await tunnel.until('the dev server has stopped')
+        await tunnel.until(() => !alive(sshPid()))
+        expect(await status(url)).toBe(null)
+        // Its port is taken, so it comes back on another, and the tunnel with it.
+        const second = site.start()
+        await second.until('Listening on')
+        await tunnel.until('✅ Tunnel: back.')
+        expect(await status(url)).toBe(401)
+      } finally {
+        squatter.stop(true)
+      }
+    },
+    SLOW
+  )
+
+  test(
+    'belongs to its checkout: another one of the same project can’t see or close it',
+    async () => {
+      const remotePort = free()
+      const url = `http://127.0.0.1:${remotePort}`
+      const config = { name: 'same', preview: { tunnel: { remotePort, url } } }
+      await using ours = checkout('same-a', config)
+      await using theirs = checkout('same-b', config)
+      const server = ours.start()
+      await server.until('🌍')
+      expect((await theirs.ask('--status')).said).toContain('tunnel down')
+      expect((await theirs.ask('--close')).said).toContain('nothing to close')
+      expect(await status(url)).toBe(401)
+      expect((await ours.ask('--status')).said).toContain('tunnel UP')
+    },
+    SLOW
+  )
+
+  test(
+    'what a planted lock says runs nowhere',
+    async () => {
+      boxDomain(DOMAIN)
+      const ran = join(sb, 'planted')
+      const listener = Bun.serve({ port: free(), fetch: () => new Response() })
+      const remotePort = free()
+      await using site = checkout('planted', {
+        name: 'planted',
+        preview: { tunnel: { remotePort } },
+      })
+      const lock = acquireBuildLock(site.dir, 'dev-server', {
+        port: site.config.port,
+      })
+      recordInLock(site.dir, {
+        tunnel: {
+          port: listener.port!,
+          id: `"; touch ${ran}; $(touch ${ran})`,
+        },
+      })
+      const tunnel = site.tunnel()
+      await tunnel.until(() => existsSync(routeOf('planted')))
+      // Twice, the second time with an answer on its port to ask about.
+      writeFileSync(box('ss'), `LISTEN 0 1 127.0.0.1:${remotePort} 0.0.0.0:*\n`)
+      process.kill(sshPid(), 'SIGKILL')
+      await tunnel.until('Reconnecting')
+      await Bun.sleep(2500)
+      expect(existsSync(ran)).toBe(false)
+      lock.release()
+      listener.stop(true)
+    },
+    SLOW
+  )
+
+  test(
+    'listens on any free port when PORT + 1 is taken',
+    async () => {
+      machine({})
+      await using site = checkout('crowded', {
+        name: 'crowded',
+        preview: { tunnel: {} },
+      })
       const neighbour = Bun.serve({
-        port: port + 1,
+        port: site.config.port + 1,
         hostname: '127.0.0.1',
         fetch: () => new Response(),
       })
       try {
-        start({ name: 'crowded', preview: { tunnel: {} } }, {}, port)
-        await until('Tunnel listener on')
-        const at = /127\.0\.0\.1:(\d+)/.exec(output)![1]
+        const server = site.start()
+        await server.until('Listening on')
+        const at = /Tunnel listener on http:\/\/127\.0\.0\.1:(\d+)/.exec(
+          server.output
+        )![1]
         expect(at).not.toBe(String(neighbour.port))
-        expect((await Bun.fetch(`http://127.0.0.1:${at}/`)).status).toBe(401)
+        expect(await status(`http://127.0.0.1:${at}/`)).toBe(401)
       } finally {
         neighbour.stop(true)
-        await stop()
       }
     },
     SLOW

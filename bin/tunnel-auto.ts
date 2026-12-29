@@ -6,8 +6,11 @@ server does, however it ends.
 Not a command: the dev server hands it what it needs in TOSIJS_TUNNEL.
 */
 
-import { keepTunnelOpen } from './open-tunnel.ts'
-import { runOpened } from '../dist/doc-system/site/auto-tunnel.js'
+import { holdTunnel, keepTunnelOpen, noteTunnel } from './open-tunnel.ts'
+import {
+  runOpened,
+  TUNNEL_NOT_OURS,
+} from '../dist/doc-system/site/auto-tunnel.js'
 import type { TunnelFacts } from '../dist/doc-system/site/auto-tunnel.js'
 import { previewRootFor } from './resolve-site-config.ts'
 
@@ -20,23 +23,44 @@ if (!process.env.TOSIJS_TUNNEL || !process.send) {
 const facts = JSON.parse(process.env.TOSIJS_TUNNEL) as TunnelFacts
 
 const closing = new AbortController()
-const close = () => closing.abort()
+const close = () => {
+  closing.abort()
+  // Whatever is still waiting for the box waits for nobody.
+  setTimeout(() => process.exit(0), 2000)
+}
 process.on('disconnect', close)
 process.on('SIGINT', close)
 process.on('SIGTERM', close)
 
+// The one from before a restart may be on its way out.
+let held = holdTunnel(facts.checkout)
+for (let i = 0; i < 20 && !held.ok && !closing.signal.aborted; i++) {
+  await Bun.sleep(500)
+  held = holdTunnel(facts.checkout)
+}
+if (!held.ok) {
+  console.log(
+    `The tunnel is open already (pid ${held.holder?.pid}), by \`tosijs-tunnel\` or another dev server here.`
+  )
+  process.exit(TUNNEL_NOT_OURS)
+}
+process.on('exit', held.release)
+
 const code = await keepTunnelOpen({
   ...facts,
+  server: () => facts.server,
   root: previewRootFor(
     facts.path ?? '/srv/preview/placeholder',
     facts.caddySitesDir
   ),
   auto: true,
   signal: closing.signal,
-  onUp: async (url) => {
+  onChange: (url) => noteTunnel(facts.checkout, url),
+  onUp: (url) => {
     process.send!({ url })
-    const problem = await runOpened(facts.opened, facts.projectName, url)
-    if (problem) console.warn(`⚠️  PREVIEW_TUNNEL_OPENED: ${problem}`)
+    void runOpened(facts.opened, facts.projectName, url).then((problem) => {
+      if (problem) console.warn(`⚠️  PREVIEW_TUNNEL_OPENED: ${problem}`)
+    })
   },
 })
 process.exit(code)
