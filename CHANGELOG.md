@@ -36,6 +36,10 @@
 - The commands find a site config named after its project, like `my-project-site.config.ts`, if there
   is just one (#6095).
 - A route that the box's Caddy didn't take up is put back, so that the next try does it again.
+- **`<tosi-otp>` stayed disabled for good** once a fieldset it is in had been disabled, as a form's
+  often is while it is sent. It is now disabled with its fieldset, and only as long (#4361). The
+  next tosijs needs this fix: with an older tosijs-ui, the field there looks enabled in a disabled
+  fieldset.
 - A brace in a project's name can't have the box fill in one of its settings on the page it shows
   while a workspace is offline.
 

@@ -381,7 +381,7 @@ export class TosiOtp extends withAttributes({
     ':host input.masked': {
       '-webkit-text-security': 'disc',
     },
-    ':host([disabled]) [part="field"]': {
+    ':host(:disabled) [part="field"]': {
       opacity: 0.5,
     },
     ':host [part="error"]': {
@@ -669,6 +669,12 @@ export class TosiOtp extends withAttributes({
     keepNamed(this, this.#nameInput)
   }
 
+  // Not put in `disabled`, which is its author's: enabling the fieldset would then change nothing
+  // about it, and it would stay disabled for good.
+  formDisabledCallback(): void {
+    this.queueRender()
+  }
+
   #nameInput = (): void => {
     this.parts.input.setAttribute('aria-label', this.accessibleName())
   }
@@ -704,7 +710,7 @@ export class TosiOtp extends withAttributes({
     input.inputMode = numeric ? 'numeric' : 'text'
     input.pattern = numeric ? '[0-9]*' : '[A-Za-z0-9]*'
     input.autocapitalize = numeric ? 'off' : 'characters'
-    input.disabled = this.disabled
+    input.disabled = this.disabled || this.matches(':disabled')
     input.classList.toggle('masked', this.masked)
     this.#nameInput()
 
