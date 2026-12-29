@@ -18,6 +18,29 @@ import {
 } from './resolve-site-config.ts'
 import type { GlobalKeys } from '../dist/doc-system/site/dev-auth.js'
 
+/*
+What `ssh -R` forwards to: 127.0.0.1, the one address the tunnel listener is on, never
+`localhost`. ssh tries `localhost` over IPv6 first, where another project's dev server can hold
+the same port number (it listens on every address, and macOS allows both). It did, on 2026-12-29:
+tosijs-product's dev port is our tunnel port, so our public address reached their server.
+*/
+export const forwardSpec = (remotePort: number, localPort: number): string =>
+  `${remotePort}:127.0.0.1:${localPort}`
+
+/**
+ * A pgrep pattern for only OUR forward, so --close can't end someone else's. It also finds one
+ * an older version opened, to `localhost`.
+ *
+ * `host` goes into a REGEX, so it is escaped: unescaped, `me@a.b` also matches `me@axb`.
+ */
+export const forwardPattern = (
+  remotePort: number,
+  localPort: number,
+  host: string
+): string =>
+  `ssh .*-R ${remotePort}:(127\\.0\\.0\\.1|localhost):${localPort} ` +
+  host.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
 export type LinkKind = 'edit' | 'view'
 
 export interface DevLinkAnswer {

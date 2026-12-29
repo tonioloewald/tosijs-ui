@@ -15,6 +15,8 @@ import { resolveGlobalKeys } from './resolve-site-config.ts'
 import { acquireBuildLock } from '../src/doc-system/site/build-lock.ts'
 import {
   askDevServer,
+  forwardPattern,
+  forwardSpec,
   globalLinks,
   registerShortCode,
   startLinkLines,
@@ -43,6 +45,32 @@ const DEVICE = 'k3j9x0q2ab'
 // For the bin-level test, whose read-back goes over real `fetch`: `.invalid` never resolves
 // (RFC 6761), so it fails at once and offline alike, as a box with no short links would.
 const BIN_DOMAIN = 'dev.example.invalid'
+
+describe('what the tunnel forwards to', () => {
+  const HOST = 'me@box.example.com'
+  const commandLine = (forward: string, host = HOST) =>
+    `ssh -N -o ServerAliveCountMax=3 -R ${forward} ${host}`
+  const ours = (command: string) =>
+    new RegExp(forwardPattern(9787, 8788, HOST)).test(command)
+
+  test('the address our listener is on, not a name another server can answer to', () => {
+    expect(forwardSpec(9787, 8788)).toBe('9787:127.0.0.1:8788')
+  })
+
+  test('--status and --close find it, and one an older version opened', () => {
+    expect(ours(commandLine(forwardSpec(9787, 8788)))).toBe(true)
+    expect(ours(commandLine('9787:localhost:8788'))).toBe(true)
+  })
+
+  test('and nobody else’s', () => {
+    expect(ours(commandLine('9665:127.0.0.1:8788'))).toBe(false)
+    expect(ours(commandLine('9787:127.0.0.1:8789'))).toBe(false)
+    expect(ours(commandLine('9787:127a0b0c1:8788'))).toBe(false)
+    expect(ours(commandLine('9787:127.0.0.1:8788', 'me@boxxexample.com'))).toBe(
+      false
+    )
+  })
+})
 
 let root: string
 let tlsDir: string

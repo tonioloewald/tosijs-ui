@@ -40,6 +40,8 @@ import {
 import {
   askDevServer,
   fetchText,
+  forwardPattern,
+  forwardSpec,
   globalLinks as globalLinksFor,
   sshTo,
   startLinkLines,
@@ -248,19 +250,9 @@ if (!host) {
   process.exit(1)
 }
 
-/*
-pgrep pattern that matches only OUR forward, so --close can't kill someone else's.
-
-`host` is interpolated into a REGEX, so it must be escaped: it is user config
-(`user@box.example.com`), and an unescaped `.` matches any character while `+`, `(` or
-`*` change the pattern's meaning outright. Unescaped, `me@a.b` also matches `me@axb`.
-*/
-const rx = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 console.log(`🔌 tunnel host: ${host}  (from ${hostSource})`)
 
-const pattern = `ssh .*-R ${remotePort}:localhost:${tunnelLocalPort} ${rx(
-  String(host)
-)}`
+const pattern = forwardPattern(remotePort, tunnelLocalPort, String(host))
 
 async function running(): Promise<number[]> {
   const out = await $`pgrep -f ${pattern}`.nothrow().quiet().text()
@@ -463,7 +455,7 @@ if (has('status')) {
   gives the consumer smoke lane something real to assert on.
   */
   console.log(
-    `  forwards localhost:${tunnelLocalPort} → ${
+    `  forwards 127.0.0.1:${tunnelLocalPort} → ${
       host ?? '<no host configured>'
     } :${remotePort}  (dev server on :${localPort})`
   )
@@ -659,7 +651,7 @@ if (publicUrl) {
   }
 }
 
-console.log(`\n🔌 ${host}  :${remotePort} → localhost:${tunnelLocalPort}`)
+console.log(`\n🔌 ${host}  :${remotePort} → 127.0.0.1:${tunnelLocalPort}`)
 /*
 Only claim the URL works if the route was actually registered.
 
@@ -693,7 +685,7 @@ const proc = Bun.spawn(
     '-o',
     'ServerAliveCountMax=3',
     '-R',
-    `${remotePort}:localhost:${tunnelLocalPort}`,
+    forwardSpec(remotePort, tunnelLocalPort),
     host,
   ],
   { stdout: 'inherit', stderr: 'inherit' }

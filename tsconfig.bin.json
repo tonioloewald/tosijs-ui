@@ -28,5 +28,11 @@
   // only), and `src/doc-system/highlight.ts` names 27 of them. bin code imports that module
   // transitively, so this project needs the ambient declaration too. Safe here in a way the
   // note above forbids for tsconfig.json: this project is noEmit, so nothing relocates.
-  "include": ["bin/**/*.ts", "src/prismjs-components.d.ts"]
+  // `import.meta.inlineTest`, in component code bin reaches through that module, is declared in
+  // src/inline-tests.
+  "include": [
+    "bin/**/*.ts",
+    "src/prismjs-components.d.ts",
+    "src/inline-tests/index.ts"
+  ]
 }
