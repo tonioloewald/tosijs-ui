@@ -88,7 +88,17 @@ async function run(tsc, cwd, args) {
         new Response(child.stderr).text(),
         child.exited,
     ]);
-    return out + err;
+    const said = out + err;
+    /*
+    No complaint is only good news from a `tsc` that was there to the end: one that is killed, for its
+    memory say, has none either, and a `strict` build passed with nothing checked (1.22.0 review, R1).
+    */
+    const ended = child.signalCode
+        ? `it was stopped (${child.signalCode})`
+        : child.exitCode && !said.trim()
+            ? `it ended with ${child.exitCode} and said nothing`
+            : null;
+    return { said, ended };
 }
 /** Runs `tsc` over `files` in `dir`. What it says about anything else is in `other`. */
 async function complaintsAbout(tsc, dir, files, config, globals = []) {
@@ -103,7 +113,14 @@ async function complaintsAbout(tsc, dir, files, config, globals = []) {
         const other = [];
         let last;
         // In `dir`, so that is where the paths start.
-        const said = await run(tsc, dir, ['-p', '.', '--pretty', 'false']);
+        const { said, ended } = await run(tsc, dir, [
+            '-p',
+            '.',
+            '--pretty',
+            'false',
+        ]);
+        if (ended)
+            other.push(ended);
         for (const text of said.split('\n')) {
             const found = /^(.+?)\((\d+),\d+\): error TS(\d+): (.*)$/.exec(text);
             if (found) {
@@ -153,12 +170,12 @@ export async function typeCheckExamples(docs, { root: project, tsc, contextKeys 
     // As `tsc` reads it: `extends` followed, and `include` made a list of files.
     let config = {};
     if (existsSync(path.join(root, 'tsconfig.json'))) {
-        const said = await run(tsc, root, ['--showConfig', '-p', '.']);
+        const { said, ended } = await run(tsc, root, ['--showConfig', '-p', '.']);
         try {
             config = JSON.parse(said);
         }
         catch {
-            unchecked.push(`tsconfig.json was not used in checking the examples: ${said.trim()}`);
+            unchecked.push(`tsconfig.json was not used in checking the examples: ${ended ?? said.trim()}`);
         }
     }
     const own = (config.files ?? []).map((name) => path.resolve(root, name));

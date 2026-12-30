@@ -379,7 +379,7 @@ To find form-associated components, grep `src/` for `formAssociated = true`.
 
 Public surface (this is the contract; the pre-1.7 ACE `theme`/`options` props were **dropped** — breaking):
 
-- `value` — the code; `mode` — language (`javascript`, `typescript`, `tjs`, `ajs`, `css`, `html`, `markdown`)
+- `value` — the code; `mode` — language (`javascript`, `typescript`, `css`, `html`, `markdown`, and until 1.23 `tjs` and `ajs`); `registerEditorMode(mode, load)` adds one
 - `disabled` → CM `readOnly`
 - `change` event fires on edits (`detail.value`)
 - `editor` property exposes the underlying CM `EditorView` (undefined until loaded)
@@ -390,7 +390,7 @@ Public surface (this is the contract; the pre-1.7 ACE `theme`/`options` props we
 
 ### Subpath Exports & Tree-Shaking
 
-`package.json` `exports` expose stable subpaths — `tosijs-ui/site`, `/icons`, `/code-editor`, `/live-example`, `/doc-browser`, `/diff`, `/theme`, `/theme-presets`, `/theme-editor`, `/checklist`, `/checklist-client`, `/checklist-panel` — plus a `./*` wildcard so `import 'tosijs-ui/rating'` resolves to `dist/rating.js` and registers just that element.
+`package.json` `exports` expose stable subpaths — `tosijs-ui/site`, `/icons`, `/code-editor`, `/live-example`, `/doc-browser`, `/diff`, `/theme`, `/theme-presets`, `/theme-editor`, `/checklist`, `/checklist-client`, `/checklist-panel`, `/inline-tests` — plus a `./*` wildcard so `import 'tosijs-ui/rating'` resolves to `dist/rating.js` and registers just that element.
 
 **`tosijs-ui/doc-system/site/*` is excluded** (`null` in `exports`, 1.20.0, #4390): the
 wildcard made every dev-server internal importable, `dev-auth` (the security boundary) among them,

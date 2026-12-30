@@ -331,6 +331,34 @@ try {
     /only its inline tests use 'marked', and it adds \d+ kB/.test(inlineSaid),
     inlineSaid.slice(0, 400)
   )
+  /*
+  The script that Playwright runs a project's `browserTest`s with, made here, where there is no
+  tjs-lang: it couldn't be (1.22.0 review, M2), and in our own repo there always is.
+  */
+  await Bun.write(
+    `${inline}/browser/card.ts`,
+    `export const card = () => document.createElement('div')\n` +
+      `if (import.meta.inlineTest) {\n` +
+      `  const { browserTest, expect } = import.meta.inlineTest\n` +
+      `  browserTest('a card', () => expect(card().tagName).toBe('DIV'))\n` +
+      `}\n`
+  )
+  const browserScript =
+    await $`bun -e ${`const { browserTestScript } = await import('tosijs-ui/inline-tests/bundle')
+      const script = await browserTestScript(['browser'])
+      console.log(script.includes('a card') && !script.includes('import.meta') ? 'MADE' : script.slice(0, 300))`}`
+      .cwd(inline)
+      .nothrow()
+      .quiet()
+  check(
+    'a consumer without tjs-lang gets the script for its `browserTest`s',
+    browserScript.exitCode === 0 &&
+      browserScript.stdout.toString().trim() === 'MADE',
+    (browserScript.stdout.toString() + browserScript.stderr.toString()).slice(
+      0,
+      400
+    )
+  )
   const inlineTypes = await $`bun x tsc@5.9 --noEmit`
     .cwd(inline)
     .nothrow()

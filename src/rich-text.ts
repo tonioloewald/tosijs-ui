@@ -400,6 +400,11 @@ export class RichText extends withAttributes({
     if (select == null) {
       return
     }
+    // One that the page put in the toolbar is the page's: it hears of it as before.
+    if (!select.matches('.block-style')) {
+      this.doCommand(select.value)
+      return
+    }
     // It is a button of ours, and no news to the page's form.
     event.stopPropagation()
     if (select.value === this.#blockStyle) return

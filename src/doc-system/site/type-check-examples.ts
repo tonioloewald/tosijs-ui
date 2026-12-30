@@ -136,7 +136,11 @@ export function projectTsc(root: string): string | null {
   }
 }
 
-async function run(tsc: string, cwd: string, args: string[]): Promise<string> {
+async function run(
+  tsc: string,
+  cwd: string,
+  args: string[]
+): Promise<{ said: string; ended: string | null }> {
   const child = spawn(['bun', tsc, ...args], {
     cwd,
     stdout: 'pipe',
@@ -147,7 +151,17 @@ async function run(tsc: string, cwd: string, args: string[]): Promise<string> {
     new Response(child.stderr).text(),
     child.exited,
   ])
-  return out + err
+  const said = out + err
+  /*
+  No complaint is only good news from a `tsc` that was there to the end: one that is killed, for its
+  memory say, has none either, and a `strict` build passed with nothing checked (1.22.0 review, R1).
+  */
+  const ended = child.signalCode
+    ? `it was stopped (${child.signalCode})`
+    : child.exitCode && !said.trim()
+      ? `it ended with ${child.exitCode} and said nothing`
+      : null
+  return { said, ended }
 }
 
 /** Runs `tsc` over `files` in `dir`. What it says about anything else is in `other`. */
@@ -172,7 +186,13 @@ async function complaintsAbout(
     const other: string[] = []
     let last: Complaint | undefined
     // In `dir`, so that is where the paths start.
-    const said = await run(tsc, dir, ['-p', '.', '--pretty', 'false'])
+    const { said, ended } = await run(tsc, dir, [
+      '-p',
+      '.',
+      '--pretty',
+      'false',
+    ])
+    if (ended) other.push(ended)
     for (const text of said.split('\n')) {
       const found = /^(.+?)\((\d+),\d+\): error TS(\d+): (.*)$/.exec(text)
       if (found) {
@@ -240,12 +260,12 @@ export async function typeCheckExamples(
   // As `tsc` reads it: `extends` followed, and `include` made a list of files.
   let config: { compilerOptions?: any; files?: string[] } = {}
   if (existsSync(path.join(root, 'tsconfig.json'))) {
-    const said = await run(tsc, root, ['--showConfig', '-p', '.'])
+    const { said, ended } = await run(tsc, root, ['--showConfig', '-p', '.'])
     try {
       config = JSON.parse(said)
     } catch {
       unchecked.push(
-        `tsconfig.json was not used in checking the examples: ${said.trim()}`
+        `tsconfig.json was not used in checking the examples: ${ended ?? said.trim()}`
       )
     }
   }

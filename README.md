@@ -16,7 +16,8 @@
 
 Copyright ©2023-2026 Tonio Loewald
 
-> **Upgrading from an older version?** 1.21.0 removes the `xin*` names (write `tosi` for `xin`),
+> **Upgrading from an older version?** 1.22.0 checks the examples in your docs, and says that the
+> built-in `tjs` examples go in 1.23. 1.21.0 removed the `xin*` names (write `tosi` for `xin`),
 > and a `<tosi-crud>` given a `schema` no longer saves a record that doesn't fit it. 1.20.0 renamed
 > its `remove()` to `deleteRecord()` and made `createDocBrowser()` default to
 > `routing: 'memory'`. `<tosi-code>` changed editors in 1.7.0, and 1.3.0 renamed everything from `xinjs-ui`. All are covered in

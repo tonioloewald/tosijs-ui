@@ -1,5 +1,6 @@
 import { test, expect, describe } from 'bun:test'
-import { tosiRichText } from './rich-text.js'
+import { blockStyle, tosiRichText } from './rich-text.js'
+import { tosiSelect } from './select.js'
 
 // #5412: a selection that starts or ends at the editor itself (empty, select-all).
 describe('<tosi-rich-text> selectedBlocks (#5412)', () => {
@@ -38,4 +39,31 @@ describe('<tosi-rich-text> selectedBlocks (#5412)', () => {
     expect(editor.selectedBlocks.length).toBe(0)
     editor.remove()
   })
+})
+
+test('a select that the page puts in the toolbar is the page’s own (1.22.0 review, R12)', async () => {
+  const editor: any = tosiRichText()
+  const heard: string[] = []
+  const commands: string[] = []
+  const form = document.createElement('form')
+  form.addEventListener('change', (event) =>
+    heard.push((event.target as Element).className)
+  )
+  form.append(editor)
+  document.body.append(form)
+  await editor.whenHydrated
+  editor.doCommand = (command: string) => commands.push(command)
+  const ours = blockStyle()
+  const theirs = tosiSelect({ class: 'theirs', options: ['bold'] })
+  editor.parts.toolbar.append(ours, theirs)
+  for (const [select, value] of [
+    [ours, 'formatBlock,H2'],
+    [theirs, 'bold'],
+  ]) {
+    select.value = value
+    select.dispatchEvent(new Event('change', { bubbles: true }))
+  }
+  expect(commands).toEqual(['formatBlock,H2', 'bold'])
+  expect(heard).toEqual(['theirs'])
+  form.remove()
 })

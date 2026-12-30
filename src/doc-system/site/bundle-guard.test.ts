@@ -1,6 +1,8 @@
 import { test, expect, describe } from 'bun:test'
 import {
   TJS_EDITOR_SPECIFIER,
+  TJS_COMPILER_SPECIFIER,
+  tjsCompilerExternal,
   tjsEditorExternal,
   tjsEditorLeakedAsExternal,
   classicScriptSyntaxError,
@@ -15,6 +17,20 @@ describe('tjsEditorExternal', () => {
   test('externalizes it when tjs-lang cannot be resolved', () => {
     // A directory with no node_modules above it that has tjs-lang.
     expect(tjsEditorExternal('/')).toEqual([TJS_EDITOR_SPECIFIER])
+  })
+})
+
+describe('tjsCompilerExternal', () => {
+  test('left out, but for a site that brings a dialect of its, and has it', () => {
+    const here = process.cwd()
+    expect(tjsCompilerExternal(here)).toEqual([TJS_COMPILER_SPECIFIER])
+    expect(tjsCompilerExternal(here, ['python'])).toEqual([
+      TJS_COMPILER_SPECIFIER,
+    ])
+    for (const name of ['tjs', 'AJS', 'ts'])
+      expect(tjsCompilerExternal(here, [name])).toEqual([])
+    // Our own code names it too, so bundling it where it isn't would stop the build.
+    expect(tjsCompilerExternal('/', ['tjs'])).toEqual([TJS_COMPILER_SPECIFIER])
   })
 })
 

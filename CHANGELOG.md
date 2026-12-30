@@ -56,6 +56,9 @@
   `tjs` in `dialects`, or registers the modes itself, hears nothing.
 - A `ts` example keeps JavaScript's meaning throughout; it went by way of tjs-lang before.
   `/tjs/tjs-browser-from-ts.js` is no longer copied into a site.
+- **A site can bring its own `tjs`**, or another dialect of tjs-lang's: a site that registers it and lists
+  it in `dialects` gets the compiler in its bundle (#5972). It was left out, as for the built-in one.
+- `export` is taken off what any site's own dialect compiles to, as off the built-in ones.
 - `toEqual` in a doc test compares what a Map, Set, Date, RegExp, Error, or element holds (#4349).
 - Typing in a field no longer walks every menu, or calls the functions that make submenus on demand
   (#4358).
@@ -134,6 +137,8 @@
   were refused (#4350).
 - When several examples or tests on a page failed together, an error could quote another one's line
   (#4349). An edited `ts` example that can't get the compiler says so.
+- The check of the examples says so when `tsc` was killed, or failed without a word. That looked like no
+  mistakes.
 - 21 mistakes in our own examples, which ran on the page and failed when pasted into a module (#5967).
 - `tosijs-ui/doc-browser.js` was a module that registers nothing, and `site.js`, `live-example.js`,
   `checklist-client.js`, `checklist-panel.js`, and `inline-tests.js` were files that don't exist. Each

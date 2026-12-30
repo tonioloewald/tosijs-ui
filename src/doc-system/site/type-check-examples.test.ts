@@ -257,6 +257,24 @@ describe('with the project’s tsconfig', () => {
   })
 })
 
+test('a tsc that was killed, or that failed without a word, checked nothing', async () => {
+  // It has no complaints either, so a `strict` build passed (1.22.0 review, R1).
+  const page = fence('js', 'picker = 1')
+  for (const [ending, why] of [
+    [`process.kill(process.pid, 'SIGKILL')`, 'it was stopped (SIGKILL)'],
+    ['process.exit(134)', 'it ended with 134 and said nothing'],
+  ]) {
+    write('fake-tsc.js', ending)
+    const { problems, unchecked } = await check(page, {
+      tsc: path.join(root, 'fake-tsc.js'),
+    })
+    expect(problems).toEqual([])
+    expect(unchecked).toEqual([`tsc could not check the examples: ${why}`])
+  }
+  // One that found nothing wrong ends with 0, and that is good news.
+  expect((await check(fence('js', 'const a = 1'))).unchecked).toEqual([])
+})
+
 test('a project without typescript has no tsc, and nothing is left in one that has', async () => {
   expect(projectTsc(root)).toBe(null)
   await check(fence('js', 'lost()'))
