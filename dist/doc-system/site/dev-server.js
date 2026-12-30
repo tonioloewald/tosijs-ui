@@ -16,7 +16,7 @@ import { $, spawn, gzipSync } from 'bun';
 import { brotliCompressSync, constants as zlibConstants } from 'node:zlib';
 import { buildSite } from './orchestrator.js';
 import { buildRequestRefusal, configFingerprint } from './config-fingerprint.js';
-import { envFlag, inCI } from './env-flags.js';
+import { envFlag } from './env-flags.js';
 import { descendantsOf, preflight } from './preflight.js';
 import { outputOf } from './bounded-child.js';
 import { auditDependencies, reportAudit } from './audit-guard.js';
@@ -25,7 +25,7 @@ import { resolveTunnelLocalPort } from './site-config.js';
 import { acquireBuildLock, describeHolder, recordInLock } from './build-lock.js';
 import { reachAnswer } from './tunnel-listener.js';
 import { sinkPathFor, appendToSink, MAX_BODY_BYTES as MAX_SINK_BODY_BYTES, } from './debug-sink.js';
-import { haltijaRelayHandlers } from './haltija-relay.js';
+import { haltijaRelayHandlers, haltijaWanted, } from './haltija-relay.js';
 import { invitePageHtml } from './invite-page.js';
 import { checklistDirFor } from './checklist-store.js';
 import { checklistHandler } from './checklist-handler.js';
@@ -772,13 +772,7 @@ export async function devServer(config, opts = {}) {
     // the other end of the channel there — spawning it would only download an Electron
     // app into the runner for nobody to look at.
     const HALTIJA_HTTPS_PORT = 8701;
-    const haltijaAsked = envFlag(process.env.HALTIJA_DEV);
-    const haltijaOff = haltijaAsked === false || inCI();
-    const haltijaDev = !testMode &&
-        !haltijaOff &&
-        (config.haltijaDev === true ||
-            config.haltijaDev === 'tunnel' ||
-            haltijaAsked === true);
+    const haltijaDev = !testMode && haltijaWanted(config.haltijaDev, process.env);
     /*
     Serving the channel over the TUNNEL is a second, narrower opt-in — `haltijaDev: 'tunnel'`,
     never `true` and never the env var. `true` means "an agent may drive the page on THIS

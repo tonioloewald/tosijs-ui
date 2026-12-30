@@ -552,7 +552,8 @@ and warns with the file and the line:
       | import { tosiQr } from 'tosijs-ui'
 ```
 
-Under [`strict`](#strict-builds-strict) they fail the build.
+Under [`strict`](#strict-builds-strict) they fail the build, and so does a `tsc` that is stopped before
+it is done, or takes more than 5 minutes.
 
 - **A `ts` example is checked in full**, as strictly as your `tsconfig.json` says.
 - **A `js` example or a `test` is checked for names only**: undeclared ones, and imports that
@@ -1099,7 +1100,7 @@ agent's context (add `--format webp --scale 0.5` for a compact capture, `--chyro
 false` to drop the burned-in caption). Local dev only; off by default.
 
 **Turn it off in an end-to-end lane.** The dev server overrides `haltijaDev` only for
-`HALTIJA_DEV=0` (or `false`) and in CI. A Playwright `webServer` you run on your own
+`HALTIJA_DEV=0` (or any other word that isn't `1`, `true`, `yes`, or `on`) and in CI. A Playwright `webServer` you run on your own
 machine is neither, so it joins whatever haltija already holds 8700/8701 (another project's
 session included) or starts one that nobody looks at, and your tests run against a page with
 the haltija widget in it, which your deployed site never has. Set it where the server starts:

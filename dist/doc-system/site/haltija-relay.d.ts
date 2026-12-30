@@ -1,3 +1,8 @@
+/**
+ * Whether this server starts the channel, by which an agent drives the page: what the config says,
+ * unless `HALTIJA_DEV` says otherwise. Never in CI, where there is no agent at the other end.
+ */
+export declare function haltijaWanted(config: boolean | 'tunnel' | undefined, env: Record<string, string | undefined>): boolean;
 /** What the relay needs of the upstream socket: the browser WebSocket's surface. */
 export interface RelayUpstream {
     send(frame: string | Uint8Array<ArrayBuffer>): void;

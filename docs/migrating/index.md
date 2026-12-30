@@ -61,7 +61,8 @@ it yourself:
    })
    ```
 
-3. Tell the build that they are yours, in the site config: `dialects: ['tjs']`.
+3. Tell the build that the examples are yours, in the site config: `dialects: ['tjs']`. An editor's
+   modes need no mention there.
 
 A site with no `bundleEntry` uses tosijs-ui's own bundle, and needs one of its own for this. Put these lines
 above the ones in step 2, in a file such as `site.ts`, and add `bundleEntry: 'site.ts'` to the site config:
@@ -72,6 +73,10 @@ import * as tosijsUi from 'tosijs-ui'
 
 Object.assign(globalThis, { xinjsui: tosijsUi })
 ```
+
+Your examples then have what the root of tosijs-ui has. If one imports a part that the root leaves out,
+such as `tosijs-ui/qr`, add it: `{ xinjsui: { ...tosijsUi, ...qr } }`, with `import * as qr from
+'tosijs-ui/qr'` above. An example says so if its part is missing.
 
 ## 1.21.0
 

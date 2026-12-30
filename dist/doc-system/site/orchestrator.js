@@ -271,7 +271,7 @@ async function checkExampleTypes(config, docsJson) {
         console.log(`ℹ️  This project has no \`typescript\`, so the names and types in its examples weren't checked.`);
         return;
     }
-    const { problems, unchecked } = await typeCheckExamples(JSON.parse(await Bun.file(docsJson).text()), {
+    const { problems, unchecked, stopped } = await typeCheckExamples(JSON.parse(await Bun.file(docsJson).text()), {
         root,
         tsc,
         contextKeys: (typeof check === 'object' && check.contextKeys) || [],
@@ -280,6 +280,9 @@ async function checkExampleTypes(config, docsJson) {
     });
     if (unchecked.length)
         console.log(`ℹ️  ${unchecked.join('\n   ')}`);
+    if (stopped)
+        misconfigured(config.strict, `⚠️  The names and types in the examples weren't checked: tsc was started, and ${stopped}. ` +
+            `(checkExamples: { types: false } turns this check off.)`);
     if (problems.length)
         misconfigured(config.strict, `⚠️  ${problems.length} mistake(s) in the examples. They may run on the page, and fail for ` +
             `whoever pastes them into a module:\n\n${formatTypeProblems(problems)}\n\n` +

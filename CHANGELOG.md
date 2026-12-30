@@ -24,6 +24,9 @@
 >   takes an icon's style from the words in your folders' names, and not from the rest of the path.
 > - **What a form sends**: a `<tosi-segmented>` without a `name` sends nothing, and a `<tosi-map>` with
 >   one is sent from the start.
+>
+> **Size.** `dist/iife.js` is 561.8 kB gzip, from 558.1 at 1.21.4. An app that imports from the root gets
+> 1.4 kB more.
 
 ### New
 

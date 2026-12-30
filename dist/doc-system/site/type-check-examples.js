@@ -17,13 +17,13 @@ API, which the `typescript` package no longer has from version 7.
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync, existsSync, } from 'fs';
 import { createRequire } from 'module';
 import * as path from 'path';
-import { spawn } from 'bun';
 import { collectCodeTokens } from '../code-fences.js';
 import { isLiveFence } from '../example-policy.js';
 import { contextVarName, rewriteImports, TEST_GLOBALS, } from '../../live-example/code-transform.js';
 import { findFencedBlocks } from '../../live-example/save-to-source.js';
 import { inlineExamples } from '../../inline-tests/examples.js';
 import { isValid } from '../../inline-tests/files.js';
+import { runBounded } from './bounded-child.js';
 /** What `js` is checked for: names nothing declares, and imports that aren't exported. */
 const NAMES = new Set([
     2304, 2552, 2580, 2581, 2582, 2583, 2584, 2591, 2592, 2593, 2867, 2868, 18004,
@@ -77,31 +77,26 @@ export function projectTsc(root) {
         return null;
     }
 }
-async function run(tsc, cwd, args) {
-    const child = spawn(['bun', tsc, ...args], {
-        cwd,
-        stdout: 'pipe',
-        stderr: 'pipe',
-    });
-    const [out, err] = await Promise.all([
-        new Response(child.stdout).text(),
-        new Response(child.stderr).text(),
-        child.exited,
-    ]);
-    const said = out + err;
+/** For each run of `tsc`. This repo's 200 examples take 3 s. */
+const LIMIT_MS = 5 * 60_000;
+const tscAt = (tsc, timeoutMs) => async (cwd, args) => {
+    const { stdout, stderr, code, timedOut } = await runBounded(['bun', tsc, ...args], { cwd, timeoutMs, graceMs: 0 });
+    const said = stdout + stderr;
     /*
-    No complaint is only good news from a `tsc` that was there to the end: one that is killed, for its
-    memory say, has none either, and a `strict` build passed with nothing checked (1.22.0 review, R1).
-    */
-    const ended = child.signalCode
-        ? `it was stopped (${child.signalCode})`
-        : child.exitCode && !said.trim()
-            ? `it ended with ${child.exitCode} and said nothing`
-            : null;
+  No complaint is only good news from a `tsc` that was there to the end: one that is killed, for its
+  memory say, has none either, and a `strict` build passed with nothing checked (1.22.0 review, R1).
+  */
+    const ended = timedOut
+        ? `it was not done in ${timeoutMs / 1000} s`
+        : code === null
+            ? 'it was stopped'
+            : code && !said.trim()
+                ? `it ended with ${code} and said nothing`
+                : null;
     return { said, ended };
-}
+};
 /** Runs `tsc` over `files` in `dir`. What it says about anything else is in `other`. */
-async function complaintsAbout(tsc, dir, files, config, globals = []) {
+async function complaintsAbout(run, dir, files, config, globals = []) {
     const project = path.join(dir, 'tsconfig.json');
     const check = async (checked) => {
         writeFileSync(project, JSON.stringify({
@@ -113,12 +108,7 @@ async function complaintsAbout(tsc, dir, files, config, globals = []) {
         const other = [];
         let last;
         // In `dir`, so that is where the paths start.
-        const { said, ended } = await run(tsc, dir, [
-            '-p',
-            '.',
-            '--pretty',
-            'false',
-        ]);
+        const { said, ended } = await run(dir, ['-p', '.', '--pretty', 'false']);
         if (ended)
             other.push(ended);
         for (const text of said.split('\n')) {
@@ -162,15 +152,23 @@ const PROJECT_OPTIONS = [
     'jsx',
     'jsxImportSource',
 ];
-export async function typeCheckExamples(docs, { root: project, tsc, contextKeys = [], liveExamples = 'auto', overriddenDialects = [], }) {
+export async function typeCheckExamples(docs, { root: project, tsc, contextKeys = [], liveExamples = 'auto', overriddenDialects = [], limitMs = LIMIT_MS, }) {
     const root = realpathSync(project);
+    let stopped;
+    const runs = tscAt(tsc, limitMs);
+    const run = async (cwd, args) => {
+        const result = await runs(cwd, args);
+        if (result.ended)
+            stopped = result.ended;
+        return result;
+    };
     const provided = [...new Set(['tosijs', 'tosijs-ui', ...contextKeys])];
     const problems = [];
     const unchecked = [];
     // As `tsc` reads it: `extends` followed, and `include` made a list of files.
     let config = {};
     if (existsSync(path.join(root, 'tsconfig.json'))) {
-        const { said, ended } = await run(tsc, root, ['--showConfig', '-p', '.']);
+        const { said, ended } = await run(root, ['--showConfig', '-p', '.']);
         try {
             config = JSON.parse(said);
         }
@@ -221,7 +219,7 @@ export async function typeCheckExamples(docs, { root: project, tsc, contextKeys 
         // Which of the modules the page provides TypeScript can find, one to a line.
         writeFileSync(path.join(dir, 'provided.ts'), provided.map((from, i) => `export * as _${i} from '${from}'`).join('\n'));
         const { compilerOptions = {} } = config;
-        const { complaints, other } = await complaintsAbout(tsc, dir, ['provided.ts', ...blocks.keys()], {
+        const { complaints, other } = await complaintsAbout(run, dir, ['provided.ts', ...blocks.keys()], {
             compilerOptions: {
                 ...Object.fromEntries(PROJECT_OPTIONS.filter((key) => key in compilerOptions).map((key) => [key, compilerOptions[key]])),
                 ...(compilerOptions.paths && {
@@ -296,7 +294,7 @@ export async function typeCheckExamples(docs, { root: project, tsc, contextKeys 
         }
         if (!files.size)
             return;
-        const { complaints, other } = await complaintsAbout(tsc, dir, [...files.keys()], {
+        const { complaints, other } = await complaintsAbout(run, dir, [...files.keys()], {
             extends: path.join(root, 'tsconfig.json'),
             compilerOptions: {
                 noEmit: true,
@@ -337,7 +335,7 @@ export async function typeCheckExamples(docs, { root: project, tsc, contextKeys 
     finally {
         rmSync(work, { recursive: true });
     }
-    return { problems, unchecked };
+    return { problems, unchecked, stopped };
 }
 export const formatTypeProblems = (problems) => problems
     .map(({ file, line, lang, message, code }) => `  ${file}${line ? `:${line}` : ''} (${lang}) ${message}\n      | ${code}`)

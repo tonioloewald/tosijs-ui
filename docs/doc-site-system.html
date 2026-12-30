@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="doc-system.css?v=ed1f0b5364d0" data-tosi-doc-system />
+  <link rel="stylesheet" href="doc-system.css?v=1e8a09eb9789" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>Doc-Site System — tosijs-ui</title>
   <meta name="description" content="How tosijs-ui&#39;s static, pre-rendered, hydrating documentation-site system works — and how to adopt it (tosijs-ui/site) in your own project." />
@@ -43,13 +43,13 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://ui.tosijs.net/og/index.webp" />
   <meta name="twitter:image:alt" content="Doc-Site System — tosijs-ui" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Doc-Site System","description":"How tosijs-ui's static, pre-rendered, hydrating documentation-site system works — and how to adopt it (tosijs-ui/site) in your own project.","url":"https://ui.tosijs.net/doc-site-system/","inLanguage":"en","image":"https://ui.tosijs.net/og/index.webp","dateModified":"2026-12-30T17:41:14+02:00","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Doc-Site System","description":"How tosijs-ui's static, pre-rendered, hydrating documentation-site system works — and how to adopt it (tosijs-ui/site) in your own project.","url":"https://ui.tosijs.net/doc-site-system/","inLanguage":"en","image":"https://ui.tosijs.net/og/index.webp","dateModified":"2026-12-30T21:41:26+02:00","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Documentation System","item":"https://ui.tosijs.net/documentation-system/"},{"@type":"ListItem","position":2,"name":"Doc-Site System","item":"https://ui.tosijs.net/doc-site-system/"}]}</script>
   <link rel="icon" href="favicon.svg" />
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="docs.json?v=904f137a276c" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
+  <tosi-doc-system docs="docs.json?v=968ed42fbd4e" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
   <article class="doc-content" data-doc="doc-site-system.md">
 <!--{"order":30,"title":"Doc-Site System","description":"How tosijs-ui's static, pre-rendered, hydrating documentation-site system works — and how to adopt it (tosijs-ui/site) in your own project.","parent":"Documentation System"}-->
 
@@ -694,7 +694,8 @@ and warns with the file and the line:</p>
   src/qr.ts:37 (js) Module &#39;&quot;tosijs-ui&quot;&#39; has no exported member &#39;tosiQr&#39;.
       | import { tosiQr } from &#39;tosijs-ui&#39;
 </code></pre>
-<p>Under <a href="#strict-builds-strict"><code>strict</code></a> they fail the build.</p>
+<p>Under <a href="#strict-builds-strict"><code>strict</code></a> they fail the build, and so does a <code>tsc</code> that is stopped before
+it is done, or takes more than 5 minutes.</p>
 <ul>
 <li><strong>A <code>ts</code> example is checked in full</strong>, as strictly as your <code>tsconfig.json</code> says.</li>
 <li><strong>A <code>js</code> example or a <code>test</code> is checked for names only</strong>: undeclared ones, and imports that
@@ -1332,7 +1333,7 @@ Electron app needed), click the 🖥 button in the widget once to grant the shar
 <code>hj screenshot</code> then writes a file and returns its path — no giant base64 in the
 agent&#39;s context (add <code>--format webp --scale 0.5</code> for a compact capture, <code>--chyron false</code> to drop the burned-in caption). Local dev only; off by default.</p>
 <p><strong>Turn it off in an end-to-end lane.</strong> The dev server overrides <code>haltijaDev</code> only for
-<code>HALTIJA_DEV=0</code> (or <code>false</code>) and in CI. A Playwright <code>webServer</code> you run on your own
+<code>HALTIJA_DEV=0</code> (or any other word that isn&#39;t <code>1</code>, <code>true</code>, <code>yes</code>, or <code>on</code>) and in CI. A Playwright <code>webServer</code> you run on your own
 machine is neither, so it joins whatever haltija already holds 8700/8701 (another project&#39;s
 session included) or starts one that nobody looks at, and your tests run against a page with
 the haltija widget in it, which your deployed site never has. Set it where the server starts:</p>
@@ -3084,6 +3085,6 @@ exports.</p>
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="hydrate-gycb6fg6.js"></script>
+  <script type="module" src="hydrate-sqnfazjz.js"></script>
 </body>
 </html>

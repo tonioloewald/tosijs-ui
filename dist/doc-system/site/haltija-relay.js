@@ -6,6 +6,16 @@ sends before the upstream is open wait in a queue. Its own module so it can be t
 upstream: inline in dev-server.ts, the queue had no bound and a send on an upstream that had just
 failed threw out of the handler (#5409).
 */
+import { envOpens, inCI } from './env-flags.js';
+/**
+ * Whether this server starts the channel, by which an agent drives the page: what the config says,
+ * unless `HALTIJA_DEV` says otherwise. Never in CI, where there is no agent at the other end.
+ */
+export function haltijaWanted(config, env) {
+    if (inCI(env))
+        return false;
+    return envOpens(env.HALTIJA_DEV) ?? (config === true || config === 'tunnel');
+}
 /**
  * How much a page may send before haltija's channel answers. Haltija's handshake is a few
  * hundred bytes; a page that queues a megabyte is looping, and the dev server lives for days.

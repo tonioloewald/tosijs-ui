@@ -225,6 +225,7 @@ export async function executeInline(options) {
         return preview;
     if (module) {
         try {
+            assertContextProvided(js, context);
             await runModule(module, preview, context, exampleConsole);
         }
         catch (e) {

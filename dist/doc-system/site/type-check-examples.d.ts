@@ -15,10 +15,12 @@ export interface ExampleTypeCheck {
     problems: ExampleTypeProblem[];
     /** What wasn't checked, and why: "nobody looked" must not read as "nothing is wrong". */
     unchecked: string[];
+    /** Why `tsc` never got to the end, if it didn't: then nothing here says that all is well. */
+    stopped?: string;
 }
 /** The project's `tsc`, or null when it has no `typescript`. */
 export declare function projectTsc(root: string): string | null;
-export declare function typeCheckExamples(docs: Doc[], { root: project, tsc, contextKeys, liveExamples, overriddenDialects, }: {
+export declare function typeCheckExamples(docs: Doc[], { root: project, tsc, contextKeys, liveExamples, overriddenDialects, limitMs, }: {
     /** The project: imports resolve from here, and its tsconfig.json has the options. */
     root: string;
     tsc: string;
@@ -27,5 +29,7 @@ export declare function typeCheckExamples(docs: Doc[], { root: project, tsc, con
     liveExamples?: ExamplePolicy;
     /** Built-ins the site gives a meaning of its own: not ours to check. */
     overriddenDialects?: string[];
+    /** How long each run of `tsc` may take. */
+    limitMs?: number;
 }): Promise<ExampleTypeCheck>;
 export declare const formatTypeProblems: (problems: ExampleTypeProblem[]) => string;

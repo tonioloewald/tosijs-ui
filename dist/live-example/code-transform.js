@@ -153,14 +153,46 @@ function readClause(text) {
         .join(', ');
     return { byDefault: m[1], namespace: m[2], named };
 }
-/** What a clause takes by name, `default` among them. Not from `* as ns`, which can't be read. */
-const namesTaken = ({ byDefault, named }) => [
-    ...(byDefault ? ['default'] : []),
-    ...(named ?? '')
+/**
+ * The names a clause takes that `code` can't do without, `default` among them. (Not what is read from
+ * `* as ns`.) In `import { popMenu, MenuItem }` the second is a type, which no page has, and nothing
+ * there says so. Our types have a capital, and so have classes: a name with one counts where the code
+ * makes it, extends it, calls it, or asks it for something (1.22.0 re-review).
+ */
+function namesNeeded({ byDefault, named }, code) {
+    const taken = (named ?? '')
         .split(',')
-        .map((name) => name.split(':')[0].trim())
-        .filter(Boolean),
-];
+        .map((name) => name.split(':').map((part) => part.trim()))
+        .filter(([name]) => name);
+    if (byDefault)
+        taken.unshift(['default', byDefault]);
+    let text;
+    const isUsed = (name) => {
+        text ??= code.replace(IMPORTS, ' ');
+        const it = `(?<![\\w$.])${name.replaceAll('$', '\\$')}(?![\\w$])`;
+        return new RegExp(`\\b(?:new|instanceof|class\\b[^{]*?\\bextends)\\s+${it}|${it}[ \\t]*(?:\\(|\\?\\.|\\.[\\w$])`).test(text);
+    };
+    return taken
+        .filter(([name, local = name]) => {
+        const says = name === 'default' ? local : name;
+        return !/^[A-Z]/.test(says) || isUsed(local);
+    })
+        .map(([name]) => name);
+}
+/**
+ * Which of a page's modules an import is from. The longest name first: a subpath the site provides
+ * itself is that, and not part of its package.
+ */
+function moduleFinder(contextKeys) {
+    const modules = [...contextKeys]
+        .sort((a, b) => b.length - a.length)
+        .map((key) => ({
+        key,
+        name: contextVarName(key),
+        is: new RegExp(`^${specifierPattern(key)}$`),
+    }));
+    return (from) => from ? modules.find(({ is }) => is.test(from)) : undefined;
+}
 /** The import-resolver prefix, if the SW was registered on this page (runtime). */
 function resolverPrefix() {
     return globalThis.__TOSI_IMPORT_RESOLVER?.prefix;
@@ -180,33 +212,26 @@ function resolverPrefix() {
  * is fetched: see rewriteImport.)
  */
 export function assertContextProvided(code, context) {
-    const ours = context['tosijs-ui'];
-    if (ours != null && !resolverPrefix()) {
-        const part = new RegExp(`^${specifierPattern('tosijs-ui')}$`);
-        for (const { clause, from } of importsIn(code)) {
-            if (!clause || !from?.includes('/') || !part.test(from))
-                continue;
-            const missing = namesTaken(readClause(clause) ?? {}).filter((name) => !(name in Object(ours)));
-            if (missing.length)
-                throw new Error(`This example imports \`${missing.join('`, `')}\` from '${from}', which this page's ` +
-                    `bundle doesn't have. In the bundle entry, hand it to the examples with the rest: ` +
-                    `\`import * as part from '${from}'\` then ` +
-                    `\`globalThis.xinjsui = { ...tosijsUi, ...part }\`. Or turn on importResolver, ` +
-                    `which fetches it.`);
-        }
-    }
-    for (const [moduleName, value] of Object.entries(context)) {
-        if (value != null)
+    const moduleOf = moduleFinder(Object.keys(context));
+    for (const { clause, from } of importsIn(code)) {
+        const key = clause && moduleOf(from)?.key;
+        if (!key)
             continue;
-        const missing = new RegExp(`^${specifierPattern(moduleName)}$`);
-        const used = [...importsIn(code)].some(({ clause, from }) => clause && from && missing.test(from));
-        if (!used)
+        if (context[key] == null)
+            throw new Error(`This example imports from '${key}', but this site's bundle does not ` +
+                `provide '${key}' to examples. A custom bundleEntry replaces the bundle ` +
+                `that used to supply it. In the bundle entry, import the module and hand it to ` +
+                `the doc system — for tosijs-ui: \`import * as tosijsUi from 'tosijs-ui'\` then ` +
+                `\`globalThis.xinjsui = tosijsUi\` (or set <tosi-doc-system>'s \`context\`).`);
+        if (from === key || resolverPrefix())
             continue;
-        throw new Error(`This example imports from '${moduleName}', but this site's bundle does not ` +
-            `provide '${moduleName}' to examples. A custom bundleEntry replaces the bundle ` +
-            `that used to supply it. In the bundle entry, import the module and hand it to ` +
-            `the doc system — for tosijs-ui: \`import * as tosijsUi from 'tosijs-ui'\` then ` +
-            `\`globalThis.xinjsui = tosijsUi\` (or set <tosi-doc-system>'s \`context\`).`);
+        const missing = namesNeeded(readClause(clause) ?? {}, code).filter((name) => !(name in Object(context[key])));
+        if (missing.length)
+            throw new Error(`This example imports \`${missing.join('`, `')}\` from '${from}', which this page's ` +
+                `bundle doesn't have. In the bundle entry, hand it to the examples with the rest: ` +
+                `\`import * as part from '${from}'\` then ` +
+                `\`globalThis.xinjsui = { ...tosijsUi, ...part }\`. Or turn on importResolver, ` +
+                `which fetches it.`);
     }
 }
 /**
@@ -239,19 +264,12 @@ export function rewriteImports(code, contextKeys,
 // on the page — non-context imports become dynamic imports the worker resolves.
 // Omitted + no SW → a non-context import is unsupported.
 importPrefix = resolverPrefix()) {
-    // The longest first: a subpath the site provides itself is that, and not part of its package.
-    const modules = [...contextKeys]
-        .sort((a, b) => b.length - a.length)
-        .map((key) => ({
-        key,
-        name: contextVarName(key),
-        is: new RegExp(`^${specifierPattern(key)}$`),
-    }));
+    const moduleOf = moduleFinder(contextKeys);
     let out = '';
     let kept = 0;
     for (const { text, at, clause, from } of importsIn(code)) {
-        const own = from ? modules.find(({ is }) => is.test(from)) : undefined;
-        const statement = rewriteImport(clause, from, own, importPrefix);
+        const own = moduleOf(from);
+        const statement = rewriteImport(clause, from, own, importPrefix, code);
         if (statement === null)
             throw unsupportedImport(code, at, from, !!own, contextKeys, importPrefix);
         const lines = '\n'.repeat(text.split('\n').length - 1);
@@ -263,7 +281,7 @@ importPrefix = resolverPrefix()) {
     return out + code.slice(kept);
 }
 /** One import, on one line; '' for one that only names types, null for one nothing can do. */
-function rewriteImport(clause, from, own, importPrefix) {
+function rewriteImport(clause, from, own, importPrefix, code) {
     if (from === undefined)
         return null;
     const binds = clause === undefined ? undefined : readClause(clause);
@@ -278,8 +296,8 @@ function rewriteImport(clause, from, own, importPrefix) {
             return '';
         const { byDefault, namespace, named } = binds;
         const { key, name: page } = own;
-        const names = namesTaken(binds);
-        if (importPrefix && names.length && from !== key) {
+        const names = from === key ? [] : namesNeeded(binds, code);
+        if (importPrefix && names.length) {
             // A site's own bundle may have only the root. The page knows, and not the build.
             const quoted = `'${importPrefix}${from}'`;
             const source = `${JSON.stringify(names)}.every((n) => n in ${page}) ? ${page} : await import(${quoted})`;
