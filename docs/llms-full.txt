@@ -16095,7 +16095,7 @@ them on another:
 🔗 Edit link — usable on more than one device for 5 min, then it expires:
    https://myproject.edit.dev.example.com/?t=JCYGCCVX
 
-   code:  JCYGCCVX   (case-insensitive)
+   code:  JCYG CCVX   (type it into the box at dev.example.com; case doesn't matter)
 ```
 
 It is **letters only, no digits** — and that last part is the point. On a headset the
@@ -16147,7 +16147,7 @@ from: the **slot** sets the guess rate, the queue depth only decides how a burst
 
 #### Short links: `dev.example.com/<CODE>`, or type the code into the box
 
-A `--global` link names its workspace (`https://ui.edit.dev.example.com/?t=RCQAMHFX`), and on a
+An edit link names its workspace (`https://ui.edit.dev.example.com/?t=RCQAMHFX`), and on a
 headset `/`, `=` and digits are each a trip to another keyboard page. So the tunnel also tells
 the box which workspace minted the code, and prints a short form with the code in two groups,
 which are easier to hold in your head than eight letters:
@@ -16157,7 +16157,7 @@ which are easier to hold in your head than eight letters:
    https://ui.edit.dev.example.com/?t=RCQAMHFX
    https://dev.example.com/RCQAMHFX   (the same link, shorter)
 
-   code:  RCQA MHFX   (case-insensitive; or open dev.example.com and type it into the box)
+   code:  RCQA MHFX   (type it into the box at dev.example.com; case doesn't matter)
 ```
 
 On a headset, the shortest route is to open `dev.example.com` (letters and dots only) and type
@@ -16169,9 +16169,9 @@ a host under your preview domain. `?t=<code>` at the root, or on any preview hos
 How it works: `tosijs-tunnel` writes `/srv/preview/_codes/<CODE>` on the box, holding the full
 link, and sweeps codes past their five minutes. The box's gate page (`deploy/gate-page.html`,
 embedded by `tosijs-caddy-install`) reads it and goes there, so the code is still redeemed by
-the dev server that minted it, once, at the rate above. Only links from `--link --global` and
-the ones printed at tunnel start are recorded; a plain `--link` opens one workspace and its
-link already names it.
+the dev server that minted it, at the rate above. The codes of `--link`, of `--link --global`, and
+of the links printed at tunnel start are recorded. A `--share` link's is not: it lasts longer than
+the box keeps a code, so it works at the workspace's own address only, and the command says so.
 
 **What it costs.** The box answers "is this a live code?" with no rate limit in front, so a
 guesser can test codes there faster than at the workspace. At a sustained 2,000 requests a
