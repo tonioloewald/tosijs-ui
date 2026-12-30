@@ -311,7 +311,7 @@ export async function executeCode(code, context, transform) {
 // a CDN version that drifts from the installed one is invisible until it isn't: the tests run
 // against the local bundle and the published site runs against whatever this string says.
 // Flagged by tjs-lang in tosijs-ui#135, alongside noticing we had sat on a deprecated 0.13.4.
-export const TJS_VERSION = '0.14.1';
+export const TJS_VERSION = '0.14.15';
 /*
 The TypeScript compiler a `ts` example is compiled with in the browser. The build has compiled the
 one the author wrote (check-examples.ts), so this is for one a reader has edited, and for the

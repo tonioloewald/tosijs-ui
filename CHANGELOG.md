@@ -57,6 +57,8 @@
 - `toEqual` in a doc test compares what a Map, Set, Date, RegExp, Error, or element holds (#4349).
 - Typing in a field no longer walks every menu, or calls the functions that make submenus on demand
   (#4358).
+- A `tjs` example on a site without tjs-lang installed loads 0.14.15 from the CDN, where it loaded 0.14.1
+  (#5107). It refuses a few things that 0.14.1 let through; tjs-lang's changelog has them.
 - The theme data's docs say which colour literals a derived mode transforms: hex, `rgb()`, `hsl()`, and
   named ones, not `oklch()` and the like (#4367).
 
