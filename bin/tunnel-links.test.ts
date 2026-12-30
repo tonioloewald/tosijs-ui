@@ -15,7 +15,9 @@ import { resolveGlobalKeys } from './resolve-site-config.ts'
 import { acquireBuildLock } from '../src/doc-system/site/build-lock.ts'
 import {
   askDevServer,
+  codeLine,
   globalLinks,
+  plainLink,
   registerShortCode,
   startLinkLines,
   type DevLinkAnswer,
@@ -155,6 +157,77 @@ function fakeBox(
 }
 
 const cleanup = () => rmSync(root, { recursive: true, force: true })
+
+describe('a plain link', () => {
+  const PLAIN = `https://ui.edit.${DOMAIN}/?t=MNPQRSTV`
+  const answering = (url?: string) => {
+    const asked: string[] = []
+    return {
+      asked,
+      askForLink: async (query: string) => {
+        asked.push(query)
+        return { url }
+      },
+    }
+  }
+
+  test('an edit code works at the box’s own page as well, which is where it is sent', async () => {
+    const { askForLink, asked } = answering(PLAIN)
+    const { deps } = fakeBox({ askForLink })
+    try {
+      const link = await plainLink(deps)
+      expect(link).toEqual({ url: PLAIN, short: `https://${DOMAIN}/MNPQRSTV` })
+      expect(readFileSync(join(root, '_codes/MNPQRSTV'), 'utf8')).toBe(
+        `${PLAIN}\n`
+      )
+      expect(asked).toEqual([''])
+      const line = codeLine(link.url!, link.short)
+      expect(line).toContain('code:  MNPQ RSTV')
+      expect(line).toContain(`at ${DOMAIN};`)
+    } finally {
+      cleanup()
+    }
+  })
+
+  test('a share code isn’t recorded: the box forgets it long before it ends', async () => {
+    const { askForLink, asked } = answering(PLAIN)
+    const { deps, commands } = fakeBox({ askForLink })
+    try {
+      const link = await plainLink(deps, { share: true, ttl: '120' })
+      expect(link).toEqual({ url: PLAIN })
+      expect(asked).toEqual(['?share=1&ttl=120'])
+      expect(commands).toEqual([])
+      expect(codeLine(link.url!, link.short)).toContain(`at ui.edit.${DOMAIN};`)
+    } finally {
+      cleanup()
+    }
+  })
+
+  test('where the box can’t be told, the code is sent to the workspace, where it works', async () => {
+    const { askForLink } = answering(PLAIN)
+    for (const box of [
+      fakeBox({ askForLink, boxKeys: async () => ({ problem: 'no box' }) }),
+      fakeBox({ askForLink, sshFails: () => true }),
+      fakeBox({ askForLink, servesCodes: false }),
+    ]) {
+      const link = await plainLink(box.deps)
+      expect(link.url).toBe(PLAIN)
+      expect(link.short).toBeUndefined()
+      expect(codeLine(link.url!, link.short)).toContain(`at ui.edit.${DOMAIN};`)
+      rmSync(box.deps.root, { recursive: true, force: true })
+    }
+  })
+
+  test('no link, no code', async () => {
+    const { deps, commands } = fakeBox(answering(undefined))
+    try {
+      expect(await plainLink(deps)).toEqual({ url: undefined })
+      expect(commands).toEqual([])
+    } finally {
+      cleanup()
+    }
+  })
+})
 
 describe('registerShortCode', () => {
   test('writes the code over ssh, reads it back through Caddy, and returns the short link', async () => {

@@ -50,7 +50,9 @@ import { isProcessAlive } from '../dist/doc-system/site/build-lock.js'
 import {
   askDevServer,
   fetchText,
+  codeLine,
   globalLinks as globalLinksFor,
+  plainLink,
   sshTo,
   startLinkLines,
   type LinkKind,
@@ -65,7 +67,6 @@ import {
   resolveSiteConfig,
   resolveTunnelLocalPort,
   parseArgv,
-  groupCode,
   parseDeviceListing,
   DEVICE_LISTING_SEPARATOR,
   DEVICE_ID_PATTERN,
@@ -199,11 +200,19 @@ const devicesRoot = () =>
     preview?.caddySitesDir
   )
 
+const linkDeps = () => ({
+  host: host!,
+  root: devicesRoot(),
+  boxKeys: () => previewBoxKeys(host!),
+  ssh: (command: string) => sshTo(host!, command),
+  askForLink,
+  fetchText,
+})
+
 const globalLinks = (kinds?: LinkKind[]) =>
   globalLinksFor(
     {
-      host: host!,
-      root: devicesRoot(),
+      ...linkDeps(),
       projectName,
       localPort,
       label: flag('label'),
@@ -215,10 +224,6 @@ const globalLinks = (kinds?: LinkKind[]) =>
           process.env.PREVIEW_EDIT_TOKEN ??
           readLocalSecret('PREVIEW_EDIT_TOKEN'),
       }),
-      boxKeys: () => previewBoxKeys(host!),
-      ssh: (command) => sshTo(host!, command),
-      askForLink,
-      fetchText,
     },
     kinds
   )
@@ -362,8 +367,6 @@ if (has('link')) {
   write-capable token sitting in a chat log.
   */
   const share = has('share')
-  const shareTtl = flag('share-ttl')
-  const ttl = shareTtl ? `&ttl=${encodeURIComponent(shareTtl)}` : ''
   /*
   `--global` asks for a link that also hands over a global credential (see globalLinks): single-use,
   valid five minutes whatever `--share-ttl` says, and the browser keeps every workspace for 30
@@ -391,7 +394,9 @@ if (has('link')) {
       process.exit(1)
     }
   } else {
-    url = (await askForLink(share ? `?share=1${ttl}` : '')).url ?? ''
+    const plain = await plainLink(linkDeps(), { share, ttl: flag('share-ttl') })
+    url = plain.url ?? ''
+    short = plain.short
   }
   if (!url) {
     console.error(
@@ -412,7 +417,7 @@ if (has('link')) {
   this exists for you are not pasting a URL, you are reading characters off one screen and
   typing them on another, so the code is the part that matters.
   */
-  const code = new URL(url).searchParams.get('t')
+  const code = codeLine(url, short)
   console.log(
     `\n🔗 ${
       has('global')
@@ -424,13 +429,7 @@ if (has('link')) {
           : 'Edit link'
     }:\n   ${url}\n` +
       (short ? `   ${short}   (the same link, shorter)\n` : '') +
-      (code
-        ? `\n   code:  ${groupCode(code)}   (case-insensitive${
-            short
-              ? `; or open ${new URL(short).host} and type it into the box`
-              : ''
-          })\n`
-        : '')
+      (code ? `\n${code}\n` : '')
   )
 
   /*

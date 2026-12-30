@@ -28,6 +28,9 @@
 - **A dropped tunnel opens again by itself**, and a stopped dev server behind it is one line, not one
   for every request (#1509). It follows a dev server that comes back on another port, and closes
   while there is none.
+- **The code from `tosijs-tunnel --link` works at your preview host's own page** (`dev.example.com`),
+  as the 30-day kind always did, and the command says where to type it. That page is the shorter one
+  to type on a headset, and it answered that no link had the code (#6097).
 - `tosijs-tunnel --close` and `--status` mean the tunnel of the checkout they are run in. Two
   checkouts of one project could see and close each other's.
 - A tunnel's `ssh` ends with what opened it, however that ends.
