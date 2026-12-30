@@ -165,6 +165,13 @@ describe('a page’s examples', () => {
     expect(said).toEqual([])
     expect(unchecked).toHaveLength(1)
     expect(unchecked[0]).toContain(`'my-lib'`)
+    // Nor is one that begins with the name of one it can find (tosijs-wasm's site, on 1.22.0).
+    const demo = await check(
+      fence('js', `import { a } from 'tosijs-ui/demo'\na()`),
+      { contextKeys: ['tosijs-ui/demo'] }
+    )
+    expect(demo.said).toEqual([])
+    expect(demo.unchecked).toHaveLength(1)
     // Not when no example uses it.
     expect(
       (await check(fence('js', '1'), { contextKeys: ['my-lib'] })).unchecked

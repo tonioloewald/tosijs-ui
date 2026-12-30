@@ -250,6 +250,8 @@ export async function typeCheckExamples(docs, { root: project, tsc, contextKeys 
         const unknown = new Set(complaints
             .filter(({ file, code }) => file === 'provided.ts' && NO_MODULE.has(code))
             .map(({ line }) => provided[line - 1]));
+        // A page can provide `lib` and `lib/demo`, and the second is not a part of the first.
+        const longestFirst = [...provided].sort((a, b) => b.length - a.length);
         for (const { file, line, code, message } of complaints) {
             const block = blocks.get(file);
             if (!block)
@@ -258,7 +260,7 @@ export async function typeCheckExamples(docs, { root: project, tsc, contextKeys 
                 // What the page can load is `check-examples`' business. A part of a package it provides,
                 // that the package hasn't got, is ours.
                 const from = /module '([^']+)'/.exec(message)?.[1] ?? '';
-                const whole = provided.find((key) => from.startsWith(`${key}/`));
+                const whole = longestFirst.find((key) => from === key || from.startsWith(`${key}/`));
                 if (!whole || unknown.has(whole))
                     continue;
             }
