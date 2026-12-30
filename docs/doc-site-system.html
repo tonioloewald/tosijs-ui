@@ -43,13 +43,13 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://ui.tosijs.net/og/index.webp" />
   <meta name="twitter:image:alt" content="Doc-Site System — tosijs-ui" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Doc-Site System","description":"How tosijs-ui's static, pre-rendered, hydrating documentation-site system works — and how to adopt it (tosijs-ui/site) in your own project.","url":"https://ui.tosijs.net/doc-site-system/","inLanguage":"en","image":"https://ui.tosijs.net/og/index.webp","dateModified":"2026-12-29T12:12:46+02:00","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Doc-Site System","description":"How tosijs-ui's static, pre-rendered, hydrating documentation-site system works — and how to adopt it (tosijs-ui/site) in your own project.","url":"https://ui.tosijs.net/doc-site-system/","inLanguage":"en","image":"https://ui.tosijs.net/og/index.webp","dateModified":"2026-12-30T15:55:35+02:00","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Documentation System","item":"https://ui.tosijs.net/documentation-system/"},{"@type":"ListItem","position":2,"name":"Doc-Site System","item":"https://ui.tosijs.net/doc-site-system/"}]}</script>
   <link rel="icon" href="favicon.svg" />
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="docs.json?v=dbae1b4cb75a" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
+  <tosi-doc-system docs="docs.json?v=453db75994ad" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
   <article class="doc-content" data-doc="doc-site-system.md">
 <!--{"order":30,"title":"Doc-Site System","description":"How tosijs-ui's static, pre-rendered, hydrating documentation-site system works — and how to adopt it (tosijs-ui/site) in your own project.","parent":"Documentation System"}-->
 
@@ -1708,10 +1708,12 @@ ports are found for you.</li>
 </code></pre>
 <p>It takes a few seconds, and a little longer the first time, when the address gets its certificate.
 The line comes when the address really leads to this server. It prints no link and no code, so its
-output is safe in an agent&#39;s transcript. Everything else about the tunnel is as described below: who
-gets in, what a link opens, and how to take a code by hand. The tunnel closes when the dev server
-does, reopens by itself after a dropped connection, and <code>tosijs-tunnel --close</code> closes it until the
-next start.</p>
+output is safe in an agent&#39;s transcript. The tunnel closes when the dev server does, reopens by
+itself after a dropped connection, and <code>tosijs-tunnel --close</code> closes it until the next start.</p>
+<p><strong>Who gets in</strong> is whoever you gave a link, a code, or an <a href="#global-keys--one-link-for-every-workspace">edit pass</a>
+to, and whoever your <a href="#let-another-service-vouch-for-a-visitor">visitor check</a> vouches for. <strong>A static
+preview&#39;s invite doesn&#39;t open it</strong>, as it does a tunnel you open by hand: you may have sent those to
+anyone, and nobody decided to show them this workspace. To let somebody look, <code>tosijs-tunnel --link --share</code>. Everything else is as described below.</p>
 <p><strong>What the machine&#39;s yes covers.</strong> Every project you run here that allows a tunnel, a repo you have
 just cloned too. So it opens only what stays locked, and only on your own box:</p>
 <ul>
@@ -1927,7 +1929,8 @@ one device&#39;s edit access.</p>
 30-day cookie) can also read every workspace that accepts the view key while it is up,
 <code>requireToken</code> or not. That is what &quot;global view&quot; means here; if some of those people should
 not see live work, set <code>tunnel.globalKeys: false</code> on that project, or rotate the invite
-secret. The cookie is
+secret. A workspace that <a href="#a-tunnel-that-opens-with-the-dev-server">opened its own tunnel</a> never
+accepts the view key. The cookie is
 <code>HttpOnly</code> and <code>Secure</code>, it goes only to hosts under your preview domain, and a page on one of
 them cannot use it to write to another: source and data writes over the tunnel are refused
 unless they come from the workspace&#39;s own origin (sibling hosts are the same <em>site</em>, so

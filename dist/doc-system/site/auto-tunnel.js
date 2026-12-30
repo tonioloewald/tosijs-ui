@@ -17,7 +17,8 @@ The machine's side is read from that file only, never from the environment: Bun 
 own `.env` in there, so a repo could have said yes for the machine, and named the host and a
 command to run (1.21.4 review).
 
-Who gets in, and to what, is what it was: see dev-auth.ts.
+Who gets in, and to what, is as for one opened by hand (dev-auth.ts), but for the view key: that is
+the static previews' invite, and nobody chose to show its holders this workspace (`viewOpens`).
 */
 import * as path from 'path';
 /** Should this dev server open its tunnel? */
