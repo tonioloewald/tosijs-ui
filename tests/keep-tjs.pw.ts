@@ -74,6 +74,11 @@ test.beforeAll(async ({ browserName }) => {
         'js',
         "import { tosiRating } from 'tosijs-ui/rating'\npreview.append(tosiRating({ value: 3 }))"
       ),
+      'And a type of one:\n',
+      example(
+        'ts',
+        "import { popMenu, MenuItem } from 'tosijs-ui/menu'\nconst items: MenuItem[] = [{ caption: 'one' }]\npreview.append(`${typeof popMenu} ${items.length}`)"
+      ),
     ].join('\n')
   )
   const [registration, entry, ...rest] = recipe()
@@ -130,7 +135,7 @@ test('a site that does what Migrating says keeps its tjs examples', async ({
   })
   await page.goto(`${ORIGIN}/`)
   const examples = page.locator('tosi-example')
-  await expect(examples).toHaveCount(4)
+  await expect(examples).toHaveCount(5)
 
   await expect(examples.nth(0).locator('.preview')).toHaveText('Hello Ada')
   await expect(examples.nth(1).locator('.preview')).toHaveText('LOUD')
@@ -141,4 +146,5 @@ test('a site that does what Migrating says keeps its tjs examples', async ({
     "`tosiQr` from 'tosijs-ui/qr', which this page's bundle doesn't have"
   )
   await expect(examples.nth(3).locator('.preview tosi-rating')).toBeVisible()
+  await expect(examples.nth(4).locator('.preview')).toHaveText('function 1')
 })

@@ -64,6 +64,33 @@ describe('executeInline with a build-time bake', () => {
     expect(called).toBe(true)
     expect(preview.querySelector('#t')?.textContent).toBe('y')
   })
+
+  test('says which part the page hasn’t got, however the example is run', async () => {
+    const js = `import { tosiQr } from 'tosijs-ui/qr'\ntosiQr()`
+    const compiled = 'const { tosiQr } = tosijsui\ntosiQr()'
+    for (const how of [
+      { compiledJs: compiled },
+      {
+        compiledJs: compiled,
+        module: `data:text/javascript,export default ({ tosijsui }) => { ${encodeURIComponent(compiled)} }`,
+      },
+    ]) {
+      const errors: string[] = []
+      await executeInline({
+        html: '',
+        css: '',
+        js,
+        context: { 'tosijs-ui': {} },
+        transform: forbiddenTransform,
+        ...how,
+        ...harness(),
+        onError: (error) => errors.push(error.message),
+      })
+      expect(errors, Object.keys(how).join()).toEqual([
+        expect.stringContaining("imports `tosiQr` from 'tosijs-ui/qr'"),
+      ])
+    }
+  })
 })
 
 /*

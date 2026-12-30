@@ -51,14 +51,23 @@ export async function browserTestScript(folders: string[]): Promise<string> {
       entrypoints: [path.join(work, 'entry.js')],
       target: 'browser',
       format: 'iife',
-      // What `expect` comes from can load it for a live example, and few projects have it (1.22.0 M2).
-      external: ['tjs-lang/*'],
       // Every other file's guard.
       define: { 'import.meta.inlineTest': 'false' },
       plugins: [
         {
           name: 'inline-tests',
           setup(build: PluginBuilder) {
+            /*
+            What `expect` comes from can load it for a live example, and few projects have it (1.22.0
+            review, M2). Where one has, its own code may import it, so only what isn't there is left.
+            */
+            build.onResolve({ filter: /^tjs-lang\// }, ({ path, importer }) => {
+              try {
+                Bun.resolveSync(path, importer)
+              } catch {
+                return { path, external: true }
+              }
+            })
             build.onLoad(
               { filter: new RegExp(`^(?:${paths.join('|')})$`) },
               ({ path: file }) => ({

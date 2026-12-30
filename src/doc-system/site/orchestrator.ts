@@ -382,7 +382,7 @@ async function checkExampleTypes(
     )
     return
   }
-  const { problems, unchecked } = await typeCheckExamples(
+  const { problems, unchecked, stopped } = await typeCheckExamples(
     JSON.parse(await Bun.file(docsJson).text()),
     {
       root,
@@ -393,6 +393,12 @@ async function checkExampleTypes(
     }
   )
   if (unchecked.length) console.log(`ℹ️  ${unchecked.join('\n   ')}`)
+  if (stopped)
+    misconfigured(
+      config.strict,
+      `⚠️  The names and types in the examples weren't checked: tsc was started, and ${stopped}. ` +
+        `(checkExamples: { types: false } turns this check off.)`
+    )
   if (problems.length)
     misconfigured(
       config.strict,

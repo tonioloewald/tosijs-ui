@@ -147,7 +147,12 @@ export async function dialectTransform(
   // its source had needs no more than this.
   return async (code: string) => {
     const result = await transform(code, options)
-    return { ...result, code: await withoutExports(result.code) }
+    const { code: js, body } = result
+    return {
+      ...result,
+      code: await withoutExports(js),
+      ...(typeof body === 'string' && { body: await withoutExports(body) }),
+    }
   }
 }
 

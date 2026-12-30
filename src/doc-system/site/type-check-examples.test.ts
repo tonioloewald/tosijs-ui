@@ -272,11 +272,12 @@ test('a tsc that was killed, or that failed without a word, checked nothing', as
     ['process.exit(134)', 'it ended with 134 and said nothing'],
   ]) {
     write('fake-tsc.js', ending)
-    const { problems, unchecked } = await check(page, {
+    const { problems, unchecked, stopped } = await check(page, {
       tsc: path.join(root, 'fake-tsc.js'),
     })
     expect(problems).toEqual([])
     expect(unchecked).toEqual([`tsc could not check the examples: ${why}`])
+    expect(stopped).toBe(why)
   }
   // Or one that would never be done, which held the build up for as long.
   write('fake-tsc.js', 'setInterval(() => {}, 1000)')
@@ -287,7 +288,10 @@ test('a tsc that was killed, or that failed without a word, checked nothing', as
     unchecked: ['tsc could not check the examples: it was not done in 0.3 s'],
   })
   // One that found nothing wrong ends with 0, and that is good news.
-  expect((await check(fence('js', 'const a = 1'))).unchecked).toEqual([])
+  expect(await check(fence('js', 'const a = 1'))).toMatchObject({
+    unchecked: [],
+    stopped: undefined,
+  })
 })
 
 test('a project without typescript has no tsc, and nothing is left in one that has', async () => {

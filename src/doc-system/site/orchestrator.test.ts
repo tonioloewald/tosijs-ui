@@ -3,6 +3,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  readdirSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -68,17 +69,34 @@ describe('shouldCleanDist (#130)', () => {
   })
 })
 
-/** Build a one-page site in a project of its own; what the build said, and its page. */
-function build(config: Partial<SiteConfig>): { said: string; page: string } {
+/**
+ * Build a one-page site in a project of its own; what the build said, and its page. With `tsc`, the
+ * source of one, it is a full build, which checks the types in the examples.
+ */
+function build(
+  config: Partial<SiteConfig>,
+  text = 'A page.\n',
+  tsc?: string
+): { said: string; page: string } {
   const dir = mkdtempSync(path.join(tmpdir(), 'tosi-build-'))
   try {
     mkdirSync(path.join(dir, 'src'))
     writeFileSync(path.join(dir, 'package.json'), '{ "version": "1.0.0" }')
-    writeFileSync(path.join(dir, 'src/index.md'), '# Hello\n\nA page.\n')
-    symlinkSync(
-      path.resolve(import.meta.dir, '../../../node_modules'),
-      path.join(dir, 'node_modules')
-    )
+    writeFileSync(path.join(dir, 'src/index.md'), `# Hello\n\n${text}`)
+    const ours = path.resolve(import.meta.dir, '../../../node_modules')
+    const theirs = path.join(dir, 'node_modules')
+    if (tsc === undefined) symlinkSync(ours, theirs)
+    else {
+      mkdirSync(path.join(theirs, 'typescript'), { recursive: true })
+      for (const name of readdirSync(ours))
+        if (!name.startsWith('.') && name !== 'typescript')
+          symlinkSync(path.join(ours, name), path.join(theirs, name))
+      writeFileSync(
+        path.join(theirs, 'typescript/package.json'),
+        '{ "name": "typescript", "bin": { "tsc": "tsc.js" } }'
+      )
+      writeFileSync(path.join(theirs, 'typescript/tsc.js'), tsc)
+    }
     const script = `
       const { buildSite } = await import(${JSON.stringify(
         path.join(import.meta.dir, 'orchestrator.ts')
@@ -90,7 +108,7 @@ function build(config: Partial<SiteConfig>): { said: string; page: string } {
         docsJson: 'docs.json',
         audit: false,
         ...config,
-      })}, { skipAudit: true })
+      })}, { skipAudit: ${tsc === undefined} })
       process.exit(0)`
     const run = Bun.spawnSync(['bun', '-e', script], { cwd: dir })
     const said = run.stdout.toString() + run.stderr.toString()
@@ -128,4 +146,19 @@ test('a path in both baseUrl and basePath is said on any host (#4375)', () => {
   }
   const { said } = build({ ...twice, baseUrl: 'https://someone.github.io' })
   expect(said).not.toContain('both carry a path')
+}, 60000)
+
+test('a strict build fails when its tsc never got to the end (1.22.0 re-review)', () => {
+  // It said that nothing was checked, and passed.
+  const page = '```js\npicker = 1\n```\n'
+  const killed = `process.kill(process.pid, 'SIGKILL')`
+  expect(build({}, page, killed).said).toContain(
+    "in the examples weren't checked: tsc was started, and it was stopped"
+  )
+  expect(() => build({ strict: true }, page, killed)).toThrow(
+    // In one message: this page has another problem that `strict` minds.
+    /weren't checked[^⚠]*This fails the build/
+  )
+  // One that ends well has nothing to say.
+  expect(build({}, page, '').said).not.toContain("weren't checked")
 }, 60000)

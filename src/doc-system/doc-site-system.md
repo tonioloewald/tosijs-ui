@@ -552,7 +552,8 @@ and warns with the file and the line:
       | import { tosiQr } from 'tosijs-ui'
 ```
 
-Under [`strict`](#strict-builds-strict) they fail the build.
+Under [`strict`](#strict-builds-strict) they fail the build, and so does a `tsc` that is stopped before
+it is done, or takes more than 5 minutes.
 
 - **A `ts` example is checked in full**, as strictly as your `tsconfig.json` says.
 - **A `js` example or a `test` is checked for names only**: undeclared ones, and imports that

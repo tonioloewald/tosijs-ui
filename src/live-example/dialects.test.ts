@@ -74,6 +74,22 @@ describe('the dialect registry', () => {
     }
   })
 
+  test('`export` is taken off what a dialect gives, for the example and for the console', async () => {
+    registerDialect('exporting', {
+      transform: () => ({
+        code: 'const pre = 1\nexport const a = 1',
+        prelude: 'const pre = 1',
+        body: 'export const a = 1',
+      }),
+    })
+    const transform = await dialectTransform('exporting')
+    expect(await transform!('')).toEqual({
+      code: 'const pre = 1\nconst a = 1',
+      prelude: 'const pre = 1',
+      body: 'const a = 1',
+    })
+  })
+
   test('a registered dialect makes its fences live, under every rule a built-in follows', () => {
     expect(isDialectLanguage('shout')).toBe(true)
     expect(isLiveFence('shout', undefined)).toBe(true)

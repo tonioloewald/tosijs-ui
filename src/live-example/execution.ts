@@ -342,6 +342,7 @@ export async function executeInline(
 
   if (module) {
     try {
+      assertContextProvided(js, context)
       await runModule(module, preview, context, exampleConsole)
     } catch (e) {
       console.error(e)

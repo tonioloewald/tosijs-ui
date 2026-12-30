@@ -435,6 +435,62 @@ describe('#141: quote style must not decide whether an example runs', () => {
     expect(says(`import { tosiQr } from 'tosijs-ui'`)).not.toThrow()
   })
 
+  test('a type is not a name that a page can lack, though nothing says it is one', async () => {
+    // Right in a `ts` example, and `tsc` agrees (1.22.0 re-review).
+    const page = { 'tosijs-ui': { popMenu: 1 } }
+    const says = (code: string) => () => assertContextProvided(code, page)
+    const both = `import { popMenu, MenuItem } from 'tosijs-ui/menu'\n`
+    for (const use of [
+      `const items: MenuItem[] = []`,
+      `const items = [] as MenuItem[]\nconst m = new Map<string, MenuItem>()`,
+      `interface Mine extends MenuItem { a: 1 }`,
+      `const f = (item: MenuItem) => item.caption // a MenuItem.caption`,
+      `const f = <T extends MenuItem>(item: T) => 'new MenuItem()'`,
+    ]) {
+      expect(says(both + use), use).not.toThrow()
+      // And no reason to fetch a second copy of the part.
+      expect(rewriteImports(both + use, CTX, '/lib/')).toContain(
+        `= ["popMenu"].every((n) => n in tosijsui) ? tosijsui : `
+      )
+    }
+    expect(
+      rewriteImports(`import { MenuItem } from 'tosijs-ui/menu'`, CTX, '/lib/')
+    ).toBe('const { MenuItem } = tosijsui')
+    // A class has a capital too, and the code can't do without one that it uses.
+    for (const use of [
+      `new TosiQr()`,
+      `class Mine extends TosiQr {}`,
+      `const a = b instanceof TosiQr`,
+      `TosiQr.elementCreator()`,
+      `TosiQr?.name`,
+      `TosiQr({})`,
+    ])
+      expect(
+        says(`import { TosiQr } from 'tosijs-ui/qr'\n${use}`),
+        use
+      ).toThrow(/`TosiQr` from 'tosijs-ui\/qr'/)
+    expect(
+      says(`import { TosiQr as Code } from 'tosijs-ui/qr'\nnew Code()`)
+    ).toThrow(/`TosiQr`/)
+  })
+
+  test('every type we export has a capital, which is how that is told', async () => {
+    const src = path.resolve(import.meta.dir, '..')
+    const small: string[] = []
+    let types = 0
+    for (const file of new Bun.Glob('**/*.ts').scanSync(src)) {
+      const text = await Bun.file(path.join(src, file)).text()
+      for (const [, name] of text.matchAll(
+        /^export (?:declare )?(?:type|interface) ([\w$]+)/gm
+      )) {
+        types++
+        if (!/^[A-Z]/.test(name)) small.push(`${file}: ${name}`)
+      }
+    }
+    expect(small).toEqual([])
+    expect(types).toBeGreaterThan(100)
+  })
+
   test('but not what no page has, nor a part of any other package', () => {
     for (const from of [
       'tosijs-ui/site',
@@ -470,6 +526,17 @@ describe('#141: quote style must not decide whether an example runs', () => {
     expect(rewriteImports(`import { a } from 'tosijs-ui/mine'`, own)).toBe(
       'const { a } = tosijsuimine'
     )
+    // Also where it is asked whether the page has it, and there it was looked for in the root.
+    const statement = `import { tosiQr } from 'tosijs-ui/qr'`
+    const page = { 'tosijs-ui': {}, 'tosijs-ui/qr': { tosiQr: 1 } }
+    expect(() => assertContextProvided(statement, page)).not.toThrow()
+    expect(() =>
+      assertContextProvided(statement, { ...page, 'tosijs-ui/qr': undefined })
+    ).toThrow(/imports from 'tosijs-ui\/qr'/)
+    // And the root isn't what is missing, when it is only the root that is.
+    expect(() =>
+      assertContextProvided(statement, { ...page, 'tosijs-ui': undefined })
+    ).not.toThrow()
   })
 
   test('the error names the specifier, not the grammar', () => {

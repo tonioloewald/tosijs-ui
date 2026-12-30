@@ -137,8 +137,8 @@
   were refused (#4350).
 - When several examples or tests on a page failed together, an error could quote another one's line
   (#4349). An edited `ts` example that can't get the compiler says so.
-- The check of the examples says so when `tsc` was killed, or failed without a word. That looked like no
-  mistakes.
+- The check of the examples says so when `tsc` was killed, failed without a word, or wasn't done in 5
+  minutes, and a `strict` build fails then. It looked like no mistakes.
 - 21 mistakes in our own examples, which ran on the page and failed when pasted into a module (#5967).
 - `tosijs-ui/doc-browser.js` was a module that registers nothing, and `site.js`, `live-example.js`,
   `checklist-client.js`, `checklist-panel.js`, and `inline-tests.js` were files that don't exist. Each

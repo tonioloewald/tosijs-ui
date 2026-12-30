@@ -55,6 +55,8 @@ export interface ExampleTypeCheck {
   problems: ExampleTypeProblem[]
   /** What wasn't checked, and why: "nobody looked" must not read as "nothing is wrong". */
   unchecked: string[]
+  /** Why `tsc` never got to the end, if it didn't: then nothing here says that all is well. */
+  stopped?: string
 }
 
 /** What `js` is checked for: names nothing declares, and imports that aren't exported. */
@@ -253,7 +255,13 @@ export async function typeCheckExamples(
   }
 ): Promise<ExampleTypeCheck> {
   const root = realpathSync(project)
-  const run = tscAt(tsc, limitMs)
+  let stopped: string | undefined
+  const runs = tscAt(tsc, limitMs)
+  const run: Tsc = async (cwd, args) => {
+    const result = await runs(cwd, args)
+    if (result.ended) stopped = result.ended
+    return result
+  }
   const provided = [...new Set(['tosijs', 'tosijs-ui', ...contextKeys])]
   const problems: ExampleTypeProblem[] = []
   const unchecked: string[] = []
@@ -474,7 +482,7 @@ export async function typeCheckExamples(
   } finally {
     rmSync(work, { recursive: true })
   }
-  return { problems, unchecked }
+  return { problems, unchecked, stopped }
 }
 
 export const formatTypeProblems = (problems: ExampleTypeProblem[]): string =>
