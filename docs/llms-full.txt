@@ -16103,7 +16103,7 @@ An address makes the project's name public: see "What the hostname discloses" be
 back, remove its route from the box: `/srv/preview/_sites/<name>-tunnel.caddy`, then
 `systemctl reload caddy`.
 
-It is not opened in CI, in a test run, with `DEV_NO_TUNNEL` set, or when `PORT` is in the
+It is not opened in CI, in a test run, with `DEV_NO_TUNNEL=1`, or when `PORT` is in the
 environment: that is how a second server is started, for a test lane say, and it would take the
 address from the first. The dev server says so, and `tosijs-tunnel` still opens it.
 

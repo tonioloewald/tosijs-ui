@@ -31,6 +31,7 @@ export async function browserTestScript(folders) {
             target: 'browser',
             format: 'iife',
             // What `expect` comes from can load it for a live example, and few projects have it (1.22.0 M2).
+            external: ['tjs-lang/*'],
             // Every other file's guard.
             define: { 'import.meta.inlineTest': 'false' },
             plugins: [
