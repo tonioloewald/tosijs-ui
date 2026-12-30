@@ -25,6 +25,7 @@ the same prompt create-react-app users see. Approve it once per browser.
 
 import { spawn } from 'bun'
 import { outputOf } from './bounded-child.js'
+import { inCI } from './env-flags.js'
 
 declare global {
   var Bun: any
@@ -198,7 +199,7 @@ export function buildOpenPlan(input: OpenPlanInput): OpenPlan {
   if (setting === undefined || setting === false) {
     return { action: 'skip', reason: 'openBrowser not enabled' }
   }
-  if (env.CI === 'true') return { action: 'skip', reason: 'CI' }
+  if (inCI(env)) return { action: 'skip', reason: 'CI' }
   if (!isTTY) return { action: 'skip', reason: 'not a TTY (non-interactive)' }
 
   const browserEnv = env.BROWSER?.trim()

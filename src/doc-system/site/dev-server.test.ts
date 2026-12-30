@@ -301,6 +301,17 @@ test('brotli is preferred, gzip is the fallback, neither is forced', () => {
   expect(negotiateEncoding('')).toBe(null)
 })
 
+test('an encoding the client refuses isn’t used (#4381)', () => {
+  expect(negotiateEncoding('br;q=0, gzip')).toBe('gzip')
+  expect(negotiateEncoding('br; q=0.0, gzip;q=0')).toBe(null)
+  expect(negotiateEncoding('gzip;q=0.5, br;q=0.1')).toBe('br')
+  expect(negotiateEncoding('*')).toBe('br')
+  expect(negotiateEncoding('*, br;q=0')).toBe('gzip')
+  expect(negotiateEncoding('identity, *;q=0')).toBe(null)
+  // A name that only has these letters in it.
+  expect(negotiateEncoding('brainfold, x-gzipped')).toBe(null)
+})
+
 test('only text-shaped assets are compressed', () => {
   for (const f of [
     '/a.js',

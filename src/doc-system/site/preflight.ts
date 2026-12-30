@@ -21,6 +21,7 @@ Build-time only (Bun/Node APIs). Never import this from browser code.
 
 import * as os from 'os'
 import { outputOf } from './bounded-child.js'
+import { envFlag, inCI } from './env-flags.js'
 
 export interface ProcInfo {
   pid: number
@@ -537,8 +538,7 @@ export async function descendantsOf(pid: number): Promise<number[]> {
  * machine and took it down. Disabling the guard where there is no terminal would
  * disable it exactly where it has already failed once.
  */
-const hardFailAppropriate = (): boolean =>
-  !process.env.CI && !process.env.GITHUB_ACTIONS
+const hardFailAppropriate = (): boolean => !inCI()
 
 /**
  * Check the machine before adding load to it.
@@ -590,8 +590,9 @@ export async function preflight(
   } = {}
 ): Promise<boolean> {
   const configured = opts.mode === false ? 'off' : (opts.mode ?? 'fail')
-  const mode: PreflightMode =
-    process.env.DEV_SKIP_PREFLIGHT === '1' ? 'off' : configured
+  const mode: PreflightMode = envFlag(process.env.DEV_SKIP_PREFLIGHT)
+    ? 'off'
+    : configured
   if (mode === 'off' || process.platform === 'win32') return true
 
   // A `fail` that nobody is watching is a `warn` that breaks the build.

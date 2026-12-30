@@ -20,6 +20,7 @@ Build-time only (Bun/Node APIs). Never import this from browser code.
 */
 import * as os from 'os';
 import { outputOf } from './bounded-child.js';
+import { envFlag, inCI } from './env-flags.js';
 /**
  * Parse `ps -eo pid=,ppid=,rss=,etime=,args=` output. Bytes are KB in `ps`; the command
  * is everything after the fourth field, so it may contain spaces.
@@ -408,7 +409,7 @@ export async function descendantsOf(pid) {
  * machine and took it down. Disabling the guard where there is no terminal would
  * disable it exactly where it has already failed once.
  */
-const hardFailAppropriate = () => !process.env.CI && !process.env.GITHUB_ACTIONS;
+const hardFailAppropriate = () => !inCI();
 /*
 How many looks in a row another project's process has to be too big, before a server that is
 running stops for it. A benchmark that held 38 GB for three minutes, with most of the memory free,
@@ -420,7 +421,9 @@ const PATIENCE = 5;
 const PATIENCE_BLIND = 2;
 export async function preflight(opts = {}) {
     const configured = opts.mode === false ? 'off' : (opts.mode ?? 'fail');
-    const mode = process.env.DEV_SKIP_PREFLIGHT === '1' ? 'off' : configured;
+    const mode = envFlag(process.env.DEV_SKIP_PREFLIGHT)
+        ? 'off'
+        : configured;
     if (mode === 'off' || process.platform === 'win32')
         return true;
     // A `fail` that nobody is watching is a `warn` that breaks the build.

@@ -24,6 +24,7 @@ the same prompt create-react-app users see. Approve it once per browser.
 */
 import { spawn } from 'bun';
 import { outputOf } from './bounded-child.js';
+import { inCI } from './env-flags.js';
 // Priority order for auto-detection (first running one wins).
 const KNOWN_BROWSERS = [
     {
@@ -147,7 +148,7 @@ export function buildOpenPlan(input) {
     if (setting === undefined || setting === false) {
         return { action: 'skip', reason: 'openBrowser not enabled' };
     }
-    if (env.CI === 'true')
+    if (inCI(env))
         return { action: 'skip', reason: 'CI' };
     if (!isTTY)
         return { action: 'skip', reason: 'not a TTY (non-interactive)' };

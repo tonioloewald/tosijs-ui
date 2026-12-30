@@ -18,6 +18,7 @@ import { brotliCompressSync, constants as zlibConstants } from 'node:zlib'
 import type { SiteConfig } from './site-config.js'
 import { buildSite } from './orchestrator.js'
 import { buildRequestRefusal, configFingerprint } from './config-fingerprint.js'
+import { envFlag, inCI } from './env-flags.js'
 import { descendantsOf, preflight, type Looks } from './preflight.js'
 import { outputOf } from './bounded-child.js'
 import { auditDependencies, reportAudit } from './audit-guard.js'
@@ -839,13 +840,16 @@ function compressBytes(
     : gzipSync(bytes as Uint8Array<ArrayBuffer>)
 }
 
-/** br if the client takes it, else gzip, else nothing. */
+/** br if the client takes it, else gzip, else nothing. `;q=0` is how one says that it doesn't. */
 export function negotiateEncoding(accept: string | null): 'br' | 'gzip' | null {
-  if (!accept) return null
-  const a = accept.toLowerCase()
-  if (a.includes('br')) return 'br'
-  if (a.includes('gzip')) return 'gzip'
-  return null
+  const takes = new Map<string, boolean>()
+  for (const part of (accept ?? '').toLowerCase().split(',')) {
+    const [name, ...params] = part.split(';').map((s) => s.trim())
+    const q = params.find((param) => param.startsWith('q='))
+    takes.set(name, !q || Number(q.slice(2)) > 0)
+  }
+  const wanted = (name: string) => takes.get(name) ?? takes.get('*') ?? false
+  return wanted('br') ? 'br' : wanted('gzip') ? 'gzip' : null
 }
 
 /** Is this worth compressing? Already-compressed formats only get bigger. */
@@ -986,17 +990,14 @@ export async function devServer(
   // the other end of the channel there — spawning it would only download an Electron
   // app into the runner for nobody to look at.
   const HALTIJA_HTTPS_PORT = 8701
-  const haltijaOff =
-    process.env.HALTIJA_DEV === '0' ||
-    process.env.HALTIJA_DEV === 'false' ||
-    process.env.CI === 'true'
+  const haltijaAsked = envFlag(process.env.HALTIJA_DEV)
+  const haltijaOff = haltijaAsked === false || inCI()
   const haltijaDev =
     !testMode &&
     !haltijaOff &&
     (config.haltijaDev === true ||
       config.haltijaDev === 'tunnel' ||
-      process.env.HALTIJA_DEV === '1' ||
-      process.env.HALTIJA_DEV === 'true')
+      haltijaAsked === true)
   /*
   Serving the channel over the TUNNEL is a second, narrower opt-in — `haltijaDev: 'tunnel'`,
   never `true` and never the env var. `true` means "an agent may drive the page on THIS
@@ -2026,7 +2027,7 @@ export async function devServer(
     config.idleTimeoutHours,
     process.env.DEV_IDLE_TIMEOUT_HOURS
   )
-  const verboseLog = process.env.DEV_VERBOSE === '1'
+  const verboseLog = envFlag(process.env.DEV_VERBOSE)
   let lastActivity = Date.now()
   const touch = () => {
     lastActivity = Date.now()
@@ -2112,8 +2113,7 @@ export async function devServer(
   "drive haltija", so it could not be reused. Pair this with dropping `--watch`
   from the command to silence bun's own watcher too.
   */
-  const noWatch =
-    process.env.DEV_NO_WATCH === '1' || process.env.DEV_NO_WATCH === 'true'
+  const noWatch = envFlag(process.env.DEV_NO_WATCH)
   if (noWatch) console.log('Watching disabled (DEV_NO_WATCH) — serving only.')
 
   if (!testMode && !noWatch) {
@@ -3113,11 +3113,12 @@ export async function devServer(
 
     if (reqPath === '/__debug-sink') {
       /*
-      Append-only, and answered before auth deliberately.
+      Append-only, and with no gate of its own: whoever may see the page may write here, so over a
+      locked tunnel that takes a session (the read gate above), and on the LAN it takes nothing.
 
       The case is a headset over the tunnel or the LAN, mid-WebXR, where there is no console, no
       devtools, and `requestAnimationFrame` is suspended — every usual way of saying anything is
-      gone at once. Requiring a session here would mean the page that most needs to report a
+      gone at once. Asking for an EDIT session would mean the page that most needs to report a
       problem is the one that cannot, and what it can write is a line in a scratch file nobody
       serves back.
 
@@ -3129,7 +3130,7 @@ export async function devServer(
       if (request.method !== 'POST') {
         return new Response('POST only', { status: 405 })
       }
-      // Capped while reading: this endpoint answers before auth (#4077, #4379).
+      // Capped while reading: anyone on the LAN can post here (#4077, #4379).
       const body = await readTextCapped(request, MAX_SINK_BODY_BYTES)
       if (body === null) {
         return new Response(
@@ -3525,7 +3526,7 @@ export async function devServer(
   const configuredTunnelPort = config.preview?.tunnel?.localPort
   /** The tunnel listener's port, once there is one. */
   let tunnelPort: number | undefined
-  if (hasTunnel(config) && !testMode && !process.env.DEV_NO_TUNNEL) {
+  if (hasTunnel(config) && !testMode && !envFlag(process.env.DEV_NO_TUNNEL)) {
     const wanted = resolveTunnelLocalPort(config, process.env)
     const listen = (port: number) =>
       Bun.serve({

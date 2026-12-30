@@ -21,6 +21,7 @@ Who gets in, and to what, is as for one opened by hand (dev-auth.ts), but for th
 the static previews' invite, and nobody chose to show its holders this workspace (`viewOpens`).
 */
 import * as path from 'path';
+import { envFlag, inCI } from './env-flags.js';
 /** Should this dev server open its tunnel? */
 export function autoTunnel(of) {
     const { env, readSecret } = of;
@@ -33,7 +34,7 @@ export function autoTunnel(of) {
             open: false,
             why: `PREVIEW_TUNNEL=${wanted} is not a setting: it is auto or off`,
         };
-    if (of.testMode || env.DEV_NO_TUNNEL || env.CI)
+    if (of.testMode || envFlag(env.DEV_NO_TUNNEL) || inCI(env))
         return { open: false };
     if (!of.hasTunnel)
         return {

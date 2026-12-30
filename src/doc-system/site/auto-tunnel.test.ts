@@ -58,6 +58,11 @@ describe('does a dev server open its own tunnel?', () => {
     expect(ask(ON, { env: { CI: 'true' } })).toEqual({ open: false })
     expect(ask(ON, { env: { DEV_NO_TUNNEL: '1' } })).toEqual({ open: false })
     expect(ask(ON, { testMode: true })).toEqual({ open: false })
+    // Off is off, and not "set to something".
+    for (const no of ['0', 'false', ''])
+      expect(ask(ON, { env: { DEV_NO_TUNNEL: no, CI: no } })).toMatchObject({
+        open: true,
+      })
   })
 
   test('not for a second server, which would take the first one’s address', () => {

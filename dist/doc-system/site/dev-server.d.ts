@@ -195,7 +195,7 @@ export declare const HALTIJA_BRIDGE_COMPONENT = "/__haltija/component.js";
  * it); SIGTERM first and give it a moment; SIGKILL only what refuses to die.
  */
 export declare function killStrayServer(port: number, cwd?: string): Promise<string | null>;
-/** br if the client takes it, else gzip, else nothing. */
+/** br if the client takes it, else gzip, else nothing. `;q=0` is how one says that it doesn't. */
 export declare function negotiateEncoding(accept: string | null): 'br' | 'gzip' | null;
 /** Is this worth compressing? Already-compressed formats only get bigger. */
 export declare function isCompressible(filePath: string): boolean;

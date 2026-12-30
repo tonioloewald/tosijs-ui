@@ -22,6 +22,7 @@ the static previews' invite, and nobody chose to show its holders this workspace
 */
 
 import * as path from 'path'
+import { envFlag, inCI } from './env-flags.js'
 
 /** What the process that keeps the tunnel open is told (bin/tunnel-auto.ts). */
 export interface TunnelFacts {
@@ -66,7 +67,8 @@ export function autoTunnel(of: {
       open: false,
       why: `PREVIEW_TUNNEL=${wanted} is not a setting: it is auto or off`,
     }
-  if (of.testMode || env.DEV_NO_TUNNEL || env.CI) return { open: false }
+  if (of.testMode || envFlag(env.DEV_NO_TUNNEL) || inCI(env))
+    return { open: false }
   if (!of.hasTunnel)
     return {
       open: false,
