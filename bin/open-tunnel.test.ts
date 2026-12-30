@@ -273,7 +273,7 @@ afterAll(() => rmSync(sb, { recursive: true, force: true }))
 const cleanEnv = () => ({
   ...Object.fromEntries(
     Object.entries(process.env).filter(
-      ([k]) => !/^(PREVIEW_|TOSIJS_|PORT$|CI$|DEV_)/.test(k)
+      ([k]) => !/^(PREVIEW_|TOSIJS_|PORT$|CI$|GITHUB_ACTIONS$|DEV_)/.test(k)
     )
   ),
   HOME: sb,
