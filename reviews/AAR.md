@@ -1592,3 +1592,21 @@ gap, recorded rather than hidden.
   field on a page with shortcuts.
 - `dist/` identical to the tag. Not checked before release: a real person signing in from end to end,
   which needed the release.
+
+## 1.21.4 (2026-12-30) — a dev server that puts itself online, and one address for one project
+
+- **The owner's condition found what two reviews hadn't.** The yes to automatic tunnels came with "as long
+  as we're not giving access to anyone other than users with the correct roles". Checking that, and not
+  the diff, showed that the static previews' invite opened every live workspace for reading. It was
+  documented, and older than this release, so no lens had flagged it. A tunnel that opens itself refuses
+  it now.
+- **"Well tested" became a table:** every address the dev server answers, for everyone who might try it,
+  and a test that fails for an address that isn't in it. Eight ways of breaking the gate were each seen
+  to fail.
+- **The checklist's last item failed for a real reason.** The code from `--link` didn't work at the box's own page,
+  the shorter address, which is where a person types it. The docs said so; the page blamed the code. Fixed
+  before the release. The owner's next tries failed too, on the old code left in the box (#6156).
+- **Not seen:** the Quest 3 itself. The box's log shows the code coming from an iPhone.
+- **A finished review still said BLOCK**, two days after its blocker was fixed. release-doctor only warns
+  of it. Mark a review when its findings are done.
+- Dry run, tag, publish and verification each passed the first time. `dist/` identical to the tag.
