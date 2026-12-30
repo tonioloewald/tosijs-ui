@@ -28,6 +28,7 @@ export interface DialectSpec {
     /**
      * Source → JavaScript. The example runs the result the way it runs a `js` block, with
      * imports from the page's context modules already rewritten.
+     * An `export` in it is taken off: an example runs as the body of a function.
      *
      * Also called with a single line typed at the example's console, so the REPL speaks the
      * example's language (#216). Those calls carry `options.repl === true`, and the result is

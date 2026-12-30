@@ -17,6 +17,7 @@ import {
   registerLiveLanguage,
 } from '../doc-system/example-policy.js'
 import { loadTjsDocs, loadTransform } from './code-transform.js'
+import { withoutExports } from './without-exports.js'
 import type {
   Dialect,
   ExampleContext,
@@ -55,6 +56,7 @@ export interface DialectSpec {
   /**
    * Source → JavaScript. The example runs the result the way it runs a `js` block, with
    * imports from the page's context modules already rewritten.
+   * An `export` in it is taken off: an example runs as the body of a function.
    *
    * Also called with a single line typed at the example's console, so the REPL speaks the
    * example's language (#216). Those calls carry `options.repl === true`, and the result is
@@ -141,7 +143,12 @@ export async function dialectTransform(
   }
   if (spec.run) return undefined
   const transform = spec.transform!
-  return (code: string) => transform(code, options)
+  // An example is the body of a function, where `export` is an error: a compiler that keeps the one
+  // its source had needs no more than this.
+  return async (code: string) => {
+    const result = await transform(code, options)
+    return { ...result, code: await withoutExports(result.code) }
+  }
 }
 
 let noticedTjs = false

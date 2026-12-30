@@ -9,32 +9,69 @@ Current releases are described in [CHANGELOG.md](https://github.com/tonioloewald
 
 ## 1.22.0
 
-Nothing has to change for 1.22.0. One thing has to before 1.23:
+An app has little to check. A doc site has a little more, and one thing to do before 1.23.
 
-- **The built-in support for tjs goes in 1.23**: live `tjs` examples, the `tjs` and `ajs` modes of
-  `<tosi-code>`, and the copy of tjs-lang that a site build puts in `/tjs/`. A build with live `tjs`
-  examples says so, and so do a page that compiles one and an editor in one of those modes.
-  - Most examples can be `ts`, which needs nothing installed: it is ordinary TypeScript.
-  - To keep `tjs`, bring it yourself, in your bundle's entry:
+**In an app:**
 
-    ```typescript
-    import { registerDialect } from 'tosijs-ui/live-example'
-    import { registerEditorMode } from 'tosijs-ui/code-editor'
+- **What a form sends.** A `<tosi-segmented>` without a `name` sends nothing; it was sent under a name
+  we made up. If your server reads one, give it that `name`. A `<tosi-map>` with a `name` is sent from
+  the start, as its `value`; take the `name` off one that shouldn't be.
+- **Icons made with `tosijs-make-icons`.** It stops at an option it doesn't know, and at an `--input` that
+  isn't there: correct the command it names. An icon's style now comes from the words in the names of
+  your icon folders (`stroked`, `filled`, `color`), and no longer from the rest of the path. Run it, and
+  look at what changed in the file it writes.
 
-    registerDialect('tjs', {
-      transform: async (source) => {
-        const { tjs } = await import('tjs-lang/browser')
-        return tjs(source, { runTests: false })
-      },
-    })
-    registerEditorMode('tjs', async () => {
-      const { tjsEditorExtension } = await import('tjs-lang/editors/codemirror')
-      return tjsEditorExtension({ typescript: true })
-    })
-    ```
+**In a doc site:**
 
-    and put `dialects: ['tjs']` in your site config, which tells the build that they are yours.
-  - `ts` examples stay, and no longer go through tjs-lang. `importResolver` stays too.
+- **A `strict` build can fail on an example that ran.** Its names and types are checked. The message has
+  the file and line: declare the variable, or import what is really exported. For an example that is wrong on
+  purpose, put `// @ts-expect-error` on the line above. `checkExamples: { types: false }` in the site
+  config turns the check off.
+- **A doc test with `toEqual` can fail that passed**, on a Map, Set, Date, RegExp, Error, or element. Any
+  two of a kind were equal; now they are compared. Correct what the test expects.
+
+**Before 1.23: the built-in support for tjs goes.** That is live `tjs` examples, the `tjs` and `ajs` modes
+of `<tosi-code>`, and the copy of tjs-lang that a site build puts in `/tjs/`. In 1.22 they work, and a
+build with live `tjs` examples names the pages that have them. `ts` examples and `importResolver` stay.
+
+Most examples can be `ts`, which needs nothing installed: it is ordinary TypeScript. To keep `tjs`, bring
+it yourself:
+
+1. Install it: `bun add -d tjs-lang`.
+2. Register it in your site's own bundle:
+
+   ```typescript
+   import { registerDialect } from 'tosijs-ui/live-example'
+   import { registerEditorMode } from 'tosijs-ui/code-editor'
+
+   registerDialect('tjs', {
+     transform: async (source) => {
+       const { tjs } = await import('tjs-lang/browser')
+       return tjs(source, { runTests: false })
+     },
+   })
+   registerEditorMode('tjs', async () => {
+     const { tjsEditorExtension } = await import('tjs-lang/editors/codemirror')
+     return tjsEditorExtension({ typescript: true })
+   })
+   // Only if you show `ajs` in an editor:
+   registerEditorMode('ajs', async () => {
+     const { ajsEditorExtension } = await import('tjs-lang/editors/codemirror')
+     return ajsEditorExtension()
+   })
+   ```
+
+3. Tell the build that they are yours, in the site config: `dialects: ['tjs']`.
+
+A site with no `bundleEntry` uses tosijs-ui's own bundle, and needs one of its own for this. Put these lines
+above the ones in step 2, in a file such as `site.ts`, and add `bundleEntry: 'site.ts'` to the site config:
+
+```typescript
+import 'tosijs-ui/doc-browser'
+import * as tosijsUi from 'tosijs-ui'
+
+Object.assign(globalThis, { xinjsui: tosijsUi })
+```
 
 ## 1.21.0
 
@@ -115,8 +152,7 @@ Sites that load tjs-lang from the CDN (no copy of their own installed) now get
 **0.14.0-rc.5**. It refuses some code 0.13 accepted, among others `||` in a type (a union is
 `|`), `unsafe var` and `unsafe eval`; tjs-lang's
 [changelog](https://github.com/tonioloewald/tjs-lang/blob/main/CHANGELOG.md) lists them. Fix
-the example, or install `tjs-lang@0.13.13` in your project: the build ships the installed copy
-with your pages and they prefer it to the CDN.
+the example. A tjs-lang installed in your project goes with your pages, and they prefer it to the CDN.
 
 ## `<tosi-md>` sanitizes by default — 1.16.0
 

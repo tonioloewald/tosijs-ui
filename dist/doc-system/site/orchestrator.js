@@ -63,7 +63,7 @@ import { basePathDoubling, firebasePublicMismatch } from './host-preset.js';
 import { preflight } from './preflight.js';
 import { auditDependencies, reportAudit } from './audit-guard.js';
 import { gatherBuildStamp, hashOutput, stampToWrite, } from './build-stamp.js';
-import { tjsEditorExternal, tjsEditorLeakedAsExternal, classicScriptSyntaxErrorInChild, } from './bundle-guard.js';
+import { tjsCompilerExternal, tjsEditorExternal, tjsEditorLeakedAsExternal, classicScriptSyntaxErrorInChild, } from './bundle-guard.js';
 import { scriptJson } from '../script-json.js';
 // Module specifiers contain regex metacharacters (`/`, `.`, `@`, …), so escape
 // before interpolating into the require-shim detector below.
@@ -1127,7 +1127,8 @@ export async function buildSite(config, opts = {}) {
             let hydrateName;
             if (config.bundleEntry) {
                 // tjs-lang's TRANSPILER (browser bundles) is dynamically import()'d at
-                // runtime (same-origin `/tjs/` copy, else CDN), so keep it out of the bundle.
+                // runtime (same-origin `/tjs/` copy, else CDN), so keep it out of the bundle, unless
+                // the site brings the dialect itself (tjsCompilerExternal).
                 //
                 // `tjs-lang/editors/codemirror` (the CodeMirror language + autocomplete) is
                 // different: it MUST share the editor's CodeMirror instance, so it has to be
@@ -1152,7 +1153,7 @@ export async function buildSite(config, opts = {}) {
                 const tjsEditorExternals = tjsEditorExternal(PROJECT_ROOT);
                 const tjsEditorIsBundled = tjsEditorExternals.length === 0;
                 const externals = [
-                    'tjs-lang/browser',
+                    ...tjsCompilerExternal(PROJECT_ROOT, config.dialects),
                     ...tjsEditorExternals,
                     ...(config.bundleExternals ?? []),
                 ];

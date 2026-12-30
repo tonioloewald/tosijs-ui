@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="doc-system.css?v=6cf95b244581" data-tosi-doc-system />
+  <link rel="stylesheet" href="doc-system.css?v=e46c369b4419" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>Migrating from older versions — tosijs-ui</title>
   <meta name="description" content="Breaking changes in tosijs-ui releases and what to change when you upgrade past them, from the xinjs-ui rename to the current release." />
@@ -43,13 +43,13 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://ui.tosijs.net/og/index.webp" />
   <meta name="twitter:image:alt" content="Migrating from older versions — tosijs-ui" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Migrating from older versions","description":"Breaking changes in tosijs-ui releases and what to change when you upgrade past them, from the xinjs-ui rename to the current release.","url":"https://ui.tosijs.net/migrating/","inLanguage":"en","image":"https://ui.tosijs.net/og/index.webp","dateModified":"2026-12-29T17:45:47+02:00","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Migrating from older versions","description":"Breaking changes in tosijs-ui releases and what to change when you upgrade past them, from the xinjs-ui rename to the current release.","url":"https://ui.tosijs.net/migrating/","inLanguage":"en","image":"https://ui.tosijs.net/og/index.webp","dateModified":"2026-12-30T15:36:56.038Z","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Appendices","item":"https://ui.tosijs.net/appendices/"},{"@type":"ListItem","position":2,"name":"Migrating from older versions","item":"https://ui.tosijs.net/migrating/"}]}</script>
   <link rel="icon" href="favicon.svg" />
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="docs.json?v=7314a2a4aec1" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
+  <tosi-doc-system docs="docs.json?v=361f9c071046" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
   <article class="doc-content" data-doc="migrating.md">
 <h1 id="migrating-from-older-versions">Migrating from older versions</h1>
 <!--{ "pin": "bottom", "parent": "Appendices", "order": 60, "description": "Breaking changes in tosijs-ui releases and what to change when you upgrade past them, from the xinjs-ui rename to the current release." }-->
@@ -58,14 +58,35 @@
 this applies — go to the <a href="/">Quick Start</a> instead.</p>
 <p>Current releases are described in <a href="https://github.com/tonioloewald/tosijs-ui/blob/main/CHANGELOG.md">CHANGELOG.md</a>.</p>
 <h2 id="1220">1.22.0</h2>
-<p>Nothing has to change for 1.22.0. One thing has to before 1.23:</p>
+<p>An app has little to check. A doc site has a little more, and one thing to do before 1.23.</p>
+<p><strong>In an app:</strong></p>
 <ul>
-<li><strong>The built-in support for tjs goes in 1.23</strong>: live <code>tjs</code> examples, the <code>tjs</code> and <code>ajs</code> modes of
-<code>&lt;tosi-code&gt;</code>, and the copy of tjs-lang that a site build puts in <code>/tjs/</code>. A build with live <code>tjs</code>
-examples says so, and so do a page that compiles one and an editor in one of those modes.<ul>
-<li><p>Most examples can be <code>ts</code>, which needs nothing installed: it is ordinary TypeScript.</p>
+<li><strong>What a form sends.</strong> A <code>&lt;tosi-segmented&gt;</code> without a <code>name</code> sends nothing; it was sent under a name
+we made up. If your server reads one, give it that <code>name</code>. A <code>&lt;tosi-map&gt;</code> with a <code>name</code> is sent from
+the start, as its <code>value</code>; take the <code>name</code> off one that shouldn&#39;t be.</li>
+<li><strong>Icons made with <code>tosijs-make-icons</code>.</strong> It stops at an option it doesn&#39;t know, and at an <code>--input</code> that
+isn&#39;t there: correct the command it names. An icon&#39;s style now comes from the words in the names of
+your icon folders (<code>stroked</code>, <code>filled</code>, <code>color</code>), and no longer from the rest of the path. Run it, and
+look at what changed in the file it writes.</li>
+</ul>
+<p><strong>In a doc site:</strong></p>
+<ul>
+<li><strong>A <code>strict</code> build can fail on an example that ran.</strong> Its names and types are checked. The message has
+the file and line: declare the variable, or import what is really exported. For an example that is wrong on
+purpose, put <code>// @ts-expect-error</code> on the line above. <code>checkExamples: { types: false }</code> in the site
+config turns the check off.</li>
+<li><strong>A doc test with <code>toEqual</code> can fail that passed</strong>, on a Map, Set, Date, RegExp, Error, or element. Any
+two of a kind were equal; now they are compared. Correct what the test expects.</li>
+</ul>
+<p><strong>Before 1.23: the built-in support for tjs goes.</strong> That is live <code>tjs</code> examples, the <code>tjs</code> and <code>ajs</code> modes
+of <code>&lt;tosi-code&gt;</code>, and the copy of tjs-lang that a site build puts in <code>/tjs/</code>. In 1.22 they work, and a
+build with live <code>tjs</code> examples names the pages that have them. <code>ts</code> examples and <code>importResolver</code> stay.</p>
+<p>Most examples can be <code>ts</code>, which needs nothing installed: it is ordinary TypeScript. To keep <code>tjs</code>, bring
+it yourself:</p>
+<ol>
+<li><p>Install it: <code>bun add -d tjs-lang</code>.</p>
 </li>
-<li><p>To keep <code>tjs</code>, bring it yourself, in your bundle&#39;s entry:</p>
+<li><p>Register it in your site&#39;s own bundle:</p>
 <pre><code class="language-typescript" data-highlighted><span class="token keyword">import</span> <span class="token punctuation">{</span> registerDialect <span class="token punctuation">}</span> <span class="token keyword">from</span> <span class="token string">'tosijs-ui/live-example'</span>
 <span class="token keyword">import</span> <span class="token punctuation">{</span> registerEditorMode <span class="token punctuation">}</span> <span class="token keyword">from</span> <span class="token string">'tosijs-ui/code-editor'</span>
 
@@ -79,14 +100,23 @@ examples says so, and so do a page that compiles one and an editor in one of tho
   <span class="token keyword">const</span> <span class="token punctuation">{</span> tjsEditorExtension <span class="token punctuation">}</span> <span class="token operator">=</span> <span class="token keyword">await</span> <span class="token keyword">import</span><span class="token punctuation">(</span><span class="token string">'tjs-lang/editors/codemirror'</span><span class="token punctuation">)</span>
   <span class="token keyword">return</span> <span class="token function">tjsEditorExtension</span><span class="token punctuation">(</span><span class="token punctuation">{</span> typescript<span class="token operator">:</span> <span class="token boolean">true</span> <span class="token punctuation">}</span><span class="token punctuation">)</span>
 <span class="token punctuation">}</span><span class="token punctuation">)</span>
+<span class="token comment">// Only if you show `ajs` in an editor:</span>
+<span class="token function">registerEditorMode</span><span class="token punctuation">(</span><span class="token string">'ajs'</span><span class="token punctuation">,</span> <span class="token keyword">async</span> <span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">=></span> <span class="token punctuation">{</span>
+  <span class="token keyword">const</span> <span class="token punctuation">{</span> ajsEditorExtension <span class="token punctuation">}</span> <span class="token operator">=</span> <span class="token keyword">await</span> <span class="token keyword">import</span><span class="token punctuation">(</span><span class="token string">'tjs-lang/editors/codemirror'</span><span class="token punctuation">)</span>
+  <span class="token keyword">return</span> <span class="token function">ajsEditorExtension</span><span class="token punctuation">(</span><span class="token punctuation">)</span>
+<span class="token punctuation">}</span><span class="token punctuation">)</span>
 </code></pre>
-<p>and put <code>dialects: [&#39;tjs&#39;]</code> in your site config, which tells the build that they are yours.</p>
 </li>
-<li><p><code>ts</code> examples stay, and no longer go through tjs-lang. <code>importResolver</code> stays too.</p>
+<li><p>Tell the build that they are yours, in the site config: <code>dialects: [&#39;tjs&#39;]</code>.</p>
 </li>
-</ul>
-</li>
-</ul>
+</ol>
+<p>A site with no <code>bundleEntry</code> uses tosijs-ui&#39;s own bundle, and needs one of its own for this. Put these lines
+above the ones in step 2, in a file such as <code>site.ts</code>, and add <code>bundleEntry: &#39;site.ts&#39;</code> to the site config:</p>
+<pre><code class="language-typescript" data-highlighted><span class="token keyword">import</span> <span class="token string">'tosijs-ui/doc-browser'</span>
+<span class="token keyword">import</span> <span class="token operator">*</span> <span class="token keyword">as</span> tosijsUi <span class="token keyword">from</span> <span class="token string">'tosijs-ui'</span>
+
+Object<span class="token punctuation">.</span><span class="token function">assign</span><span class="token punctuation">(</span>globalThis<span class="token punctuation">,</span> <span class="token punctuation">{</span> xinjsui<span class="token operator">:</span> tosijsUi <span class="token punctuation">}</span><span class="token punctuation">)</span>
+</code></pre>
 <h2 id="1210">1.21.0</h2>
 <ul>
 <li><strong>The <code>xin*</code> and <code>Xin*</code> names are gone.</strong> All 33 warned in 1.20.0. Write <code>tosi</code> for <code>xin</code> and
@@ -158,8 +188,7 @@ with <code>icons.&lt;name&gt;()</code> where there is a DOM.</p>
 <strong>0.14.0-rc.5</strong>. It refuses some code 0.13 accepted, among others <code>||</code> in a type (a union is
 <code>|</code>), <code>unsafe var</code> and <code>unsafe eval</code>; tjs-lang&#39;s
 <a href="https://github.com/tonioloewald/tjs-lang/blob/main/CHANGELOG.md">changelog</a> lists them. Fix
-the example, or install <code>tjs-lang@0.13.13</code> in your project: the build ships the installed copy
-with your pages and they prefer it to the CDN.</p>
+the example. A tjs-lang installed in your project goes with your pages, and they prefer it to the CDN.</p>
 <h2 id="tosi-md-sanitizes-by-default--1160"><code>&lt;tosi-md&gt;</code> sanitizes by default — 1.16.0</h2>
 <p>A <code>&lt;tosi-md&gt;</code> with no <code>sanitize</code> attribute now strips executable content from the rendered
 markdown, and <strong>unwraps custom elements</strong> (their content stays, the element goes). 1.15.3 logged a
@@ -435,6 +464,6 @@ fallbacks for backward compatibility, but new code should use <code>--tosi-*</co
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="hydrate-tbk97k8c.js"></script>
+  <script type="module" src="hydrate-g9thv2mp.js"></script>
 </body>
 </html>

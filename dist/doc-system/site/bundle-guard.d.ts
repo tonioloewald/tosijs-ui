@@ -13,6 +13,19 @@ export declare const TJS_EDITOR_SPECIFIER = "tjs-lang/editors/codemirror";
  * Returns [] (i.e. "bundle it") when tjs-lang resolves, else [TJS_EDITOR_SPECIFIER].
  */
 export declare function tjsEditorExternal(root: string): string[];
+/** tjs-lang's compiler, for a browser. */
+export declare const TJS_COMPILER_SPECIFIER = "tjs-lang/browser";
+/**
+ * Leave tjs-lang's compiler out of the bundle, unless the site brings a dialect of its.
+ *
+ * The built-in one fetches it when an example needs it (`/tjs/`, or a CDN). A site that registers the
+ * dialect itself imports the compiler in its entry, and left out, that is a name no browser can
+ * resolve: every such example failed, on a build with nothing to say (1.22.0 review, B1). As for the
+ * editor's extension, only if it is installed: tosijs-ui's own code names it too.
+ *
+ * An external is a prefix, so this is also about `tjs-lang/browser/from-ts`.
+ */
+export declare function tjsCompilerExternal(root: string, dialects?: readonly string[]): string[];
 /**
  * Did the tjs CodeMirror extension get externalized out of the bundle?
  *

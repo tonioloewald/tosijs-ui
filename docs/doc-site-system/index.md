@@ -567,7 +567,19 @@ Under [`strict`](#strict-builds-strict) they fail the build.
   says that nothing was checked.
 
 What the root of tosijs-ui leaves out is imported from its part, as in an app:
-`import { tosiQr } from 'tosijs-ui/qr'`. On the page that is the copy the page already has.
+`import { tosiQr } from 'tosijs-ui/qr'`. On the page that is the copy the page already has: every
+component, the icons, the themes, and the doc system. What isn't on it, such as `tosijs-ui/qr-svg` or
+`tosijs-ui/codemirror`, is fetched if you have `importResolver` on, and is
+an error that says so if you haven't.
+
+With a `bundleEntry` of your own, the page has the parts you give it. For `tosijs-ui/qr`, say:
+
+```typescript
+import * as tosijsUi from 'tosijs-ui'
+import * as qr from 'tosijs-ui/qr'
+
+Object.assign(globalThis, { xinjsui: { ...tosijsUi, ...qr } })
+```
 
 ### Static assets
 

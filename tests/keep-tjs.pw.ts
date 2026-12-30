@@ -1,0 +1,144 @@
+import { test, expect } from './fixtures'
+import { execFileSync } from 'child_process'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from 'fs'
+import { tmpdir } from 'os'
+import * as path from 'path'
+
+/*
+What Migrating tells a site to do that keeps `tjs` (1.22.0 review, B1), done as it says: the code is
+taken from the page. It sent people to a bundle whose compiler the browser couldn't find, on a build
+that had nothing to say about it.
+
+The site is in a folder of its own, with a bundle of its own, so this is also where a page has only the
+root of tosijs-ui (M1).
+*/
+
+const REPO = path.resolve('.')
+const ORIGIN = 'https://keeps-tjs.example.test'
+let dir = ''
+
+/** The `typescript` blocks of Migrating's 1.22.0 section, in order: the registration, and the entry. */
+function recipe(): string[] {
+  const page = readFileSync(path.join(REPO, 'src/docs/migrating.md'), 'utf8')
+  const section = page.split(/^## /m).find((part) => part.startsWith('1.22.0'))!
+  return [...section.matchAll(/^( *)```typescript\n([^]*?)^ *```/gm)].map(
+    ([, indent, code]) => code.replaceAll(new RegExp(`^${indent}`, 'gm'), '')
+  )
+}
+
+const example = (lang: string, code: string) =>
+  '```' + `${lang}\n${code}\n` + '```\n'
+
+test.beforeAll(async ({ browserName }) => {
+  test.skip(browserName !== 'chromium', 'one build is enough to test a build')
+  test.setTimeout(120_000)
+  dir = realpathSync(mkdtempSync(path.join(tmpdir(), 'tosijs-keeps-tjs-')))
+  mkdirSync(path.join(dir, 'node_modules'))
+  symlinkSync(REPO, path.join(dir, 'node_modules/tosijs-ui'))
+  for (const name of ['tosijs', 'tjs-lang', 'marked', 'typescript'])
+    symlinkSync(
+      path.join(REPO, 'node_modules', name),
+      path.join(dir, 'node_modules', name)
+    )
+  writeFileSync(path.join(dir, 'package.json'), '{"name":"keeps-tjs"}\n')
+  writeFileSync(
+    path.join(dir, 'README.md'),
+    [
+      '# Keeps tjs\n',
+      example(
+        'tjs',
+        "function greet(name: 'World') {\n  return `Hello ${name}`\n}\npreview.append(greet('Ada'))"
+      ),
+      'As a module:\n',
+      example(
+        'tjs',
+        "export function shout(text: 'x') {\n  return text.toUpperCase()\n}\npreview.append(shout('loud'))"
+      ),
+      'A part that this bundle hasn’t got:\n',
+      example(
+        'js',
+        "import { tosiQr } from 'tosijs-ui/qr'\npreview.append(tosiQr({ value: 'x' }))"
+      ),
+      'And one that it has:\n',
+      example(
+        'js',
+        "import { tosiRating } from 'tosijs-ui/rating'\npreview.append(tosiRating({ value: 3 }))"
+      ),
+    ].join('\n')
+  )
+  const [registration, entry, ...rest] = recipe()
+  expect(registration).toContain("registerDialect('tjs'")
+  expect(entry).toContain("import 'tosijs-ui/doc-browser'")
+  expect(rest).toEqual([])
+  writeFileSync(path.join(dir, 'site.ts'), `${entry}\n${registration}`)
+  execFileSync(
+    'bun',
+    [
+      '-e',
+      `
+      import { buildSite } from 'tosijs-ui/site'
+      const built = await buildSite({
+        name: 'Keeps tjs',
+        docPaths: ['README.md'],
+        docsJson: 'docs.json',
+        outputDir: 'docs',
+        baseUrl: '${ORIGIN}',
+        bundleEntry: 'site.ts',
+        dialects: ['tjs'],
+        audit: false,
+        epub: false,
+        exampleTests: 'on',
+      })
+      process.exit(built === false ? 1 : 0)
+      `,
+    ],
+    {
+      cwd: dir,
+      stdio: 'pipe',
+      env: { ...process.env, DEV_SKIP_PREFLIGHT: '1' },
+    }
+  )
+})
+
+test.afterAll(() => {
+  if (dir) rmSync(dir, { recursive: true, force: true })
+})
+
+test('a site that does what Migrating says keeps its tjs examples', async ({
+  page,
+}) => {
+  const fetched: string[] = []
+  await page.route(`${ORIGIN}/**`, (route) => {
+    const { pathname } = new URL(route.request().url())
+    fetched.push(pathname)
+    let file = path.join(dir, 'docs', pathname)
+    if (existsSync(file) && statSync(file).isDirectory())
+      file = path.join(file, 'index.html')
+    return existsSync(file)
+      ? route.fulfill({ path: file })
+      : route.fulfill({ status: 404, body: '' })
+  })
+  await page.goto(`${ORIGIN}/`)
+  const examples = page.locator('tosi-example')
+  await expect(examples).toHaveCount(4)
+
+  await expect(examples.nth(0).locator('.preview')).toHaveText('Hello Ada')
+  await expect(examples.nth(1).locator('.preview')).toHaveText('LOUD')
+  // Its own compiler, and not the copy for the built-in one.
+  expect(fetched.filter((name) => name.startsWith('/tjs/'))).toEqual([])
+
+  await expect(examples.nth(2).locator('.preview-error')).toContainText(
+    "`tosiQr` from 'tosijs-ui/qr', which this page's bundle doesn't have"
+  )
+  await expect(examples.nth(3).locator('.preview tosi-rating')).toBeVisible()
+})

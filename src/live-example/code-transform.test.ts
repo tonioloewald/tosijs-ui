@@ -1,5 +1,6 @@
 import typescript from 'typescript'
 import { test, expect, describe } from 'bun:test'
+import * as path from 'path'
 import {
   rewriteImports,
   assertContextProvided,
@@ -377,19 +378,15 @@ describe('#141: quote style must not decide whether an example runs', () => {
 
   test('a part of tosijs-ui is the page’s own copy of it (#6016)', () => {
     // What an app writes for what the root leaves out, so the example can be pasted.
-    expect(rewriteImports(`import { tosiQr } from 'tosijs-ui/qr'`, CTX)).toBe(
-      'const { tosiQr } = tosijsui'
-    )
-    expect(
-      rewriteImports(
-        `import * as f from "tosijs-ui/schema-form/fields.js"`,
-        CTX
-      )
-    ).toBe('const f = tosijsui')
-    // The resolver would fetch a second copy, and register every element twice.
-    expect(
-      rewriteImports(`import { tosiQr } from 'tosijs-ui/qr'`, CTX, '/lib/')
-    ).toBe('const { tosiQr } = tosijsui')
+    for (const [clause, target] of [
+      ['{ tosiQr }', '{ tosiQr }'],
+      ['{ tosiQr as qr }', '{ tosiQr: qr }'],
+      ['* as qr', 'qr'],
+    ])
+      for (const from of ['tosijs-ui/qr', 'tosijs-ui/qr.js'])
+        expect(rewriteImports(`import ${clause} from '${from}'`, CTX)).toBe(
+          `const ${target} = tosijsui`
+        )
     expect(() =>
       assertContextProvided(`import { tosiQr } from 'tosijs-ui/qr'`, {
         'tosijs-ui': undefined,
@@ -397,17 +394,66 @@ describe('#141: quote style must not decide whether an example runs', () => {
     ).toThrow(/imports from 'tosijs-ui'/)
   })
 
+  test('a page whose bundle has no such part fetches it, if it can', async () => {
+    /** `a` and `b`, in an example that is run on a page with `page` for tosijs-ui. */
+    const taken = (statement: string, page: object) => {
+      const code = rewriteImports(statement, CTX, '/lib/')
+      const load = async (from: string) => ({ default: from, a: from, b: from })
+      return new AsyncFunction(
+        'tosijsui',
+        'load',
+        `${code.replace('import(', 'load(')}\nreturn [a, b]`
+      )(page, load)
+    }
+    const both = `import { a, bee as b } from 'tosijs-ui/qr'`
+    const fetched = '/lib/tosijs-ui/qr'
+    // One copy is enough: a second would register each element twice.
+    expect(await taken(both, { a: 1, bee: 2 })).toEqual([1, 2])
+    expect(await taken(both, { a: 1 })).toEqual([fetched, undefined])
+    expect(
+      await taken(`import a, { b } from 'tosijs-ui/qr'`, { b: 2 })
+    ).toEqual([fetched, fetched])
+    // The root is always the page's, and so is any other package it has.
+    expect(rewriteImports(`import { a } from 'tosijs-ui'`, CTX, '/lib/')).toBe(
+      'const { a } = tosijsui'
+    )
+    expect(
+      rewriteImports(`import { a } from '@x/core'`, ['@x/core'], '/lib/')
+    ).toBe('const { a } = xcore')
+  })
+
+  test('or it says which name is missing, and from where', () => {
+    const says = (statement: string) => () =>
+      assertContextProvided(statement, { 'tosijs-ui': { tosiSelect: 1 } })
+    expect(
+      says(`import { tosiQr, type QrOptions } from 'tosijs-ui/qr'`)
+    ).toThrow(/`tosiQr` from 'tosijs-ui\/qr'/)
+    expect(says(`import { tosiSelect } from 'tosijs-ui/select'`)).not.toThrow()
+    expect(says(`import type { Q } from 'tosijs-ui/qr'`)).not.toThrow()
+    // A name the root hasn't got is undefined there, as it always was.
+    expect(says(`import { tosiQr } from 'tosijs-ui'`)).not.toThrow()
+  })
+
   test('but not what no page has, nor a part of any other package', () => {
     for (const from of [
       'tosijs-ui/site',
       'tosijs-ui/test-setup',
       'tosijs-ui/inline-tests',
+      'tosijs-ui/qr-svg',
+      'tosijs-ui/codemirror',
+      'tosijs-ui/icons/data/menu',
+      'tosijs-ui/no-such-part',
       'tosijs-uix',
       'tosijs/state',
-    ])
-      expect(() => rewriteImports(`import { a } from '${from}'`, CTX)).toThrow(
+    ]) {
+      const statement = `import { a } from '${from}'`
+      expect(() => rewriteImports(statement, CTX), from).toThrow(
         /not in the example context/
       )
+      expect(rewriteImports(statement, CTX, '/lib/')).toBe(
+        `const { a } = await import('/lib/${from}')`
+      )
+    }
     // `three/examples/…` is not `three`.
     expect(
       rewriteImports(
@@ -599,3 +645,56 @@ describe('shapeTjsOutput', () => {
     ).toEqual({ code: 'x', prelude: '', body: 'x' })
   })
 })
+
+/*
+The parts that an example may import (PAGE_PARTS), held against the bundle that the pages run (1.22.0
+review, M1). In a process of its own: that bundle registers every element, and sets for everybody
+what other tests set for themselves.
+*/
+test('every part an example may import is on the page, all of it', async () => {
+  const src = path.resolve(import.meta.dir, '..')
+  const script = `
+    const src = ${JSON.stringify(src)}
+    const { rewriteImports } = await import(src + '/live-example/code-transform.ts')
+    await import(src + '/index-iife.ts')
+    const may = (part) => {
+      try {
+        rewriteImports("import { a } from 'tosijs-ui/" + part + "'", ['tosijs-ui'])
+        return true
+      } catch {
+        return false
+      }
+    }
+    // The parts whose file has another name.
+    const elsewhere = {
+      'live-example': 'live-example/index',
+      'doc-browser': 'doc-browser-entry',
+      'checklist-panel': 'doc-system/checklist-panel',
+    }
+    const files = [...new Bun.Glob('*.ts').scanSync(src)]
+      .map((file) => file.slice(0, -3))
+      .filter((file) => !/[.](test|d)$|-entry$|^(index|index-iife|version|test-setup)$/.test(file))
+    const answer = { right: [], wrong: [] }
+    for (const part of new Set([...files, ...Object.keys(elsewhere)])) {
+      const names = Object.keys(await import(src + '/' + (elsewhere[part] ?? part) + '.ts'))
+      if (!names.length) continue
+      const missing = names.filter((name) => !(name in globalThis.xinjsui))
+      if (may(part) === !missing.length) answer.right.push(part)
+      else answer.wrong.push(may(part) ? part + ': no ' + missing : part + ': is on the page')
+    }
+    console.log('ANSWER' + JSON.stringify(answer))
+  `
+  const child = Bun.spawn(
+    ['bun', '--preload', `${src}/test-setup.ts`, '-e', script],
+    { cwd: path.dirname(src), stdout: 'pipe', stderr: 'pipe' }
+  )
+  const [out, err] = await Promise.all([
+    new Response(child.stdout).text(),
+    new Response(child.stderr).text(),
+  ])
+  const answer = out.split('\n').find((line) => line.startsWith('ANSWER'))
+  expect(answer, err).toBeTruthy()
+  const { right, wrong } = JSON.parse(answer!.slice('ANSWER'.length))
+  expect(wrong).toEqual([])
+  expect(right.length).toBeGreaterThan(60)
+}, 60_000)

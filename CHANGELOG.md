@@ -44,7 +44,9 @@
   compiled in the browser by TypeScript itself.
 - **`registerEditorMode(mode, load)`**, from `tosijs-ui/code-editor`, adds a language to `<tosi-code>`:
   any CodeMirror language, loaded when an editor opens in it (#5972).
-- A live example can import a part of tosijs-ui as an app does: `import { tosiQr } from 'tosijs-ui/qr'`.
+- A live example can import a part of tosijs-ui as an app does: `import { tosiQr } from 'tosijs-ui/qr'`. It
+  gets the page's own copy, for every part that the page's bundle has: the components, the icons, the
+  themes, and the doc system.
 - `<tosi-rating>`, `<tosi-rich-text>`, and `<tosi-map>` have `disabled` (#4361).
 
 ### Changed

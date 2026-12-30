@@ -9,8 +9,9 @@ is, by far, the master. And it's still super lightweight.
 
 ```js
 // this code executes in an async function body
-// it has tosijs, tosijsui, and preview (the preview div) available as local variables
-import { div } from 'tosijs'.elements
+// it has preview (the preview div) as a local variable, and imports what else it uses
+import { elements } from 'tosijs'
+const { div } = elements
 preview.append(div({class: 'example'}, 'fiddle de dee!'))
 preview.append('Try editing some code and hitting refresh…')
 ```
@@ -259,8 +260,8 @@ view the tests are part of the lesson, so:
 - **The tests always run**, on every site, whatever the page's tests switch says. Elsewhere
   that switch is off by default away from localhost; here the result is the reader's feedback.
   A `tjs` example with inline tests therefore loads its transpiler when it runs in an inline
-  view; elsewhere it runs from the copy the build transpiled (`ts` always transpiles in the
-  page).
+  view; elsewhere it runs from the copy the build compiled, as a `ts` example does until somebody
+  edits it.
 - **Empty tabs are hidden.** A tab for `html`, `css` or `DOM tests` appears only when the
   example has that block, so an example that is one block of code shows one source tab. The
   full-screen code view (the `<>` button) still shows them all, which is where you add one.
@@ -320,10 +321,9 @@ A dialect gives exactly one of:
   errors as values (AJS does), a run that ENDS in one is a successful run: `report()` it, and
   throw only for a broken example.
 
-A `tjs` or `ts` example may be written as a module: `export` is removed before it runs
-(an example runs as a function body, where `export` is a syntax error). This needs
-tjs-lang 0.14.0-rc.4 or later, whose parser does the removing; with an older one an
-`export` fails as before. A dialect of your own strips its own.
+A `ts` example, or one in a dialect of your own that you `transform`, may be written as a module:
+`export` is removed before it runs (an example runs as a function body, where `export` is a syntax
+error). So may a built-in `tjs` one, with tjs-lang 0.14 or later.
 
 Optional `label` names the source tab and `editorMode` picks the code editor's language.
 Optional `docs(source, options)` returns markdown for a **Docs** tab beside the code: the

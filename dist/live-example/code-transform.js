@@ -85,15 +85,22 @@ export function contextParamNames(keys) {
     });
 }
 /*
-A subpath of tosijs-ui is the page's own copy of it: `import { tosiQr } from 'tosijs-ui/qr'` is
-what an app writes, for what the root leaves out, and the page's bundle has them all by name. Not
-so for any other module, whose subpaths may be anything (`three/examples/…`). The three left out
-are for building and testing, and no page has them.
+The parts of tosijs-ui that the page's bundle has all of, by name: `import { tosiQr } from
+'tosijs-ui/qr'` is what an app writes, for what the root leaves out, and in an example it is the
+page's own copy. Any other part (`tosijs-ui/qr-svg`) is a module like any other package's, and so is
+any other package's subpath (`three/examples/…`). code-transform.test.ts compares this with the
+bundle.
 */
+const PAGE_PARTS = ('ab-test affix babylon-3d barcode bodymovin-player carousel checklist checklist-panel ' +
+    'code-editor color-input crud css-value css-value-forms data-table dialog diff doc-browser ' +
+    'editable-rect filter-builder float form gamepad hash-state header highlight-block icon-core ' +
+    'icon-svg icons layout live-example localize make-sorter mapbox markdown-viewer match-shortcut ' +
+    'menu month natural-compare notifications otp page-schematic palette password-strength ' +
+    'pocket-bar pop-float qr rating rich-text router schema-form search-field segmented select ' +
+    'side-nav size-break sizer splitter tab-selector tag tag-list theme theme-chain theme-data ' +
+    'theme-editor theme-fonts theme-presets tooltip track-drag value-renderer via-tag').split(' ');
 const specifierPattern = (key) => key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') +
-    (key === 'tosijs-ui'
-        ? '(?:/(?!(?:site|test-setup|inline-tests)\\b)[\\w./-]+)?'
-        : '');
+    (key === 'tosijs-ui' ? `(?:/(?:${PAGE_PARTS.join('|')})(?:\\.js)?)?` : '');
 /** What a `test` block is given beside `preview` and the context's modules. */
 export const TEST_GLOBALS = [
     'expect',
@@ -146,6 +153,14 @@ function readClause(text) {
         .join(', ');
     return { byDefault: m[1], namespace: m[2], named };
 }
+/** What a clause takes by name, `default` among them. Not from `* as ns`, which can't be read. */
+const namesTaken = ({ byDefault, named }) => [
+    ...(byDefault ? ['default'] : []),
+    ...(named ?? '')
+        .split(',')
+        .map((name) => name.split(':')[0].trim())
+        .filter(Boolean),
+];
 /** The import-resolver prefix, if the SW was registered on this page (runtime). */
 function resolverPrefix() {
     return globalThis.__TOSI_IMPORT_RESOLVER?.prefix;
@@ -159,8 +174,27 @@ function resolverPrefix() {
  * `undefined`, so `import { elements } from 'tosijs-ui'` became `const { elements } =
  * undefined` and the reader was told "Cannot destructure property 'elements' of 'tosijsui'"
  * about a line they did not write.
+ *
+ * And when it supplies tosijs-ui without a part that an example takes something from: that name
+ * would be undefined, and say so wherever it was first used. (With the import resolver on, the part
+ * is fetched: see rewriteImport.)
  */
 export function assertContextProvided(code, context) {
+    const ours = context['tosijs-ui'];
+    if (ours != null && !resolverPrefix()) {
+        const part = new RegExp(`^${specifierPattern('tosijs-ui')}$`);
+        for (const { clause, from } of importsIn(code)) {
+            if (!clause || !from?.includes('/') || !part.test(from))
+                continue;
+            const missing = namesTaken(readClause(clause) ?? {}).filter((name) => !(name in Object(ours)));
+            if (missing.length)
+                throw new Error(`This example imports \`${missing.join('`, `')}\` from '${from}', which this page's ` +
+                    `bundle doesn't have. In the bundle entry, hand it to the examples with the rest: ` +
+                    `\`import * as part from '${from}'\` then ` +
+                    `\`globalThis.xinjsui = { ...tosijsUi, ...part }\`. Or turn on importResolver, ` +
+                    `which fetches it.`);
+        }
+    }
     for (const [moduleName, value] of Object.entries(context)) {
         if (value != null)
             continue;
@@ -193,6 +227,7 @@ export function rewriteContextImports(code, context) {
  *   import * as B from '@babylonjs/core' →  const B = babylonjscore
  *   import Foo from 'my-lib'             →  const Foo = mylib
  *   import type { T } from 'tosijs'      →  nothing
+ *   import { q } from 'tosijs-ui/qr'     →  const { q } = tosijsui, if the page has it there
  *
  * `import { x } from 'tosijs'.elements` keeps its accessor. With the import resolver on, a module
  * that isn't the page's own becomes `await import('<prefix>module')`, which its service worker
@@ -208,14 +243,15 @@ importPrefix = resolverPrefix()) {
     const modules = [...contextKeys]
         .sort((a, b) => b.length - a.length)
         .map((key) => ({
+        key,
         name: contextVarName(key),
         is: new RegExp(`^${specifierPattern(key)}$`),
     }));
     let out = '';
     let kept = 0;
     for (const { text, at, clause, from } of importsIn(code)) {
-        const own = from && modules.find(({ is }) => is.test(from))?.name;
-        const statement = rewriteImport(clause, from, own || undefined, importPrefix);
+        const own = from ? modules.find(({ is }) => is.test(from)) : undefined;
+        const statement = rewriteImport(clause, from, own, importPrefix);
         if (statement === null)
             throw unsupportedImport(code, at, from, !!own, contextKeys, importPrefix);
         const lines = '\n'.repeat(text.split('\n').length - 1);
@@ -241,10 +277,19 @@ function rewriteImport(clause, from, own, importPrefix) {
         if (!binds)
             return '';
         const { byDefault, namespace, named } = binds;
+        const { key, name: page } = own;
+        const names = namesTaken(binds);
+        if (importPrefix && names.length && from !== key) {
+            // A site's own bundle may have only the root. The page knows, and not the build.
+            const quoted = `'${importPrefix}${from}'`;
+            const source = `${JSON.stringify(names)}.every((n) => n in ${page}) ? ${page} : await import(${quoted})`;
+            const wanted = [byDefault && `default: ${byDefault}`, named];
+            return `const { ${wanted.filter(Boolean).join(', ')} } = ${source}`;
+        }
         // Under the name it already has, there is nothing to declare, and declaring it is an error.
         const bound = [byDefault, namespace, named && `{ ${named} }`]
-            .filter((target) => target && target !== own)
-            .map((target) => `${target} = ${own}`);
+            .filter((target) => target && target !== page)
+            .map((target) => `${target} = ${page}`);
         return bound.length ? `const ${bound.join(', ')}` : '';
     }
     if (!importPrefix)

@@ -65,7 +65,8 @@ Then `bun bin/site.ts` to develop and `bun bin/site.ts --build` to build. The de
 a local TLS cert the first time — it will tell you to run `bunx tosijs-dev-certs`.
 
 Build-time peers, installed when the build says it needs them:
-`bun add -d happy-dom tjs-lang marked chokidar` (`chokidar` is what `bun start` watches with).
+`bun add -d happy-dom marked chokidar typescript` (`chokidar` is what `bun start` watches with, and
+`typescript` checks the names and types in your examples).
 
 ## How to tell it actually worked
 

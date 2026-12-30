@@ -57,6 +57,10 @@ export declare const TEST_GLOBALS: readonly ["expect", "test", "describe", "wait
  * `undefined`, so `import { elements } from 'tosijs-ui'` became `const { elements } =
  * undefined` and the reader was told "Cannot destructure property 'elements' of 'tosijsui'"
  * about a line they did not write.
+ *
+ * And when it supplies tosijs-ui without a part that an example takes something from: that name
+ * would be undefined, and say so wherever it was first used. (With the import resolver on, the part
+ * is fetched: see rewriteImport.)
  */
 export declare function assertContextProvided(code: string, context: Record<string, unknown>): void;
 /**
@@ -74,6 +78,7 @@ export declare function rewriteContextImports(code: string, context: Record<stri
  *   import * as B from '@babylonjs/core' →  const B = babylonjscore
  *   import Foo from 'my-lib'             →  const Foo = mylib
  *   import type { T } from 'tosijs'      →  nothing
+ *   import { q } from 'tosijs-ui/qr'     →  const { q } = tosijsui, if the page has it there
  *
  * `import { x } from 'tosijs'.elements` keeps its accessor. With the import resolver on, a module
  * that isn't the page's own becomes `await import('<prefix>module')`, which its service worker
