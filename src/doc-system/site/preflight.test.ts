@@ -1,4 +1,4 @@
-import { test, expect, describe } from 'bun:test'
+import { afterEach, beforeEach, test, expect, describe, spyOn } from 'bun:test'
 import {
   memoryBudgetMb,
   isDevProcess,
@@ -8,6 +8,8 @@ import {
   parseVmStat,
   parseSwapUsage,
   assessMemoryPressure,
+  preflight,
+  type Looks,
 } from './preflight.js'
 
 const RAM = 32768 // a 32GB machine, as in the incident
@@ -485,4 +487,92 @@ test('parsePs reads ppid, and still accepts the older four-field rows', () => {
   const four = parsePs('123 198000 05:12:33 bun build x.ts --watch')
   expect(four[0].ppid).toBeUndefined()
   expect(four[0].command).toBe('bun build x.ts --watch')
+})
+
+describe('a server that looks every minute (#6111)', () => {
+  const FINE = { freeMb: 12_000, compressorMb: 2000, swapUsedMb: 7000 }
+  const SHORT = { freeMb: 14, compressorMb: 18_000, swapUsedMb: 9000 }
+  // As on 2026-12-29: a benchmark of another project, 19 seconds old.
+  const BENCHMARK = '  999991 999990 39845888       00:19 bun -e bench()\n'
+  const DOCKER =
+    '  999992 1 25165824    03:00:00 /Applications/Docker.app/com.docker.virtualization\n'
+
+  let said: string[] = []
+  let spies: { mockRestore: () => void }[] = []
+  const env = { ...process.env }
+  beforeEach(() => {
+    said = []
+    const say = (...args: unknown[]) => void said.push(args.join(' '))
+    spies = [
+      spyOn(console, 'warn').mockImplementation(say),
+      spyOn(console, 'error').mockImplementation(say),
+    ]
+    // The guard is only a warning in CI, where this also runs.
+    delete process.env.CI
+    delete process.env.GITHUB_ACTIONS
+    delete process.env.DEV_SKIP_PREFLIGHT
+  })
+  afterEach(() => {
+    spies.forEach((spy) => spy.mockRestore())
+    Object.assign(process.env, env)
+  })
+
+  const server = () => {
+    const looks: Looks = new Map()
+    return (ps: string, vm: typeof FINE | null = FINE) =>
+      preflight({ procs: parsePs(ps), totalRamMb: RAM, vm, looks })
+  }
+
+  test('stays for another project’s peak of some minutes, and says so once', async () => {
+    const look = server()
+    for (let minute = 0; minute < 4; minute++)
+      expect(await look(BENCHMARK)).toBe(true)
+    expect(said).toHaveLength(1)
+    expect(said[0]).toContain('999991')
+    expect(said[0]).toContain('Not stopping for it yet')
+    // Gone, and then another: that one is a new one.
+    expect(await look('')).toBe(true)
+    for (let minute = 0; minute < 4; minute++)
+      expect(await look(BENCHMARK)).toBe(true)
+    expect(said).toHaveLength(2)
+  })
+
+  test('stops for one that doesn’t go away', async () => {
+    const look = server()
+    for (let minute = 0; minute < 4; minute++) await look(BENCHMARK)
+    expect(await look(BENCHMARK)).toBe(false)
+    expect(said.at(-1)).toContain('kill 999991')
+  })
+
+  test('stops at once when memory is short', async () => {
+    expect(await server()(BENCHMARK, SHORT)).toBe(false)
+    const look = server()
+    await look(BENCHMARK)
+    expect(await look(BENCHMARK, SHORT)).toBe(false)
+  })
+
+  test('where the shortage can’t be read, it waits for one more look', async () => {
+    const look = server()
+    expect(await look(BENCHMARK, null)).toBe(true)
+    expect(await look(BENCHMARK, null)).toBe(false)
+  })
+
+  test('another process with the same number starts from the beginning', async () => {
+    const look = server()
+    for (let minute = 0; minute < 4; minute++) await look(BENCHMARK)
+    expect(await look(BENCHMARK.replace('bench()', 'other()'))).toBe(true)
+  })
+
+  test('what is only worth a mention is mentioned once, not every minute', async () => {
+    const look = server()
+    for (let minute = 0; minute < 10; minute++)
+      expect(await look(DOCKER)).toBe(true)
+    expect(said).toHaveLength(1)
+    expect(said[0]).toContain('may be entirely deliberate')
+  })
+
+  test('a build, and a server that is starting, refuse at the first look, as they did', async () => {
+    const start = { procs: parsePs(BENCHMARK), totalRamMb: RAM, vm: FINE }
+    expect(await preflight(start)).toBe(false)
+  })
 })

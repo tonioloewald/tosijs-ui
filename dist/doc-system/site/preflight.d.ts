@@ -165,6 +165,8 @@ export declare function descendantsOf(pid: number): Promise<number[]>;
  * build when IT fails is worse than no health check at all.
  */
 export type PreflightMode = 'off' | 'warn' | 'fail';
+/** The processes that were too big, or in the way, at a server's last look: for how many in a row. */
+export type Looks = Map<string, number>;
 export declare function preflight(opts?: {
     devLimitMb?: number;
     label?: string;
@@ -175,4 +177,9 @@ export declare function preflight(opts?: {
     totalRamMb?: number;
     /** injected for tests; defaults to a real vm_stat/swapusage read (null off darwin) */
     vm?: VmPressure | null;
+    /**
+     * For a server that looks again and again: it keeps this, empty at first. Something is then said
+     * when it is new, not at every look, and another's big process is waited for (PATIENCE).
+     */
+    looks?: Looks;
 }): Promise<boolean>;

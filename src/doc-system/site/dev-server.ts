@@ -18,7 +18,7 @@ import { brotliCompressSync, constants as zlibConstants } from 'node:zlib'
 import type { SiteConfig } from './site-config.js'
 import { buildSite } from './orchestrator.js'
 import { buildRequestRefusal, configFingerprint } from './config-fingerprint.js'
-import { descendantsOf, preflight } from './preflight.js'
+import { descendantsOf, preflight, type Looks } from './preflight.js'
 import { outputOf } from './bounded-child.js'
 import { auditDependencies, reportAudit } from './audit-guard.js'
 import { openDevBrowser } from './open-browser.js'
@@ -3750,6 +3750,7 @@ export async function devServer(
         looking = false
       }
     }, TICK_MS)
+    const looks: Looks = new Map()
     const look = async (): Promise<void> => {
       if (!(await listenerAnswers())) {
         missedProbes += 1
@@ -3788,6 +3789,7 @@ export async function devServer(
         label: 'Dev server',
         devLimitMb: config.memoryLimitMb,
         mode: config.preflight,
+        looks,
       })
       if (!ok) {
         clearInterval(timer)

@@ -3165,6 +3165,7 @@ export async function devServer(config, opts = {}) {
                 looking = false;
             }
         }, TICK_MS);
+        const looks = new Map();
         const look = async () => {
             if (!(await listenerAnswers())) {
                 missedProbes += 1;
@@ -3196,6 +3197,7 @@ export async function devServer(config, opts = {}) {
                 label: 'Dev server',
                 devLimitMb: config.memoryLimitMb,
                 mode: config.preflight,
+                looks,
             });
             if (!ok) {
                 clearInterval(timer);

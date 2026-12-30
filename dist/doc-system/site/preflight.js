@@ -409,6 +409,15 @@ export async function descendantsOf(pid) {
  * disable it exactly where it has already failed once.
  */
 const hardFailAppropriate = () => !process.env.CI && !process.env.GITHUB_ACTIONS;
+/*
+How many looks in a row another project's process has to be too big, before a server that is
+running stops for it. A benchmark that held 38 GB for three minutes, with most of the memory free,
+took the owner's site down (#6111): one look can't tell a runaway from a peak, and nor can two.
+Waiting is safe because the machine's own shortage is looked at each time, and is a reason at once.
+Where it can't be read, the wait is short.
+*/
+const PATIENCE = 5;
+const PATIENCE_BLIND = 2;
 export async function preflight(opts = {}) {
     const configured = opts.mode === false ? 'off' : (opts.mode ?? 'fail');
     const mode = process.env.DEV_SKIP_PREFLIGHT === '1' ? 'off' : configured;
@@ -456,7 +465,25 @@ export async function preflight(opts = {}) {
     catch {
         return true; // couldn't look — never block the build on the check itself
     }
+    const { looks } = opts;
+    const before = new Map(looks);
+    looks?.clear();
     if (assessment.level === 'ok')
+        return true;
+    let isNews = true;
+    let waiting = false;
+    if (looks) {
+        // A pid can be another process by the next look.
+        for (const { pid, command } of assessment.offenders) {
+            const key = `${pid} ${command}`;
+            looks.set(key, (before.get(key) ?? 0) + 1);
+        }
+        const counts = [...looks.values()];
+        isNews = counts.includes(1);
+        waiting = Math.max(...counts) < (vm ? PATIENCE : PATIENCE_BLIND);
+    }
+    const refusing = assessment.level === 'fail' && canFail && !waiting;
+    if (!isNews && !refusing)
         return true;
     const lines = [];
     for (const p of assessment.offenders) {
@@ -467,12 +494,15 @@ export async function preflight(opts = {}) {
     }
     // A warn-level assessment (a big NON-dev process — a VM, a simulator, a database)
     // never refuses. Say it once and get out of the way.
-    if (assessment.level === 'warn' || !canFail) {
+    if (!refusing) {
         console.warn(`\n⚠️  ${opts.label ?? 'Build'}: ${assessment.reason}.\n\n` +
             `      PID      RSS       AGE  COMMAND\n${lines.join('\n')}\n` +
-            (canFail
-                ? ''
-                : `\n   (Proceeding anyway: CI. Nothing here to kill, nobody here to read this.)\n`));
+            (!canFail
+                ? `\n   (Proceeding anyway: CI. Nothing here to kill, nobody here to read this.)\n`
+                : assessment.level === 'fail'
+                    ? `\n   Not stopping for it yet, as it may be a peak. If it is still there in a few\n` +
+                        `   minutes, or memory runs short, this server stops.\n`
+                    : ''));
         return true;
     }
     console.error(`\n🛑 ${opts.label ?? 'Build'} stopped: this machine is in trouble.\n\n` +

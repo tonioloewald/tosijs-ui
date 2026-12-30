@@ -15321,8 +15321,10 @@ thrash for twenty minutes until it was power-cycled.
   state that actually kills machines: a server nobody is touching, sitting on gigabytes,
   on a box quietly filling up around it. _Nothing rebuilds, so nothing looks._ So the dev
   server also checks on a **timer**: the RSS ceiling and a full machine preflight, every
-  minute. If the box is dying — even because of someone else's runaway — it
-  exits and prints the PIDs on the way out.
+  minute. If memory is short, whoever's fault it is, it exits at once and prints the PIDs on the
+  way out. While memory isn't short, another project's big process is named the first time it is
+  seen, and the server stops for it only if it is still there after five looks in a row: it may be a
+  benchmark that ends by itself. (On Linux, where the shortage isn't read, after two.)
 - **A rebuild-storm detector.** The other way to eat a machine is not a leak but a **loop**:
   if the build writes a file the watcher watches, every rebuild triggers the next, forever —
   spawning a bundler each time. A loop is a leak with the throttle removed. The known
