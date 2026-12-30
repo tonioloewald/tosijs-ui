@@ -553,6 +553,12 @@ export interface GlobalKeys {
      * does on the box.
      */
     editGrants?: 'edit' | 'view';
+    /**
+     * `false` where a dev server opened its own tunnel: the view key opens nothing here. It is the
+     * static previews' invite, so whoever was ever sent one holds it, and nobody chose to show them
+     * this workspace. An edit link still hands it over, for the box's list and those previews.
+     */
+    viewOpens?: false;
 }
 /**
  * The keys this workspace accepts, from `tunnel.globalKeys` and the two secrets.
@@ -562,10 +568,14 @@ export interface GlobalKeys {
  * characters Caddy's cookie match cannot hold is not used, and `problems` says why, so the server
  * can say so at launch rather than leave a key that silently opens nothing. So does a setting
  * that is none of these, which accepts neither key: a misspelt `'off'` must not mean "both".
+ *
+ * `opensItself`: this dev server opens its own tunnel, so the view key opens nothing (`viewOpens`).
  */
 export declare function resolveGlobalKeys(setting: unknown, secrets: {
     PREVIEW_TOKEN?: string;
     PREVIEW_EDIT_TOKEN?: string;
+}, { opensItself }?: {
+    opensItself?: boolean | undefined;
 }): {
     keys: GlobalKeys;
     problems: string[];

@@ -291,3 +291,45 @@ test('it is one labelled field, and an error is read out and selects the code', 
   await page.keyboard.type('2')
   expect(await value(page)).toBe('2')
 })
+
+test('is disabled with its fieldset, and only as long', async ({
+  page,
+  baseURL,
+}) => {
+  await setUp(page, baseURL)
+  await page.evaluate(() => {
+    const fieldset = document.createElement('fieldset')
+    fieldset.append(document.querySelector('tosi-otp')!)
+    document.querySelector('form')!.append(fieldset)
+  })
+  const setFieldset = (disabled: boolean) =>
+    page.evaluate((disabled) => {
+      document.querySelector('fieldset')!.disabled = disabled
+    }, disabled)
+  const opacity = () =>
+    page
+      .locator('tosi-otp [part="field"]')
+      .evaluate((element) => getComputedStyle(element).opacity)
+
+  await setFieldset(true)
+  await expect(field(page)).toBeDisabled()
+  expect(await opacity()).toBe('0.5')
+  // Its own `disabled` is its author's: written here, enabling the fieldset wouldn't undo it.
+  await expect(page.locator('tosi-otp')).not.toHaveAttribute('disabled')
+
+  await setFieldset(false)
+  await expect(field(page)).toBeEnabled()
+  expect(await opacity()).toBe('1')
+  await field(page).focus()
+  await page.keyboard.type('123456')
+  await expect.poll(() => value(page)).toBe('123456')
+
+  await page.evaluate(() => {
+    ;(document.querySelector('tosi-otp') as any).disabled = true
+  })
+  await expect(field(page)).toBeDisabled()
+  await setFieldset(true)
+  await setFieldset(false)
+  await expect(page.locator('tosi-otp')).toHaveAttribute('disabled')
+  await expect(field(page)).toBeDisabled()
+})

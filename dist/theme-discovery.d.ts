@@ -1,4 +1,5 @@
 import type { ThemeKind, ThemeMode, ThemeValues, ThemeVariable } from './theme-data.js';
+export { resolveColor, resolveLength } from './css-resolve.js';
 export interface DiscoveredVariable extends ThemeVariable {
     /** the declared value per mode, as written (`color-mix(in oklab, var(--x) 20%, white)`) */
     declared: Record<ThemeMode, string>;
@@ -29,12 +30,6 @@ export declare function discoverThemeVariables(pattern: string | RegExp, { selec
 /** What the page declares in each mode, by mode: the `page` a theme with no generator needs. */
 export declare function declaredValues(variables: DiscoveredVariable[]): Record<ThemeMode, ThemeValues>;
 /**
- * What a colour value comes to inside `scope`, as `#rrggbb` (or `#rrggbbaa` when translucent):
- * variables substituted, `color-mix()` mixed, any colour space converted. Null where the
- * browser cannot tell (no canvas).
- */
-export declare function resolveColor(scope: Element, value: string): string | null;
-/**
  * Headings and labels for discovered variables, from their names.
  *
  * The prefix (in words) that most of them share is dropped (`md-sys-` from Material's tokens,
@@ -45,7 +40,5 @@ export declare function groupVariables(names: string[]): Map<string, {
     group: string;
     label: string;
 }>;
-/** What a length value comes to inside `scope` (`calc(var(--h) / 2)` → `16px`), or null. */
-export declare function resolveLength(scope: Element, value: string): string | null;
 /** Whether a value is derived from others (refers to a variable), rather than a literal. */
 export declare const isDerived: (value: string) => boolean;

@@ -400,7 +400,7 @@ export function globalKeyCookie(grant, keys, now = Date.now()) {
         }, keys.edit);
         return domainCookie(GLOBAL_PASS_COOKIE, pass, grant.domain);
     }
-    if (!keys.view)
+    if (!keys.view || keys.viewOpens === false)
         return null;
     return domainCookie(GLOBAL_VIEW_COOKIE, keys.view, grant.domain);
 }
@@ -419,10 +419,12 @@ export function grantCookies(grant, keys, now = Date.now()) {
         return [];
     if (grant.key !== 'edit')
         return [main];
-    const view = globalKeyCookie({ key: 'view', domain: grant.domain }, keys);
     return [
         main,
-        ...(view ? [view] : []),
+        // Whether or not it opens this workspace: it is for the rest of the box.
+        ...(keys.view
+            ? [domainCookie(GLOBAL_VIEW_COOKIE, keys.view, grant.domain)]
+            : []),
         domainCookie(GLOBAL_EDIT_COOKIE, '', grant.domain, 0),
     ];
 }
@@ -1101,7 +1103,8 @@ session, at a navigation.
 The view cookie holds the key itself, because Caddy can compare a fixed value and cannot sign
 anything; the edit key only signs passes (see DEVICE PASSES). Both keys must be long (Caddy
 compares them online, with no throttle in front: the dev servers present the edit key to read
-the revoked list), and a project can refuse either (`tunnel.globalKeys`).
+the revoked list), and a project can refuse either (`tunnel.globalKeys`). One that opened its own
+tunnel refuses the view key (`viewOpens`).
 The domain-wide cookie is also why writes over the tunnel now need a same-origin request:
 `SameSite=Lax` treats every sibling host as the same site.
 */
@@ -1138,8 +1141,10 @@ export const MAX_SESSIONS = 1000;
  * characters Caddy's cookie match cannot hold is not used, and `problems` says why, so the server
  * can say so at launch rather than leave a key that silently opens nothing. So does a setting
  * that is none of these, which accepts neither key: a misspelt `'off'` must not mean "both".
+ *
+ * `opensItself`: this dev server opens its own tunnel, so the view key opens nothing (`viewOpens`).
  */
-export function resolveGlobalKeys(setting, secrets) {
+export function resolveGlobalKeys(setting, secrets, { opensItself = false } = {}) {
     const problems = [];
     if (setting !== undefined &&
         setting !== true &&
@@ -1163,6 +1168,7 @@ export function resolveGlobalKeys(setting, secrets) {
         view: usable('PREVIEW_TOKEN', secrets.PREVIEW_TOKEN),
         edit: usable('PREVIEW_EDIT_TOKEN', secrets.PREVIEW_EDIT_TOKEN),
         editGrants: setting === 'view' ? 'view' : 'edit',
+        ...(opensItself ? { viewOpens: false } : {}),
     };
     if (keys.edit && keys.edit === keys.view) {
         problems.push('PREVIEW_EDIT_TOKEN equals PREVIEW_TOKEN, so anyone with a preview link could edit: neither is used as a global key');
@@ -1179,7 +1185,10 @@ export function globalKeyAccess(cookieHeader, keys, check = { now: Date.now(), r
     if (pass && check.revoked && !check.revoked.has(pass.device))
         return keys.editGrants ?? 'edit';
     const view = readCookie(cookieHeader, GLOBAL_VIEW_COOKIE);
-    if (keys.view && view && safeEqual(view, keys.view))
+    if (keys.view &&
+        keys.viewOpens !== false &&
+        view &&
+        safeEqual(view, keys.view))
         return 'view';
     return null;
 }

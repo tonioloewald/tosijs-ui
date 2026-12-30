@@ -22,11 +22,14 @@ export interface AssetStampResult {
  * keeps executing the bundle it cached hours ago — through edits, through reloads.
  */
 export declare function computeAssetStamp(paths: string[], fallback: string): Promise<AssetStampResult>;
+/** Whether a `scriptUrl` is somebody else's to serve (a CDN's), rather than a file of this site. */
+export declare const isOffSite: (url: string) => boolean;
 /**
- * The assets the stamp covers, in hashing order. ONE list, for `buildSite` and for
+ * The assets the stamp covers, in hashing order. `scriptUrl` is the site's own script, or a CDN's,
+ * which is no file here and whose URL gets no stamp (#4375). ONE list, for `buildSite` and for
  * `restampSite`: two would let a re-stamp hash a different set and never match a build.
  */
-export declare function assetStampInputs(publicDir: string, scriptName: string, hydrateName?: string): string[];
+export declare function assetStampInputs(publicDir: string, scriptUrl: string, hydrateName?: string): string[];
 /**
  * The message for a named-but-missing input. Separate so the test asserts the real string
  * rather than a paraphrase of it.

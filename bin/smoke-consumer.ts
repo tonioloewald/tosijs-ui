@@ -474,7 +474,7 @@ try {
     // printed only "tunnel down" until --status was made to report its ports.
     check(
       'tosijs-tunnel derives localPort from the config port (8019, not 8788)',
-      /localhost:8019\b/.test(said),
+      /127\.0\.0\.1:8019\b/.test(said),
       `expected the bin to target 8019 for a project on port 8018; it said:\n       ${said
         .trim()
         .slice(0, 300)}`
@@ -485,6 +485,14 @@ try {
       'tosijs-tunnel --status says it would refuse with no dev server of its own',
       /would refuse to open: .*(not running|preview\.tunnel)/.test(said),
       `expected a refusal reason; it said:\n       ${said.trim().slice(0, 300)}`
+    )
+    // Not a command, so no shim names it: the dev server runs it by its path in the package.
+    const auto = path.join(proj, 'node_modules', pkg.name, 'bin/tunnel-auto.ts')
+    const ran = await $`bun ${auto}`.cwd(proj).nothrow().quiet()
+    check(
+      'the process that keeps a dev server’s own tunnel open ships, with all it imports',
+      ran.stderr.toString().startsWith('This is part of the dev server'),
+      ran.stderr.toString().trim().slice(0, 300)
     )
   }
 

@@ -1,19 +1,13 @@
 import { ElementCreator, XinStyleSheet } from 'tosijs';
 import { ThemeData, ThemeGenerator, ThemeMode, ThemeModeSpec, ThemePreset, ThemeVariable } from './theme-data.js';
-/** The units a length field offers. */
-export declare const LENGTH_UNITS: string[];
-/** `16px` → `{ amount: 16, unit: 'px' }`; null for anything else (`calc(…)`, a `var()`). */
-export declare function splitLength(value: string): {
-    amount: number;
-    unit: string;
-} | null;
+import { LENGTH_UNITS, splitLength } from './css-resolve.js';
+export { LENGTH_UNITS, splitLength };
 declare const TosiThemeEditor_base: import("tosijs").WithAttributes<{
     /** the mode being edited */
     mode: ThemeMode;
     /** the id of the stylesheet the theme applies through; empty to apply nothing */
     applyId: string;
 }>;
-/** How far one click of the arrows moves a length in `unit`. */
 export declare class TosiThemeEditor extends TosiThemeEditor_base {
     static preferredTagName: string;
     /** show the page in the mode being edited (a property: a boolean attribute cannot default to true) */
@@ -112,4 +106,3 @@ export declare class TosiThemeEditor extends TosiThemeEditor_base {
     render(): void;
 }
 export declare const tosiThemeEditor: ElementCreator<TosiThemeEditor>;
-export {};

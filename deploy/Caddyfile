@@ -197,7 +197,7 @@
 
 	# SHORT LINKS (board #3504): `https://{{PREVIEW_DOMAIN}}/<CODE>` instead of the workspace's
 	# own `https://<label>.edit.{{PREVIEW_DOMAIN}}/?t=<CODE>`, typed on a headset keyboard.
-	# `tosijs-tunnel --link --global` writes /srv/preview/_codes/<CODE> holding the full link;
+	# `tosijs-tunnel --link` writes /srv/preview/_codes/<CODE> holding the full link;
 	# the gate page (deploy/gate-page.html) reads it and goes there. Both are answered BEFORE the
 	# cookie gate, because a browser that needs a link has no cookie yet. Neither grants anything:
 	# the code is still redeemed by the dev server that minted it, once, rate-limited.

@@ -12,7 +12,7 @@ the icon system here would put src/icon-data.ts into `bun --watch`'s graph and
 cause an endless rebuild loop.
 */
 import { pageGlobalsHead, siteSwitchProblem } from './page-globals.js';
-import { liveFenceLanguages, misconfigured } from './build-warnings.js';
+import { liveFenceLanguages, misconfigured, tjsNotice, } from './build-warnings.js';
 import { TJS_VERSION } from '../../live-example/code-transform.js';
 import { BUILT_IN_DIALECTS, normalizeDialectNames, registerLiveLanguage, } from '../example-policy.js';
 import * as path from 'path';
@@ -32,7 +32,7 @@ import { namedBooks, partitionByBook, DEFAULT_BOOK } from '../book-target.js';
 import { EPUB_IMAGE_EXIT, attachCovers, listEpubVolumes, printCoverManifestUrl, VOLUME_MANIFEST, renderEpubDownloads, } from './epub-volumes.js';
 import { buildSlugMap, pathForSlug } from '../routing.js';
 import { missingBuildPeers, missingBuildPeersMessage } from './build-peers.js';
-import { assetStampInputs, computeAssetStamp, missingStampInputWarning, } from './asset-stamp.js';
+import { assetStampInputs, computeAssetStamp, isOffSite, missingStampInputWarning, } from './asset-stamp.js';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, unlinkSync, writeFileSync, } from 'fs';
 import { createHash } from 'crypto';
 import { tmpdir } from 'os';
@@ -544,6 +544,7 @@ The metadata lint's last report. A watch rebuild repeats it only when it changed
 forty lines after every keystroke would bury whatever else the build has to say.
 */
 let lastMetadataReport = '';
+let lastTjsNotice = null;
 /** The web fonts a saved theme names (`themeFile`); none when it is absent or has none. */
 async function readThemeFonts(themeFile) {
     if (!themeFile)
@@ -1118,7 +1119,8 @@ export async function buildSite(config, opts = {}) {
             // The hydration bundle. If bundleEntry is set we build it (IIFE), else pages
             // load config.scriptUrl (default /iife.js) — a prebuilt/CDN bundle the
             // consumer supplies (e.g. via staticDirs or an absolute URL).
-            const scriptName = (config.scriptUrl ?? '/iife.js').replace(/^\//, '');
+            const scriptUrl = config.scriptUrl ?? '/iife.js';
+            const scriptName = scriptUrl.replace(/^\//, '');
             // Set once the ESM+splitting hydration bundle is emitted (bundleEntry projects);
             // when set, pages load IT as a `<script type="module">` instead of the classic IIFE,
             // so CodeMirror rides a lazy chunk instead of every page.
@@ -1455,7 +1457,7 @@ export async function buildSite(config, opts = {}) {
                         console.log(`${hydrateName} (module, editor lazy): ${(entryBytes / 1024).toFixed(1)}kb gzip entry`);
                 }
             }
-            else if (!/^(https?:)?\/\//.test(config.scriptUrl ?? '/iife.js')) {
+            else if (!isOffSite(scriptUrl)) {
                 // No custom bundleEntry (the normal case for a pure-docs / book site) and a
                 // local scriptUrl: pages still load it to hydrate. Nothing emits it, so it
                 // 404s and the site never hydrates. Ship tosijs-ui's own published iife.js
@@ -1726,7 +1728,7 @@ export async function buildSite(config, opts = {}) {
             written, so hashing the directory would hash the previous build. The bundle and the
             stylesheet exist by now, and they are exactly what a stale cache serves.
             */
-            const stampInputs = assetStampInputs(PUBLIC, scriptName, hydrateName);
+            const stampInputs = assetStampInputs(PUBLIC, scriptUrl, hydrateName);
             /*
             Always a CONTENT HASH — the `opts.lock ? version : hash` branch is gone (major M3).
       
@@ -1802,6 +1804,11 @@ export async function buildSite(config, opts = {}) {
             if (metadata && (config.strict || metadata !== lastMetadataReport))
                 misconfigured(config.strict, metadata);
             lastMetadataReport = metadata;
+            // Not a misconfiguration, so not a failure under `strict`: they still run.
+            const tjs = tjsNotice(docs, config.liveExamples, config.dialects);
+            if (tjs && tjs !== lastTjsNotice)
+                console.warn(tjs);
+            lastTjsNotice = tjs;
             const pageCount = await generateSite({
                 liveExamples: config.liveExamples,
                 docs,
@@ -1855,6 +1862,11 @@ export async function buildSite(config, opts = {}) {
             // generate-css.ts). Resolve the sibling relative to THIS module so it works
             // both in-repo (.ts) and when shipped (compiled .js).
             console.log(`generated ${pageCount} static pages`);
+            // Whatever the host: it was only looked at for one with a firebase.json, and the site it was
+            // reported from is on GitHub Pages (#4375).
+            const doubled = basePathDoubling(config);
+            if (doubled)
+                console.warn(`\n⚠️  ${doubled}\n`);
             // ── host preset files ──
             // Idempotent, and an explicit static file (copied from staticDirs) always wins.
             /*
@@ -1882,9 +1894,6 @@ export async function buildSite(config, opts = {}) {
                 writes one place and `firebase deploy` publishes another, both succeed, and the site
                 serves whatever was in that directory last.
                 */
-                const doubled = basePathDoubling(config);
-                if (doubled)
-                    console.warn(`\n⚠️  ${doubled}\n`);
                 const mismatch = firebasePublicMismatch(await Bun.file('firebase.json')
                     .text()
                     .catch(() => ''), config.outputDir ?? 'docs');

@@ -2,6 +2,7 @@ import { test, expect } from './fixtures'
 import { execFileSync, spawn, type ChildProcess } from 'child_process'
 import {
   chmodSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -150,20 +151,39 @@ test.beforeAll(async ({ browserName }) => {
   await startServer()
 })
 
-/** Start the dev server on the spec's ports; called again to restart it. */
+/**
+ * Start the dev server on the spec's ports; called again to restart it. With `itself`, the machine's
+ * own settings, it is one that opens its own tunnel: `PREVIEW_TUNNEL=auto` is among them.
+ */
 async function startServer(
   tunnel: Record<string, unknown> = {},
-  env: Record<string, string> = {}
+  env: Record<string, string> = {},
+  itself?: Record<string, string>
 ) {
   const config = {
     name: 'Keys Test',
     outputDir: 'docs',
     audit: false,
+    port,
     editableData: ['static/levels'],
+    editableSources: true,
+    docsJson: 'docs.json',
+    debugSink: 'sink.jsonl',
     preview: {
-      host: 'nobody@example.invalid',
+      ...(itself ? {} : { host: 'nobody@example.invalid' }),
       tunnel: { url: `https://${HOST}`, localPort: tunnelPort, ...tunnel },
     },
+  }
+  const machine = path.join(dir, 'local-secrets/tosijs-preview.env')
+  rmSync(machine, { force: true })
+  if (itself) {
+    mkdirSync(path.dirname(machine), { recursive: true })
+    writeFileSync(
+      machine,
+      Object.entries(itself)
+        .map(([name, value]) => `export ${name}=${value}\n`)
+        .join('')
+    )
   }
   server = spawn(
     'bun',
@@ -179,12 +199,20 @@ async function startServer(
     {
       cwd: dir,
       env: {
-        ...process.env,
-        // The developer's own ~/local-secrets must not reach this server.
+        // The developer's own settings must not reach this server: neither ~/local-secrets, nor
+        // the same ones exported by their shell.
+        ...Object.fromEntries(
+          Object.entries(process.env).filter(([k]) => !k.startsWith('PREVIEW_'))
+        ),
         HOME: dir,
-        PORT: String(port),
-        PREVIEW_EDIT_TOKEN: EDIT,
-        PREVIEW_TOKEN: VIEW,
+        ...(itself
+          ? // Where either is set, it doesn't open its own.
+            { PORT: '', CI: '' }
+          : {
+              PORT: String(port),
+              PREVIEW_EDIT_TOKEN: EDIT,
+              PREVIEW_TOKEN: VIEW,
+            }),
         DEV_SKIP_PREFLIGHT: '1',
         DEV_NO_WATCH: '1',
         HALTIJA_DEV: '0',
@@ -877,3 +905,280 @@ test('coming in by another service never costs what a browser had', async () => 
   expect((await navigate(after)).status).toBe(200)
   expect((await answer(after)).status).toBe(403)
 })
+
+/*
+Everyone who might come to the public address, at every door it has (#6114). The owner's condition
+for a tunnel that opens with the dev server: nobody gets in but the people meant to.
+*/
+
+/** What each door answers: to nobody we know, to a reader, to someone vouched for, to an editor. */
+type Doors = Record<
+  string,
+  { ask: Parameters<typeof viaTunnel>[1]; out: number; in: number[] }
+>
+/** In every file behind the gate, and in nothing that the gate says. */
+const INSIDE = 'XXinsideXX'
+const SOURCE = `/** ${INSIDE} */\n`
+const LEVEL = `{"name":"${INSIDE}"}\n`
+const post = (body: unknown) => ({ method: 'POST', body: JSON.stringify(body) })
+const doorsFor = (listId: string): Doors => ({
+  '/': { ask: {}, out: 401, in: [200, 200, 200] },
+  '/menu/': { ask: {}, out: 401, in: [200, 200, 200] },
+  '/app.js': { ask: {}, out: 401, in: [200, 200, 200] },
+  // The same as for one that is there: a stranger can't learn the names of files.
+  '/no-such.js': { ask: {}, out: 401, in: [404, 404, 404] },
+  '/__docstore/source?file=src/a.ts': {
+    ask: {},
+    out: 401,
+    in: [403, 403, 200],
+  },
+  '/__docstore/source': {
+    ask: post({ file: 'src/a.ts', content: SOURCE }),
+    out: 401,
+    in: [403, 403, 200],
+  },
+  '/__docstore/data?file=static/levels/ocean.json': {
+    ask: {},
+    out: 401,
+    in: [403, 403, 200],
+  },
+  '/__docstore/data': {
+    ask: post({ file: 'static/levels/ocean.json', content: LEVEL }),
+    out: 401,
+    in: [403, 403, 200],
+  },
+  '/__checklist': { ask: {}, out: 401, in: [403, 200, 200] },
+  '/__checklist/answer': {
+    ask: post({ listId, itemId: 'a', verdict: 'pass', comment: '' }),
+    out: 401,
+    in: [403, 200, 200],
+  },
+  '/__debug-sink': { ask: post({ note: 1 }), out: 401, in: [204, 204, 204] },
+  // For this machine only, whoever asks.
+  '/report': {
+    ask: post({ passed: 1, failed: 0 }),
+    out: 401,
+    in: [403, 403, 403],
+  },
+  '/__build': { ask: post({}), out: 401, in: [404, 404, 404] },
+  '/__devlink': { ask: {}, out: 401, in: [404, 404, 404] },
+  '/__devlink?global=edit&domain=dev.example.test': {
+    ask: {},
+    out: 401,
+    in: [404, 404, 404],
+  },
+  // Not turned on here. Who may use it when it is: 'the haltija bridge' in dev-auth.test.ts.
+  '/__haltija/component.js': { ask: {}, out: 401, in: [404, 404, 404] },
+  '/__haltija/ws': { ask: {}, out: 401, in: [404, 404, 404] },
+})
+
+/** Doors with a test of their own, for what they answer depends on more than who asks. */
+const ELSEWHERE = [
+  '/__alive', // below, and 'the box root may ask…'
+  '/__enter', // 'a visitor another service knows…'
+]
+
+test('no door is missing from the table', () => {
+  const site = path.join(REPO, 'src/doc-system/site')
+  const served = readFileSync(path.join(site, 'dev-server.ts'), 'utf8')
+  const named = [...served.matchAll(/(['"`])(\/(?:__[\w/.-]*|report))\1/g)]
+    .map((match) => match[2])
+    .filter((door) => !door.endsWith('/'))
+  expect(named.length).toBeGreaterThan(8)
+  const tested = Object.keys(doorsFor('')).map((door) => door.split('?')[0])
+  for (const door of new Set(named))
+    expect([...tested, ...ELSEWHERE], door).toContain(door)
+})
+
+/** The files that somebody without the right to must not have changed. */
+const written = () =>
+  ['src/a.ts', 'static/levels/ocean.json', 'sink.jsonl', '.browser-tests.json']
+    .map((file) => {
+      try {
+        return readFileSync(path.join(dir, file), 'utf8')
+      } catch {
+        return null
+      }
+    })
+    .join('|')
+
+/** Knock at every door with these cookies. */
+const knock = async (
+  who: string,
+  cookie: string,
+  listId: string,
+  role: 'out' | 0 | 1 | 2,
+  headers: Record<string, string> = {}
+) => {
+  const before = written()
+  for (const [door, { ask, ...answers }] of Object.entries(doorsFor(listId))) {
+    const reply = await viaTunnel(door, {
+      ...ask,
+      headers: { cookie, ...own, ...headers },
+    })
+    const expected = role === 'out' ? answers.out : answers.in[role]
+    expect(reply.status, `${who}: ${ask?.method ?? 'GET'} ${door}`).toBe(
+      expected
+    )
+    if (role !== 'out') continue
+    expect(reply.headers['set-cookie'], `${who}: ${door}`).toBeUndefined()
+    // Not a word of what is behind the gate.
+    expect(reply.body, `${who}: ${door}`).not.toContain(INSIDE)
+  }
+  if (role === 'out') expect(written(), who).toBe(before)
+}
+
+for (const itself of [false, true])
+  test(`who gets in, and to what: a tunnel opened by ${itself ? 'the dev server' : 'hand'}`, async () => {
+    test.setTimeout(120_000)
+    mkdirSync(path.join(dir, 'src'), { recursive: true })
+    mkdirSync(path.join(dir, 'docs/menu'), { recursive: true })
+    mkdirSync(path.join(dir, 'bin'), { recursive: true })
+    writeFileSync(path.join(dir, 'src/a.ts'), SOURCE)
+    writeFileSync(path.join(dir, 'docs/app.js'), `'${INSIDE}'\n`)
+    writeFileSync(path.join(dir, 'docs/index.html'), `<p>${INSIDE}`)
+    writeFileSync(path.join(dir, 'static/levels/ocean.json'), LEVEL)
+    writeFileSync(path.join(dir, 'docs/menu/index.html'), `<p>${INSIDE}`)
+    writeFileSync(
+      path.join(dir, 'docs.json'),
+      JSON.stringify([{ filename: 'a.ts', path: 'src/a.ts', text: '' }])
+    )
+    // An ssh that goes nowhere, and says that it was asked.
+    const sshLog = path.join(dir, 'ssh-log')
+    rmSync(sshLog, { force: true })
+    writeFileSync(
+      path.join(dir, 'bin/ssh'),
+      `#!/bin/sh\necho "$@" >> '${sshLog}'\necho 'no route to host' >&2\nexit 255\n`
+    )
+    chmodSync(path.join(dir, 'bin/ssh'), 0o755)
+
+    const settings = visitorSettings()
+    await stopServer()
+    if (itself)
+      await startServer(
+        {},
+        {
+          PATH: `${path.join(dir, 'bin')}:${process.env.PATH}`,
+          // What a project's own .env can put there. None of it is the machine's.
+          PREVIEW_TOKEN: 'the_view_key_a_projects_env_names',
+          PREVIEW_EDIT_TOKEN: 'the_edit_key_a_projects_env_names',
+          PREVIEW_VISITOR_CHECK: 'echo anybody',
+        },
+        {
+          PREVIEW_TUNNEL: 'auto',
+          PREVIEW_HOST: 'nobody@example.invalid',
+          PREVIEW_TOKEN: VIEW,
+          PREVIEW_EDIT_TOKEN: EDIT,
+          ...settings,
+        }
+      )
+    else await startServer({}, settings)
+    // It really is one that opens its own, and the other isn't.
+    const asksForATunnel = expect.poll(() => existsSync(sshLog))
+    if (itself) await asksForATunnel.toBe(true)
+
+    // Those who are let in, each with what is theirs.
+    const editor = sessionFrom(await navigate(PASS))
+    const listId = JSON.parse((await list(editor)).body).list.id
+    for (const door of [
+      '/',
+      '/menu/',
+      '/app.js',
+      '/__docstore/source?file=src/a.ts',
+    ])
+      expect(
+        (await viaTunnel(door, { headers: { cookie: editor, ...own } })).body
+      ).toContain(INSIDE)
+    await knock('an edit pass', editor, listId, 2)
+    await knock('an edit code', (await redeemPlain()).session, listId, 2)
+    await knock(
+      'a share link',
+      (await redeemPlain('?share=1')).session,
+      listId,
+      0
+    )
+    const good = `/__enter?token=${keyOf(itself ? 'k' : 'j')}`
+    const visitor = sessionFrom(await navigate('', good))
+    await knock('signed in elsewhere', visitor, listId, 1)
+
+    // And those who aren't. Each asks as a page load and as a page of this address would, the two
+    // ways that a cookie can become a session.
+    const invite = `tosi_preview=${VIEW}`
+    const strangers: Record<string, string> = {
+      'no cookie at all': '',
+      'a session nobody gave': `tosi_dev_session=${'a'.repeat(43)}`,
+      'the edit key itself': `tosi_edit=${EDIT}; tosi_preview=${EDIT}`,
+      'a pass signed with another key': passFor('activedev1', 'x'.repeat(32)),
+      // Everybody with a preview link has this one.
+      'a pass signed with the view key': passFor('activedev1', VIEW),
+      'a pass that has run out': passFor('activedev1', EDIT, Date.now() - 1000),
+      'a revoked device': passFor('revokedd01'),
+      'a pass for another project’s key': passFor(
+        'activedev1',
+        'the_edit_key_a_projects_env_names'
+      ),
+      'a preview invite from a project’s .env':
+        'tosi_preview=the_view_key_a_projects_env_names',
+      ...(itself
+        ? {
+            'a preview invite': invite,
+            'a revoked device with a preview invite': `${passFor('revokedd01')}; ${invite}`,
+          }
+        : {}),
+    }
+    for (const [who, cookie] of Object.entries(strangers)) {
+      const page = await navigate(cookie)
+      expect(page.status, who).toBe(401)
+      expect(page.headers['set-cookie'], who).toBeUndefined()
+      await knock(who, cookie, listId, 'out')
+    }
+    // Saying that you are somebody, or somewhere, else.
+    for (const headers of [
+      { host: `localhost:${port}`, origin: `https://localhost:${port}` },
+      { host: '127.0.0.1', 'x-forwarded-for': '127.0.0.1' },
+      { 'x-forwarded-host': 'localhost', forwarded: 'for=127.0.0.1' },
+      { authorization: `Bearer ${EDIT}` },
+    ] as Record<string, string>[])
+      await knock(JSON.stringify(headers), '', listId, 'out', headers)
+    // Keys in the address, one vouched for and spent, and one that nobody vouches for.
+    for (const query of [
+      `/?t=${VIEW}`,
+      `/?t=${EDIT}`,
+      good,
+      `/__enter?token=${'x'.repeat(43)}`,
+      '/__enter',
+    ]) {
+      const reply = await navigate('', query)
+      expect(reply.status, query).toBe(401)
+      expect(reply.headers['set-cookie'], query).toBeUndefined()
+    }
+
+    // By hand, a preview invite reads, as it always has: whoever opened it can say no with
+    // `tunnel.globalKeys`. And a dev server's own tunnel tells the box's list the same as the door.
+    if (!itself)
+      await knock(
+        'a preview invite',
+        sessionFrom(await navigate(invite)),
+        listId,
+        0
+      )
+    const seen = await viaTunnel('/__alive', {
+      headers: { origin: LIST, cookie: invite },
+    })
+    expect(JSON.parse(seen.body).access).toBe(itself ? null : 'view')
+    const unasked = await viaTunnel('/__alive')
+    expect([unasked.status, unasked.body]).toEqual([204, ''])
+
+    // A link that would hand over the invite isn't made where it opens nothing. An edit link is, and
+    // its browser gets the invite too, for the box's list and the static previews.
+    const view = await devlink('?global=view&domain=dev.example.test')
+    expect(view.status).toBe(itself ? 400 : 200)
+    if (itself) expect(view.body.error).toContain('--link --share')
+    const edit = await devlink('?global=edit&domain=dev.example.test')
+    const redeemed = await navigate('', `/?t=${codeOf(edit.body.url)}`)
+    const given = [redeemed.headers['set-cookie'] ?? []].flat().join('\n')
+    expect(given).toContain('tosi_pass=')
+    expect(given).toContain(`${invite};`)
+
+    expect(existsSync(sshLog)).toBe(itself)
+  })

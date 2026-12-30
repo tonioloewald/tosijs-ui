@@ -13,6 +13,7 @@ The service sends the visitor to `/__enter?token=<key>&to=<path>`. What a good k
 pages, read-only, and the checklists. Never files: writing one is running code on this machine, and
 no other service's word is enough for that.
 */
+import { runBounded } from './bounded-child.js';
 /** 32 random bytes in base64url. Anything else is refused without running the command. */
 const KEY = /^[A-Za-z0-9_-]{43}$/;
 /** Strangers can ask too, and each question is a process. */
@@ -53,23 +54,6 @@ export function resolveVisitorSettings(read) {
 }
 /** Where somebody without a session can sign in, to come back to `url`. */
 export const visitorSignInUrl = ({ signIn }, url) => signIn?.replaceAll('{url}', encodeURIComponent(url));
-/** A stream's text so far, whether or not it ever ends. */
-function reading(stream) {
-    const reader = stream.getReader();
-    const decoder = new TextDecoder();
-    let text = '';
-    const ended = (async () => {
-        for (;;) {
-            const { done, value } = await reader.read();
-            if (done)
-                return;
-            // Its first line is all that is wanted, so a flood is read and dropped.
-            if (text.length < 4096)
-                text += decoder.decode(value, { stream: true });
-        }
-    })().catch(() => { });
-    return { text: () => text, ended, stop: () => void reader.cancel() };
-}
 /**
  * Who is asking, from `X-Forwarded-For`: the last address, which the tunnel's proxy wrote. A visitor
  * can write the ones before it. An IPv6 connection has a whole /64 to ask from, so that is the name.
@@ -83,61 +67,30 @@ export function visitorAddress(forwardedFor) {
 }
 /** One line of a command's output, fit for a terminal. */
 const line = (text) => (text.trim().split('\n')[0] ?? '').replace(/[^\p{L}\p{N}\p{P}\p{S} ]/gu, '');
-/** The checks that are running, which have groups of their own and would outlive the server. */
-const running = new Set();
-const endGroup = (pid) => {
-    try {
-        process.kill(-pid, 'SIGKILL');
-    }
-    catch {
-        // it has just ended
-    }
-};
 /** Asks the command, a few at a time and one for each visitor. */
 export function visitorCheck(command, { timeoutMs = TIMEOUT_MS, refusedMs = REFUSED_MS, badKeysMs = BAD_KEYS_MS, } = {}) {
     let asking = 0;
     const askingFor = new Set();
     /** When each visitor's bad keys came. */
     const badKeys = new Map();
-    process.on('exit', () => running.forEach(endGroup));
     const ask = async (key, origin) => {
         /*
         No shell, and `--` first: a key can begin with a dash, and a stranger chooses it. Read as an
-        option, it could make a command print its help and exit 0. Its own process group, so that the
-        time limit ends what the command started too.
+        option, it could make a command print its help and exit 0. Late is a no, whatever it exits
+        with: a command told to stop may well exit 0. Its first line is all that is wanted.
         */
-        const child = Bun.spawn([...command, '--', key, origin], {
-            stdin: 'ignore',
-            stdout: 'pipe',
-            stderr: 'pipe',
-            detached: true,
+        const run = await runBounded([...command, '--', key, origin], {
+            timeoutMs,
+            graceMs: 0,
+            lingerMs: LINGER_MS,
+            maxOutput: 4096,
         });
-        const out = reading(child.stdout);
-        const err = reading(child.stderr);
-        // Late is a no, whatever it exits with: a command told to stop may well exit 0.
-        let late = false;
-        const limit = setTimeout(() => {
-            late = true;
-            child.kill('SIGKILL');
-            endGroup(child.pid);
-        }, timeoutMs);
-        running.add(child.pid);
-        const exit = await child.exited;
-        running.delete(child.pid);
-        clearTimeout(limit);
-        if (!late)
-            await Promise.race([
-                Promise.all([out.ended, err.ended]),
-                Bun.sleep(LINGER_MS),
-            ]);
-        out.stop();
-        err.stop();
-        if (late)
+        if (run.timedOut)
             return { refused: `no answer in ${timeoutMs / 1000} s`, failed: true };
-        const name = line(out.text()).slice(0, 80);
-        if (exit === 0)
+        const name = line(run.stdout).slice(0, 80);
+        if (run.code === 0)
             return name ? { name } : { refused: 'exit 0, but it named nobody' };
-        return { refused: line(err.text()).slice(0, 200) || `exit ${exit}` };
+        return { refused: line(run.stderr).slice(0, 200) || `exit ${run.code}` };
     };
     return async (key, origin, visitor) => {
         if (!KEY.test(key))

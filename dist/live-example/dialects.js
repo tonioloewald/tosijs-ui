@@ -49,12 +49,24 @@ export async function dialectTransform(name, options = {}) {
     const spec = getDialect(name);
     if (spec === undefined)
         return loadTransform('js');
-    if (isBuiltInDialect(name))
+    if (isBuiltInDialect(name)) {
+        if (name.toLowerCase() === 'tjs')
+            noticeTjs();
         return loadTransform(name.toLowerCase());
+    }
     if (spec.run)
         return undefined;
     const transform = spec.transform;
     return (code) => transform(code, options);
+}
+let noticedTjs = false;
+/** The page's half of the notice; a build says it too (`tjsNotice` in build-warnings.ts). */
+function noticeTjs() {
+    if (noticedTjs)
+        return;
+    noticedTjs = true;
+    console.warn('The built-in `tjs` dialect goes in tosijs-ui 1.23. Register your own with registerDialect: ' +
+        'https://ui.tosijs.net/migrating/#1220');
 }
 const { pre } = elements;
 /**

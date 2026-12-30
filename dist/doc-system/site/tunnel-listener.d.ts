@@ -1,4 +1,10 @@
 import { type LockHolder } from './build-lock.js';
+/**
+ * What a dev server answers when `/__alive?reach=<nonce>` asks which one it is: something only
+ * the server with this id can say, and nobody can repeat, since each asker brings a nonce of its
+ * own. Servers before 1.21.4 answer any question there with an empty 204.
+ */
+export declare const reachAnswer: (id: string, nonce: string) => string;
 export interface TunnelListenerFacts {
     /** this project's lock holder, or null when nothing live holds it */
     holder: LockHolder | null;
@@ -11,8 +17,12 @@ export interface TunnelListenerFacts {
     /** the site config has a `preview.tunnel` block (the dev server opens a listener only then) */
     hasTunnelConfig: boolean;
 }
-/** The first live holder among `roots` (the config's directory, then the cwd), or null. */
-export declare function findProjectHolder(roots: string[], lookup?: (root: string) => LockHolder | null): {
+/**
+ * The first live holder among `roots` (the config's directory, then the cwd), or null. One that says
+ * it is another project's is passed over: with `--config` for a project elsewhere, the cwd's own
+ * dev server isn't the one that was asked for.
+ */
+export declare function findProjectHolder(roots: string[], lookup?: (root: string) => LockHolder | null, projectName?: string): {
     holder: LockHolder | null;
     root: string;
 };

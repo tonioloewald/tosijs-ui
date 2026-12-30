@@ -909,7 +909,8 @@ tosijs-checklist clear
 }
 ```
 
-A list may give `items` directly, without sections. An item can be just text; if it has no `id`,
+The dev server names the command when it starts, for an agent that hasn't met it. A list may give
+`items` directly, without sections. An item can be just text; if it has no `id`,
 it is numbered (`s1-2`). Its `url` must be a site path or an http(s) URL, since it becomes an
 **Open** link.
 
@@ -1538,6 +1539,67 @@ Two hostnames, because the postures genuinely differ:
 | `<project>.dev.example.com`      | read-only snapshot, shareable | invite cookie   |
 | `<project>.edit.dev.example.com` | live workspace, yours         | session, always |
 
+##### A tunnel that opens with the dev server
+
+With a [preview host](#host-bootstrap--do-this-once-per-box) set up, `bun start` can open the
+tunnel itself. It takes two settings, one from each side:
+
+1. **The project allows a public address**, in its site config: `preview: { tunnel: {} }`. Nothing
+   more is needed. The address is `<name>.edit.<the box's domain>`, from the config's `name`, and the
+   ports are found for you.
+2. **The machine opens tunnels by itself**, set once beside `PREVIEW_HOST` in
+   `~/local-secrets/tosijs-preview.env`:
+
+```bash
+PREVIEW_TUNNEL=auto
+```
+
+The dev server then says where the site is, and who gets in:
+
+```
+🌍 https://my-project.edit.dev.example.com
+   Nobody gets in without a link: `tosijs-tunnel --link --share` makes one, to look.
+   To edit from a device, or where signing in is awkward (a headset): `tosijs-tunnel --link` gives a code.
+```
+
+It takes a few seconds, and a little longer the first time, when the address gets its certificate.
+The line comes when the address really leads to this server. It prints no link and no code, so its
+output is safe in an agent's transcript. The tunnel closes when the dev server does, reopens by
+itself after a dropped connection, and `tosijs-tunnel --close` closes it until the next start.
+
+**Who gets in** is whoever you gave a link, a code, or an [edit pass](#global-keys--one-link-for-every-workspace)
+to, and whoever your [visitor check](#let-another-service-vouch-for-a-visitor) vouches for. **A static
+preview's invite doesn't open it**, as it does a tunnel you open by hand: you may have sent those to
+anyone, and nobody decided to show them this workspace. To let somebody look, `tosijs-tunnel --link
+--share`. Everything else is as described below.
+
+**What the machine's yes covers.** Every project you run here that allows a tunnel, a repo you have
+just cloned too. So it opens only what stays locked, and only on your own box:
+
+- A site that anyone may read (`requireToken: false`) isn't opened.
+- An address in the config that isn't under your box's domain isn't used, and neither is a host
+  that only the repo names.
+- The machine's settings are read from that file and not from the environment, where a project's own
+  `.env` would count as yours.
+
+An address makes the project's name public: see "What the hostname discloses" below. To take one
+back, remove its route from the box: `/srv/preview/_sites/<name>-tunnel.caddy`, then
+`systemctl reload caddy`.
+
+It is not opened in CI, in a test run, with `DEV_NO_TUNNEL` set, or when `PORT` is in the
+environment: that is how a second server is started, for a test lane say, and it would take the
+address from the first. The dev server says so, and `tosijs-tunnel` still opens it.
+
+**Tell another tool that it is open**, a board that links to your workspaces, say, with a command
+beside the others. It is run once at each launch, without a shell, and `{name}` and `{url}` are the
+project's:
+
+```bash
+PREVIEW_TUNNEL_OPENED=my-board address {name} "Dev server" {url}
+```
+
+##### By hand
+
 ```bash
 tosijs-tunnel            # open the tunnel (foreground; Ctrl-C closes it)
 tosijs-tunnel --status   # is one already up?
@@ -1561,25 +1623,34 @@ omits them.
 
 | option                  | default                       | purpose                                                                                                    |
 | ----------------------- | ----------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `tunnel.url`            | —                             | the authenticated public URL fronting the workspace                                                        |
+| `tunnel.url`            | `<name>.edit.<box's domain>`  | the authenticated public URL fronting the workspace                                                        |
 | `tunnel.requireToken`   | `true`                        | require a session even to VIEW; set `false` for a live read-only audience                                  |
 | `tunnel.globalKeys`     | `true`                        | accept the preview host's [global keys](#global-keys--one-link-for-every-workspace): `'view'` for the view key only, `false` for neither |
 | `tunnel.linkPolicy`     | `'window'`                    | `'window'` — a link is redeemable repeatedly until it ages out; `'single-use'` — spent on first redemption |
 | `tunnel.linkTtlMinutes` | `5`                           | how long an EDIT link stays redeemable (write-capable, so keep it short)                                    |
 | `tunnel.shareTtlMinutes`| `1440`                        | how long a `--share` link stays redeemable; read-only, capped at 7 days                                     |
-| `tunnel.remotePort`     | derived from the project name | loopback port on the box; derived (FNV-1a into 9000-9899) so two projects can't collide                    |
-| `tunnel.localPort`      | `port + 1`                    | the loopback port the tunnel forwards to                                                                   |
+| `tunnel.remotePort`     | a free one                    | loopback port on the box, used if no other project has it. There is seldom a reason to set it |
+| `tunnel.localPort`      | `port + 1`, or a free one     | the loopback port the tunnel forwards to                                                                   |
 
 **The tunnel forwards only to this project's own listener.** The dev server opens its tunnel
 listener only when the site config has a `preview.tunnel` block (an empty `tunnel: {}` will
 do), and it records the port it bound, or why it could not bind it, in the build lock it holds
 for the project. `tosijs-tunnel` reads that record and refuses to open unless a live dev server
 of this project vouches for the port it is about to forward. Asking the port itself cannot tell
-you whose server answers. The default `port + 1` is also the dev port of a project on the
-next port number, so on a machine with several projects, give each one its own
-`tunnel.localPort`. `tosijs-tunnel --status` prints the reason it would refuse. An explicit
-`--local-port=` is forwarded as given, for a site served by something other than the dev
-server, and the bin says that it did not check it.
+you whose server answers. When `port + 1` is taken, as it is beside a project on the next port
+number, the dev server listens on any free port. `tosijs-tunnel --status` prints the reason it
+would refuse. An explicit `--local-port=` is forwarded as given, for a site served by something
+other than the dev server, and the bin says that it did not check it.
+
+**An address leads to one project.** The tunnel is forwarded first, on a port that no other project's
+address points at, and only then does the address point at it. That goes for a port you set too: if
+another project has it, a free one is used, and you are told. An address that is another project's is
+refused. Then the address itself is asked, and it is announced when this very dev server answers.
+Projects on versions before 1.21.4 don't check, so upgrade every project that uses the box.
+
+**It follows the dev server.** The tunnel closes when the server stops, opens again when it is back,
+on whatever port, and reconnects by itself after a dropped connection. There is one for each
+checkout, which `--status` and `--close` mean, whatever else is running.
 
 #### Global keys — one link for every workspace
 
@@ -1701,7 +1772,8 @@ one device's edit access.
 30-day cookie) can also read every workspace that accepts the view key while it is up,
 `requireToken` or not. That is what "global view" means here; if some of those people should
 not see live work, set `tunnel.globalKeys: false` on that project, or rotate the invite
-secret. The cookie is
+secret. A workspace that [opened its own tunnel](#a-tunnel-that-opens-with-the-dev-server) never
+accepts the view key. The cookie is
 `HttpOnly` and `Secure`, it goes only to hosts under your preview domain, and a page on one of
 them cannot use it to write to another: source and data writes over the tunnel are refused
 unless they come from the workspace's own origin (sibling hosts are the same *site*, so
@@ -1793,7 +1865,7 @@ them on another:
 🔗 Edit link — usable on more than one device for 5 min, then it expires:
    https://myproject.edit.dev.example.com/?t=JCYGCCVX
 
-   code:  JCYGCCVX   (case-insensitive)
+   code:  JCYG CCVX   (type it into the box at dev.example.com; case doesn't matter)
 ```
 
 It is **letters only, no digits** — and that last part is the point. On a headset the
@@ -1845,7 +1917,7 @@ from: the **slot** sets the guess rate, the queue depth only decides how a burst
 
 #### Short links: `dev.example.com/<CODE>`, or type the code into the box
 
-A `--global` link names its workspace (`https://ui.edit.dev.example.com/?t=RCQAMHFX`), and on a
+An edit link names its workspace (`https://ui.edit.dev.example.com/?t=RCQAMHFX`), and on a
 headset `/`, `=` and digits are each a trip to another keyboard page. So the tunnel also tells
 the box which workspace minted the code, and prints a short form with the code in two groups,
 which are easier to hold in your head than eight letters:
@@ -1855,7 +1927,7 @@ which are easier to hold in your head than eight letters:
    https://ui.edit.dev.example.com/?t=RCQAMHFX
    https://dev.example.com/RCQAMHFX   (the same link, shorter)
 
-   code:  RCQA MHFX   (case-insensitive; or open dev.example.com and type it into the box)
+   code:  RCQA MHFX   (type it into the box at dev.example.com; case doesn't matter)
 ```
 
 On a headset, the shortest route is to open `dev.example.com` (letters and dots only) and type
@@ -1867,9 +1939,9 @@ a host under your preview domain. `?t=<code>` at the root, or on any preview hos
 How it works: `tosijs-tunnel` writes `/srv/preview/_codes/<CODE>` on the box, holding the full
 link, and sweeps codes past their five minutes. The box's gate page (`deploy/gate-page.html`,
 embedded by `tosijs-caddy-install`) reads it and goes there, so the code is still redeemed by
-the dev server that minted it, once, at the rate above. Only links from `--link --global` and
-the ones printed at tunnel start are recorded; a plain `--link` opens one workspace and its
-link already names it.
+the dev server that minted it, at the rate above. The codes of `--link`, of `--link --global`, and
+of the links printed at tunnel start are recorded. A `--share` link's is not: it lasts longer than
+the box keeps a code, so it works at the workspace's own address only, and the command says so.
 
 **What it costs.** The box answers "is this a live code?" with no rate limit in front, so a
 guesser can test codes there faster than at the workspace. At a sustained 2,000 requests a

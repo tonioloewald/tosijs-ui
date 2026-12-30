@@ -18,29 +18,6 @@ import {
 } from './resolve-site-config.ts'
 import type { GlobalKeys } from '../dist/doc-system/site/dev-auth.js'
 
-/*
-What `ssh -R` forwards to: 127.0.0.1, the one address the tunnel listener is on, never
-`localhost`. ssh tries `localhost` over IPv6 first, where another project's dev server can hold
-the same port number (it listens on every address, and macOS allows both). It did, on 2026-12-29:
-tosijs-product's dev port is our tunnel port, so our public address reached their server.
-*/
-export const forwardSpec = (remotePort: number, localPort: number): string =>
-  `${remotePort}:127.0.0.1:${localPort}`
-
-/**
- * A pgrep pattern for only OUR forward, so --close can't end someone else's. It also finds one
- * an older version opened, to `localhost`.
- *
- * `host` goes into a REGEX, so it is escaped: unescaped, `me@a.b` also matches `me@axb`.
- */
-export const forwardPattern = (
-  remotePort: number,
-  localPort: number,
-  host: string
-): string =>
-  `ssh .*-R ${remotePort}:(127\\.0\\.0\\.1|localhost):${localPort} ` +
-  host.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-
 export type LinkKind = 'edit' | 'view'
 
 export interface DevLinkAnswer {
@@ -103,6 +80,40 @@ export async function registerShortCode(
       problem: `the box's Caddyfile does not serve short links yet: run \`tosijs-caddy-install --go\``,
     }
   return { short: `https://${domain}/${code}` }
+}
+
+/**
+ * A plain link to this workspace, for editing or, with `share`, only to look.
+ *
+ * An edit link's code is recorded on the box too, so that it works where it is easiest to type. The
+ * owner typed one at the box's own page and was told that no link had it (#6097). A share link's is
+ * not: that one is sent, and it outlives the five minutes that the box keeps a code.
+ */
+export async function plainLink(
+  deps: Pick<
+    TunnelLinkDeps,
+    'host' | 'root' | 'ssh' | 'fetchText' | 'boxKeys' | 'askForLink'
+  >,
+  { share = false, ttl }: { share?: boolean; ttl?: string } = {}
+): Promise<{ url?: string; short?: string }> {
+  const { url } = await deps.askForLink(
+    share ? `?share=1${ttl ? `&ttl=${encodeURIComponent(ttl)}` : ''}` : ''
+  )
+  if (!url || share) return { url }
+  const { domain } = await deps.boxKeys()
+  // Without it, the code still works at the workspace, which is where `codeLine` then sends you.
+  const { short } = domain ? await registerShortCode(deps, url, domain) : {}
+  return { url, short }
+}
+
+/** The code by itself, and the page whose box takes it: the box's own, if it knows this code. */
+export function codeLine(url: string, short?: string): string {
+  const code = new URL(url).searchParams.get('t')
+  return code
+    ? `   code:  ${groupCode(code)}   (type it into the box at ${
+        new URL(short ?? url).host
+      }; case doesn't matter)`
+    : ''
 }
 
 /** Append one line to the box's device registry. False if it could not be recorded. */

@@ -6,7 +6,7 @@ A [CodeMirror 6](https://codemirror.net/) wrapper.
 Sometimes, it's nice to be able to just toss a code-editor in a web-page.
 
 `<tosi-code>`'s `value` is the code it contains. Its `mode` attribute sets the
-language (`javascript`, `typescript`, `tjs`, `ajs`, `css`, `html`, `markdown`).
+language (`javascript`, `typescript`, `css`, `html`, `markdown`, or one you add).
 
 ```html
 <tosi-code style="width: 100%; height: 100%" mode="css">
@@ -21,23 +21,46 @@ body {
 | member | what it does |
 | --- | --- |
 | `value` | the code in the editor (get/set) |
-| `mode` | `javascript`, `typescript`, `tjs`, `ajs`, `css`, `html`, `markdown` |
+| `mode` | `javascript`, `typescript`, `css`, `html`, `markdown`, or [one you add](#adding-a-language) |
 | `disabled` | makes the editor read-only |
 | `original` + `showDiff(on)` | diff the current `value` against a baseline, as an overlay |
 | `diffResolvable` | make that overlay **resolvable**: each change gets keep/revert buttons, and the choices are applied to `value` when the diff closes |
 | `diffOriginalLabel` / `diffModifiedLabel` | what the two buttons say (default `Original`/`Modified`) |
 | `editor` | the underlying CodeMirror [`EditorView`](https://codemirror.net/docs/ref/#view.EditorView) (`undefined` until loaded) — see **Extending the editor** below |
 | `undo()` / `redo()` / `canUndo()` / `canRedo()` | history control |
-| `tjsAutocomplete` | runtime-value autocomplete hooks (tjs mode) — see below |
 | `change` event | fires when the text changes; `event.detail.value` is the new text |
 
-In `tjs`/`ajs` mode the editor loads tjs-lang's CodeMirror language and completion
-source (if `tjs-lang` is installed — it's an optional peer). Set `tjsAutocomplete`
-to a `TjsAutocompleteConfig` and completion will suggest the **real members of live
-runtime values** — including proxy members no static analysis can see:
+## Adding a language
+
+`registerEditorMode` adds a language, as a `mode` of the name you give it. Register it before the
+page has an editor in it, in your bundle's entry say:
 
 ```typescript
-codeEl.tjsAutocomplete = { getLiveBindings: () => ({ app, elements }) }
+import { registerEditorMode } from 'tosijs-ui/code-editor'
+
+registerEditorMode('python', async () => {
+  const { python } = await import('@codemirror/lang-python')
+  return python()
+})
+```
+
+The function is called when an editor opens in that mode, so the language is loaded only on a page
+that shows it. It returns a CodeMirror extension, or a promise of one, which takes the place of the
+editor's language and its completion. (For completion, add CodeMirror's `autocompletion()` to it.)
+Until it arrives, and if it fails, the text is highlighted as TypeScript.
+
+The extension has to be made with the same copy of CodeMirror as the editor: see
+[Extending the editor](#extending-the-editor). In a bundle with one copy of each `@codemirror`
+package it is.
+
+**The built-in `tjs` and `ajs` modes go in 1.23**, and `tjsAutocomplete` with them. Until then they
+load tjs-lang's language if `tjs-lang` is installed. To keep them, register them:
+
+```typescript
+registerEditorMode('tjs', async () => {
+  const { tjsEditorExtension } = await import('tjs-lang/editors/codemirror')
+  return tjsEditorExtension({ typescript: true })
+})
 ```
 
 ## Selective revert
@@ -126,7 +149,29 @@ const warnRemoved = (member, advice) => {
 };
 // One warning per page, not per element — see the `editor` getter.
 let warnedEditor = false;
-let warnedTjs = false;
+const editorModes = new Map();
+const failedModes = new Set();
+/**
+ * Add a language to `<tosi-code>`, as the `mode` of this name, or replace one it has.
+ *
+ * `load` is called when an editor opens in that mode, once for each editor. What it gives takes the
+ * place of the editor's language and completion. Call this before the page has an editor in it.
+ */
+export function registerEditorMode(mode, load) {
+    editorModes.set(mode.toLowerCase(), load);
+}
+/** @internal The registry is module state, which Bun shares between test files. */
+export function unregisterEditorModesForTests() {
+    editorModes.clear();
+}
+let noticedTjs = false;
+function noticeTjs(mode) {
+    if (noticedTjs)
+        return;
+    noticedTjs = true;
+    console.warn(`<tosi-code mode="${mode}">: the built-in tjs and ajs modes go in tosijs-ui 1.23. Register ` +
+        `your own with registerEditorMode: https://ui.tosijs.net/code-editor/#adding-a-language`);
+}
 export class CodeEditor extends withAttributes({
     mode: 'javascript',
     disabled: false,
@@ -147,6 +192,9 @@ export class CodeEditor extends withAttributes({
      * `getMembers`) — lets completion suggest the REAL members of live values (e.g.
      * a tosijs proxy or a DOM element) that static analysis can't see. Only used in
      * tjs mode; setting it re-applies the tjs extension so it takes effect live.
+     *
+     * @deprecated Goes with the built-in `tjs` mode in 1.23. A mode of your own closes over what its
+     * completion needs (`registerEditorMode`).
      */
     get tjsAutocomplete() {
         return this._tjsAutocomplete;
@@ -154,7 +202,7 @@ export class CodeEditor extends withAttributes({
     set tjsAutocomplete(config) {
         this._tjsAutocomplete = config ?? null;
         if (this._handle && this.isTjsMode())
-            this.applyTjsExtension();
+            this.applyModeExtension();
     }
     get value() {
         return this._handle ? this._handle.getValue() : this.source;
@@ -405,7 +453,7 @@ export class CodeEditor extends withAttributes({
                     return undefined;
                 const handle = createCmEditor(this.parts.host, {
                     value: this.source,
-                    mode: this.mode,
+                    mode: this.highlightMode,
                     readOnly: this.disabled,
                     root: this.shadowRoot ?? undefined,
                     // The editable area is what a screen reader reaches; the host's name is its name.
@@ -417,7 +465,7 @@ export class CodeEditor extends withAttributes({
                 this._handle = handle;
                 this._appliedMode = this.mode;
                 this._appliedDisabled = this.disabled;
-                this.applyTjsExtension();
+                this.applyModeExtension();
                 return handle;
             });
         }
@@ -442,52 +490,59 @@ export class CodeEditor extends withAttributes({
         // overlay inside `diffHost`) survives disconnect. Clearing it would append a second
         // overlay on reconnect.
     }
+    /** What the text is highlighted as before the mode's own extension is there. */
+    get highlightMode() {
+        return editorModes.has(this.mode.toLowerCase()) ? 'typescript' : this.mode;
+    }
     isTjsMode() {
         return this.mode === 'tjs' || this.mode === 'ajs';
     }
-    /**
-     * When in tjs mode, lazily upgrade the editor to tjs-lang's CodeMirror language +
-     * autocomplete. No-op (keeps TS highlighting) if not tjs, if tjs-lang isn't
-     * installed, or if the mode/handle changed before the async load resolved.
-     */
-    applyTjsExtension() {
+    /*
+    A mode's own extension arrives after the editor does: a site's (`registerEditorMode`), or
+    tjs-lang's for `tjs` and `ajs`. Until then, and if it never comes, the text is highlighted as
+    TypeScript.
+    */
+    applyModeExtension() {
         const handle = this._handle;
-        if (!handle || !this.isTjsMode())
+        const { mode } = this;
+        const load = editorModes.get(mode.toLowerCase());
+        if (!handle || !(load || this.isTjsMode()))
             return;
-        import('./code-editor-cm.js')
-            .then(({ loadTjsExtension }) => loadTjsExtension(this._tjsAutocomplete ?? {}))
-            .then((ext) => {
-            if (ext && this._handle === handle && this.isTjsMode()) {
-                handle.setLanguageExtension(ext);
-                this._tjsExtensionApplied = true;
+        if (!load)
+            noticeTjs(mode);
+        Promise.resolve()
+            .then(load ??
+            (async () => {
+                const { loadTjsExtension } = await import('./code-editor-cm.js');
+                const extension = await loadTjsExtension(this._tjsAutocomplete ?? {});
+                // It answers null for anything that goes wrong, a renamed export included.
+                if (extension)
+                    return extension;
+                throw new Error("tjs-lang's CodeMirror extension did not load: install the optional peer " +
+                    '`tjs-lang`, or check that tjs-lang/editors/codemirror still exports ' +
+                    '`tjsEditorExtension`');
+            }))
+            .then((extension) => {
+            // Removed, or in another mode by now.
+            if (this._handle !== handle || this.mode !== mode)
                 return;
-            }
-            // Degrade LOUDLY. `loadTjsExtension` swallows everything and returns null by
-            // design, and the guard is `typeof mod.tjsEditorExtension === 'function'` — so
-            // an upstream export rename returns null without even throwing, and every tjs
-            // editor on the page silently falls back to plain TypeScript highlighting with
-            // no autocomplete. Nothing goes red; the feature just quietly isn't there.
-            if (!ext && this._handle === handle && this.isTjsMode() && !warnedTjs) {
-                warnedTjs = true;
-                console.warn(`<tosi-code mode="${this.mode}">: tjs-lang's CodeMirror extension did not load — ` +
-                    `falling back to TypeScript highlighting (no tjs autocomplete). Install the ` +
-                    `optional peer \`tjs-lang\`, or check that tjs-lang/editors/codemirror still ` +
-                    `exports \`tjsEditorExtension\`.`);
-            }
+            handle.setLanguageExtension(extension);
+            this._extensionMode = mode;
         })
-            .catch((e) => {
-            // The chain had no .catch(), so any throw here was an unhandled rejection.
-            if (!warnedTjs) {
-                warnedTjs = true;
-                console.warn(`<tosi-code>: failed to apply the tjs extension —`, e);
-            }
+            .catch((error) => {
+            // Loudly: the editor goes on working, so nothing else would say so.
+            if (failedModes.has(mode))
+                return;
+            failedModes.add(mode);
+            console.warn(`<tosi-code mode="${mode}">: its language did not load, so it is highlighted as ` +
+                `TypeScript.`, error);
         });
     }
     /** True once tjs-lang's CM language+autocomplete is actually live (test seam). */
     get tjsExtensionApplied() {
-        return this._tjsExtensionApplied;
+        return this.isTjsMode() && this._extensionMode === this.mode;
     }
-    _tjsExtensionApplied = false;
+    _extensionMode = '';
     render() {
         super.render();
         if (this._handle) {
@@ -496,9 +551,9 @@ export class CodeEditor extends withAttributes({
                 this._appliedDisabled = this.disabled;
             }
             if (this.mode !== this._appliedMode) {
-                this._handle.setMode(this.mode);
+                this._handle.setMode(this.highlightMode);
                 this._appliedMode = this.mode;
-                this.applyTjsExtension();
+                this.applyModeExtension();
             }
         }
     }

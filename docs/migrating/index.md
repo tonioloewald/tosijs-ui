@@ -7,6 +7,35 @@ this applies — go to the [Quick Start](/) instead.
 
 Current releases are described in [CHANGELOG.md](https://github.com/tonioloewald/tosijs-ui/blob/main/CHANGELOG.md).
 
+## 1.22.0
+
+Nothing has to change for 1.22.0. One thing has to before 1.23:
+
+- **The built-in support for tjs goes in 1.23**: live `tjs` examples, the `tjs` and `ajs` modes of
+  `<tosi-code>`, and the copy of tjs-lang that a site build puts in `/tjs/`. A build with live `tjs`
+  examples says so, and so do a page that compiles one and an editor in one of those modes.
+  - Most examples can be `ts`, which needs nothing installed: it is ordinary TypeScript.
+  - To keep `tjs`, bring it yourself, in your bundle's entry:
+
+    ```typescript
+    import { registerDialect } from 'tosijs-ui/live-example'
+    import { registerEditorMode } from 'tosijs-ui/code-editor'
+
+    registerDialect('tjs', {
+      transform: async (source) => {
+        const { tjs } = await import('tjs-lang/browser')
+        return tjs(source, { runTests: false })
+      },
+    })
+    registerEditorMode('tjs', async () => {
+      const { tjsEditorExtension } = await import('tjs-lang/editors/codemirror')
+      return tjsEditorExtension({ typescript: true })
+    })
+    ```
+
+    and put `dialects: ['tjs']` in your site config, which tells the build that they are yours.
+  - `ts` examples stay, and no longer go through tjs-lang. `importResolver` stays too.
+
 ## 1.21.0
 
 - **The `xin*` and `Xin*` names are gone.** All 33 warned in 1.20.0. Write `tosi` for `xin` and

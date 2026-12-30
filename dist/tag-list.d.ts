@@ -30,7 +30,7 @@ export declare class TosiTagList extends TosiTagList_base {
     private static parseAvailableTagsString;
     connectedCallback(): void;
     pressTag: (event: Event) => void;
-    formDisabledCallback(disabled: boolean): void;
+    formDisabledCallback(): void;
     formResetCallback(): void;
     addTag: (tag: string) => void;
     toggleTag: (toggled: string) => void;

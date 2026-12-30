@@ -68,7 +68,9 @@ it (`derive`):
   tints toward a hue.
 - A function of the values does anything else.
 
-Only colour **literals** are transformed. A value derived from others (`color-mix(in oklab,
+Only colour **literals** are transformed, and of those the hex, `rgb()`, `hsl()` and named ones:
+an `oklch()`, `oklab()`, `lab()`, `lch()`, `hwb()` or `color()` literal is the same in every mode
+until you tune it. A value derived from others (`color-mix(in oklab,
 var(--accent) 20%, white)`) is left as written, and the browser derives it again from the
 transformed roots. So a mode needs to change only the few colours everything else hangs from.
 
@@ -142,7 +144,7 @@ Variable names are CSS custom properties without the leading dashes: `tosi-accen
 `--tosi-accent` or `tosiAccent`.
 */
 /*{ "parent": "Helper Libraries", "description": "A theme as plain JSON: base colours generate light, dark, high-contrast and declared modes, hand-tuned values win, and one stylesheet applies it." }*/
-import { Color, invertLuminance, vars, varDefault, } from 'tosijs';
+import { Color, vars, varDefault, } from 'tosijs';
 import { createTheme, readableOn, replaceStyleSheet } from './theme.js';
 import { allowedFontUrl } from './theme-fonts.js';
 import { enablePressFeedback } from './theme-chain.js';
@@ -180,14 +182,27 @@ export const THEME_MODE_SPECS = [
 export const THEME_MODES = THEME_MODE_SPECS.map((m) => m.name);
 export const THEME_MODE_SELECTORS = Object.fromEntries(THEME_MODE_SPECS.map((m) => [m.name, m.selector]));
 /** `_tosiAccent` (a XinStyleRule key) → `tosi-accent`. */
-const variableName = (key) => key.slice(1).replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
-/** `tosi-accent` → `_tosiAccent`, the XinStyleRule spelling of `--tosi-accent`. */
-const ruleKey = (name) => '_' + name.replace(/-([a-z0-9])/g, (_, c) => c.toUpperCase());
+const variableName = (key) => key
+    .replace(/^(--|_)/, '')
+    .replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)
+    .replace(/\\([0-9a-f]{6})/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
+/*
+The XinStyleRule spelling of a variable: `tosi-accent` → `_tosiAccent`. A name that spelling can't
+hold is written as it is (#4367): `color-red-500` came out as `--color-red500`, a variable nothing
+reads, and themes edit variables of any design system. `css()` hyphenates capitals in any key, so
+those are CSS escapes.
+*/
+const ruleKey = (name) => {
+    const key = '_' + name.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+    if (!key.startsWith('__') && variableName(key) === name)
+        return key;
+    return `--${name.replace(/[A-Z]/g, (c) => `\\${c.charCodeAt(0).toString(16).padStart(6, '0')}`)}`;
+};
 /** The custom properties a XinStyleRule declares, by variable name, as strings. */
 export function ruleValues(rule) {
     const values = {};
     for (const [key, value] of Object.entries(rule ?? {})) {
-        if (key.startsWith('_') && !key.startsWith('__') && value != null) {
+        if (/^(--|_(?!_))/.test(key) && value != null) {
             values[variableName(key)] = String(value);
         }
     }
@@ -209,12 +224,12 @@ const isColor = (value) => {
 };
 /** The colours among `values`, with their luminance inverted; everything else is dropped. */
 export function invertedColors(values) {
-    const rule = {};
-    for (const [name, value] of Object.entries(values)) {
-        if (isColor(value))
-            rule[ruleKey(name)] = value;
-    }
-    return ruleValues(invertLuminance(rule));
+    return Object.fromEntries(Object.entries(values)
+        .filter(([, value]) => isColor(value))
+        .map(([name, value]) => [
+        name,
+        Color.fromCss(value).inverseLuminance.html,
+    ]));
 }
 /** White background, black text, and the accent darkened to 7:1 against it. */
 export function highContrastBase(base) {

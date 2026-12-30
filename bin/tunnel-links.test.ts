@@ -15,9 +15,9 @@ import { resolveGlobalKeys } from './resolve-site-config.ts'
 import { acquireBuildLock } from '../src/doc-system/site/build-lock.ts'
 import {
   askDevServer,
-  forwardPattern,
-  forwardSpec,
+  codeLine,
   globalLinks,
+  plainLink,
   registerShortCode,
   startLinkLines,
   type DevLinkAnswer,
@@ -45,32 +45,6 @@ const DEVICE = 'k3j9x0q2ab'
 // For the bin-level test, whose read-back goes over real `fetch`: `.invalid` never resolves
 // (RFC 6761), so it fails at once and offline alike, as a box with no short links would.
 const BIN_DOMAIN = 'dev.example.invalid'
-
-describe('what the tunnel forwards to', () => {
-  const HOST = 'me@box.example.com'
-  const commandLine = (forward: string, host = HOST) =>
-    `ssh -N -o ServerAliveCountMax=3 -R ${forward} ${host}`
-  const ours = (command: string) =>
-    new RegExp(forwardPattern(9787, 8788, HOST)).test(command)
-
-  test('the address our listener is on, not a name another server can answer to', () => {
-    expect(forwardSpec(9787, 8788)).toBe('9787:127.0.0.1:8788')
-  })
-
-  test('--status and --close find it, and one an older version opened', () => {
-    expect(ours(commandLine(forwardSpec(9787, 8788)))).toBe(true)
-    expect(ours(commandLine('9787:localhost:8788'))).toBe(true)
-  })
-
-  test('and nobody else’s', () => {
-    expect(ours(commandLine('9665:127.0.0.1:8788'))).toBe(false)
-    expect(ours(commandLine('9787:127.0.0.1:8789'))).toBe(false)
-    expect(ours(commandLine('9787:127a0b0c1:8788'))).toBe(false)
-    expect(ours(commandLine('9787:127.0.0.1:8788', 'me@boxxexample.com'))).toBe(
-      false
-    )
-  })
-})
 
 let root: string
 let tlsDir: string
@@ -183,6 +157,77 @@ function fakeBox(
 }
 
 const cleanup = () => rmSync(root, { recursive: true, force: true })
+
+describe('a plain link', () => {
+  const PLAIN = `https://ui.edit.${DOMAIN}/?t=MNPQRSTV`
+  const answering = (url?: string) => {
+    const asked: string[] = []
+    return {
+      asked,
+      askForLink: async (query: string) => {
+        asked.push(query)
+        return { url }
+      },
+    }
+  }
+
+  test('an edit code works at the box’s own page as well, which is where it is sent', async () => {
+    const { askForLink, asked } = answering(PLAIN)
+    const { deps } = fakeBox({ askForLink })
+    try {
+      const link = await plainLink(deps)
+      expect(link).toEqual({ url: PLAIN, short: `https://${DOMAIN}/MNPQRSTV` })
+      expect(readFileSync(join(root, '_codes/MNPQRSTV'), 'utf8')).toBe(
+        `${PLAIN}\n`
+      )
+      expect(asked).toEqual([''])
+      const line = codeLine(link.url!, link.short)
+      expect(line).toContain('code:  MNPQ RSTV')
+      expect(line).toContain(`at ${DOMAIN};`)
+    } finally {
+      cleanup()
+    }
+  })
+
+  test('a share code isn’t recorded: the box forgets it long before it ends', async () => {
+    const { askForLink, asked } = answering(PLAIN)
+    const { deps, commands } = fakeBox({ askForLink })
+    try {
+      const link = await plainLink(deps, { share: true, ttl: '120' })
+      expect(link).toEqual({ url: PLAIN })
+      expect(asked).toEqual(['?share=1&ttl=120'])
+      expect(commands).toEqual([])
+      expect(codeLine(link.url!, link.short)).toContain(`at ui.edit.${DOMAIN};`)
+    } finally {
+      cleanup()
+    }
+  })
+
+  test('where the box can’t be told, the code is sent to the workspace, where it works', async () => {
+    const { askForLink } = answering(PLAIN)
+    for (const box of [
+      fakeBox({ askForLink, boxKeys: async () => ({ problem: 'no box' }) }),
+      fakeBox({ askForLink, sshFails: () => true }),
+      fakeBox({ askForLink, servesCodes: false }),
+    ]) {
+      const link = await plainLink(box.deps)
+      expect(link.url).toBe(PLAIN)
+      expect(link.short).toBeUndefined()
+      expect(codeLine(link.url!, link.short)).toContain(`at ui.edit.${DOMAIN};`)
+      rmSync(box.deps.root, { recursive: true, force: true })
+    }
+  })
+
+  test('no link, no code', async () => {
+    const { deps, commands } = fakeBox(answering(undefined))
+    try {
+      expect(await plainLink(deps)).toEqual({ url: undefined })
+      expect(commands).toEqual([])
+    } finally {
+      cleanup()
+    }
+  })
+})
 
 describe('registerShortCode', () => {
   test('writes the code over ssh, reads it back through Caddy, and returns the short link', async () => {
@@ -473,7 +518,8 @@ describe('the bin: tosijs-tunnel --link --global', () => {
     )
     // A forward is "running", so --link exits 0 once it has printed.
     writeFileSync(join(bin, 'pgrep'), '#!/bin/sh\necho 4242\n')
-    for (const f of ['ssh', 'pgrep']) chmodSync(join(bin, f), 0o755)
+    writeFileSync(join(bin, 'ps'), '#!/bin/sh\necho ssh\n')
+    for (const f of ['ssh', 'pgrep', 'ps']) chmodSync(join(bin, f), 0o755)
     writeFileSync(
       join(sb, 'tosijs-site.config.ts'),
       `export default { name: 'ui', preview: { path: '/srv/preview/ui' } }\n`

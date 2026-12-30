@@ -146,6 +146,8 @@ export declare function assessMemoryPressure(vm: VmPressure, opts: {
     level: 'ok' | 'fail';
     reason: string;
 };
+/** pids descended from `pid` — our own build children, which we must never judge. */
+export declare function descendantsOf(pid: number): Promise<number[]>;
 /**
  * Check the machine before adding load to it.
  *

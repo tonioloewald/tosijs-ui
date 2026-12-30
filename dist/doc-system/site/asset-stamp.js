@@ -53,14 +53,17 @@ export async function computeAssetStamp(paths, fallback) {
         usedFallback: !sawAny,
     };
 }
+/** Whether a `scriptUrl` is somebody else's to serve (a CDN's), rather than a file of this site. */
+export const isOffSite = (url) => /^(https?:)?\/\//.test(url);
 /**
- * The assets the stamp covers, in hashing order. ONE list, for `buildSite` and for
+ * The assets the stamp covers, in hashing order. `scriptUrl` is the site's own script, or a CDN's,
+ * which is no file here and whose URL gets no stamp (#4375). ONE list, for `buildSite` and for
  * `restampSite`: two would let a re-stamp hash a different set and never match a build.
  */
-export function assetStampInputs(publicDir, scriptName, hydrateName) {
+export function assetStampInputs(publicDir, scriptUrl, hydrateName) {
     return [
         hydrateName && `${publicDir}/${hydrateName}`,
-        `${publicDir}/${scriptName}`,
+        !isOffSite(scriptUrl) && `${publicDir}/${scriptUrl.replace(/^\//, '')}`,
         `${publicDir}/doc-system.css`,
     ].filter(Boolean);
 }

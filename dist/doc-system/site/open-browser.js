@@ -22,7 +22,8 @@ Note (macOS): controlling another app by AppleScript triggers a one-time
 "<runtime> wants to control <Browser>" automation permission prompt — expected, and
 the same prompt create-react-app users see. Approve it once per browser.
 */
-import { $, spawn } from 'bun';
+import { spawn } from 'bun';
+import { outputOf } from './bounded-child.js';
 // Priority order for auto-detection (first running one wins).
 const KNOWN_BROWSERS = [
     {
@@ -195,7 +196,7 @@ export function osascriptArgv(script) {
 }
 async function detectRunningApps() {
     try {
-        const out = await $ `ps -Ao comm=`.quiet().text();
+        const out = await outputOf(['ps', '-Ao', 'comm=']);
         return out.split('\n').filter(Boolean);
     }
     catch {

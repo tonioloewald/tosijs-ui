@@ -7,9 +7,14 @@ Ingests SVG files from icon directories and generates an icon-data module
 
 ## Usage
 
-    bun run bin/make-icon-data.js [options]
+    bunx tosijs-make-icons [options]
+
+(In tosijs-ui itself, `bun bin/make-icon-data.js`.)
 
 ### Options
+
+A value follows its option, or an `=`: `--input ./my-icons` or `--input=./my-icons`. `--help` lists
+them, and an option it doesn't know is an error; neither writes anything.
 
 - `--input <dir1,dir2,...>` — directories to scan (default: `./icons`)
 - `--output <path>` — output file (default: `./src/icon-data.ts`)
@@ -26,9 +31,9 @@ Ingests SVG files from icon directories and generates an icon-data module
 
 ### Examples
 
-    bun run bin/make-icon-data.js
-    bun run bin/make-icon-data.js --input ./my-icons --output ./dist/icons.js
-    bun run bin/make-icon-data.js --optimize false
+    bunx tosijs-make-icons
+    bunx tosijs-make-icons --input ./my-icons --output ./dist/icons.js
+    bunx tosijs-make-icons --optimize false
 
 ## Directory conventions
 
@@ -41,7 +46,11 @@ Folder names control CSS classes on the generated SVGs:
 - `filled/` — fill-only icons (class `filled`, stroke styles removed)
 - a folder that is both (`stroked/filled/`) — classes `stroked filled`; fill colours are
   removed (the renderer supplies the fill), but an element's own `fill="none"` (or
-  `fill:none` in its style) is kept, because that is what keeps an arc or arrowhead open
+  `fill:none` in its style) is kept, because that is what keeps an arc or arrowhead open, and so
+  is its `stroke="none"`
+
+A folder counts when one of the words in its name is one of these (`filled`, `filled-icons`), if it
+is in your project or in the `--input` folder: `~/watercolor/icons/` colors nothing.
 
 ### Directional folders
 
@@ -70,10 +79,12 @@ variant suffixes in order.
 ## SVG processing
 
 The tool automatically:
-- Strips XML declarations, namespaces, IDs, and comments
+- Strips XML declarations, namespaces, comments, and the IDs that nothing in the icon refers to
+  (a gradient's or a clip path's is kept)
 - Removes redundant attributes (default fills, strokes)
 - Collapses whitespace
-- Rounds coordinates based on viewBox size (larger viewBox = fewer decimals)
+- Rounds coordinates based on viewBox size (larger viewBox = fewer decimals), and leaves gradients,
+  transforms, and opacities as they are
 - Converts filenames to camelCase (`arrow-right.svg` → `arrowRight`)
 
 ## Output formatting

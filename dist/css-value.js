@@ -75,6 +75,7 @@ forms (Adjust, Text on) appear only where the browser supports relative colour s
 import { elements, varDefault, withAttributes, } from 'tosijs';
 import { COLOR_KEYWORDS, CSS_VALUE_FORMS, formatCssValue, operandName, parseCssValue, startForm, } from './css-value-forms.js';
 import { selectOnFocus } from './select-on-focus.js';
+import { LENGTH_UNITS, splitLength, resolveColor, resolveLength, } from './css-resolve.js';
 const { div, select, option, input, span } = elements;
 const FORM_LABELS = {
     auto: 'Auto',
@@ -97,17 +98,9 @@ const LITERAL_LABELS = {
 };
 /** Kinds whose typed-in value is words (a font stack, a shadow), given a line of its own. */
 const WORDY_KINDS = ['text', 'shadow', 'font-family'];
-const LENGTH_UNITS = ['px', 'rem', 'em', '%', 'vw', 'vh', 'ch', 'pt'];
 const relativeColors = () => typeof CSS !== 'undefined' &&
     typeof CSS.supports === 'function' &&
     CSS.supports('color', 'oklch(from red l c h)');
-const splitLength = (value) => {
-    const match = /^(-?\d*\.?\d+)([a-z%]*)$/i.exec(value.trim());
-    if (!match)
-        return null;
-    const unit = match[2].toLowerCase() || 'px';
-    return LENGTH_UNITS.includes(unit) ? { amount: match[1], unit } : null;
-};
 // Fixed defaults, overridable: an editor's controls must stay readable whatever it edits.
 const border = varDefault.cssValueBorder('#bbb');
 const control = {
@@ -460,7 +453,7 @@ export class TosiCssValue extends withAttributes({
             const form = this.form;
             if (form.form === 'literal') {
                 const length = this.kind === 'length' ? splitLength(form.value) : null;
-                target.value = length ? length.amount : form.value;
+                target.value = length ? String(length.amount) : form.value;
             }
             return;
         }
@@ -498,35 +491,9 @@ export class TosiCssValue extends withAttributes({
         const current = this.resolveColor(text.value) ?? '';
         text.value = target.value + (current.length === 9 ? current.slice(7) : '');
     }
-    probe(property, value) {
-        if (!value)
-            return null;
-        const probe = span({ hidden: true });
-        probe.style[property] = value;
-        if (!probe.style[property])
-            return null;
-        (this.scope ?? this.shadowRoot).append(probe);
-        const computed = getComputedStyle(probe)[property];
-        probe.remove();
-        return computed || null;
-    }
     /** What a colour comes to here, as `#rrggbb` or `#rrggbbaa`. */
-    resolveColor(value) {
-        const computed = this.probe('color', value);
-        if (!computed)
-            return null;
-        const canvas = document.createElement('canvas').getContext?.('2d');
-        if (!canvas)
-            return null;
-        canvas.fillStyle = computed;
-        canvas.fillRect(0, 0, 1, 1);
-        const [r, g, b, a] = canvas.getImageData(0, 0, 1, 1).data;
-        const hex = (n) => n.toString(16).padStart(2, '0');
-        return `#${hex(r)}${hex(g)}${hex(b)}${a < 255 ? hex(a) : ''}`;
-    }
-    resolveLength(value) {
-        return this.probe('width', value);
-    }
+    resolveColor = (value) => resolveColor(this.scope ?? this.shadowRoot, value);
+    resolveLength = (value) => resolveLength(this.scope ?? this.shadowRoot, value);
     builtFor = '';
     listening = false;
     render() {

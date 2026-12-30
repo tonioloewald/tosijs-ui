@@ -82,6 +82,7 @@ import { elements, withAttributes } from 'tosijs';
 import { icons } from './icon-core.js';
 import { chainDuration, chainTransition } from './theme-chain.js';
 import { DELEGATES_FOCUS, accessibleName, keepNamed, setAttr } from './a11y.js';
+import { isDisabled, markupValue } from './form-control.js';
 import { localizeAt } from './locale-scope.js';
 // The default icon, drawn by name.
 import './icons/star.js';
@@ -96,6 +97,7 @@ export class TosiRating extends withAttributes({
     emptyStroke: '#ccc',
     emptyFill: '#ccc',
     readonly: false,
+    disabled: false,
     iconSize: 24,
     hollow: false,
     required: false,
@@ -105,11 +107,15 @@ export class TosiRating extends withAttributes({
     static formAssociated = true;
     value = '';
     // Form-associated lifecycle callbacks
-    formDisabledCallback(disabled) {
-        this.readonly = disabled;
+    formDisabledCallback() {
+        this.queueRender();
     }
     formResetCallback() {
-        this.value = '';
+        this.value = markupValue(this);
+    }
+    /** Nothing to rate: `readonly` is its author's, and disabled its form's too. */
+    get #still() {
+        return this.readonly || isDisabled(this);
     }
     static shadowStyleSpec = {
         ':host': {
@@ -155,9 +161,8 @@ export class TosiRating extends withAttributes({
         filled.style.width = (roundedValue / this.max) * empty.offsetWidth + 'px';
     }
     update = (event) => {
-        if (this.readonly) {
+        if (this.#still)
             return;
-        }
         const { empty } = this.parts;
         const x = event instanceof MouseEvent
             ? event.pageX - empty.getBoundingClientRect().x
@@ -174,7 +179,7 @@ export class TosiRating extends withAttributes({
         }
     };
     handleKey = (event) => {
-        if (this.readonly)
+        if (this.#still)
             return;
         let value = this.value === '' ? NaN : Number(this.value);
         if (isNaN(value)) {
@@ -235,8 +240,9 @@ export class TosiRating extends withAttributes({
                 max: this.max,
             })
             : localizeAt(this, 'No rating');
-        container.setAttribute('role', this.readonly ? 'img' : 'slider');
-        container.setAttribute('aria-label', this.readonly ? `${name}: ${said}` : name);
+        const still = this.#still;
+        container.setAttribute('role', still ? 'img' : 'slider');
+        container.setAttribute('aria-label', still ? `${name}: ${said}` : name);
         const slider = {
             'aria-valuemin': String(this.min),
             'aria-valuemax': String(this.max),
@@ -245,9 +251,9 @@ export class TosiRating extends withAttributes({
             'aria-valuetext': said,
         };
         for (const [attribute, value] of Object.entries(slider))
-            setAttr(container, attribute, this.readonly ? null : value);
+            setAttr(container, attribute, still ? null : value);
     };
-    _renderedIcon = '';
+    #drawn = '';
     render() {
         super.render();
         const height = this.iconSize + 'px';
@@ -255,7 +261,7 @@ export class TosiRating extends withAttributes({
         const { container, empty, filled } = this.parts;
         this.#speak();
         // A picture of a rating is nothing to tab to.
-        if (this.readonly)
+        if (this.#still)
             container.removeAttribute('tabindex');
         else
             container.tabIndex = 0;
@@ -266,12 +272,11 @@ export class TosiRating extends withAttributes({
         empty.style.setProperty('--tosi-icon-stroke', this.emptyStroke);
         filled.style.setProperty('--tosi-icon-fill', this.ratingFill);
         filled.style.setProperty('--tosi-icon-stroke', this.ratingStroke);
-        if (this._renderedIcon !== this.icon) {
-            this._renderedIcon = this.icon;
-            for (let i = 0; i < this.max; i++) {
-                empty.append(icons[this.icon]());
-                filled.append(icons[this.icon]());
-            }
+        const { icon, max } = this;
+        if (this.#drawn !== `${icon} ${max}`) {
+            this.#drawn = `${icon} ${max}`;
+            for (const row of [empty, filled])
+                row.replaceChildren(...Array.from({ length: max }, () => icons[icon]()));
         }
         this.displayValue(this.value);
     }

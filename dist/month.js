@@ -160,6 +160,7 @@ import { calendar as calendarIcon } from './icons/calendar.js';
 import { chevronRight as chevronRightIcon } from './icons/chevronRight.js';
 import { popMenu } from './menu.js';
 import { accessibleName, keepNamed, passFocusIn, setAttr } from './a11y.js';
+import { isDisabled, markupValue } from './form-control.js';
 import { scopedLocale } from './locale-scope.js';
 import { currentLocale, intlLocale } from './localize-core.js';
 const { div, span, button } = elements;
@@ -206,7 +207,7 @@ export class TosiMonth extends withAttributes({
             alignItems: 'stretch',
             justifyContent: 'stretch',
         },
-        ':host[disabled]': {
+        ':host:disabled': {
             pointerEvents: 'none',
             opacity: varDefault.disabledOpacity(0.6),
         },
@@ -287,11 +288,11 @@ export class TosiMonth extends withAttributes({
     static formAssociated = true;
     selectedDays = [];
     value = '';
-    formDisabledCallback(disabled) {
-        this.disabled = disabled;
+    formDisabledCallback() {
+        this.queueRender();
     }
     formResetCallback() {
-        this.value = '';
+        this.value = markupValue(this);
         this.selectedDays = [];
     }
     get endDay() {
@@ -340,7 +341,7 @@ export class TosiMonth extends withAttributes({
         this.selectedDays.splice(2);
     }
     clickDate = (event) => {
-        if (this.disabled || this.readonly)
+        if (isDisabled(this) || this.readonly)
             return;
         const dateString = event.target.dataset.date;
         if (!dateString)
@@ -366,7 +367,7 @@ export class TosiMonth extends withAttributes({
             case 'Space':
             case 'Enter':
             case 'NumpadEnter':
-                if (this.disabled || this.readonly)
+                if (isDisabled(this) || this.readonly)
                     return;
                 this.selectDate(dateString);
                 break;
@@ -407,7 +408,7 @@ export class TosiMonth extends withAttributes({
     focusDay(dateString) {
         const day = this.parts.days.querySelector(`.in-month[data-date="${dateString}"]`);
         // The buttons that turn the page are off then too.
-        if (!day && (this.disabled || this.readonly))
+        if (!day && (isDisabled(this) || this.readonly))
             return;
         this.#focusDate = dateString;
         if (day) {
@@ -620,7 +621,7 @@ export class TosiMonth extends withAttributes({
                 jump.disabled =
                     previous.disabled =
                         next.disabled =
-                            this.disabled || this.readonly;
+                            isDisabled(this) || this.readonly;
         year.options = this.years;
         week.textContent = '';
         const sayWeekday = say({ weekday: 'long' });
@@ -638,7 +639,7 @@ export class TosiMonth extends withAttributes({
         const flag = (on) => (on ? 'true' : null);
         setAttr(calendar, 'aria-multiselectable', flag(this.multiple || this.range));
         setAttr(calendar, 'aria-readonly', flag(picks && this.readonly));
-        setAttr(calendar, 'aria-disabled', flag(this.disabled));
+        setAttr(calendar, 'aria-disabled', flag(isDisabled(this)));
         /*
         The days are new elements each time, so the focus is put back, but only if it was on one of
         them: a value set from elsewhere pulled the focus out of whatever field you were in.

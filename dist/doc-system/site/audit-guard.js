@@ -27,6 +27,7 @@ native-heavy API in a long-lived process" rule. Build-time only (Bun/Node APIs);
 never import this from browser code.
 */
 import { existsSync, readFileSync } from 'node:fs';
+import { runBounded } from './bounded-child.js';
 import * as path from 'node:path';
 import { runtimeReachable, classifyReach, } from './audit-reach.js';
 const SEVERITY_RANK = {
@@ -173,31 +174,9 @@ export function nodeManifestOf(root) {
 }
 /** @internal The runner for a command (`bun audit --json` by default); exported for tests. */
 export const auditRunner = (command = ['bun', 'audit', '--json'], timeoutMs = AUDIT_TIMEOUT_MS) => async () => {
-    const proc = Bun.spawn(command, {
-        stdout: 'pipe',
-        stderr: 'pipe',
-    });
-    let timer;
-    const timeout = new Promise((resolve) => {
-        timer = setTimeout(() => resolve('timeout'), timeoutMs);
-        timer.unref?.();
-    });
-    const exitOrTimeout = await Promise.race([proc.exited, timeout]);
-    if (timer)
-        clearTimeout(timer);
-    if (exitOrTimeout === 'timeout') {
-        try {
-            proc.kill();
-        }
-        catch {
-            // already exited
-        }
+    const { stdout, stderr, code: exitCode, timedOut, } = await runBounded(command, { timeoutMs, graceMs: 0 });
+    if (timedOut)
         throw new Error('bun audit timed out');
-    }
-    // Bun drains a child's pipes as it writes, so reading after exit loses nothing (measured: 40MB)
-    const stdout = await new Response(proc.stdout).text();
-    const stderr = await new Response(proc.stderr).text();
-    const exitCode = exitOrTimeout;
     // 0 = clean, 1 = advisories found. Both print JSON. Anything else — or a
     // "success" with no output at all — is a failed run, not a clean one: throw so
     // the caller takes the honest fail-OPEN path (ran:false) and warns.

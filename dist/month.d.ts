@@ -38,7 +38,7 @@ export declare class TosiMonth extends TosiMonth_base<MonthParts> {
             alignItems: string;
             justifyContent: string;
         };
-        ':host[disabled]': {
+        ':host:disabled': {
             pointerEvents: string;
             opacity: string;
         };
@@ -112,7 +112,7 @@ export declare class TosiMonth extends TosiMonth_base<MonthParts> {
     static formAssociated: boolean;
     selectedDays: string[];
     value: string;
-    formDisabledCallback(disabled: boolean): void;
+    formDisabledCallback(): void;
     formResetCallback(): void;
     get endDay(): number;
     get months(): {

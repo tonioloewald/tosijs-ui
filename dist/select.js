@@ -246,6 +246,7 @@ import { localizeAt } from './locale-scope.js';
 import { splitCaptionIcon } from './caption-icon.js';
 import { accessibleName, keepNamed, passFocusIn, setAttr } from './a11y.js';
 import { matchShortcut } from './match-shortcut.js';
+import { isDisabled, markupValue } from './form-control.js';
 const { button, div, span, input } = elements;
 /*
 The select's variables are read with a default, never declared on the element (#5667). A
@@ -474,11 +475,11 @@ export class TosiSelect extends withAttributes({
     filter = '';
     isExpanded = false;
     // Form-associated lifecycle callbacks
-    formDisabledCallback(disabled) {
-        this.disabled = disabled;
+    formDisabledCallback() {
+        this.queueRender();
     }
     formResetCallback() {
-        this.value = '';
+        this.value = markupValue(this);
     }
     setValue = (value, triggerAction = false) => {
         if (this.value !== value) {
@@ -576,8 +577,8 @@ export class TosiSelect extends withAttributes({
         const newValue = value.value || '';
         // The field shows the value's caption. Leaving it there is not a new value.
         if (this.value !== String(newValue) && newValue !== this.#shown()) {
+            // Which sends `change`. One more from here was a second one for whoever listened to the select.
             this.value = newValue;
-            this.dispatchEvent(new Event('change'));
         }
         this.filter = '';
         event.stopPropagation();
@@ -678,7 +679,7 @@ export class TosiSelect extends withAttributes({
     no click for an element that isn't a control unless it, or something it is in, listens.
     */
     handleFieldClick = (event) => {
-        if (!this.disabled)
+        if (!isDisabled(this))
             this.popOptions(event);
     };
     keepFieldFocus = (event) => {
@@ -764,7 +765,7 @@ export class TosiSelect extends withAttributes({
     click does: one code path for consumers.
     */
     handleShortcut = (event) => {
-        if (this.disabled || !mayBeShortcut(event))
+        if (isDisabled(this) || !mayBeShortcut(event))
             return;
         const option = optionWithShortcut(this.selectOptions, event);
         if (!option)
@@ -805,8 +806,7 @@ export class TosiSelect extends withAttributes({
     render() {
         super.render();
         const { value, button, caption, field } = this.parts;
-        button.disabled = this.disabled;
-        value.disabled = this.disabled;
+        button.disabled = value.disabled = isDisabled(this);
         button.hidden = this.editable;
         field.hidden = !this.editable;
         this.#nameControls();

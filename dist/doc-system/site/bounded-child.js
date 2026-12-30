@@ -1,44 +1,140 @@
 /*
-Run a child process with a wall-clock limit, and take it down with the build.
+Run a child process with a wall-clock limit, and take it down with this process.
 
 The axe audit and DAISY Ace are long-running children that drive browsers (#3860). Awaited with
 no limit, one that hung hung the build; and a build killed with Ctrl-C or SIGTERM left the child,
-and the Chromium under it, running. This bounds both: the child is killed when the limit passes
-(reported as `timedOut`), and when this process receives SIGINT or SIGTERM, after which the
-signal is raised again so the build still ends the way it would have.
+and the Chromium under it, running.
+
+The limit is on the wait, whatever the child started (#4380). Killing the child alone left what IT
+had started holding the output open, and the wait went on until that let go: 60 s for a limit of
+0.3. So a child has a process group of its own, which is ended whole, and a child that has ended is
+not waited for because something it left behind still has its output.
 */
-import { spawn } from 'bun';
-export async function runBounded(argv, opts) {
-    const child = spawn(argv, {
-        cwd: opts.cwd,
+// ── what is running, to be ended if this process is ──
+/** The process groups that end with this one, and the signal that ends each. */
+const running = new Map();
+const SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'];
+let watching = false;
+function endGroup(pid, signal) {
+    try {
+        process.kill(-pid, signal);
+    }
+    catch {
+        // Nothing is left of it.
+    }
+}
+const endAll = () => running.forEach((signal, pid) => endGroup(pid, signal));
+/** Ends them, then lets the signal do here what it would have. */
+function onSignal(signal) {
+    endAll();
+    watch(false);
+    // Somebody else is listening, so has been told and will decide.
+    if (process.listenerCount(signal) === 0)
+        process.kill(process.pid, signal);
+}
+function watch(on) {
+    if (on === watching)
+        return;
+    watching = on;
+    const change = on ? 'on' : 'off';
+    for (const signal of SIGNALS)
+        process[change](signal, onSignal);
+    process[change]('exit', endAll);
+}
+// ── its output ──
+/** A stream's text so far, whether or not it ever ends. */
+function reading(stream, limit) {
+    const reader = stream.getReader();
+    const decoder = new TextDecoder();
+    const chunks = [];
+    let kept = 0;
+    let seen = 0;
+    const ended = (async () => {
+        for (;;) {
+            const { done, value } = await reader.read();
+            if (done)
+                return;
+            seen += value.length;
+            if (kept >= limit)
+                continue;
+            const text = decoder.decode(value, { stream: true });
+            chunks.push(text);
+            kept += text.length;
+        }
+    })().catch(() => { });
+    return {
+        ended,
+        seen: () => seen,
+        text: () => chunks.join('').slice(0, limit),
+        stop: () => void reader.cancel().catch(() => { }),
+    };
+}
+export async function runBounded(argv, { timeoutMs, cwd, env, graceMs = 5_000, lingerMs = 1_000, maxOutput = Infinity, finishesAlone = false, }) {
+    // The global, not an import of 'bun': the checklist store is read under Node, which hasn't one.
+    const child = Bun.spawn(argv, {
+        cwd,
+        env,
+        stdin: 'ignore',
         stdout: 'pipe',
         stderr: 'pipe',
+        detached: true,
     });
-    let timedOut = false;
-    const timer = setTimeout(() => {
-        timedOut = true;
-        child.kill();
-    }, opts.timeoutMs);
-    const signals = ['SIGINT', 'SIGTERM'];
-    const onSignal = (signal) => {
-        child.kill();
-        for (const s of signals)
-            process.off(s, onSignal);
-        process.kill(process.pid, signal);
-    };
-    for (const s of signals)
-        process.on(s, onSignal);
+    const { pid } = child;
+    if (!finishesAlone) {
+        running.set(pid, graceMs ? 'SIGTERM' : 'SIGKILL');
+        watch(true);
+    }
+    const out = reading(child.stdout, maxOutput);
+    const err = reading(child.stderr, maxOutput);
+    let timer;
+    const limit = new Promise((resolve) => {
+        timer = setTimeout(() => resolve('late'), timeoutMs);
+    });
     try {
-        const [stdout, stderr, code] = await Promise.all([
-            new Response(child.stdout).text(),
-            new Response(child.stderr).text(),
-            child.exited,
-        ]);
-        return { stdout, stderr, code, timedOut };
+        const timedOut = (await Promise.race([child.exited, limit])) === 'late';
+        if (timedOut) {
+            if (graceMs) {
+                endGroup(pid, 'SIGTERM');
+                await Promise.race([child.exited, Bun.sleep(graceMs)]);
+            }
+            endGroup(pid, 'SIGKILL');
+            await child.exited;
+        }
+        else {
+            // The rest of its output, for as long as it keeps coming and the limit allows.
+            const ended = Promise.all([out.ended, err.ended]).then(() => 'ended');
+            for (let seen = -1; seen !== out.seen() + err.seen();) {
+                seen = out.seen() + err.seen();
+                const now = await Promise.race([ended, limit, Bun.sleep(lingerMs)]);
+                if (now)
+                    break;
+            }
+        }
+        return {
+            stdout: out.text(),
+            stderr: err.text(),
+            code: child.exitCode,
+            timedOut,
+        };
     }
     finally {
         clearTimeout(timer);
-        for (const s of signals)
-            process.off(s, onSignal);
+        out.stop();
+        err.stop();
+        running.delete(pid);
+        if (!running.size)
+            watch(false);
     }
+}
+/** What a command prints, or an error if it fails or takes too long: for `ps`, `lsof` and the like. */
+export async function outputOf(argv, timeoutMs = 10_000) {
+    const { stdout, stderr, code, timedOut } = await runBounded(argv, {
+        timeoutMs,
+        graceMs: 0,
+    });
+    if (timedOut)
+        throw new Error(`${argv[0]} gave no answer in ${timeoutMs / 1000}s`);
+    if (code !== 0)
+        throw new Error(`${argv[0]} exited ${code}: ${stderr.trim().slice(0, 300)}`);
+    return stdout;
 }

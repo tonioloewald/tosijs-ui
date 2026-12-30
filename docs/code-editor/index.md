@@ -5,7 +5,7 @@ A [CodeMirror 6](https://codemirror.net/) wrapper.
 Sometimes, it's nice to be able to just toss a code-editor in a web-page.
 
 `<tosi-code>`'s `value` is the code it contains. Its `mode` attribute sets the
-language (`javascript`, `typescript`, `tjs`, `ajs`, `css`, `html`, `markdown`).
+language (`javascript`, `typescript`, `css`, `html`, `markdown`, or one you add).
 
 ```html
 <tosi-code style="width: 100%; height: 100%" mode="css">
@@ -20,23 +20,46 @@ body {
 | member | what it does |
 | --- | --- |
 | `value` | the code in the editor (get/set) |
-| `mode` | `javascript`, `typescript`, `tjs`, `ajs`, `css`, `html`, `markdown` |
+| `mode` | `javascript`, `typescript`, `css`, `html`, `markdown`, or [one you add](#adding-a-language) |
 | `disabled` | makes the editor read-only |
 | `original` + `showDiff(on)` | diff the current `value` against a baseline, as an overlay |
 | `diffResolvable` | make that overlay **resolvable**: each change gets keep/revert buttons, and the choices are applied to `value` when the diff closes |
 | `diffOriginalLabel` / `diffModifiedLabel` | what the two buttons say (default `Original`/`Modified`) |
 | `editor` | the underlying CodeMirror [`EditorView`](https://codemirror.net/docs/ref/#view.EditorView) (`undefined` until loaded) — see **Extending the editor** below |
 | `undo()` / `redo()` / `canUndo()` / `canRedo()` | history control |
-| `tjsAutocomplete` | runtime-value autocomplete hooks (tjs mode) — see below |
 | `change` event | fires when the text changes; `event.detail.value` is the new text |
 
-In `tjs`/`ajs` mode the editor loads tjs-lang's CodeMirror language and completion
-source (if `tjs-lang` is installed — it's an optional peer). Set `tjsAutocomplete`
-to a `TjsAutocompleteConfig` and completion will suggest the **real members of live
-runtime values** — including proxy members no static analysis can see:
+## Adding a language
+
+`registerEditorMode` adds a language, as a `mode` of the name you give it. Register it before the
+page has an editor in it, in your bundle's entry say:
 
 ```typescript
-codeEl.tjsAutocomplete = { getLiveBindings: () => ({ app, elements }) }
+import { registerEditorMode } from 'tosijs-ui/code-editor'
+
+registerEditorMode('python', async () => {
+  const { python } = await import('@codemirror/lang-python')
+  return python()
+})
+```
+
+The function is called when an editor opens in that mode, so the language is loaded only on a page
+that shows it. It returns a CodeMirror extension, or a promise of one, which takes the place of the
+editor's language and its completion. (For completion, add CodeMirror's `autocompletion()` to it.)
+Until it arrives, and if it fails, the text is highlighted as TypeScript.
+
+The extension has to be made with the same copy of CodeMirror as the editor: see
+[Extending the editor](#extending-the-editor). In a bundle with one copy of each `@codemirror`
+package it is.
+
+**The built-in `tjs` and `ajs` modes go in 1.23**, and `tjsAutocomplete` with them. Until then they
+load tjs-lang's language if `tjs-lang` is installed. To keep them, register them:
+
+```typescript
+registerEditorMode('tjs', async () => {
+  const { tjsEditorExtension } = await import('tjs-lang/editors/codemirror')
+  return tjsEditorExtension({ typescript: true })
+})
 ```
 
 ## Selective revert

@@ -19,6 +19,8 @@ export interface DataStore {
     }[];
     extensions: string[];
     commit: boolean;
+    /** how long a commit, and its hooks, may take (20 s) */
+    commitTimeoutMs?: number;
 }
 export declare function resolveThemeFile(root: string, file: string): {
     path: string;

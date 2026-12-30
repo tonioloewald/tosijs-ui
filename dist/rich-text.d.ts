@@ -16,6 +16,7 @@ declare const RichText_base: import("tosijs").WithAttributes<{
     widgets: "none" | "minimal" | "default";
     name: string;
     required: boolean;
+    disabled: boolean;
 }>;
 export declare class RichText extends RichText_base<EditorParts> {
     #private;
@@ -24,7 +25,7 @@ export declare class RichText extends RichText_base<EditorParts> {
     static formAssociated: boolean;
     private isInitialized;
     private savedValue;
-    formDisabledCallback(disabled: boolean): void;
+    formDisabledCallback(): void;
     formResetCallback(): void;
     private _value;
     get value(): string;
@@ -33,7 +34,6 @@ export declare class RichText extends RichText_base<EditorParts> {
     get selectedBlocks(): any[];
     get selectedText(): string;
     selectionChange: (event: Event, editor: RichText) => void;
-    private _updatingBlockStyle;
     handleSelectChange: (event: Event) => void;
     handleButtonClick: (event: Event) => void;
     content: any[];

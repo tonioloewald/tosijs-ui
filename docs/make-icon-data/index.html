@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="../doc-system.css?v=681e4f012d02" data-tosi-doc-system />
+  <link rel="stylesheet" href="../doc-system.css?v=ed642426f578" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>make-icon-data — tosijs-ui</title>
   <meta name="description" content="A build tool that turns folders of SVG files into the icon-data module behind the tosijs-ui icon system, optimizing the paths as it goes." />
@@ -43,13 +43,13 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://ui.tosijs.net/og/index.webp" />
   <meta name="twitter:image:alt" content="make-icon-data — tosijs-ui" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"make-icon-data","description":"A build tool that turns folders of SVG files into the icon-data module behind the tosijs-ui icon system, optimizing the paths as it goes.","url":"https://ui.tosijs.net/make-icon-data/","inLanguage":"en","image":"https://ui.tosijs.net/og/index.webp","dateModified":"2026-11-11T14:40:04+02:00","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"make-icon-data","description":"A build tool that turns folders of SVG files into the icon-data module behind the tosijs-ui icon system, optimizing the paths as it goes.","url":"https://ui.tosijs.net/make-icon-data/","inLanguage":"en","image":"https://ui.tosijs.net/og/index.webp","dateModified":"2026-12-29T17:18:24+02:00","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Components","item":"https://ui.tosijs.net/components/"},{"@type":"ListItem","position":2,"name":"icons","item":"https://ui.tosijs.net/icons/"},{"@type":"ListItem","position":3,"name":"make-icon-data","item":"https://ui.tosijs.net/make-icon-data/"}]}</script>
   <link rel="icon" href="../favicon.svg" />
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="../docs.json?v=6b14cae01754" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
+  <tosi-doc-system docs="../docs.json?v=c260f071e0f3" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
   <article class="doc-content" data-doc="make-icon-data.js">
 <h1 id="make-icon-data">make-icon-data</h1>
 <!--{ "pin": "bottom" }-->
@@ -57,9 +57,12 @@
 <p>Ingests SVG files from icon directories and generates an icon-data module
 (TypeScript or JavaScript). This is the build tool behind the <code>icons</code> system.</p>
 <h2 id="usage">Usage</h2>
-<pre><code>bun run bin/make-icon-data.js [options]
+<pre><code>bunx tosijs-make-icons [options]
 </code></pre>
+<p>(In tosijs-ui itself, <code>bun bin/make-icon-data.js</code>.)</p>
 <h3 id="options">Options</h3>
+<p>A value follows its option, or an <code>=</code>: <code>--input ./my-icons</code> or <code>--input=./my-icons</code>. <code>--help</code> lists
+them, and an option it doesn&#39;t know is an error; neither writes anything.</p>
 <ul>
 <li><code>--input &lt;dir1,dir2,...&gt;</code> — directories to scan (default: <code>./icons</code>)</li>
 <li><code>--output &lt;path&gt;</code> — output file (default: <code>./src/icon-data.ts</code>)</li>
@@ -75,9 +78,9 @@ A redirect&#39;s module imports the icon it redirects to. tosijs-ui&#39;s own bu
 <code>tosijs-ui/icon-core</code>)</li>
 </ul>
 <h3 id="examples">Examples</h3>
-<pre><code>bun run bin/make-icon-data.js
-bun run bin/make-icon-data.js --input ./my-icons --output ./dist/icons.js
-bun run bin/make-icon-data.js --optimize false
+<pre><code>bunx tosijs-make-icons
+bunx tosijs-make-icons --input ./my-icons --output ./dist/icons.js
+bunx tosijs-make-icons --optimize false
 </code></pre>
 <h2 id="directory-conventions">Directory conventions</h2>
 <h3 id="style-classes">Style classes</h3>
@@ -88,8 +91,11 @@ bun run bin/make-icon-data.js --optimize false
 <li><code>filled/</code> — fill-only icons (class <code>filled</code>, stroke styles removed)</li>
 <li>a folder that is both (<code>stroked/filled/</code>) — classes <code>stroked filled</code>; fill colours are
 removed (the renderer supplies the fill), but an element&#39;s own <code>fill=&quot;none&quot;</code> (or
-<code>fill:none</code> in its style) is kept, because that is what keeps an arc or arrowhead open</li>
+<code>fill:none</code> in its style) is kept, because that is what keeps an arc or arrowhead open, and so
+is its <code>stroke=&quot;none&quot;</code></li>
 </ul>
+<p>A folder counts when one of the words in its name is one of these (<code>filled</code>, <code>filled-icons</code>), if it
+is in your project or in the <code>--input</code> folder: <code>~/watercolor/icons/</code> colors nothing.</p>
 <h3 id="directional-folders">Directional folders</h3>
 <p>Place icons in specially named folders to auto-generate directional
 redirects, eliminating redundant SVG files:</p>
@@ -112,10 +118,12 @@ variant suffixes in order.</p>
 <h2 id="svg-processing">SVG processing</h2>
 <p>The tool automatically:</p>
 <ul>
-<li>Strips XML declarations, namespaces, IDs, and comments</li>
+<li>Strips XML declarations, namespaces, comments, and the IDs that nothing in the icon refers to
+(a gradient&#39;s or a clip path&#39;s is kept)</li>
 <li>Removes redundant attributes (default fills, strokes)</li>
 <li>Collapses whitespace</li>
-<li>Rounds coordinates based on viewBox size (larger viewBox = fewer decimals)</li>
+<li>Rounds coordinates based on viewBox size (larger viewBox = fewer decimals), and leaves gradients,
+transforms, and opacities as they are</li>
 <li>Converts filenames to camelCase (<code>arrow-right.svg</code> → <code>arrowRight</code>)</li>
 </ul>
 <h2 id="output-formatting">Output formatting</h2>
@@ -245,6 +253,6 @@ your prettier config, which it now honours) — not the output.</p>
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="../hydrate-mvkw6vyz.js"></script>
+  <script type="module" src="../hydrate-ty5atqmf.js"></script>
 </body>
 </html>

@@ -1,10 +1,22 @@
 import { ElementCreator, PartsMap } from 'tosijs';
+import type { Extension } from '@codemirror/state';
 import type { CmHandle, TjsAutocompleteConfig } from './code-editor-cm.js';
 export type { TjsAutocompleteConfig } from './code-editor-cm.js';
 interface CodeEditorParts extends PartsMap {
     host: HTMLDivElement;
     diffHost: HTMLDivElement;
 }
+/** Gives a CodeMirror extension, or a promise of one: a language, and its completion if it has any. */
+export type EditorModeLoader = () => Extension | Promise<Extension>;
+/**
+ * Add a language to `<tosi-code>`, as the `mode` of this name, or replace one it has.
+ *
+ * `load` is called when an editor opens in that mode, once for each editor. What it gives takes the
+ * place of the editor's language and completion. Call this before the page has an editor in it.
+ */
+export declare function registerEditorMode(mode: string, load: EditorModeLoader): void;
+/** @internal The registry is module state, which Bun shares between test files. */
+export declare function unregisterEditorModesForTests(): void;
 declare const CodeEditor_base: import("tosijs").WithAttributes<{
     mode: string;
     disabled: boolean;
@@ -23,6 +35,9 @@ export declare class CodeEditor extends CodeEditor_base<CodeEditorParts> {
      * `getMembers`) — lets completion suggest the REAL members of live values (e.g.
      * a tosijs proxy or a DOM element) that static analysis can't see. Only used in
      * tjs mode; setting it re-applies the tjs extension so it takes effect live.
+     *
+     * @deprecated Goes with the built-in `tjs` mode in 1.23. A mode of your own closes over what its
+     * completion needs (`registerEditorMode`).
      */
     get tjsAutocomplete(): TjsAutocompleteConfig | null;
     set tjsAutocomplete(config: TjsAutocompleteConfig | null | undefined);
@@ -98,16 +113,13 @@ export declare class CodeEditor extends CodeEditor_base<CodeEditorParts> {
     handleResize(): void;
     connectedCallback(): void;
     disconnectedCallback(): void;
+    /** What the text is highlighted as before the mode's own extension is there. */
+    private get highlightMode();
     private isTjsMode;
-    /**
-     * When in tjs mode, lazily upgrade the editor to tjs-lang's CodeMirror language +
-     * autocomplete. No-op (keeps TS highlighting) if not tjs, if tjs-lang isn't
-     * installed, or if the mode/handle changed before the async load resolved.
-     */
-    private applyTjsExtension;
+    private applyModeExtension;
     /** True once tjs-lang's CM language+autocomplete is actually live (test seam). */
     get tjsExtensionApplied(): boolean;
-    private _tjsExtensionApplied;
+    private _extensionMode;
     render(): void;
 }
 export declare const codeEditor: ElementCreator<CodeEditor>;

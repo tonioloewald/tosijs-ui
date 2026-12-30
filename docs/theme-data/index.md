@@ -67,7 +67,9 @@ it (`derive`):
   tints toward a hue.
 - A function of the values does anything else.
 
-Only colour **literals** are transformed. A value derived from others (`color-mix(in oklab,
+Only colour **literals** are transformed, and of those the hex, `rgb()`, `hsl()` and named ones:
+an `oklch()`, `oklab()`, `lab()`, `lch()`, `hwb()` or `color()` literal is the same in every mode
+until you tune it. A value derived from others (`color-mix(in oklab,
 var(--accent) 20%, white)`) is left as written, and the browser derives it again from the
 transformed roots. So a mode needs to change only the few colours everything else hangs from.
 

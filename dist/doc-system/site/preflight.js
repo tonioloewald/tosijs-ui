@@ -19,7 +19,7 @@ old, and the exact command to kill them.
 Build-time only (Bun/Node APIs). Never import this from browser code.
 */
 import * as os from 'os';
-import { $ } from 'bun';
+import { outputOf } from './bounded-child.js';
 /**
  * Parse `ps -eo pid=,ppid=,rss=,etime=,args=` output. Bytes are KB in `ps`; the command
  * is everything after the fourth field, so it may contain spaces.
@@ -344,8 +344,8 @@ async function readVmPressure() {
         return null;
     try {
         const [vmstat, swap] = await Promise.all([
-            $ `vm_stat`.quiet().text(),
-            $ `sysctl vm.swapusage`.quiet().text(),
+            outputOf(['vm_stat']),
+            outputOf(['sysctl', 'vm.swapusage']),
         ]);
         return {
             ...parseVmStat(vmstat),
@@ -359,7 +359,15 @@ async function readVmPressure() {
 /** Best-effort cwd for a pid, so a flagged process can be traced to its project. */
 async function cwdOf(pid) {
     try {
-        const out = await $ `lsof -a -d cwd -p ${pid} -Fn`.quiet().text();
+        const out = await outputOf([
+            'lsof',
+            '-a',
+            '-d',
+            'cwd',
+            '-p',
+            String(pid),
+            '-Fn',
+        ]);
         const line = out.split('\n').find((l) => l.startsWith('n'));
         return line ? line.slice(1) : '';
     }
@@ -368,15 +376,12 @@ async function cwdOf(pid) {
     }
 }
 async function snapshot() {
-    const out = await $ `ps -eo pid=,ppid=,rss=,etime=,args=`.quiet().text();
+    const out = await outputOf(['ps', '-eo', 'pid=,ppid=,rss=,etime=,args=']);
     return parsePs(out);
 }
 /** pids descended from `pid` — our own build children, which we must never judge. */
-async function descendantsOf(pid) {
-    const out = await $ `pgrep -P ${pid}`
-        .quiet()
-        .text()
-        .catch(() => '');
+export async function descendantsOf(pid) {
+    const out = await outputOf(['pgrep', '-P', String(pid)]).catch(() => '');
     const kids = out
         .trim()
         .split('\n')

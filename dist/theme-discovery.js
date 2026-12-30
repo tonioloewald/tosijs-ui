@@ -15,6 +15,7 @@ page already has. Each match comes back with:
 What it cannot see: a stylesheet from another origin (the browser refuses to let script read
 its rules) and styles inside a shadow root. Hand the editor a list for those.
 */
+export { resolveColor, resolveLength } from './css-resolve.js';
 /** `'md-sys-*'` → a test for variable names (without dashes); a RegExp is used as is. */
 export function namePattern(pattern) {
     if (pattern instanceof RegExp)
@@ -133,37 +134,6 @@ export function declaredValues(variables) {
     }
     return page;
 }
-let canvas;
-/**
- * What a colour value comes to inside `scope`, as `#rrggbb` (or `#rrggbbaa` when translucent):
- * variables substituted, `color-mix()` mixed, any colour space converted. Null where the
- * browser cannot tell (no canvas).
- */
-export function resolveColor(scope, value) {
-    const probe = document.createElement('span');
-    probe.hidden = true;
-    probe.style.color = value;
-    scope.append(probe);
-    const computed = getComputedStyle(probe).color;
-    probe.remove();
-    if (canvas === undefined) {
-        canvas =
-            typeof document.createElement('canvas').getContext === 'function'
-                ? document.createElement('canvas').getContext('2d', {
-                    willReadFrequently: true,
-                })
-                : null;
-    }
-    if (!canvas || !computed)
-        return null;
-    // A canvas pixel converts whatever the browser computed (oklab, display-p3) to sRGB bytes.
-    canvas.clearRect(0, 0, 1, 1);
-    canvas.fillStyle = computed;
-    canvas.fillRect(0, 0, 1, 1);
-    const [r, g, b, a] = canvas.getImageData(0, 0, 1, 1).data;
-    const hex = (n) => n.toString(16).padStart(2, '0');
-    return `#${hex(r)}${hex(g)}${hex(b)}${a < 255 ? hex(a) : ''}`;
-}
 /**
  * Headings and labels for discovered variables, from their names.
  *
@@ -206,18 +176,6 @@ export function groupVariables(names) {
         });
     });
     return result;
-}
-/** What a length value comes to inside `scope` (`calc(var(--h) / 2)` → `16px`), or null. */
-export function resolveLength(scope, value) {
-    const probe = document.createElement('span');
-    probe.hidden = true;
-    probe.style.width = value;
-    if (!probe.style.width)
-        return null;
-    scope.append(probe);
-    const computed = getComputedStyle(probe).width;
-    probe.remove();
-    return computed || null;
 }
 /** Whether a value is derived from others (refers to a variable), rather than a literal. */
 export const isDerived = (value) => /var\(\s*--/.test(value);

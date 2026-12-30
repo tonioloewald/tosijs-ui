@@ -1,6 +1,6 @@
 {
   "name": "tosijs-ui",
-  "version": "1.21.3",
+  "version": "1.21.4",
   "description": "simple robust web-components for use with tosijs or anything else",
   "scripts": {
     "start": "bun --watch bin/dev.ts",
@@ -103,9 +103,11 @@
     "/bin/docs.ts",
     "/bin/format.ts",
     "/bin/make-icon-data.js",
+    "/bin/open-tunnel.ts",
     "/bin/release-notes.ts",
     "/bin/resolve-site-config.ts",
     "/bin/tunnel.ts",
+    "/bin/tunnel-auto.ts",
     "/bin/tunnel-links.ts",
     "/deploy",
     "/dist",

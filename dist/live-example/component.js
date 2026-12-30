@@ -74,7 +74,8 @@ runs:
 - **`ts`** — TypeScript. The build compiles it, so a reader's page runs JavaScript and loads no
   compiler. TypeScript itself is loaded when somebody edits the example or uses its console.
 - **`tjs`** — [tjs-lang](https://www.npmjs.com/package/tjs-lang) source, lowered to
-  JavaScript. Type annotations and tjs's safety transforms are compiled away.
+  JavaScript. **Built in only until 1.23**: after that a site brings it itself, as it would any
+  other language. [What to do](/migrating/#1220).
 
 ```ts
 import { elements } from 'tosijs'

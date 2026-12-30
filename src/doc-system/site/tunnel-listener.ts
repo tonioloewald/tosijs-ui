@@ -16,7 +16,16 @@ why it could not. Forward only to a port a live holder vouches for.
 DOM-free and I/O-free, so every case is a unit test; the bin passes in what it read.
 */
 
+import { createHash } from 'crypto'
 import { currentHolder, lockPathFor, type LockHolder } from './build-lock.js'
+
+/**
+ * What a dev server answers when `/__alive?reach=<nonce>` asks which one it is: something only
+ * the server with this id can say, and nobody can repeat, since each asker brings a nonce of its
+ * own. Servers before 1.21.4 answer any question there with an empty 204.
+ */
+export const reachAnswer = (id: string, nonce: string): string =>
+  createHash('sha256').update(`${id} ${nonce}`).digest('hex')
 
 export interface TunnelListenerFacts {
   /** this project's lock holder, or null when nothing live holds it */
@@ -31,14 +40,21 @@ export interface TunnelListenerFacts {
   hasTunnelConfig: boolean
 }
 
-/** The first live holder among `roots` (the config's directory, then the cwd), or null. */
+/**
+ * The first live holder among `roots` (the config's directory, then the cwd), or null. One that says
+ * it is another project's is passed over: with `--config` for a project elsewhere, the cwd's own
+ * dev server isn't the one that was asked for.
+ */
 export function findProjectHolder(
   roots: string[],
-  lookup: (root: string) => LockHolder | null = currentHolder
+  lookup: (root: string) => LockHolder | null = currentHolder,
+  projectName?: string
 ): { holder: LockHolder | null; root: string } {
   for (const root of roots) {
     const holder = lookup(root)
-    if (holder) return { holder, root }
+    const project = holder?.tunnel?.project
+    if (holder && (!project || !projectName || project === projectName))
+      return { holder, root }
   }
   return { holder: null, root: roots[0] ?? '.' }
 }
@@ -100,14 +116,8 @@ export function tunnelListenerProblem(
     return (
       `This project's dev server (pid ${holder!.pid}) could not bind its tunnel listener on\n` +
       `   127.0.0.1:${tunnel.port} (${tunnel.error}).\n` +
-      `   Another process holds that port, often a project on the next dev port. Set\n` +
-      `   \`preview.tunnel.localPort\` to a free port and restart \`bun start\`.`
-    )
-  if (tunnel.port !== tunnelLocalPort)
-    return (
-      `This project's dev server listens for the tunnel on 127.0.0.1:${tunnel.port}, but this\n` +
-      `   would forward 127.0.0.1:${tunnelLocalPort}. Give both the same PORT (or\n` +
-      `   \`preview.tunnel.localPort\`), or pass --local-port=${tunnel.port}.`
+      `   Another process holds that port. Free it, or change \`preview.tunnel.localPort\`,\n` +
+      `   and restart \`bun start\`.`
     )
   return null
 }

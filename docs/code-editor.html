@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="doc-system.css?v=681e4f012d02" data-tosi-doc-system />
+  <link rel="stylesheet" href="doc-system.css?v=ed642426f578" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>&lt;tosi-code&gt; CodeMirror 6 code editor — tosijs-ui</title>
   <meta name="description" content="&lt;tosi-code&gt; embeds a CodeMirror 6 editor for JavaScript, TypeScript, CSS, HTML and Markdown, with undo, a diff view and a change event." />
@@ -43,19 +43,19 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://ui.tosijs.net/og/code-editor.webp" />
   <meta name="twitter:image:alt" content="&lt;tosi-code&gt; CodeMirror 6 code editor — tosijs-ui" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"\u003ctosi-code> CodeMirror 6 code editor","description":"\u003ctosi-code> embeds a CodeMirror 6 editor for JavaScript, TypeScript, CSS, HTML and Markdown, with undo, a diff view and a change event.","url":"https://ui.tosijs.net/code-editor/","inLanguage":"en","image":"https://ui.tosijs.net/og/code-editor.webp","dateModified":"2026-12-15T19:14:58+02:00","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"\u003ctosi-code> CodeMirror 6 code editor","description":"\u003ctosi-code> embeds a CodeMirror 6 editor for JavaScript, TypeScript, CSS, HTML and Markdown, with undo, a diff view and a change event.","url":"https://ui.tosijs.net/code-editor/","inLanguage":"en","image":"https://ui.tosijs.net/og/code-editor.webp","dateModified":"2026-12-29T17:45:47+02:00","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Components","item":"https://ui.tosijs.net/components/"},{"@type":"ListItem","position":2,"name":"code","item":"https://ui.tosijs.net/code-editor/"}]}</script>
   <link rel="icon" href="favicon.svg" />
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="docs.json?v=6b14cae01754" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
+  <tosi-doc-system docs="docs.json?v=c260f071e0f3" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
   <article class="doc-content" data-doc="code-editor.ts">
 <h1 id="code">code</h1>
 <p>A <a href="https://codemirror.net/">CodeMirror 6</a> wrapper.</p>
 <p>Sometimes, it&#39;s nice to be able to just toss a code-editor in a web-page.</p>
 <p><code>&lt;tosi-code&gt;</code>&#39;s <code>value</code> is the code it contains. Its <code>mode</code> attribute sets the
-language (<code>javascript</code>, <code>typescript</code>, <code>tjs</code>, <code>ajs</code>, <code>css</code>, <code>html</code>, <code>markdown</code>).</p>
+language (<code>javascript</code>, <code>typescript</code>, <code>css</code>, <code>html</code>, <code>markdown</code>, or one you add).</p>
 <pre><code class="language-html">&lt;tosi-code style=&quot;width: 100%; height: 100%&quot; mode=&quot;css&quot;&gt;
 body {
   box-sizing: border-box;
@@ -76,7 +76,7 @@ body {
 </tr>
 <tr>
 <td><code>mode</code></td>
-<td><code>javascript</code>, <code>typescript</code>, <code>tjs</code>, <code>ajs</code>, <code>css</code>, <code>html</code>, <code>markdown</code></td>
+<td><code>javascript</code>, <code>typescript</code>, <code>css</code>, <code>html</code>, <code>markdown</code>, or <a href="#adding-a-language">one you add</a></td>
 </tr>
 <tr>
 <td><code>disabled</code></td>
@@ -103,19 +103,33 @@ body {
 <td>history control</td>
 </tr>
 <tr>
-<td><code>tjsAutocomplete</code></td>
-<td>runtime-value autocomplete hooks (tjs mode) — see below</td>
-</tr>
-<tr>
 <td><code>change</code> event</td>
 <td>fires when the text changes; <code>event.detail.value</code> is the new text</td>
 </tr>
 </tbody></table>
-<p>In <code>tjs</code>/<code>ajs</code> mode the editor loads tjs-lang&#39;s CodeMirror language and completion
-source (if <code>tjs-lang</code> is installed — it&#39;s an optional peer). Set <code>tjsAutocomplete</code>
-to a <code>TjsAutocompleteConfig</code> and completion will suggest the <strong>real members of live
-runtime values</strong> — including proxy members no static analysis can see:</p>
-<pre><code class="language-typescript" data-highlighted>codeEl<span class="token punctuation">.</span>tjsAutocomplete <span class="token operator">=</span> <span class="token punctuation">{</span> <span class="token function-variable function">getLiveBindings</span><span class="token operator">:</span> <span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">=></span> <span class="token punctuation">(</span><span class="token punctuation">{</span> app<span class="token punctuation">,</span> elements <span class="token punctuation">}</span><span class="token punctuation">)</span> <span class="token punctuation">}</span>
+<h2 id="adding-a-language">Adding a language</h2>
+<p><code>registerEditorMode</code> adds a language, as a <code>mode</code> of the name you give it. Register it before the
+page has an editor in it, in your bundle&#39;s entry say:</p>
+<pre><code class="language-typescript" data-highlighted><span class="token keyword">import</span> <span class="token punctuation">{</span> registerEditorMode <span class="token punctuation">}</span> <span class="token keyword">from</span> <span class="token string">'tosijs-ui/code-editor'</span>
+
+<span class="token function">registerEditorMode</span><span class="token punctuation">(</span><span class="token string">'python'</span><span class="token punctuation">,</span> <span class="token keyword">async</span> <span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">=></span> <span class="token punctuation">{</span>
+  <span class="token keyword">const</span> <span class="token punctuation">{</span> python <span class="token punctuation">}</span> <span class="token operator">=</span> <span class="token keyword">await</span> <span class="token keyword">import</span><span class="token punctuation">(</span><span class="token string">'@codemirror/lang-python'</span><span class="token punctuation">)</span>
+  <span class="token keyword">return</span> <span class="token function">python</span><span class="token punctuation">(</span><span class="token punctuation">)</span>
+<span class="token punctuation">}</span><span class="token punctuation">)</span>
+</code></pre>
+<p>The function is called when an editor opens in that mode, so the language is loaded only on a page
+that shows it. It returns a CodeMirror extension, or a promise of one, which takes the place of the
+editor&#39;s language and its completion. (For completion, add CodeMirror&#39;s <code>autocompletion()</code> to it.)
+Until it arrives, and if it fails, the text is highlighted as TypeScript.</p>
+<p>The extension has to be made with the same copy of CodeMirror as the editor: see
+<a href="#extending-the-editor">Extending the editor</a>. In a bundle with one copy of each <code>@codemirror</code>
+package it is.</p>
+<p><strong>The built-in <code>tjs</code> and <code>ajs</code> modes go in 1.23</strong>, and <code>tjsAutocomplete</code> with them. Until then they
+load tjs-lang&#39;s language if <code>tjs-lang</code> is installed. To keep them, register them:</p>
+<pre><code class="language-typescript" data-highlighted><span class="token function">registerEditorMode</span><span class="token punctuation">(</span><span class="token string">'tjs'</span><span class="token punctuation">,</span> <span class="token keyword">async</span> <span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">=></span> <span class="token punctuation">{</span>
+  <span class="token keyword">const</span> <span class="token punctuation">{</span> tjsEditorExtension <span class="token punctuation">}</span> <span class="token operator">=</span> <span class="token keyword">await</span> <span class="token keyword">import</span><span class="token punctuation">(</span><span class="token string">'tjs-lang/editors/codemirror'</span><span class="token punctuation">)</span>
+  <span class="token keyword">return</span> <span class="token function">tjsEditorExtension</span><span class="token punctuation">(</span><span class="token punctuation">{</span> typescript<span class="token operator">:</span> <span class="token boolean">true</span> <span class="token punctuation">}</span><span class="token punctuation">)</span>
+<span class="token punctuation">}</span><span class="token punctuation">)</span>
 </code></pre>
 <h2 id="selective-revert">Selective revert</h2>
 <p><code>showDiff(on)</code> shows a read-only diff. Set <code>diffResolvable</code> first and the overlay becomes a
@@ -299,6 +313,6 @@ one exposed.</p>
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="hydrate-mvkw6vyz.js"></script>
+  <script type="module" src="hydrate-ty5atqmf.js"></script>
 </body>
 </html>

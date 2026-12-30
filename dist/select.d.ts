@@ -138,7 +138,7 @@ export declare class TosiSelect extends TosiSelect_base<SelectParts> {
     value: string;
     filter: string;
     private isExpanded;
-    formDisabledCallback(disabled: boolean): void;
+    formDisabledCallback(): void;
     formResetCallback(): void;
     private setValue;
     private getValue;

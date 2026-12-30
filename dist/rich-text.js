@@ -144,6 +144,7 @@ import { fontUnderline as fontUnderlineIcon } from './icons/fontUnderline.js';
 import { tosiSelect, TosiSelect } from './select.js';
 import { spacer as layoutSpacer } from './layout.js';
 import { accessibleName, keepNamed, passFocusIn, setAttr } from './a11y.js';
+import { isDisabled } from './form-control.js';
 import { localizeAt } from './locale-scope.js';
 const { tosiSlot, div, button } = elements;
 const blockStyles = [
@@ -234,6 +235,7 @@ export class RichText extends withAttributes({
     widgets: 'default',
     name: '',
     required: false,
+    disabled: false,
 }) {
     static preferredTagName = 'tosi-rich-text';
     static lightStyleSpec = {
@@ -261,11 +263,8 @@ export class RichText extends withAttributes({
     isInitialized = false;
     savedValue = '';
     // Form lifecycle callbacks
-    formDisabledCallback(disabled) {
-        if (this.isInitialized) {
-            this.parts.doc.contentEditable = disabled ? 'false' : 'true';
-            setAttr(this.parts.doc, 'aria-disabled', disabled ? 'true' : null);
-        }
+    formDisabledCallback() {
+        this.queueRender();
     }
     formResetCallback() {
         this.value = '';
@@ -281,6 +280,7 @@ export class RichText extends withAttributes({
             if (this.parts.doc.innerHTML !== docHtml) {
                 this.parts.doc.innerHTML = docHtml;
             }
+            this.#sent = this.value;
         }
         // Notify tosijs of the change for form value updates
         if (oldValue !== docHtml && this.internals) {
@@ -342,18 +342,33 @@ export class RichText extends withAttributes({
     selectionChange = () => {
         /* no not care */
     };
-    _updatingBlockStyle = false;
+    /** The style the toolbar's menu shows because the caret is in it, not because it was picked. */
+    #blockStyle = '';
     handleSelectChange = (event) => {
-        // Ignore changes triggered by updateBlockStyle
-        if (this._updatingBlockStyle) {
-            return;
-        }
         const target = event.target;
         const select = target?.closest(TosiSelect.tagName);
         if (select == null) {
             return;
         }
+        // It is a button of ours, and no news to the page's form.
+        event.stopPropagation();
+        if (select.value === this.#blockStyle)
+            return;
+        this.#blockStyle = select.value;
         this.doCommand(select.value);
+    };
+    /** What `change` was last sent for. */
+    #sent = '';
+    /*
+    As a <textarea> does: when somebody has edited it and goes elsewhere, not at every letter, which
+    `input` is for, and not for a value the app sets.
+    */
+    #commit = () => {
+        const { value } = this;
+        if (value === this.#sent)
+            return;
+        this.#sent = value;
+        this.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
     };
     handleButtonClick = (event) => {
         const target = event.target;
@@ -391,8 +406,10 @@ export class RichText extends withAttributes({
             return;
         }
         const args = command.split(',');
-        console.log('execCommand', args[0], false, ...args.slice(1));
         document.execCommand(args[0], false, ...args.slice(1));
+        // From a button that has the focus, the editor isn't going to lose it.
+        if (document.activeElement !== this.parts.doc)
+            this.#commit();
     }
     updateBlockStyle() {
         const select = this.parts.toolbar.querySelector('.block-style');
@@ -401,9 +418,9 @@ export class RichText extends withAttributes({
         }
         let blockTags = this.selectedBlocks.map((block) => block.tagName);
         blockTags = [...new Set(blockTags)];
-        this._updatingBlockStyle = true;
-        select.value = blockTags.length === 1 ? `formatBlock,${blockTags[0]}` : '';
-        this._updatingBlockStyle = false;
+        this.#blockStyle =
+            blockTags.length === 1 ? `formatBlock,${blockTags[0]}` : '';
+        select.value = this.#blockStyle;
     }
     /** Says on each toggle button whether it is on for the selection. */
     updateToggles() {
@@ -453,9 +470,11 @@ export class RichText extends withAttributes({
             content.innerHTML = '';
         }
         this.isInitialized = true;
+        this.#sent = this.value;
         content.style.display = 'none';
         // Listen for content changes
         doc.addEventListener('input', this.handleInput);
+        doc.addEventListener('blur', this.#commit);
         // Initialize validity state
         this.updateValidity();
         document.addEventListener('selectionchange', this.handleSelectionChange);
@@ -480,6 +499,10 @@ export class RichText extends withAttributes({
         super.render();
         this.#nameParts();
         setAttr(doc, 'aria-required', this.required ? 'true' : null);
+        const disabled = isDisabled(this);
+        doc.contentEditable = disabled ? 'false' : 'true';
+        setAttr(doc, 'aria-disabled', disabled ? 'true' : null);
+        toolbar.inert = disabled;
         if (toolbar.children.length === 0) {
             switch (this.widgets) {
                 case 'minimal':

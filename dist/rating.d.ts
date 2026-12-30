@@ -10,6 +10,7 @@ declare const TosiRating_base: import("tosijs").WithAttributes<{
     emptyStroke: string;
     emptyFill: string;
     readonly: boolean;
+    disabled: boolean;
     iconSize: number;
     hollow: boolean;
     required: boolean;
@@ -20,7 +21,7 @@ export declare class TosiRating extends TosiRating_base {
     static preferredTagName: string;
     static formAssociated: boolean;
     value: number | string;
-    formDisabledCallback(disabled: boolean): void;
+    formDisabledCallback(): void;
     formResetCallback(): void;
     static shadowStyleSpec: {
         ':host': {
@@ -63,7 +64,6 @@ export declare class TosiRating extends TosiRating_base {
     handleKey: (event: KeyboardEvent) => void;
     attachShadow(init: ShadowRootInit): ShadowRoot;
     connectedCallback(): void;
-    private _renderedIcon;
     render(): void;
 }
 export declare const tosiRating: ElementCreator<TosiRating>;

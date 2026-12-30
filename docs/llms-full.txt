@@ -775,7 +775,7 @@ A [CodeMirror 6](https://codemirror.net/) wrapper.
 Sometimes, it's nice to be able to just toss a code-editor in a web-page.
 
 `<tosi-code>`'s `value` is the code it contains. Its `mode` attribute sets the
-language (`javascript`, `typescript`, `tjs`, `ajs`, `css`, `html`, `markdown`).
+language (`javascript`, `typescript`, `css`, `html`, `markdown`, or one you add).
 
 ```html
 <tosi-code style="width: 100%; height: 100%" mode="css">
@@ -790,23 +790,46 @@ body {
 | member | what it does |
 | --- | --- |
 | `value` | the code in the editor (get/set) |
-| `mode` | `javascript`, `typescript`, `tjs`, `ajs`, `css`, `html`, `markdown` |
+| `mode` | `javascript`, `typescript`, `css`, `html`, `markdown`, or [one you add](#adding-a-language) |
 | `disabled` | makes the editor read-only |
 | `original` + `showDiff(on)` | diff the current `value` against a baseline, as an overlay |
 | `diffResolvable` | make that overlay **resolvable**: each change gets keep/revert buttons, and the choices are applied to `value` when the diff closes |
 | `diffOriginalLabel` / `diffModifiedLabel` | what the two buttons say (default `Original`/`Modified`) |
 | `editor` | the underlying CodeMirror [`EditorView`](https://codemirror.net/docs/ref/#view.EditorView) (`undefined` until loaded) — see **Extending the editor** below |
 | `undo()` / `redo()` / `canUndo()` / `canRedo()` | history control |
-| `tjsAutocomplete` | runtime-value autocomplete hooks (tjs mode) — see below |
 | `change` event | fires when the text changes; `event.detail.value` is the new text |
 
-In `tjs`/`ajs` mode the editor loads tjs-lang's CodeMirror language and completion
-source (if `tjs-lang` is installed — it's an optional peer). Set `tjsAutocomplete`
-to a `TjsAutocompleteConfig` and completion will suggest the **real members of live
-runtime values** — including proxy members no static analysis can see:
+## Adding a language
+
+`registerEditorMode` adds a language, as a `mode` of the name you give it. Register it before the
+page has an editor in it, in your bundle's entry say:
 
 ```typescript
-codeEl.tjsAutocomplete = { getLiveBindings: () => ({ app, elements }) }
+import { registerEditorMode } from 'tosijs-ui/code-editor'
+
+registerEditorMode('python', async () => {
+  const { python } = await import('@codemirror/lang-python')
+  return python()
+})
+```
+
+The function is called when an editor opens in that mode, so the language is loaded only on a page
+that shows it. It returns a CodeMirror extension, or a promise of one, which takes the place of the
+editor's language and its completion. (For completion, add CodeMirror's `autocompletion()` to it.)
+Until it arrives, and if it fails, the text is highlighted as TypeScript.
+
+The extension has to be made with the same copy of CodeMirror as the editor: see
+[Extending the editor](#extending-the-editor). In a bundle with one copy of each `@codemirror`
+package it is.
+
+**The built-in `tjs` and `ajs` modes go in 1.23**, and `tjsAutocomplete` with them. Until then they
+load tjs-lang's language if `tjs-lang` is installed. To keep them, register them:
+
+```typescript
+registerEditorMode('tjs', async () => {
+  const { tjsEditorExtension } = await import('tjs-lang/editors/codemirror')
+  return tjsEditorExtension({ typescript: true })
+})
 ```
 
 ## Selective revert
@@ -1707,7 +1730,8 @@ runs:
 - **`ts`** — TypeScript. The build compiles it, so a reader's page runs JavaScript and loads no
   compiler. TypeScript itself is loaded when somebody edits the example or uses its console.
 - **`tjs`** — [tjs-lang](https://www.npmjs.com/package/tjs-lang) source, lowered to
-  JavaScript. Type annotations and tjs's safety transforms are compiled away.
+  JavaScript. **Built in only until 1.23**: after that a site brings it itself, as it would any
+  other language. [What to do](/migrating/#1220).
 
 ```ts
 import { elements } from 'tosijs'
@@ -3015,12 +3039,13 @@ preview.append(
 )
 ```
 
-`svg2DataUrl(svg: SVGElement, fill?: string, stroke?: string, strokeWidth?: number): string` is provided as a
-utility for converting SVG elements into data-urls (e.g. for incorporation into
-CSS properties. (It's used by the `<tosi-3d>` component to render the XR widget.)
+`svg2DataUrl(svg: SVGElement, fill?: string, stroke?: string, strokeWidth?: number): string` makes a
+`url(…)` for a CSS property from an icon, which it leaves as it was. (The `<tosi-3d>` component
+draws its XR widget with it.)
 
-If you're using `SVGElement`s created using the `icons` proxy, you'll want to provide `fill` and/or
-`stroke` values, because images loaded via css properties cannot be styled.
+The picture looks like the icon does in black on a page with no theme: the page's colors and
+`--tosi-icon-*` variables don't reach an image. Pass a `fill`, `stroke` or `strokeWidth` for all of
+its shapes, or style the icon you give it.
 
 ## Color Icons
 
@@ -3521,9 +3546,14 @@ Ingests SVG files from icon directories and generates an icon-data module
 
 ## Usage
 
-    bun run bin/make-icon-data.js [options]
+    bunx tosijs-make-icons [options]
+
+(In tosijs-ui itself, `bun bin/make-icon-data.js`.)
 
 ### Options
+
+A value follows its option, or an `=`: `--input ./my-icons` or `--input=./my-icons`. `--help` lists
+them, and an option it doesn't know is an error; neither writes anything.
 
 - `--input <dir1,dir2,...>` — directories to scan (default: `./icons`)
 - `--output <path>` — output file (default: `./src/icon-data.ts`)
@@ -3540,9 +3570,9 @@ Ingests SVG files from icon directories and generates an icon-data module
 
 ### Examples
 
-    bun run bin/make-icon-data.js
-    bun run bin/make-icon-data.js --input ./my-icons --output ./dist/icons.js
-    bun run bin/make-icon-data.js --optimize false
+    bunx tosijs-make-icons
+    bunx tosijs-make-icons --input ./my-icons --output ./dist/icons.js
+    bunx tosijs-make-icons --optimize false
 
 ## Directory conventions
 
@@ -3555,7 +3585,11 @@ Folder names control CSS classes on the generated SVGs:
 - `filled/` — fill-only icons (class `filled`, stroke styles removed)
 - a folder that is both (`stroked/filled/`) — classes `stroked filled`; fill colours are
   removed (the renderer supplies the fill), but an element's own `fill="none"` (or
-  `fill:none` in its style) is kept, because that is what keeps an arc or arrowhead open
+  `fill:none` in its style) is kept, because that is what keeps an arc or arrowhead open, and so
+  is its `stroke="none"`
+
+A folder counts when one of the words in its name is one of these (`filled`, `filled-icons`), if it
+is in your project or in the `--input` folder: `~/watercolor/icons/` colors nothing.
 
 ### Directional folders
 
@@ -3584,10 +3618,12 @@ variant suffixes in order.
 ## SVG processing
 
 The tool automatically:
-- Strips XML declarations, namespaces, IDs, and comments
+- Strips XML declarations, namespaces, comments, and the IDs that nothing in the icon refers to
+  (a gradient's or a clip path's is kept)
 - Removes redundant attributes (default fills, strokes)
 - Collapses whitespace
-- Rounds coordinates based on viewBox size (larger viewBox = fewer decimals)
+- Rounds coordinates based on viewBox size (larger viewBox = fewer decimals), and leaves gradients,
+  transforms, and opacities as they are
 - Converts filenames to camelCase (`arrow-right.svg` → `arrowRight`)
 
 ## Output formatting
@@ -13205,7 +13241,9 @@ it (`derive`):
   tints toward a hue.
 - A function of the values does anything else.
 
-Only colour **literals** are transformed. A value derived from others (`color-mix(in oklab,
+Only colour **literals** are transformed, and of those the hex, `rgb()`, `hsl()` and named ones:
+an `oklch()`, `oklab()`, `lab()`, `lch()`, `hwb()` or `color()` literal is the same in every mode
+until you tune it. A value derived from others (`color-mix(in oklab,
 var(--accent) 20%, white)`) is left as written, and the browser derives it again from the
 transformed roots. So a mode needs to change only the few colours everything else hangs from.
 
@@ -15373,7 +15411,8 @@ tosijs-checklist clear
 }
 ```
 
-A list may give `items` directly, without sections. An item can be just text; if it has no `id`,
+The dev server names the command when it starts, for an agent that hasn't met it. A list may give
+`items` directly, without sections. An item can be just text; if it has no `id`,
 it is numbered (`s1-2`). Its `url` must be a site path or an http(s) URL, since it becomes an
 **Open** link.
 
@@ -16001,6 +16040,67 @@ Two hostnames, because the postures genuinely differ:
 | `<project>.dev.example.com`      | read-only snapshot, shareable | invite cookie   |
 | `<project>.edit.dev.example.com` | live workspace, yours         | session, always |
 
+##### A tunnel that opens with the dev server
+
+With a [preview host](#host-bootstrap--do-this-once-per-box) set up, `bun start` can open the
+tunnel itself. It takes two settings, one from each side:
+
+1. **The project allows a public address**, in its site config: `preview: { tunnel: {} }`. Nothing
+   more is needed. The address is `<name>.edit.<the box's domain>`, from the config's `name`, and the
+   ports are found for you.
+2. **The machine opens tunnels by itself**, set once beside `PREVIEW_HOST` in
+   `~/local-secrets/tosijs-preview.env`:
+
+```bash
+PREVIEW_TUNNEL=auto
+```
+
+The dev server then says where the site is, and who gets in:
+
+```
+🌍 https://my-project.edit.dev.example.com
+   Nobody gets in without a link: `tosijs-tunnel --link --share` makes one, to look.
+   To edit from a device, or where signing in is awkward (a headset): `tosijs-tunnel --link` gives a code.
+```
+
+It takes a few seconds, and a little longer the first time, when the address gets its certificate.
+The line comes when the address really leads to this server. It prints no link and no code, so its
+output is safe in an agent's transcript. The tunnel closes when the dev server does, reopens by
+itself after a dropped connection, and `tosijs-tunnel --close` closes it until the next start.
+
+**Who gets in** is whoever you gave a link, a code, or an [edit pass](#global-keys--one-link-for-every-workspace)
+to, and whoever your [visitor check](#let-another-service-vouch-for-a-visitor) vouches for. **A static
+preview's invite doesn't open it**, as it does a tunnel you open by hand: you may have sent those to
+anyone, and nobody decided to show them this workspace. To let somebody look, `tosijs-tunnel --link
+--share`. Everything else is as described below.
+
+**What the machine's yes covers.** Every project you run here that allows a tunnel, a repo you have
+just cloned too. So it opens only what stays locked, and only on your own box:
+
+- A site that anyone may read (`requireToken: false`) isn't opened.
+- An address in the config that isn't under your box's domain isn't used, and neither is a host
+  that only the repo names.
+- The machine's settings are read from that file and not from the environment, where a project's own
+  `.env` would count as yours.
+
+An address makes the project's name public: see "What the hostname discloses" below. To take one
+back, remove its route from the box: `/srv/preview/_sites/<name>-tunnel.caddy`, then
+`systemctl reload caddy`.
+
+It is not opened in CI, in a test run, with `DEV_NO_TUNNEL` set, or when `PORT` is in the
+environment: that is how a second server is started, for a test lane say, and it would take the
+address from the first. The dev server says so, and `tosijs-tunnel` still opens it.
+
+**Tell another tool that it is open**, a board that links to your workspaces, say, with a command
+beside the others. It is run once at each launch, without a shell, and `{name}` and `{url}` are the
+project's:
+
+```bash
+PREVIEW_TUNNEL_OPENED=my-board address {name} "Dev server" {url}
+```
+
+##### By hand
+
 ```bash
 tosijs-tunnel            # open the tunnel (foreground; Ctrl-C closes it)
 tosijs-tunnel --status   # is one already up?
@@ -16024,25 +16124,34 @@ omits them.
 
 | option                  | default                       | purpose                                                                                                    |
 | ----------------------- | ----------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `tunnel.url`            | —                             | the authenticated public URL fronting the workspace                                                        |
+| `tunnel.url`            | `<name>.edit.<box's domain>`  | the authenticated public URL fronting the workspace                                                        |
 | `tunnel.requireToken`   | `true`                        | require a session even to VIEW; set `false` for a live read-only audience                                  |
 | `tunnel.globalKeys`     | `true`                        | accept the preview host's [global keys](#global-keys--one-link-for-every-workspace): `'view'` for the view key only, `false` for neither |
 | `tunnel.linkPolicy`     | `'window'`                    | `'window'` — a link is redeemable repeatedly until it ages out; `'single-use'` — spent on first redemption |
 | `tunnel.linkTtlMinutes` | `5`                           | how long an EDIT link stays redeemable (write-capable, so keep it short)                                    |
 | `tunnel.shareTtlMinutes`| `1440`                        | how long a `--share` link stays redeemable; read-only, capped at 7 days                                     |
-| `tunnel.remotePort`     | derived from the project name | loopback port on the box; derived (FNV-1a into 9000-9899) so two projects can't collide                    |
-| `tunnel.localPort`      | `port + 1`                    | the loopback port the tunnel forwards to                                                                   |
+| `tunnel.remotePort`     | a free one                    | loopback port on the box, used if no other project has it. There is seldom a reason to set it |
+| `tunnel.localPort`      | `port + 1`, or a free one     | the loopback port the tunnel forwards to                                                                   |
 
 **The tunnel forwards only to this project's own listener.** The dev server opens its tunnel
 listener only when the site config has a `preview.tunnel` block (an empty `tunnel: {}` will
 do), and it records the port it bound, or why it could not bind it, in the build lock it holds
 for the project. `tosijs-tunnel` reads that record and refuses to open unless a live dev server
 of this project vouches for the port it is about to forward. Asking the port itself cannot tell
-you whose server answers. The default `port + 1` is also the dev port of a project on the
-next port number, so on a machine with several projects, give each one its own
-`tunnel.localPort`. `tosijs-tunnel --status` prints the reason it would refuse. An explicit
-`--local-port=` is forwarded as given, for a site served by something other than the dev
-server, and the bin says that it did not check it.
+you whose server answers. When `port + 1` is taken, as it is beside a project on the next port
+number, the dev server listens on any free port. `tosijs-tunnel --status` prints the reason it
+would refuse. An explicit `--local-port=` is forwarded as given, for a site served by something
+other than the dev server, and the bin says that it did not check it.
+
+**An address leads to one project.** The tunnel is forwarded first, on a port that no other project's
+address points at, and only then does the address point at it. That goes for a port you set too: if
+another project has it, a free one is used, and you are told. An address that is another project's is
+refused. Then the address itself is asked, and it is announced when this very dev server answers.
+Projects on versions before 1.21.4 don't check, so upgrade every project that uses the box.
+
+**It follows the dev server.** The tunnel closes when the server stops, opens again when it is back,
+on whatever port, and reconnects by itself after a dropped connection. There is one for each
+checkout, which `--status` and `--close` mean, whatever else is running.
 
 #### Global keys — one link for every workspace
 
@@ -16164,7 +16273,8 @@ one device's edit access.
 30-day cookie) can also read every workspace that accepts the view key while it is up,
 `requireToken` or not. That is what "global view" means here; if some of those people should
 not see live work, set `tunnel.globalKeys: false` on that project, or rotate the invite
-secret. The cookie is
+secret. A workspace that [opened its own tunnel](#a-tunnel-that-opens-with-the-dev-server) never
+accepts the view key. The cookie is
 `HttpOnly` and `Secure`, it goes only to hosts under your preview domain, and a page on one of
 them cannot use it to write to another: source and data writes over the tunnel are refused
 unless they come from the workspace's own origin (sibling hosts are the same *site*, so
@@ -16256,7 +16366,7 @@ them on another:
 🔗 Edit link — usable on more than one device for 5 min, then it expires:
    https://myproject.edit.dev.example.com/?t=JCYGCCVX
 
-   code:  JCYGCCVX   (case-insensitive)
+   code:  JCYG CCVX   (type it into the box at dev.example.com; case doesn't matter)
 ```
 
 It is **letters only, no digits** — and that last part is the point. On a headset the
@@ -16308,7 +16418,7 @@ from: the **slot** sets the guess rate, the queue depth only decides how a burst
 
 #### Short links: `dev.example.com/<CODE>`, or type the code into the box
 
-A `--global` link names its workspace (`https://ui.edit.dev.example.com/?t=RCQAMHFX`), and on a
+An edit link names its workspace (`https://ui.edit.dev.example.com/?t=RCQAMHFX`), and on a
 headset `/`, `=` and digits are each a trip to another keyboard page. So the tunnel also tells
 the box which workspace minted the code, and prints a short form with the code in two groups,
 which are easier to hold in your head than eight letters:
@@ -16318,7 +16428,7 @@ which are easier to hold in your head than eight letters:
    https://ui.edit.dev.example.com/?t=RCQAMHFX
    https://dev.example.com/RCQAMHFX   (the same link, shorter)
 
-   code:  RCQA MHFX   (case-insensitive; or open dev.example.com and type it into the box)
+   code:  RCQA MHFX   (type it into the box at dev.example.com; case doesn't matter)
 ```
 
 On a headset, the shortest route is to open `dev.example.com` (letters and dots only) and type
@@ -16330,9 +16440,9 @@ a host under your preview domain. `?t=<code>` at the root, or on any preview hos
 How it works: `tosijs-tunnel` writes `/srv/preview/_codes/<CODE>` on the box, holding the full
 link, and sweeps codes past their five minutes. The box's gate page (`deploy/gate-page.html`,
 embedded by `tosijs-caddy-install`) reads it and goes there, so the code is still redeemed by
-the dev server that minted it, once, at the rate above. Only links from `--link --global` and
-the ones printed at tunnel start are recorded; a plain `--link` opens one workspace and its
-link already names it.
+the dev server that minted it, at the rate above. The codes of `--link`, of `--link --global`, and
+of the links printed at tunnel start are recorded. A `--share` link's is not: it lasts longer than
+the box keeps a code, so it works at the workspace's own address only, and the command says so.
 
 **What it costs.** The box answers "is this a live code?" with no rate limit in front, so a
 guesser can test codes there faster than at the workspace. At a sustained 2,000 requests a
@@ -17629,6 +17739,35 @@ Notices for releases you may be upgrading *past*. If you are starting fresh, non
 this applies — go to the [Quick Start](/) instead.
 
 Current releases are described in [CHANGELOG.md](https://github.com/tonioloewald/tosijs-ui/blob/main/CHANGELOG.md).
+
+## 1.22.0
+
+Nothing has to change for 1.22.0. One thing has to before 1.23:
+
+- **The built-in support for tjs goes in 1.23**: live `tjs` examples, the `tjs` and `ajs` modes of
+  `<tosi-code>`, and the copy of tjs-lang that a site build puts in `/tjs/`. A build with live `tjs`
+  examples says so, and so do a page that compiles one and an editor in one of those modes.
+  - Most examples can be `ts`, which needs nothing installed: it is ordinary TypeScript.
+  - To keep `tjs`, bring it yourself, in your bundle's entry:
+
+    ```typescript
+    import { registerDialect } from 'tosijs-ui/live-example'
+    import { registerEditorMode } from 'tosijs-ui/code-editor'
+
+    registerDialect('tjs', {
+      transform: async (source) => {
+        const { tjs } = await import('tjs-lang/browser')
+        return tjs(source, { runTests: false })
+      },
+    })
+    registerEditorMode('tjs', async () => {
+      const { tjsEditorExtension } = await import('tjs-lang/editors/codemirror')
+      return tjsEditorExtension({ typescript: true })
+    })
+    ```
+
+    and put `dialects: ['tjs']` in your site config, which tells the build that they are yours.
+  - `ts` examples stay, and no longer go through tjs-lang. `importResolver` stays too.
 
 ## 1.21.0
 

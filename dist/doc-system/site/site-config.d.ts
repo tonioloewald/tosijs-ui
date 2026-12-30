@@ -610,6 +610,8 @@ export interface SiteConfig {
         path?: string;
         /** public URL, printed after a successful deploy (e.g. `https://dev.example.com`) */
         url?: string;
+        /** where the host's Caddyfile imports routes from; defaults to `/srv/preview/_sites` */
+        caddySitesDir?: string;
         /**
          * Expose THIS machine's dev server at an authenticated public URL, via an SSH
          * reverse tunnel to `host` (`tosijs-tunnel`).
@@ -628,20 +630,23 @@ export interface SiteConfig {
          */
         tunnel?: {
             /**
-             * Port to bind on the remote box (loopback there). Defaults to a value derived
-             * from the project name (FNV-1a into 9000-9899) so two projects sharing a host do
-             * not collide — a flat default meant the second project's tunnel silently
-             * attached to the first one's.
+             * Port to bind on the remote box (loopback there), if no other project has it. Defaults to
+             * a free one: it starts from a number derived from the project name, and skips any that is
+             * in use or that another project's address points at.
              */
             remotePort?: number;
             /**
              * Local loopback port the tunnel forwards TO. Requests arriving here are treated
              * as remote — writes always require a session — because which socket a request
              * landed on is not something a client can forge, unlike a header. Defaults to
-             * `port + 1`.
+             * `port + 1`, or a free one when that is taken.
              */
             localPort?: number;
-            /** the authenticated public URL that fronts it */
+            /**
+             * The authenticated public URL that fronts it. Defaults to `<name>.edit.<domain>`, from the
+             * config's `name` and the box's domain, so `tunnel: {}` is a whole configuration. On a machine
+             * with `PREVIEW_TUNNEL=auto` in its preview settings, `bun start` then opens the tunnel too.
+             */
             url?: string;
             /**
              * Require a valid session even to VIEW the tunnelled workspace.
@@ -685,6 +690,7 @@ export interface SiteConfig {
              * The view key is the static previews' invite secret, so by default everyone you have
              * invited to the previews can also read this workspace while it is up, even with
              * `requireToken`. Set `false` (or rotate the invite secret) if that is not what you want.
+             * A dev server that opened its own tunnel (`PREVIEW_TUNNEL=auto`) never accepts it.
              */
             globalKeys?: boolean | 'view';
             /**

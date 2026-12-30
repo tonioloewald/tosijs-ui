@@ -4,12 +4,14 @@ declare const MapBox_base: import("tosijs").WithAttributes<{
     token: string;
     mapStyle: string;
     name: string;
+    disabled: boolean;
 }>;
 export declare class MapBox extends MapBox_base {
+    #private;
     static preferredTagName: string;
     static formAssociated: boolean;
     value: string;
-    formDisabledCallback(disabled: boolean): void;
+    formDisabledCallback(): void;
     formResetCallback(): void;
     content: HTMLDivElement;
     get map(): any;

@@ -62,7 +62,6 @@ export declare class TosiCssValue extends TosiCssValue_base {
     private halfTyped;
     private handleInput;
     private syncFrom;
-    private probe;
     /** What a colour comes to here, as `#rrggbb` or `#rrggbbaa`. */
     private resolveColor;
     private resolveLength;

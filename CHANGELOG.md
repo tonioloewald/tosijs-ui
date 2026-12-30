@@ -1,5 +1,79 @@
 # Changelog
 
+## 1.21.4
+
+> **If you tunnel several projects through one box, upgrade all of them.** In every version up to
+> 1.21.3, a tunnel could lead one project's address to another project's dev server. Who gets in was
+> still up to the server they reached. A project on an older version can still take a port that is
+> another one's.
+>
+> **`bun start` can put your dev server online by itself.** If you have a preview host, set
+> `PREVIEW_TUNNEL=auto` beside `PREVIEW_HOST` in `~/local-secrets/tosijs-preview.env`, once, and
+> `preview: { tunnel: {} }` in the site config. There is no address or port to choose and no second
+> command to keep running. **Off unless you set both.** The first covers every project you run on
+> that machine that has the second.
+
+### Fixed
+
+- **`tosijs-tunnel` could lead your address to another project** (#6098, #1599), in three ways:
+  - It forwarded to `localhost`, which `ssh` tries over IPv6 first: another project's dev server on
+    the same port number answered at your address. It now forwards to 127.0.0.1.
+  - The port on the box was picked blind, and the address pointed at it before it was had, so two
+    projects could cross. It now takes a port that no other project has, and points the address at
+    it only once it is open. A port set by hand is used only if no other project's address points at
+    it. An address that is another project's is refused.
+  - A tunnel opened with `--config` for a project elsewhere went over to the dev server of the
+    folder it was started in. An address leads to one project now, wherever it is opened from.
+- **A tunnel is announced when its address leads to this dev server**, which it asks, and not before.
+- **A dropped tunnel opens again by itself**, and a stopped dev server behind it is one line, not one
+  for every request (#1509). It follows a dev server that comes back on another port, and closes
+  while there is none.
+- **The code from `tosijs-tunnel --link` works at your preview host's own page** (`dev.example.com`),
+  as the 30-day kind always did, and the command says where to type it. That page is the shorter one
+  to type on a headset, and it answered that no link had the code (#6097).
+- `tosijs-tunnel --close` and `--status` mean the tunnel of the checkout they are run in. Two
+  checkouts of one project could see and close each other's.
+- A tunnel's `ssh` ends with what opened it, however that ends.
+- A dev server whose tunnel port is taken (`PORT` + 1) listens on a free one, instead of having no
+  tunnel.
+- The commands find a site config named after its project, like `my-project-site.config.ts`, if there
+  is just one (#6095).
+- A route that the box's Caddy didn't take up is put back, so that the next try does it again.
+- **`<tosi-otp>` stayed disabled for good** once a fieldset it is in had been disabled, as a form's
+  often is while it is sent. It is now disabled with its fieldset, and only as long (#4361). The
+  next tosijs needs this fix: with an older tosijs-ui, the field there looks enabled in a disabled
+  fieldset.
+- A brace in a project's name can't have the box fill in one of its settings on the page it shows
+  while a workspace is offline.
+
+### New
+
+- **A dev server opens its own tunnel** (#6097), when the machine and the project both say so. It says
+  where the site is, who gets in, and how to get a code, and prints neither link nor code. See
+  [A tunnel that opens with the dev server](https://ui.tosijs.net/doc-site-system/#a-tunnel-that-opens-with-the-dev-server).
+  - Links, codes, edit passes, and your visitor check work on it as on one you open yourself. **The
+    invite to your static previews doesn't**: whoever was ever sent one could otherwise read every
+    workspace that opens by itself (#6114).
+  - It opens only what stays locked, and only on your own box. Its settings, keys, and visitor check
+    come from your own settings file, not from the environment, where a project's `.env` is.
+  - `PREVIEW_TUNNEL_OPENED` runs a command of yours when it opens.
+- `tunnel.url` is optional: without it the address is `<name>.edit.<the box's domain>`.
+- The dev server names `tosijs-checklist` when it starts, so that an agent that hasn't met
+  [test checklists](https://ui.tosijs.net/doc-site-system/#test-checklists) finds them.
+- `preview.caddySitesDir`, which the commands already read, is in `SiteConfig`'s type.
+
+### What moved in the tunnel's security
+
+- A dev server can open an `ssh` connection by itself, when you have set it to.
+- `/__alive?reach=…`, over the tunnel, answers with a proof of which dev server it is. It needs no
+  session, and says nothing else.
+- `/__devlink`, which is for this machine only, takes the address a link is for.
+- Who gets into a tunnel you open by hand, and what an edit link, a view link, or a visitor may do,
+  didn't change. A tunnel that opens by itself doesn't accept the view key (`PREVIEW_TOKEN`).
+- Every address the dev server answers is now tested, over the tunnel, against everyone who might
+  try it: strangers, preview invites, forged, expired, and revoked passes, share links, vouched-for
+  visitors, and editors. A new address that isn't in that table fails the tests.
+
 ## 1.21.3
 
 ### Fixed

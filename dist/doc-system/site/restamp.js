@@ -16,7 +16,7 @@ rewrites the stamp in every page. It is for a site with NO `bundleEntry`: one th
 */
 import * as path from 'path';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'fs';
-import { assetStampInputs, computeAssetStamp } from './asset-stamp.js';
+import { assetStampInputs, computeAssetStamp, isOffSite, } from './asset-stamp.js';
 import { bundleRegistrations } from './host-preset.js';
 import { liveFenceLanguages, misconfigured } from './build-warnings.js';
 import { registerSiteDialects } from './orchestrator.js';
@@ -73,7 +73,7 @@ export function servedBundleProblem(source, subject, docsHaveExamples, fix = `th
  */
 export async function restampSite(config) {
     const scriptUrl = config.scriptUrl ?? '/iife.js';
-    if (/^(https?:)?\/\//.test(scriptUrl)) {
+    if (isOffSite(scriptUrl)) {
         throw new Error(`restampSite: scriptUrl is ${scriptUrl}, which this build does not serve; there is no local bundle to stamp.`);
     }
     const publicDir = path.resolve(config.outputDir ?? 'docs');
@@ -110,7 +110,7 @@ export async function restampSite(config) {
     if (!previous) {
         throw new Error(`restampSite: no page in ${publicDir} loads ${scriptName}?v=…, so there is nothing to re-stamp. Run buildSite first.`);
     }
-    const { stamp, missing } = await computeAssetStamp(assetStampInputs(publicDir, scriptName), previous);
+    const { stamp, missing } = await computeAssetStamp(assetStampInputs(publicDir, scriptUrl), previous);
     if (missing.length) {
         throw new Error(`restampSite: missing asset(s) the stamp covers: ${missing.join(', ')}`);
     }

@@ -150,6 +150,7 @@ import { chainPressable, chainPressed, chainRadius, enablePressFeedback, chainTe
 import { tosiLocalized } from './localize.js';
 import { splitCaptionIcon } from './caption-icon.js';
 import { DELEGATES_FOCUS, accessibleName, keepNamed, setAttr } from './a11y.js';
+import { isDisabled, markupValue } from './form-control.js';
 const { div, slot, span, input } = elements;
 /*
 The colours fall back to the theme's (`--tosi-*`, which `createTheme` and the presets set), then
@@ -176,6 +177,7 @@ export class TosiSegmented extends withAttributes({
     placeholder: 'Please specify…',
     localized: false,
     required: false,
+    disabled: false,
 }) {
     static preferredTagName = 'tosi-segmented';
     static formAssociated = true;
@@ -194,12 +196,11 @@ export class TosiSegmented extends withAttributes({
     }
     value = '';
     // Form-associated lifecycle callbacks
-    formDisabledCallback(disabled) {
-        // Could add disabled support here
-        void disabled;
+    formDisabledCallback() {
+        this.queueRender();
     }
     formResetCallback() {
-        this.value = '';
+        this.value = markupValue(this);
     }
     get values() {
         return (this.value || '')
@@ -219,6 +220,10 @@ export class TosiSegmented extends withAttributes({
         },
         ':host, :host::part(options)': {
             flexDirection: varDefault.segmentedDirection('row'),
+        },
+        ':host(:disabled)': {
+            pointerEvents: 'none',
+            opacity: varDefault.disabledOpacity(0.6),
         },
         ':host .option': {
             display: 'inline-grid',
@@ -299,6 +304,7 @@ export class TosiSegmented extends withAttributes({
     // segment while `input.checked` (and `value`) are already correct.
     syncCurrent() {
         const { values, isOtherValue, multiple } = this;
+        const disabled = isDisabled(this);
         const all = this.#options();
         let tabStop;
         for (const option of all) {
@@ -313,7 +319,8 @@ export class TosiSegmented extends withAttributes({
         // Checkboxes are a stop each.
         tabStop ??= all[0];
         for (const option of all) {
-            option.tabIndex = multiple || option === tabStop ? 0 : -1;
+            // Disabled, none of them takes the focus: without a tabindex a <span> doesn't.
+            setAttr(option, 'tabindex', disabled ? null : multiple || option === tabStop ? '0' : '-1');
         }
     }
     // Set while an arrow key makes the choice: "other" then shows its field without taking the
@@ -350,7 +357,7 @@ export class TosiSegmented extends withAttributes({
     };
     handleClick = (event) => {
         // The click made below, on its way up.
-        if (event.target instanceof HTMLInputElement)
+        if (event.target instanceof HTMLInputElement || isDisabled(this))
             return;
         const option = event.target.closest('.option');
         option?.querySelector('input')?.click();
@@ -358,7 +365,7 @@ export class TosiSegmented extends withAttributes({
     handleKey = (event) => {
         // Not from the field for "other": its arrows move its caret.
         const option = event.target.closest('.option');
-        if (!option)
+        if (!option || isDisabled(this))
             return;
         const all = this.#options();
         const at = all.indexOf(option);
@@ -441,9 +448,6 @@ export class TosiSegmented extends withAttributes({
             this._choices = parseChoices(choicesAttr);
         }
         const { options } = this.parts;
-        if (this.name === '') {
-            this.name = this.instanceId;
-        }
         options.addEventListener('change', this.handleChange);
         options.addEventListener('keydown', this.handleKey);
         options.addEventListener('click', this.handleClick);
@@ -484,6 +488,8 @@ export class TosiSegmented extends withAttributes({
         const isChecked = (value) => values.includes(value) || (value === '' && isOtherValue);
         options.setAttribute('role', multiple ? 'group' : 'radiogroup');
         this.#nameGroup();
+        setAttr(options, 'aria-disabled', isDisabled(this) ? 'true' : null);
+        custom.disabled = isDisabled(this);
         setAttr(options, 'aria-required', !multiple && this.required ? 'true' : '');
         // Idempotent: rebuild the options ONLY when the choices changed; otherwise reconcile
         // `checked` in place. Re-creating them every render (previously avoided by a
@@ -515,7 +521,8 @@ export class TosiSegmented extends withAttributes({
             this.#options().forEach((option) => option.remove());
             options.prepend(...choices.map((choice) => span({ class: 'option', role: type }, input({
                 type,
-                name: this.name,
+                // Radio buttons are one choice by their name. Only the control's own is sent.
+                name: this.name || this.instanceId,
                 value: choice.value,
                 checked: isChecked(choice.value),
                 tabIndex: -1,

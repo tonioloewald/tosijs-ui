@@ -13,6 +13,7 @@ declare const TosiSegmented_base: import("tosijs").WithAttributes<{
     placeholder: string;
     localized: boolean;
     required: boolean;
+    disabled: boolean;
 }>;
 export declare class TosiSegmented extends TosiSegmented_base {
     #private;
@@ -22,7 +23,7 @@ export declare class TosiSegmented extends TosiSegmented_base {
     get choices(): Choice[];
     set choices(v: Choice[] | string);
     value: string;
-    formDisabledCallback(disabled: boolean): void;
+    formDisabledCallback(): void;
     formResetCallback(): void;
     get values(): string[];
     content: () => (HTMLDivElement | HTMLSlotElement)[];
@@ -34,6 +35,10 @@ export declare class TosiSegmented extends TosiSegmented_base {
         };
         ':host, :host::part(options)': {
             flexDirection: string;
+        };
+        ':host(:disabled)': {
+            pointerEvents: string;
+            opacity: string;
         };
         ':host .option': {
             backgroundImage: string;

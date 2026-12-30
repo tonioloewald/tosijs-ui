@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="../doc-system.css?v=681e4f012d02" data-tosi-doc-system />
+  <link rel="stylesheet" href="../doc-system.css?v=ed642426f578" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>Doc-Site System — tosijs-ui</title>
   <meta name="description" content="How tosijs-ui&#39;s static, pre-rendered, hydrating documentation-site system works — and how to adopt it (tosijs-ui/site) in your own project." />
@@ -43,13 +43,13 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://ui.tosijs.net/og/index.webp" />
   <meta name="twitter:image:alt" content="Doc-Site System — tosijs-ui" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Doc-Site System","description":"How tosijs-ui's static, pre-rendered, hydrating documentation-site system works — and how to adopt it (tosijs-ui/site) in your own project.","url":"https://ui.tosijs.net/doc-site-system/","inLanguage":"en","image":"https://ui.tosijs.net/og/index.webp","dateModified":"2026-12-29T01:24:42+02:00","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Doc-Site System","description":"How tosijs-ui's static, pre-rendered, hydrating documentation-site system works — and how to adopt it (tosijs-ui/site) in your own project.","url":"https://ui.tosijs.net/doc-site-system/","inLanguage":"en","image":"https://ui.tosijs.net/og/index.webp","dateModified":"2026-12-30T14:34:55.503Z","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Documentation System","item":"https://ui.tosijs.net/documentation-system/"},{"@type":"ListItem","position":2,"name":"Doc-Site System","item":"https://ui.tosijs.net/doc-site-system/"}]}</script>
   <link rel="icon" href="../favicon.svg" />
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="../docs.json?v=6b14cae01754" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
+  <tosi-doc-system docs="../docs.json?v=c260f071e0f3" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
   <article class="doc-content" data-doc="doc-site-system.md">
 <!--{"order":30,"title":"Doc-Site System","description":"How tosijs-ui's static, pre-rendered, hydrating documentation-site system works — and how to adopt it (tosijs-ui/site) in your own project.","parent":"Documentation System"}-->
 
@@ -1174,7 +1174,8 @@ tosijs-checklist <span class="token function">clear</span>
   <span class="token punctuation">]</span>
 <span class="token punctuation">}</span>
 </code></pre>
-<p>A list may give <code>items</code> directly, without sections. An item can be just text; if it has no <code>id</code>,
+<p>The dev server names the command when it starts, for an agent that hasn&#39;t met it. A list may give
+<code>items</code> directly, without sections. An item can be just text; if it has no <code>id</code>,
 it is numbered (<code>s1-2</code>). Its <code>url</code> must be a site path or an http(s) URL, since it becomes an
 <strong>Open</strong> link.</p>
 <p>While a list is waiting, every page the dev server serves shows a badge, such as &quot;2 checks
@@ -1717,6 +1718,52 @@ routes — which is what lets one small VPS front many projects.</p>
 <td>session, always</td>
 </tr>
 </tbody></table>
+<h5 id="a-tunnel-that-opens-with-the-dev-server">A tunnel that opens with the dev server</h5>
+<p>With a <a href="#host-bootstrap--do-this-once-per-box">preview host</a> set up, <code>bun start</code> can open the
+tunnel itself. It takes two settings, one from each side:</p>
+<ol>
+<li><strong>The project allows a public address</strong>, in its site config: <code>preview: { tunnel: {} }</code>. Nothing
+more is needed. The address is <code>&lt;name&gt;.edit.&lt;the box&#39;s domain&gt;</code>, from the config&#39;s <code>name</code>, and the
+ports are found for you.</li>
+<li><strong>The machine opens tunnels by itself</strong>, set once beside <code>PREVIEW_HOST</code> in
+<code>~/local-secrets/tosijs-preview.env</code>:</li>
+</ol>
+<pre><code class="language-bash" data-highlighted><span class="token assign-left variable">PREVIEW_TUNNEL</span><span class="token operator">=</span>auto
+</code></pre>
+<p>The dev server then says where the site is, and who gets in:</p>
+<pre><code>🌍 https://my-project.edit.dev.example.com
+   Nobody gets in without a link: `tosijs-tunnel --link --share` makes one, to look.
+   To edit from a device, or where signing in is awkward (a headset): `tosijs-tunnel --link` gives a code.
+</code></pre>
+<p>It takes a few seconds, and a little longer the first time, when the address gets its certificate.
+The line comes when the address really leads to this server. It prints no link and no code, so its
+output is safe in an agent&#39;s transcript. The tunnel closes when the dev server does, reopens by
+itself after a dropped connection, and <code>tosijs-tunnel --close</code> closes it until the next start.</p>
+<p><strong>Who gets in</strong> is whoever you gave a link, a code, or an <a href="#global-keys--one-link-for-every-workspace">edit pass</a>
+to, and whoever your <a href="#let-another-service-vouch-for-a-visitor">visitor check</a> vouches for. <strong>A static
+preview&#39;s invite doesn&#39;t open it</strong>, as it does a tunnel you open by hand: you may have sent those to
+anyone, and nobody decided to show them this workspace. To let somebody look, <code>tosijs-tunnel --link --share</code>. Everything else is as described below.</p>
+<p><strong>What the machine&#39;s yes covers.</strong> Every project you run here that allows a tunnel, a repo you have
+just cloned too. So it opens only what stays locked, and only on your own box:</p>
+<ul>
+<li>A site that anyone may read (<code>requireToken: false</code>) isn&#39;t opened.</li>
+<li>An address in the config that isn&#39;t under your box&#39;s domain isn&#39;t used, and neither is a host
+that only the repo names.</li>
+<li>The machine&#39;s settings are read from that file and not from the environment, where a project&#39;s own
+<code>.env</code> would count as yours.</li>
+</ul>
+<p>An address makes the project&#39;s name public: see &quot;What the hostname discloses&quot; below. To take one
+back, remove its route from the box: <code>/srv/preview/_sites/&lt;name&gt;-tunnel.caddy</code>, then
+<code>systemctl reload caddy</code>.</p>
+<p>It is not opened in CI, in a test run, with <code>DEV_NO_TUNNEL</code> set, or when <code>PORT</code> is in the
+environment: that is how a second server is started, for a test lane say, and it would take the
+address from the first. The dev server says so, and <code>tosijs-tunnel</code> still opens it.</p>
+<p><strong>Tell another tool that it is open</strong>, a board that links to your workspaces, say, with a command
+beside the others. It is run once at each launch, without a shell, and <code>{name}</code> and <code>{url}</code> are the
+project&#39;s:</p>
+<pre><code class="language-bash" data-highlighted><span class="token assign-left variable">PREVIEW_TUNNEL_OPENED</span><span class="token operator">=</span>my-board address <span class="token punctuation">{</span>name<span class="token punctuation">}</span> <span class="token string">"Dev server"</span> <span class="token punctuation">{</span>url<span class="token punctuation">}</span>
+</code></pre>
+<h5 id="by-hand">By hand</h5>
 <pre><code class="language-bash" data-highlighted>tosijs-tunnel            <span class="token comment"># open the tunnel (foreground; Ctrl-C closes it)</span>
 tosijs-tunnel <span class="token parameter variable">--status</span>   <span class="token comment"># is one already up?</span>
 tosijs-tunnel <span class="token parameter variable">--link</span>     <span class="token comment"># print a fresh edit link + its 8-letter code (5 min)</span>
@@ -1744,7 +1791,7 @@ omits them.</p>
 </thead>
 <tbody><tr>
 <td><code>tunnel.url</code></td>
-<td>—</td>
+<td><code>&lt;name&gt;.edit.&lt;box&#39;s domain&gt;</code></td>
 <td>the authenticated public URL fronting the workspace</td>
 </tr>
 <tr>
@@ -1774,12 +1821,12 @@ omits them.</p>
 </tr>
 <tr>
 <td><code>tunnel.remotePort</code></td>
-<td>derived from the project name</td>
-<td>loopback port on the box; derived (FNV-1a into 9000-9899) so two projects can&#39;t collide</td>
+<td>a free one</td>
+<td>loopback port on the box, used if no other project has it. There is seldom a reason to set it</td>
 </tr>
 <tr>
 <td><code>tunnel.localPort</code></td>
-<td><code>port + 1</code></td>
+<td><code>port + 1</code>, or a free one</td>
 <td>the loopback port the tunnel forwards to</td>
 </tr>
 </tbody></table>
@@ -1788,11 +1835,18 @@ listener only when the site config has a <code>preview.tunnel</code> block (an e
 do), and it records the port it bound, or why it could not bind it, in the build lock it holds
 for the project. <code>tosijs-tunnel</code> reads that record and refuses to open unless a live dev server
 of this project vouches for the port it is about to forward. Asking the port itself cannot tell
-you whose server answers. The default <code>port + 1</code> is also the dev port of a project on the
-next port number, so on a machine with several projects, give each one its own
-<code>tunnel.localPort</code>. <code>tosijs-tunnel --status</code> prints the reason it would refuse. An explicit
-<code>--local-port=</code> is forwarded as given, for a site served by something other than the dev
-server, and the bin says that it did not check it.</p>
+you whose server answers. When <code>port + 1</code> is taken, as it is beside a project on the next port
+number, the dev server listens on any free port. <code>tosijs-tunnel --status</code> prints the reason it
+would refuse. An explicit <code>--local-port=</code> is forwarded as given, for a site served by something
+other than the dev server, and the bin says that it did not check it.</p>
+<p><strong>An address leads to one project.</strong> The tunnel is forwarded first, on a port that no other project&#39;s
+address points at, and only then does the address point at it. That goes for a port you set too: if
+another project has it, a free one is used, and you are told. An address that is another project&#39;s is
+refused. Then the address itself is asked, and it is announced when this very dev server answers.
+Projects on versions before 1.21.4 don&#39;t check, so upgrade every project that uses the box.</p>
+<p><strong>It follows the dev server.</strong> The tunnel closes when the server stops, opens again when it is back,
+on whatever port, and reconnects by itself after a dropped connection. There is one for each
+checkout, which <code>--status</code> and <code>--close</code> mean, whatever else is running.</p>
 <h4 id="global-keys--one-link-for-every-workspace">Global keys — one link for every workspace</h4>
 <p>The links above hand one workspace to one device, so every extra project means another
 redemption, and a link only brings its browser back after a restart for a day. With several
@@ -1904,7 +1958,8 @@ one device&#39;s edit access.</p>
 30-day cookie) can also read every workspace that accepts the view key while it is up,
 <code>requireToken</code> or not. That is what &quot;global view&quot; means here; if some of those people should
 not see live work, set <code>tunnel.globalKeys: false</code> on that project, or rotate the invite
-secret. The cookie is
+secret. A workspace that <a href="#a-tunnel-that-opens-with-the-dev-server">opened its own tunnel</a> never
+accepts the view key. The cookie is
 <code>HttpOnly</code> and <code>Secure</code>, it goes only to hosts under your preview domain, and a page on one of
 them cannot use it to write to another: source and data writes over the tunnel are refused
 unless they come from the workspace&#39;s own origin (sibling hosts are the same <em>site</em>, so
@@ -1982,7 +2037,7 @@ them on another:</p>
 <pre><code>🔗 Edit link — usable on more than one device for 5 min, then it expires:
    https://myproject.edit.dev.example.com/?t=JCYGCCVX
 
-   code:  JCYGCCVX   (case-insensitive)
+   code:  JCYG CCVX   (type it into the box at dev.example.com; case doesn&#39;t matter)
 </code></pre>
 <p>It is <strong>letters only, no digits</strong> — and that last part is the point. On a headset the
 letter↔number switch is a trip to a different keyboard page, and a reported XR session minted
@@ -2023,7 +2078,7 @@ deliberate. Redeeming a link <em>while someone is attacking the endpoint</em> is
 to hold is that brute force fails hard, and it does. Note where the security actually comes
 from: the <strong>slot</strong> sets the guess rate, the queue depth only decides how a burst is absorbed.</p>
 <h4 id="short-links-devexamplecomcode-or-type-the-code-into-the-box">Short links: <code>dev.example.com/&lt;CODE&gt;</code>, or type the code into the box</h4>
-<p>A <code>--global</code> link names its workspace (<code>https://ui.edit.dev.example.com/?t=RCQAMHFX</code>), and on a
+<p>An edit link names its workspace (<code>https://ui.edit.dev.example.com/?t=RCQAMHFX</code>), and on a
 headset <code>/</code>, <code>=</code> and digits are each a trip to another keyboard page. So the tunnel also tells
 the box which workspace minted the code, and prints a short form with the code in two groups,
 which are easier to hold in your head than eight letters:</p>
@@ -2031,7 +2086,7 @@ which are easier to hold in your head than eight letters:</p>
    https://ui.edit.dev.example.com/?t=RCQAMHFX
    https://dev.example.com/RCQAMHFX   (the same link, shorter)
 
-   code:  RCQA MHFX   (case-insensitive; or open dev.example.com and type it into the box)
+   code:  RCQA MHFX   (type it into the box at dev.example.com; case doesn&#39;t matter)
 </code></pre>
 <p>On a headset, the shortest route is to open <code>dev.example.com</code> (letters and dots only) and type
 the eight letters into the box on the page that opens. That box is on the page a browser
@@ -2041,9 +2096,9 @@ a host under your preview domain. <code>?t=&lt;code&gt;</code> at the root, or o
 <p>How it works: <code>tosijs-tunnel</code> writes <code>/srv/preview/_codes/&lt;CODE&gt;</code> on the box, holding the full
 link, and sweeps codes past their five minutes. The box&#39;s gate page (<code>deploy/gate-page.html</code>,
 embedded by <code>tosijs-caddy-install</code>) reads it and goes there, so the code is still redeemed by
-the dev server that minted it, once, at the rate above. Only links from <code>--link --global</code> and
-the ones printed at tunnel start are recorded; a plain <code>--link</code> opens one workspace and its
-link already names it.</p>
+the dev server that minted it, at the rate above. The codes of <code>--link</code>, of <code>--link --global</code>, and
+of the links printed at tunnel start are recorded. A <code>--share</code> link&#39;s is not: it lasts longer than
+the box keeps a code, so it works at the workspace&#39;s own address only, and the command says so.</p>
 <p><strong>What it costs.</strong> The box answers &quot;is this a live code?&quot; with no rate limit in front, so a
 guesser can test codes there faster than at the workspace. At a sustained 2,000 requests a
 second for a code&#39;s whole five minutes, the odds of hitting a given live code are about <strong>1 in
@@ -3018,6 +3073,6 @@ exports.</p>
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="../hydrate-mvkw6vyz.js"></script>
+  <script type="module" src="../hydrate-ty5atqmf.js"></script>
 </body>
 </html>

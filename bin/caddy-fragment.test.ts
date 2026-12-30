@@ -27,10 +27,16 @@ const tool = (name: string, script: string) => {
 }
 tool(
   'ssh',
-  `shift\nexec sh -c "$(printf '%s' "$*" | sed "s|/etc/caddy|${box}|g")"`
+  `while [ "$1" = -o ]; do shift 2; done; shift\nexec sh -c "$(printf '%s' "$*" | sed "s|/etc/caddy|${box}|g")"`
 )
-tool('scp', 'shift; exec cp "$1" "${2#*:}"')
-tool('systemctl', `echo "$*" >> "${box}/reloads"`)
+tool(
+  'scp',
+  'while [ "$2" ] && [ "$3" ]; do shift; done; exec cp "$1" "${2#*:}"'
+)
+tool(
+  'systemctl',
+  `echo "$*" >> "${box}/reloads"; if [ -f "${box}/stuck" ]; then rm "${box}/stuck"; exit 1; fi`
+)
 tool(
   'caddy',
   `cd "${sites}"
@@ -155,4 +161,17 @@ test('a fragment that does not validate is taken back out, and what it replaced 
   expect(
     await register('neighbour', fragment('next.example.test'))
   ).toMatchObject({ ok: true })
+})
+
+test('a reload that fails puts the route back, so that the next try does it all again', async () => {
+  const before = fragment('plain.example.test')
+  expect(await register('plain', before)).toMatchObject({ ok: true })
+  writeFileSync(path.join(box, 'stuck'), '')
+  const moved = fragment('plain.example.test', '\n')
+  const failed = await register('plain', moved)
+  expect(failed.ok).toBe(false)
+  expect(failed.said).toContain('is not live')
+  expect(have()['plain-tunnel.caddy']).toBe(before)
+  expect(await register('plain', moved)).toMatchObject({ ok: true })
+  expect(have()['plain-tunnel.caddy']).toBe(moved)
 })
