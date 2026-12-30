@@ -726,6 +726,7 @@ export interface SiteConfig {
        * The view key is the static previews' invite secret, so by default everyone you have
        * invited to the previews can also read this workspace while it is up, even with
        * `requireToken`. Set `false` (or rotate the invite secret) if that is not what you want.
+       * A dev server that opened its own tunnel (`PREVIEW_TUNNEL=auto`) never accepts it.
        */
       globalKeys?: boolean | 'view'
       /**

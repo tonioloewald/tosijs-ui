@@ -1529,10 +1529,14 @@ The dev server then says where the site is, and who gets in:
 
 It takes a few seconds, and a little longer the first time, when the address gets its certificate.
 The line comes when the address really leads to this server. It prints no link and no code, so its
-output is safe in an agent's transcript. Everything else about the tunnel is as described below: who
-gets in, what a link opens, and how to take a code by hand. The tunnel closes when the dev server
-does, reopens by itself after a dropped connection, and `tosijs-tunnel --close` closes it until the
-next start.
+output is safe in an agent's transcript. The tunnel closes when the dev server does, reopens by
+itself after a dropped connection, and `tosijs-tunnel --close` closes it until the next start.
+
+**Who gets in** is whoever you gave a link, a code, or an [edit pass](#global-keys--one-link-for-every-workspace)
+to, and whoever your [visitor check](#let-another-service-vouch-for-a-visitor) vouches for. **A static
+preview's invite doesn't open it**, as it does a tunnel you open by hand: you may have sent those to
+anyone, and nobody decided to show them this workspace. To let somebody look, `tosijs-tunnel --link
+--share`. Everything else is as described below.
 
 **What the machine's yes covers.** Every project you run here that allows a tunnel, a repo you have
 just cloned too. So it opens only what stays locked, and only on your own box:
@@ -1733,7 +1737,8 @@ one device's edit access.
 30-day cookie) can also read every workspace that accepts the view key while it is up,
 `requireToken` or not. That is what "global view" means here; if some of those people should
 not see live work, set `tunnel.globalKeys: false` on that project, or rotate the invite
-secret. The cookie is
+secret. A workspace that [opened its own tunnel](#a-tunnel-that-opens-with-the-dev-server) never
+accepts the view key. The cookie is
 `HttpOnly` and `Secure`, it goes only to hosts under your preview domain, and a page on one of
 them cannot use it to write to another: source and data writes over the tunnel are refused
 unless they come from the workspace's own origin (sibling hosts are the same *site*, so

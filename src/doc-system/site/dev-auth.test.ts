@@ -1740,6 +1740,38 @@ describe('global keys', () => {
     expect(resolveGlobalKeys(false, secrets).keys).toEqual({})
   })
 
+  test('where a dev server opens its own tunnel, the view key opens nothing', () => {
+    // It is the static previews' invite: whoever was ever sent one holds it (#6114).
+    const own = resolveGlobalKeys(undefined, secrets, { opensItself: true })
+    expect(own).toEqual({ keys: { ...keys, viewOpens: false }, problems: [] })
+    const invite = `tosi_preview=${VIEW}`
+    expect(globalKeyAccess(invite, own.keys, cleared)).toBe(null)
+    expect(globalKeyAccess(PASS, own.keys, cleared)).toBe('edit')
+    // A revoked device mostly has the invite as well.
+    const revoked = { now: NOW, revoked: new Set(['device0001']) }
+    expect(globalKeyAccess(`${PASS}; ${invite}`, own.keys, revoked)).toBe(null)
+    expect(globalKeyAccess(`${PASS}; ${invite}`, keys, revoked)).toBe('view')
+
+    // No link hands over what opens nothing, but an edit link's browser gets it for the rest.
+    expect(grantCookies({ key: 'view', domain: DOMAIN }, own.keys)).toEqual([])
+    expect(
+      grantCookies(
+        { key: 'edit', domain: DOMAIN, device: 'device0001' },
+        own.keys,
+        NOW
+      )[1]
+    ).toStartWith(`${invite};`)
+
+    // Every invite would still sign a pass, if the two keys were one.
+    const same = resolveGlobalKeys(
+      undefined,
+      { PREVIEW_EDIT_TOKEN: VIEW, PREVIEW_TOKEN: VIEW },
+      { opensItself: true }
+    )
+    expect(same.keys).toEqual({})
+    expect(same.problems[0]).toContain('equals')
+  })
+
   test('a setting that is none of true, false or view accepts neither key', () => {
     for (const bad of ['off', 'false', 'none', 0, null]) {
       const r = resolveGlobalKeys(bad, secrets)

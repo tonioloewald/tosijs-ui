@@ -1207,10 +1207,14 @@ export async function devServer(
   const machineSetting = (name: string) =>
     (auto.open ? undefined : process.env[name]) ?? readLocalSecret(name)
   const globalKeys = config.preview?.tunnel
-    ? resolveGlobalKeys(config.preview.tunnel.globalKeys, {
-        PREVIEW_TOKEN: machineSetting('PREVIEW_TOKEN'),
-        PREVIEW_EDIT_TOKEN: machineSetting('PREVIEW_EDIT_TOKEN'),
-      })
+    ? resolveGlobalKeys(
+        config.preview.tunnel.globalKeys,
+        {
+          PREVIEW_TOKEN: machineSetting('PREVIEW_TOKEN'),
+          PREVIEW_EDIT_TOKEN: machineSetting('PREVIEW_EDIT_TOKEN'),
+        },
+        { opensItself: auto.open }
+      )
     : { keys: {}, problems: [] }
 
   // Another service that may vouch for a visitor (visitor-check.ts); only over the tunnel.
@@ -3359,7 +3363,9 @@ export async function devServer(
                     },
                     globalKeys.keys
                   )
-                ? `this server does not accept the global ${key} key (see its launch warnings, or tunnel.globalKeys)`
+                ? key === 'view' && globalKeys.keys.viewOpens === false
+                  ? 'the view key does not open a workspace that opens its own tunnel, so no view link: `tosijs-tunnel --link --share` makes one for this workspace only'
+                  : `this server does not accept the global ${key} key (see its launch warnings, or tunnel.globalKeys)`
                 : null
         if (problem) {
           return new Response(JSON.stringify({ error: problem }), {

@@ -48,7 +48,9 @@
 - **A dev server opens its own tunnel** (#6097), when the machine and the project both say so. It says
   where the site is, who gets in, and how to get a code, and prints neither link nor code. See
   [A tunnel that opens with the dev server](https://ui.tosijs.net/doc-site-system/#a-tunnel-that-opens-with-the-dev-server).
-  - Who gets in is what it was. Links and codes work on it as on one you open yourself.
+  - Links, codes, edit passes, and your visitor check work on it as on one you open yourself. **The
+    invite to your static previews doesn't**: whoever was ever sent one could otherwise read every
+    workspace that opens by itself (#6114).
   - It opens only what stays locked, and only on your own box. Its settings, keys, and visitor check
     come from your own settings file, not from the environment, where a project's `.env` is.
   - `PREVIEW_TUNNEL_OPENED` runs a command of yours when it opens.
@@ -63,7 +65,11 @@
 - `/__alive?reach=…`, over the tunnel, answers with a proof of which dev server it is. It needs no
   session, and says nothing else.
 - `/__devlink`, which is for this machine only, takes the address a link is for.
-- Who gets in, and what an edit link, a view link, or a visitor may do, didn't change.
+- Who gets into a tunnel you open by hand, and what an edit link, a view link, or a visitor may do,
+  didn't change. A tunnel that opens by itself doesn't accept the view key (`PREVIEW_TOKEN`).
+- Every address the dev server answers is now tested, over the tunnel, against everyone who might
+  try it: strangers, preview invites, forged, expired, and revoked passes, share links, vouched-for
+  visitors, and editors. A new address that isn't in that table fails the tests.
 
 ## 1.21.3
 
