@@ -78,6 +78,78 @@ The browser can close a `<dialog>` without asking (a `<form method="dialog">` su
 repeated Escape without fresh user interaction in Chrome). Those cannot be refused; the dialog
 still calls `dialogWillClose` and resolves, so nothing waits forever.
 
+## What opens in a dialog
+
+A menu, a `<tosi-select>`'s list, or a tooltip opens above the dialog it is in, and closes with it.
+Shortcuts work there too, and one with no modifier, such as `x`, is left alone in a field.
+
+```html
+<button class="open">Send a parcel</button>
+<tosi-dialog>
+  <h3 slot="header">Send a parcel</h3>
+  <div class="parcel">
+    <label>
+      <span>To</span>
+      <tosi-select options="Finland,France,Japan,New Zealand" value="Finland"></tosi-select>
+    </label>
+    <label>
+      <span>Reference</span>
+      <input placeholder="Try typing an x">
+    </label>
+    <tosi-menu title="Choose how fast">Speed</tosi-menu>
+    <div class="desk">
+      <div class="note">
+        A note. Drag its corner.
+        <tosi-sizer></tosi-sizer>
+      </div>
+    </div>
+    <output>Standard</output>
+  </div>
+</tosi-dialog>
+```
+```js
+const dialog = preview.querySelector('tosi-dialog')
+const output = preview.querySelector('output')
+const speed = (caption, shortcut) => ({
+  caption,
+  shortcut,
+  action() {
+    output.textContent = caption
+  },
+})
+preview.querySelector('tosi-menu').menuItems = [
+  speed('Standard', '⌘S'),
+  speed('Express', 'x'),
+]
+preview.querySelector('.open').addEventListener('click', () => dialog.showModal())
+```
+```css
+.parcel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+.parcel label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.parcel .desk {
+  position: relative;
+  width: 100%;
+  height: 110px;
+}
+.parcel .note {
+  position: absolute;
+  width: 160px;
+  height: 70px;
+  padding: 8px;
+  box-sizing: border-box;
+  box-shadow: inset 0 0 0 1px #8888;
+}
+```
+
 ## Static Functions
 
 `TosiDialog` provides static async functions to replace the built-in dialogs provided by

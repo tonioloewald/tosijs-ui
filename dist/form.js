@@ -278,6 +278,57 @@ form.addEventListener('reset', () => {
 })
 ```
 
+### Disabled while it is sent
+
+Put the controls in a `<fieldset>`, and disabling that disables all of them, as it does the browser's
+own. Enabling it brings each back as it was. A reset goes back to the values in the markup.
+
+```html
+<form class="booking">
+  <fieldset>
+    <legend>Book a table</legend>
+    <label>Where <tosi-select name="where" options="Inside,Terrace" value="Inside"></tosi-select></label>
+    <label>How many <tosi-segmented name="people" choices="2,4,6" value="2"></tosi-segmented></label>
+    <label>Occasion <tosi-tag-list name="tags" editable available-tags="birthday,quiet,dog" value="quiet"></tosi-tag-list></label>
+    <label>Last visit <tosi-rating name="rating" value="4"></tosi-rating></label>
+    <div class="send">
+      <button>Book</button>
+      <button type="reset">Reset</button>
+      <output>Not sent yet</output>
+    </div>
+  </fieldset>
+</form>
+```
+```js
+const form = preview.querySelector('form')
+const fieldset = form.querySelector('fieldset')
+const sent = form.querySelector('output')
+
+form.addEventListener('submit', async (event) => {
+  event.preventDefault()
+  const values = [...new FormData(form)]
+  fieldset.disabled = true
+  sent.textContent = 'Sending…'
+  await new Promise((resolve) => setTimeout(resolve, 2000))
+  sent.textContent = `Sent ${values.map(([, value]) => value).join(', ')}`
+  fieldset.disabled = false
+})
+```
+```css
+.booking fieldset {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.booking label,
+.booking .send {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+```
+
 ## Using formAssociated Components with tosi-form
 
 While the formAssociated components work with native `<form>` elements, using them with `<tosi-form>`

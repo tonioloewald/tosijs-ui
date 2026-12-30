@@ -43,13 +43,13 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://ui.tosijs.net/og/form.webp" />
   <meta name="twitter:image:alt" content="&lt;tosi-form&gt; forms with native validation — tosijs-ui" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"\u003ctosi-form> forms with native validation","description":"\u003ctosi-form> and \u003ctosi-field> build forms with native client-side validation and a submit callback that receives the form's values.","url":"https://ui.tosijs.net/form/","inLanguage":"en","image":"https://ui.tosijs.net/og/form.webp","dateModified":"2026-12-28T22:20:19+02:00","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"\u003ctosi-form> forms with native validation","description":"\u003ctosi-form> and \u003ctosi-field> build forms with native client-side validation and a submit callback that receives the form's values.","url":"https://ui.tosijs.net/form/","inLanguage":"en","image":"https://ui.tosijs.net/og/form.webp","dateModified":"2026-12-30T16:03:12.778Z","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Form Components","item":"https://ui.tosijs.net/form-components/"},{"@type":"ListItem","position":2,"name":"forms","item":"https://ui.tosijs.net/form/"}]}</script>
   <link rel="icon" href="../favicon.svg" />
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="../docs.json?v=ae7d3105b1c6" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
+  <tosi-doc-system docs="../docs.json?v=904f137a276c" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
   <article class="doc-content" data-doc="form.ts">
 <h1 id="forms">forms</h1>
 <p><code>&lt;tosi-form&gt;</code> and <code>&lt;tosi-field&gt;</code> can be used to quickly create forms complete with
@@ -308,6 +308,51 @@ form.addEventListener(&#39;submit&#39;, (e) =&gt; {
 form.addEventListener(&#39;reset&#39;, () =&gt; {
   TosiDialog.alert(&#39;Form has been reset&#39;, &#39;Reset&#39;)
 })
+</code></pre>
+<h3 id="disabled-while-it-is-sent">Disabled while it is sent</h3>
+<p>Put the controls in a <code>&lt;fieldset&gt;</code>, and disabling that disables all of them, as it does the browser&#39;s
+own. Enabling it brings each back as it was. A reset goes back to the values in the markup.</p>
+<pre><code class="language-html">&lt;form class=&quot;booking&quot;&gt;
+  &lt;fieldset&gt;
+    &lt;legend&gt;Book a table&lt;/legend&gt;
+    &lt;label&gt;Where &lt;tosi-select name=&quot;where&quot; options=&quot;Inside,Terrace&quot; value=&quot;Inside&quot;&gt;&lt;/tosi-select&gt;&lt;/label&gt;
+    &lt;label&gt;How many &lt;tosi-segmented name=&quot;people&quot; choices=&quot;2,4,6&quot; value=&quot;2&quot;&gt;&lt;/tosi-segmented&gt;&lt;/label&gt;
+    &lt;label&gt;Occasion &lt;tosi-tag-list name=&quot;tags&quot; editable available-tags=&quot;birthday,quiet,dog&quot; value=&quot;quiet&quot;&gt;&lt;/tosi-tag-list&gt;&lt;/label&gt;
+    &lt;label&gt;Last visit &lt;tosi-rating name=&quot;rating&quot; value=&quot;4&quot;&gt;&lt;/tosi-rating&gt;&lt;/label&gt;
+    &lt;div class=&quot;send&quot;&gt;
+      &lt;button&gt;Book&lt;/button&gt;
+      &lt;button type=&quot;reset&quot;&gt;Reset&lt;/button&gt;
+      &lt;output&gt;Not sent yet&lt;/output&gt;
+    &lt;/div&gt;
+  &lt;/fieldset&gt;
+&lt;/form&gt;
+</code></pre>
+<pre><code class="language-js">const form = preview.querySelector(&#39;form&#39;)
+const fieldset = form.querySelector(&#39;fieldset&#39;)
+const sent = form.querySelector(&#39;output&#39;)
+
+form.addEventListener(&#39;submit&#39;, async (event) =&gt; {
+  event.preventDefault()
+  const values = [...new FormData(form)]
+  fieldset.disabled = true
+  sent.textContent = &#39;Sending…&#39;
+  await new Promise((resolve) =&gt; setTimeout(resolve, 2000))
+  sent.textContent = `Sent ${values.map(([, value]) =&gt; value).join(&#39;, &#39;)}`
+  fieldset.disabled = false
+})
+</code></pre>
+<pre><code class="language-css">.booking fieldset {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.booking label,
+.booking .send {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 </code></pre>
 <h2 id="using-formassociated-components-with-tosi-form">Using formAssociated Components with tosi-form</h2>
 <p>While the formAssociated components work with native <code>&lt;form&gt;</code> elements, using them with <code>&lt;tosi-form&gt;</code>

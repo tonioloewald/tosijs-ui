@@ -1357,6 +1357,78 @@ The browser can close a `<dialog>` without asking (a `<form method="dialog">` su
 repeated Escape without fresh user interaction in Chrome). Those cannot be refused; the dialog
 still calls `dialogWillClose` and resolves, so nothing waits forever.
 
+## What opens in a dialog
+
+A menu, a `<tosi-select>`'s list, or a tooltip opens above the dialog it is in, and closes with it.
+Shortcuts work there too, and one with no modifier, such as `x`, is left alone in a field.
+
+```html
+<button class="open">Send a parcel</button>
+<tosi-dialog>
+  <h3 slot="header">Send a parcel</h3>
+  <div class="parcel">
+    <label>
+      <span>To</span>
+      <tosi-select options="Finland,France,Japan,New Zealand" value="Finland"></tosi-select>
+    </label>
+    <label>
+      <span>Reference</span>
+      <input placeholder="Try typing an x">
+    </label>
+    <tosi-menu title="Choose how fast">Speed</tosi-menu>
+    <div class="desk">
+      <div class="note">
+        A note. Drag its corner.
+        <tosi-sizer></tosi-sizer>
+      </div>
+    </div>
+    <output>Standard</output>
+  </div>
+</tosi-dialog>
+```
+```js
+const dialog = preview.querySelector('tosi-dialog')
+const output = preview.querySelector('output')
+const speed = (caption, shortcut) => ({
+  caption,
+  shortcut,
+  action() {
+    output.textContent = caption
+  },
+})
+preview.querySelector('tosi-menu').menuItems = [
+  speed('Standard', '⌘S'),
+  speed('Express', 'x'),
+]
+preview.querySelector('.open').addEventListener('click', () => dialog.showModal())
+```
+```css
+.parcel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+.parcel label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.parcel .desk {
+  position: relative;
+  width: 100%;
+  height: 110px;
+}
+.parcel .note {
+  position: absolute;
+  width: 160px;
+  height: 70px;
+  padding: 8px;
+  box-sizing: border-box;
+  box-shadow: inset 0 0 0 1px #8888;
+}
+```
+
 ## Static Functions
 
 `TosiDialog` provides static async functions to replace the built-in dialogs provided by
@@ -9448,6 +9520,57 @@ form.addEventListener('submit', (e) => {
 form.addEventListener('reset', () => {
   TosiDialog.alert('Form has been reset', 'Reset')
 })
+```
+
+### Disabled while it is sent
+
+Put the controls in a `<fieldset>`, and disabling that disables all of them, as it does the browser's
+own. Enabling it brings each back as it was. A reset goes back to the values in the markup.
+
+```html
+<form class="booking">
+  <fieldset>
+    <legend>Book a table</legend>
+    <label>Where <tosi-select name="where" options="Inside,Terrace" value="Inside"></tosi-select></label>
+    <label>How many <tosi-segmented name="people" choices="2,4,6" value="2"></tosi-segmented></label>
+    <label>Occasion <tosi-tag-list name="tags" editable available-tags="birthday,quiet,dog" value="quiet"></tosi-tag-list></label>
+    <label>Last visit <tosi-rating name="rating" value="4"></tosi-rating></label>
+    <div class="send">
+      <button>Book</button>
+      <button type="reset">Reset</button>
+      <output>Not sent yet</output>
+    </div>
+  </fieldset>
+</form>
+```
+```js
+const form = preview.querySelector('form')
+const fieldset = form.querySelector('fieldset')
+const sent = form.querySelector('output')
+
+form.addEventListener('submit', async (event) => {
+  event.preventDefault()
+  const values = [...new FormData(form)]
+  fieldset.disabled = true
+  sent.textContent = 'Sending…'
+  await new Promise((resolve) => setTimeout(resolve, 2000))
+  sent.textContent = `Sent ${values.map(([, value]) => value).join(', ')}`
+  fieldset.disabled = false
+})
+```
+```css
+.booking fieldset {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.booking label,
+.booking .send {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 ```
 
 ## Using formAssociated Components with tosi-form

@@ -43,13 +43,13 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://ui.tosijs.net/og/dialog.webp" />
   <meta name="twitter:image:alt" content="&lt;tosi-dialog&gt; modal dialogs and prompts — tosijs-ui" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"\u003ctosi-dialog> modal dialogs and prompts","description":"\u003ctosi-dialog> wraps the native \u003cdialog> element with an OK button, a footer slot, and promise-based alert, confirm and prompt helpers.","url":"https://ui.tosijs.net/dialog/","inLanguage":"en","image":"https://ui.tosijs.net/og/dialog.webp","dateModified":"2026-12-29T07:32:55+02:00","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"\u003ctosi-dialog> modal dialogs and prompts","description":"\u003ctosi-dialog> wraps the native \u003cdialog> element with an OK button, a footer slot, and promise-based alert, confirm and prompt helpers.","url":"https://ui.tosijs.net/dialog/","inLanguage":"en","image":"https://ui.tosijs.net/og/dialog.webp","dateModified":"2026-12-30T16:02:22.607Z","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Components","item":"https://ui.tosijs.net/components/"},{"@type":"ListItem","position":2,"name":"dialog","item":"https://ui.tosijs.net/dialog/"}]}</script>
   <link rel="icon" href="../favicon.svg" />
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="../docs.json?v=ae7d3105b1c6" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
+  <tosi-doc-system docs="../docs.json?v=904f137a276c" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
   <article class="doc-content" data-doc="dialog.ts">
 <h1 id="dialog">dialog</h1>
 <p><code>&lt;tosi-dialog&gt;</code> is a simple wrapper around the standard HTML <code>&lt;dialog&gt;</code> element designed
@@ -114,6 +114,72 @@ in flight. <code>close()</code> returns whether the dialog closed, or a Promise 
 <p>The browser can close a <code>&lt;dialog&gt;</code> without asking (a <code>&lt;form method=&quot;dialog&quot;&gt;</code> submission, or a
 repeated Escape without fresh user interaction in Chrome). Those cannot be refused; the dialog
 still calls <code>dialogWillClose</code> and resolves, so nothing waits forever.</p>
+<h2 id="what-opens-in-a-dialog">What opens in a dialog</h2>
+<p>A menu, a <code>&lt;tosi-select&gt;</code>&#39;s list, or a tooltip opens above the dialog it is in, and closes with it.
+Shortcuts work there too, and one with no modifier, such as <code>x</code>, is left alone in a field.</p>
+<pre><code class="language-html">&lt;button class=&quot;open&quot;&gt;Send a parcel&lt;/button&gt;
+&lt;tosi-dialog&gt;
+  &lt;h3 slot=&quot;header&quot;&gt;Send a parcel&lt;/h3&gt;
+  &lt;div class=&quot;parcel&quot;&gt;
+    &lt;label&gt;
+      &lt;span&gt;To&lt;/span&gt;
+      &lt;tosi-select options=&quot;Finland,France,Japan,New Zealand&quot; value=&quot;Finland&quot;&gt;&lt;/tosi-select&gt;
+    &lt;/label&gt;
+    &lt;label&gt;
+      &lt;span&gt;Reference&lt;/span&gt;
+      &lt;input placeholder=&quot;Try typing an x&quot;&gt;
+    &lt;/label&gt;
+    &lt;tosi-menu title=&quot;Choose how fast&quot;&gt;Speed&lt;/tosi-menu&gt;
+    &lt;div class=&quot;desk&quot;&gt;
+      &lt;div class=&quot;note&quot;&gt;
+        A note. Drag its corner.
+        &lt;tosi-sizer&gt;&lt;/tosi-sizer&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+    &lt;output&gt;Standard&lt;/output&gt;
+  &lt;/div&gt;
+&lt;/tosi-dialog&gt;
+</code></pre>
+<pre><code class="language-js">const dialog = preview.querySelector(&#39;tosi-dialog&#39;)
+const output = preview.querySelector(&#39;output&#39;)
+const speed = (caption, shortcut) =&gt; ({
+  caption,
+  shortcut,
+  action() {
+    output.textContent = caption
+  },
+})
+preview.querySelector(&#39;tosi-menu&#39;).menuItems = [
+  speed(&#39;Standard&#39;, &#39;⌘S&#39;),
+  speed(&#39;Express&#39;, &#39;x&#39;),
+]
+preview.querySelector(&#39;.open&#39;).addEventListener(&#39;click&#39;, () =&gt; dialog.showModal())
+</code></pre>
+<pre><code class="language-css">.parcel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+.parcel label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.parcel .desk {
+  position: relative;
+  width: 100%;
+  height: 110px;
+}
+.parcel .note {
+  position: absolute;
+  width: 160px;
+  height: 70px;
+  padding: 8px;
+  box-sizing: border-box;
+  box-shadow: inset 0 0 0 1px #8888;
+}
+</code></pre>
 <h2 id="static-functions">Static Functions</h2>
 <p><code>TosiDialog</code> provides static async functions to replace the built-in dialogs provided by
 the browser.</p>
