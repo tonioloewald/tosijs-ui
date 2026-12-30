@@ -399,6 +399,7 @@ describe('#141: quote style must not decide whether an example runs', () => {
     const taken = (statement: string, page: object) => {
       const code = rewriteImports(statement, CTX, '/lib/')
       const load = async (from: string) => ({ default: from, a: from, b: from })
+      // @ts-expect-error AsyncFunction constructor typing
       return new AsyncFunction(
         'tosijsui',
         'load',

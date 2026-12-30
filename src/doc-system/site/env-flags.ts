@@ -5,6 +5,7 @@ was CI to one guard and not to another.
 */
 
 const OFF = /^(0|false|no|off)$/i
+const ON = /^(1|true|yes|on)$/i
 
 /**
  * On, off, or undefined where it isn't set (or set to nothing). Anything but a word for off is on:
@@ -13,6 +14,15 @@ const OFF = /^(0|false|no|off)$/i
 export function envFlag(value: string | undefined): boolean | undefined {
   const said = value?.trim()
   return said ? !OFF.test(said) : undefined
+}
+
+/**
+ * The same for a setting that opens something to the network: on only for a word that says so.
+ * `HALTIJA_DEV=none` was on, by the rule above (1.22.0 security review).
+ */
+export function envOpens(value: string | undefined): boolean | undefined {
+  const said = value?.trim()
+  return said ? ON.test(said) : undefined
 }
 
 /** Is this a CI runner? Most set `CI=true`, some `CI=1` or their own name. */

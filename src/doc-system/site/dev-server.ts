@@ -31,7 +31,11 @@ import {
   appendToSink,
   MAX_BODY_BYTES as MAX_SINK_BODY_BYTES,
 } from './debug-sink.js'
-import { haltijaRelayHandlers, type RelayUpstream } from './haltija-relay.js'
+import {
+  haltijaRelayHandlers,
+  haltijaWanted,
+  type RelayUpstream,
+} from './haltija-relay.js'
 import { invitePageHtml } from './invite-page.js'
 import { checklistDirFor } from './checklist-store.js'
 import { checklistHandler } from './checklist-handler.js'
@@ -990,14 +994,7 @@ export async function devServer(
   // the other end of the channel there — spawning it would only download an Electron
   // app into the runner for nobody to look at.
   const HALTIJA_HTTPS_PORT = 8701
-  const haltijaAsked = envFlag(process.env.HALTIJA_DEV)
-  const haltijaOff = haltijaAsked === false || inCI()
-  const haltijaDev =
-    !testMode &&
-    !haltijaOff &&
-    (config.haltijaDev === true ||
-      config.haltijaDev === 'tunnel' ||
-      haltijaAsked === true)
+  const haltijaDev = !testMode && haltijaWanted(config.haltijaDev, process.env)
   /*
   Serving the channel over the TUNNEL is a second, narrower opt-in — `haltijaDev: 'tunnel'`,
   never `true` and never the env var. `true` means "an agent may drive the page on THIS

@@ -161,6 +161,8 @@
 - A setting that is turned off is off: `DEV_NO_TUNNEL=0` turned the tunnel off. 0, false, no, and off
   are off; anything else that is set is on. `CI=1` is CI everywhere, not only `CI=true`: the browser
   stays closed and haltija isn't started (#4381).
+- `HALTIJA_DEV` is on for 1, true, yes, and on, and off for anything else, where a word it didn't know
+  left it to the config. The channel it starts can be reached from your network.
 - It doesn't send brotli to a client that refuses it (#4381).
 - As in 1.21.4: `tosijs-tunnel` forwards your public address to 127.0.0.1, and not to `localhost`, where
   another project's dev server on the same port number could answer (#6098).

@@ -268,7 +268,7 @@ test('a tsc that was killed, or that failed without a word, checked nothing', as
   // It has no complaints either, so a `strict` build passed (1.22.0 review, R1).
   const page = fence('js', 'picker = 1')
   for (const [ending, why] of [
-    [`process.kill(process.pid, 'SIGKILL')`, 'it was stopped (SIGKILL)'],
+    [`process.kill(process.pid, 'SIGKILL')`, 'it was stopped'],
     ['process.exit(134)', 'it ended with 134 and said nothing'],
   ]) {
     write('fake-tsc.js', ending)
@@ -278,6 +278,14 @@ test('a tsc that was killed, or that failed without a word, checked nothing', as
     expect(problems).toEqual([])
     expect(unchecked).toEqual([`tsc could not check the examples: ${why}`])
   }
+  // Or one that would never be done, which held the build up for as long.
+  write('fake-tsc.js', 'setInterval(() => {}, 1000)')
+  expect(
+    await check(page, { tsc: path.join(root, 'fake-tsc.js'), limitMs: 300 })
+  ).toMatchObject({
+    problems: [],
+    unchecked: ['tsc could not check the examples: it was not done in 0.3 s'],
+  })
   // One that found nothing wrong ends with 0, and that is good news.
   expect((await check(fence('js', 'const a = 1'))).unchecked).toEqual([])
 })

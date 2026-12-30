@@ -207,7 +207,7 @@ async function startServer(
         HOME: dir,
         ...(itself
           ? // Where either is set, it doesn't open its own.
-            { PORT: '', CI: '' }
+            { PORT: '', CI: '', GITHUB_ACTIONS: '' }
           : {
               PORT: String(port),
               PREVIEW_EDIT_TOKEN: EDIT,

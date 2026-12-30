@@ -59,7 +59,7 @@ test('a select that the page puts in the toolbar is the page’s own (1.22.0 rev
   for (const [select, value] of [
     [ours, 'formatBlock,H2'],
     [theirs, 'bold'],
-  ]) {
+  ] as const) {
     select.value = value
     select.dispatchEvent(new Event('change', { bubbles: true }))
   }

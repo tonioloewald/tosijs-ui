@@ -74,6 +74,16 @@ describe('the command that vouches for a visitor', () => {
     expect(Date.now() - asked).toBeLessThan(3000)
   })
 
+  test('that is killed lets nobody in, whoever it had named', async () => {
+    const ask = visitorCheck(
+      command(
+        `require('fs').writeSync(1, 'Tonio L.\\n'); process.kill(process.pid, 'SIGKILL'); await Bun.sleep(60_000)`
+      ),
+      quick
+    )
+    expect(await ask(KEY, ORIGIN)).toEqual({ refused: 'it was stopped' })
+  })
+
   test('a check still running ends with the server', async () => {
     const file = path.join(dir, 'server.ts')
     const pidFile = path.join(dir, 'pid')

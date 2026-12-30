@@ -26,7 +26,6 @@ import {
 } from 'fs'
 import { createRequire } from 'module'
 import * as path from 'path'
-import { spawn } from 'bun'
 import { collectCodeTokens } from '../code-fences.js'
 import { isLiveFence, type ExamplePolicy } from '../example-policy.js'
 import {
@@ -37,6 +36,7 @@ import {
 import { findFencedBlocks } from '../../live-example/save-to-source.js'
 import { inlineExamples } from '../../inline-tests/examples.js'
 import { isValid } from '../../inline-tests/files.js'
+import { runBounded } from './bounded-child.js'
 import type { Doc } from './docs.js'
 
 export interface ExampleTypeProblem {
@@ -136,37 +136,39 @@ export function projectTsc(root: string): string | null {
   }
 }
 
-async function run(
-  tsc: string,
+/** For each run of `tsc`. This repo's 200 examples take 3 s. */
+const LIMIT_MS = 5 * 60_000
+
+type Tsc = (
   cwd: string,
   args: string[]
-): Promise<{ said: string; ended: string | null }> {
-  const child = spawn(['bun', tsc, ...args], {
-    cwd,
-    stdout: 'pipe',
-    stderr: 'pipe',
-  })
-  const [out, err] = await Promise.all([
-    new Response(child.stdout).text(),
-    new Response(child.stderr).text(),
-    child.exited,
-  ])
-  const said = out + err
-  /*
+) => Promise<{ said: string; ended: string | null }>
+
+const tscAt =
+  (tsc: string, timeoutMs: number): Tsc =>
+  async (cwd, args) => {
+    const { stdout, stderr, code, timedOut } = await runBounded(
+      ['bun', tsc, ...args],
+      { cwd, timeoutMs, graceMs: 0 }
+    )
+    const said = stdout + stderr
+    /*
   No complaint is only good news from a `tsc` that was there to the end: one that is killed, for its
   memory say, has none either, and a `strict` build passed with nothing checked (1.22.0 review, R1).
   */
-  const ended = child.signalCode
-    ? `it was stopped (${child.signalCode})`
-    : child.exitCode && !said.trim()
-      ? `it ended with ${child.exitCode} and said nothing`
-      : null
-  return { said, ended }
-}
+    const ended = timedOut
+      ? `it was not done in ${timeoutMs / 1000} s`
+      : code === null
+        ? 'it was stopped'
+        : code && !said.trim()
+          ? `it ended with ${code} and said nothing`
+          : null
+    return { said, ended }
+  }
 
 /** Runs `tsc` over `files` in `dir`. What it says about anything else is in `other`. */
 async function complaintsAbout(
-  tsc: string,
+  run: Tsc,
   dir: string,
   files: string[],
   config: { extends?: string; compilerOptions: object },
@@ -186,12 +188,7 @@ async function complaintsAbout(
     const other: string[] = []
     let last: Complaint | undefined
     // In `dir`, so that is where the paths start.
-    const { said, ended } = await run(tsc, dir, [
-      '-p',
-      '.',
-      '--pretty',
-      'false',
-    ])
+    const { said, ended } = await run(dir, ['-p', '.', '--pretty', 'false'])
     if (ended) other.push(ended)
     for (const text of said.split('\n')) {
       const found = /^(.+?)\((\d+),\d+\): error TS(\d+): (.*)$/.exec(text)
@@ -241,6 +238,7 @@ export async function typeCheckExamples(
     contextKeys = [],
     liveExamples = 'auto',
     overriddenDialects = [],
+    limitMs = LIMIT_MS,
   }: {
     /** The project: imports resolve from here, and its tsconfig.json has the options. */
     root: string
@@ -250,9 +248,12 @@ export async function typeCheckExamples(
     liveExamples?: ExamplePolicy
     /** Built-ins the site gives a meaning of its own: not ours to check. */
     overriddenDialects?: string[]
+    /** How long each run of `tsc` may take. */
+    limitMs?: number
   }
 ): Promise<ExampleTypeCheck> {
   const root = realpathSync(project)
+  const run = tscAt(tsc, limitMs)
   const provided = [...new Set(['tosijs', 'tosijs-ui', ...contextKeys])]
   const problems: ExampleTypeProblem[] = []
   const unchecked: string[] = []
@@ -260,7 +261,7 @@ export async function typeCheckExamples(
   // As `tsc` reads it: `extends` followed, and `include` made a list of files.
   let config: { compilerOptions?: any; files?: string[] } = {}
   if (existsSync(path.join(root, 'tsconfig.json'))) {
-    const { said, ended } = await run(tsc, root, ['--showConfig', '-p', '.'])
+    const { said, ended } = await run(root, ['--showConfig', '-p', '.'])
     try {
       config = JSON.parse(said)
     } catch {
@@ -323,7 +324,7 @@ export async function typeCheckExamples(
     )
     const { compilerOptions = {} } = config
     const { complaints, other } = await complaintsAbout(
-      tsc,
+      run,
       dir,
       ['provided.ts', ...blocks.keys()],
       {
@@ -429,7 +430,7 @@ export async function typeCheckExamples(
     if (!files.size) return
 
     const { complaints, other } = await complaintsAbout(
-      tsc,
+      run,
       dir,
       [...files.keys()],
       {

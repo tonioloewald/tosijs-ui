@@ -125,7 +125,8 @@ export function visitorCheck(
     const name = line(run.stdout).slice(0, 80)
     if (run.code === 0)
       return name ? { name } : { refused: 'exit 0, but it named nobody' }
-    return { refused: line(run.stderr).slice(0, 200) || `exit ${run.code}` }
+    const why = run.code === null ? 'it was stopped' : `exit ${run.code}`
+    return { refused: line(run.stderr).slice(0, 200) || why }
   }
   return async (key, origin, visitor) => {
     if (!KEY.test(key)) return 'refused'

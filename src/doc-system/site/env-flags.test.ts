@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { envFlag, inCI } from './env-flags'
+import { envFlag, envOpens, inCI } from './env-flags'
 
 test('on, off, or not set', () => {
   for (const on of ['1', 'true', 'TRUE', 'yes', 'on', 'please'])
@@ -8,6 +8,15 @@ test('on, off, or not set', () => {
     expect(envFlag(off), off).toBe(false)
   for (const unset of [undefined, '', '  '])
     expect(envFlag(unset)).toBeUndefined()
+})
+
+test('what opens something is on only for a word that says so', () => {
+  for (const on of ['1', 'true', 'TRUE', ' yes ', 'on'])
+    expect(envOpens(on), on).toBe(true)
+  for (const off of ['0', 'false', 'no', 'off', 'none', 'disabled', 'n', '2'])
+    expect(envOpens(off), off).toBe(false)
+  for (const unset of [undefined, '', '  '])
+    expect(envOpens(unset)).toBeUndefined()
 })
 
 test('CI is CI however it says so, and not when it says no', () => {

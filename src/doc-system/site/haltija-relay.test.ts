@@ -1,9 +1,29 @@
 import { test, expect, describe } from 'bun:test'
 import {
   haltijaRelayHandlers,
+  haltijaWanted,
   RELAY_QUEUE_MAX_BYTES,
   type RelayUpstream,
 } from './haltija-relay'
+
+test('the channel starts when the config or HALTIJA_DEV asks for it, and for nothing else', () => {
+  for (const config of [true, 'tunnel'] as const) {
+    expect(haltijaWanted(config, {})).toBe(true)
+    expect(haltijaWanted(config, { HALTIJA_DEV: '' })).toBe(true)
+    expect(haltijaWanted(config, { CI: '1' })).toBe(false)
+    for (const no of ['0', 'false', 'off', 'none', 'disabled'])
+      expect(haltijaWanted(config, { HALTIJA_DEV: no }), no).toBe(false)
+  }
+  for (const config of [undefined, false]) {
+    expect(haltijaWanted(config, {})).toBe(false)
+    for (const yes of ['1', 'true', 'yes'])
+      expect(haltijaWanted(config, { HALTIJA_DEV: yes }), yes).toBe(true)
+    // Its port answers the network, so a word nobody knows doesn't open it.
+    for (const no of ['0', 'none', 'disabled', 'n', 'tunnel'])
+      expect(haltijaWanted(config, { HALTIJA_DEV: no }), no).toBe(false)
+    expect(haltijaWanted(config, { HALTIJA_DEV: '1', CI: 'true' })).toBe(false)
+  }
+})
 
 // #5409: the relay's queue is bounded and a failing upstream send closes the page's socket.
 const fakeUpstream = (failSends = false) => {
