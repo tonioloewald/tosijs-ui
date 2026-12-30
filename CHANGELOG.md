@@ -1,5 +1,161 @@
 # Changelog
 
+## 1.22.0
+
+> **Tests beside your code, examples that are checked, and TypeScript that needs no tjs-lang.** Write
+> a test in the file it tests, private functions included, and none of it ships. A site build now
+> finds the mistakes in your docs' examples. `ts` examples are plain TypeScript, and a reader's page
+> loads no compiler for them.
+>
+> **And a long list of fixes** in what people touch: a `<tosi-select>` or a menu in a modal dialog
+> opens above it, typing in a field no longer sets off shortcuts, form controls do in a form what
+> native ones do, and an icon's data URL looks like the icon.
+>
+> **Upgrade, and read this first** ([Migrating](https://ui.tosijs.net/migrating/) has the steps):
+> - **The built-in tjs support goes in 1.23**: live `tjs` examples, and the `tjs` and `ajs` modes of
+>   `<tosi-code>`. Nothing changes in 1.22. If you use them, your build says so, and Migrating shows
+>   how to bring your own.
+> - **A `strict` site build can fail on an example that ran.** Its names and types are checked now, and
+>   a variable it never declares, or an import that isn't exported, is a mistake. It names the file
+>   and line. `checkExamples: { types: false }` turns the check off.
+> - **A doc test that uses `toEqual` on a Map, Set, Date, RegExp, Error, or element can fail now.** Any
+>   two of a kind used to pass.
+> - **`tosijs-make-icons` refuses an option it doesn't know**, and an `--input` that isn't there. It
+>   takes an icon's style from the words in your folders' names, and not from the rest of the path.
+> - **What a form sends**: a `<tosi-segmented>` without a `name` sends nothing, and a `<tosi-map>` with
+>   one is sent from the start.
+
+### New
+
+- **Inline tests, in plain TypeScript** (#5963): `if (import.meta.inlineTest) { … }` beside the code it
+  tests, where it reaches what the file doesn't export. `bun test` runs them through
+  `tosijs-ui/inline-tests` (one preload, one define, one test file), and says what to change if that is
+  set up wrong. See [Inline tests](https://ui.tosijs.net/inline-tests/).
+  - A one-line `@example call(1) // 'literal'` in a doc comment runs as a test.
+  - `browserTest` is for what needs layout. One Playwright test runs them all, with no server.
+  - None of it ships: `buildSite` leaves them out of its bundles, and cuts them out of what `tsc` emits.
+    A project that builds itself has `stripInlineTests` and `shipsInlineTests`, from `tosijs-ui/site`.
+  - `bun test` warns when an import that only the tests use makes your bundle bigger, with the size and
+    the line to write instead.
+- **A build checks the examples in your docs** (#6016). Your project's own `tsc` reads the live examples
+  and the one-line `@example`s: names and imports in all of them, types in `ts` ones. It warns with the
+  file and line, and fails under `strict`.
+- **`ts` examples need no tjs-lang** (#5972). The build compiles them, and one that a reader edits is
+  compiled in the browser by TypeScript itself.
+- **`registerEditorMode(mode, load)`**, from `tosijs-ui/code-editor`, adds a language to `<tosi-code>`:
+  any CodeMirror language, loaded when an editor opens in it (#5972).
+- A live example can import a part of tosijs-ui as an app does: `import { tosiQr } from 'tosijs-ui/qr'`.
+- `<tosi-rating>`, `<tosi-rich-text>`, and `<tosi-map>` have `disabled` (#4361).
+
+### Changed
+
+- **The built-in tjs support is on its way out** (#5972). A build with live `tjs` examples names the
+  pages, and so do a page that compiles one and an editor in one of those modes. A site that lists
+  `tjs` in `dialects`, or registers the modes itself, hears nothing.
+- A `ts` example keeps JavaScript's meaning throughout; it went by way of tjs-lang before.
+  `/tjs/tjs-browser-from-ts.js` is no longer copied into a site.
+- `toEqual` in a doc test compares what a Map, Set, Date, RegExp, Error, or element holds (#4349).
+- Typing in a field no longer walks every menu, or calls the functions that make submenus on demand
+  (#4358).
+- The theme data's docs say which colour literals a derived mode transforms: hex, `rgb()`, `hsl()`, and
+  named ones, not `oklch()` and the like (#4367).
+
+### Fixed: dialogs, menus, and shortcuts
+
+- **A menu, `<tosi-select>` list, search hint, or tooltip opened behind the modal dialog it was popped
+  from**, where nothing could reach it; so it did in an open popover and a full-screen element. It
+  opens above it now, and closes with it (#4357).
+- A mouse drag (`trackDrag`: a sizer, a table column's edge, a draggable float) did nothing in a modal
+  dialog (#4357).
+- Escape closes the menu that is open in a dialog, and only the next one the dialog (#4357).
+- `<tosi-dialog>` shown again as soon as it closed shut itself and answered `'cancel'`. It also closed
+  when a file picker in it was dismissed.
+- **A shortcut with no modifier (`x`, `/`) took that character out of what somebody was typing in a
+  field.** It is left alone there now. `⌘` and `^` shortcuts, and keys such as F2, still work (#4358).
+- A shortcut whose modifier changes the character never matched: `⌥X` on a Mac, `⌘⇧1` everywhere, and
+  `^C` on a Cyrillic or Greek keyboard. `⌘-` and `^space` can be written (#4358).
+- A keydown with no `key`, which Chrome's autofill sends, threw an error in every `<tosi-menu>` and
+  `<tosi-select>` on the page (#4358).
+- A tooltip that a resize took away didn't come back until the pointer had left (#4357).
+
+### Fixed: form controls
+
+- **A select, tag list, or month whose fieldset was disabled once stayed disabled for good**, and was
+  left out of what the form sent (#4361).
+- `<tosi-segmented>` is disabled with its fieldset, and has `disabled`. With no `name` it sends nothing;
+  it was sent under a made-up one.
+- `<tosi-rating>` keeps its author's `readonly` when its fieldset is disabled and enabled, and draws the
+  icon and number it is asked for when `icon` or `max` changes, instead of adding to what was there.
+- `<tosi-rich-text>` sends `change` when it was edited and is left, as a `<textarea>` does. Its menu of
+  block styles no longer sends a `change` of its own to the page's form.
+- `<tosi-map>` has a `value`: it is sent with its form, changes when the map is moved, and moves the
+  map when it is set.
+- One `change` for an edit, on an editable `<tosi-select>` and on `<tosi-password-strength>`, which sent
+  two to a listener on the element itself.
+- A reset goes back to the value in the markup, not to none.
+- A `<tosi-crud>` whose store fails to list showed the reason and also threw an unhandled rejection, and
+  a `schema` set after it had loaded never reached its table (#4354).
+
+### Fixed: icons and themes
+
+- **`svg2DataUrl()` drew an outline icon as a black wedge**, a turned one unturned, and a gradient as
+  invalid CSS. All the built-in icons now look like themselves. It also stripped and recoloured the
+  icon it was given (#4365).
+- A `class` given to an icon took the place of its own, `tosi-icon` and `stroked`. It is added to them.
+  An icon made of several (`check$square`, `spin90Loader`) dropped most attributes it was given (#4365).
+- **`tosijs-make-icons` broke drawings that refer to themselves**: it removed every `id`, so a gradient,
+  a clip path, or a mask was a reference to nothing. It also rounded gradient stops, transforms, and
+  opacities as if they were coordinates (#4366).
+- `tosijs-make-icons` took an icon's style from anywhere in its path, so every icon of a project called
+  watercolor-app was a `color` one (#4366).
+- And in `tosijs-make-icons`: the turned version of a name that ends in a digit was another turn
+  (`chevronDown2` was `chevronRight` by 290 degrees); a shape with no outline in a `stroked/filled`
+  folder got one (#3980); a name was spelled by the machine's language, `logİn` on a Turkish one
+  (#4319); `--input=./x` was ignored, and `--help` wrote the icon data. It says so when prettier can't
+  format what it wrote (#1600).
+- With no `square` icon registered, an empty `<tosi-icon>` and a redirect cycle threw (#4365).
+- **A theme's variable was written under another name** if its own has a digit after a hyphen, a capital,
+  or a leading `_`: `color-red-500` as `--color-red500`, which nothing reads. So editing a theme with
+  names like Tailwind's or Open Props' did nothing for those (#4367).
+- `<tosi-css-value kind="length">` showed `16` as 16px, and an edit made it that. The theme editor showed
+  the page's text colour for a colour that doesn't parse (#4367).
+
+### Fixed: doc sites
+
+- **After a page had loaded, its navigation was no longer a landmark** for a screen reader, and the page
+  you are on wasn't marked in it (#4346).
+- **A link to the page you are on drew it again**: its examples started over, and what was typed in them
+  was lost. It scrolls now (#4347).
+- In a live example, `import { a as b }` was a syntax error, and `import x, { y }` and `import type`
+  were refused (#4350).
+- When several examples or tests on a page failed together, an error could quote another one's line
+  (#4349). An edited `ts` example that can't get the compiler says so.
+- 21 mistakes in our own examples, which ran on the page and failed when pasted into a module (#5967).
+- `tosijs-ui/doc-browser.js` was a module that registers nothing, and `site.js`, `live-example.js`,
+  `checklist-client.js`, `checklist-panel.js`, and `inline-tests.js` were files that don't exist. Each
+  is what the path without `.js` is (#4369).
+- A path in both `baseUrl` and `basePath`, which repeats it in every canonical URL, is warned of on any
+  host. A site whose `scriptUrl` is a CDN's is no longer told that a file is missing (#4375).
+
+### Fixed: the dev server
+
+- **Another project's short-lived process could stop it** (#6111). Its health check names another
+  project's big process at the first look, and stops for it only if it is there five looks in a row, a
+  minute apart (two on Linux), or if memory is short. A big process that is only worth a mention, a VM
+  say, is mentioned once, not every minute.
+- **A save to git answered "took over 20s and was stopped" for a commit that had been made**, when a hook
+  left something running, and every later save waited behind it (#4380). A commit that was made is said
+  to be, though a hook that runs after it failed or was stopped.
+- The axe and Ace audits' limits, and the dependency audit's, are the same limit now, which ends all that
+  was started. The dev server's look at the machine, once a minute, puts it on each command it runs, and
+  a slow look is not joined by the next (#4380).
+- A setting that is turned off is off: `DEV_NO_TUNNEL=0` turned the tunnel off. 0, false, no, and off
+  are off; anything else that is set is on. `CI=1` is CI everywhere, not only `CI=true`: the browser
+  stays closed and haltija isn't started (#4381).
+- It doesn't send brotli to a client that refuses it (#4381).
+- As in 1.21.4: `tosijs-tunnel` forwards your public address to 127.0.0.1, and not to `localhost`, where
+  another project's dev server on the same port number could answer (#6098).
+
 ## 1.21.4
 
 > **If you tunnel several projects through one box, upgrade all of them.** In every version up to
