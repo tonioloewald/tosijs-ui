@@ -1610,3 +1610,22 @@ gap, recorded rather than hidden.
 - **A finished review still said BLOCK**, two days after its blocker was fixed. release-doctor only warns
   of it. Mark a review when its findings are done.
 - Dry run, tag, publish and verification each passed the first time. `dist/` identical to the tag.
+
+## 1.22.0 (2026-12-31) — inline tests, checked examples, and TypeScript without tjs-lang
+
+- **The review found the way out broken, not the change.** The notice that the built-in tjs support is going
+  sent people to steps in Migrating that failed every time (B1). Nobody had followed them. A deprecation's
+  steps are code: run them in a scratch project before the notice ships.
+- **The fixes for the review needed a review.** Looking at them again found three more to fix (F1 to F3). Nobody
+  has looked at those last three independently, and the review's record says so.
+- **Security was reviewed by reading only.** The tests that attack a running dev server were stopped by the
+  model's safeguards, and wait for the owner's access (#6181). The owner chose to release on the reading.
+- **Both notes on the checklist were on items that passed**, and both were real: a note that could be dragged to
+  32 px wide, and doc examples that styled each other through a bare `.preview` selector. Read the notes, not
+  only the marks.
+- **Four advisories came out on the day** (`ws`, by way of happy-dom, which we don't ship), and the audit gate
+  would have refused the build. A one-line floor in `overrides` was enough.
+- **No gate looks for what isn't ours to publish.** Another project's handover had been in the root of this public
+  repo since 1.11.0, and a closed-source app's name was in 18 files. A review of 1.11.0 listed the file, as badly named.
+  tosijs-coding-practices found both (#6194, #6195). `main` has neither now; the history and the older tags do.
+- Dry run, tag, publish, and approval each worked the first time.
