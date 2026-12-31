@@ -503,6 +503,9 @@ export class TosiSelect extends withAttributes({
       background: 'transparent',
       flex: '1',
     },
+    // See-through, so in the colour of what it is on: the browser's black was black on a dark page
+    // (#6241). Weightless, so an app's rule for its inputs still says otherwise.
+    ':where(:host [part="value"])': { color: 'inherit' },
     ':host [part="value"]:not(:focus)': {
       overflow: 'hidden',
       textOverflow: 'ellipsis',

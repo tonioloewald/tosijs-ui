@@ -422,9 +422,7 @@ export class TosiPalette extends withAttributes({
       dialog is in that header's subtree, so `--text-color` gave white text on a light dialog.
       `--tosi-text` is set once at the root and resolved there, so it survives.
       */
-      _paletteBg: chainSurface(
-        varDefault.tosiBg(varDefault.background('#fff'))
-      ),
+      _paletteBg: chainSurface('#fff'),
       _paletteColor: chainText('#222'),
       _paletteAccent: varDefault.tosiAccent(varDefault.brandColor('#0064d2')),
       // A tint of the accent, so the active row follows the theme (pink on the doc site).

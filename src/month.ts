@@ -165,6 +165,7 @@ import { accessibleName, keepNamed, passFocusIn, setAttr } from './a11y.js'
 import { isDisabled, markupValue } from './form-control.js'
 import { scopedLocale } from './locale-scope.js'
 import { currentLocale, intlLocale } from './localize-core.js'
+import { textWash } from './theme-chain.js'
 
 const { div, span, button } = elements
 
@@ -286,7 +287,8 @@ export class TosiMonth extends withAttributes({
       cursor: 'default',
     },
     ':host .weekend': {
-      background: varDefault.monthWeekendBackground('#eee'),
+      // A wash, so the day's number, which is in the page's colour, reads on it in the dark too.
+      background: varDefault.monthWeekendBackground(textWash(7)),
     },
     ':host .date:not(.in-month)': {
       // Days from the months either side, still clickable, so AA applies: 0.5 was 3.13:1 on

@@ -197,6 +197,7 @@ export { TosiTag, tosiTag } from './tag.js'
 import { TosiTag, tosiTag } from './tag.js'
 import { accessibleName, keepNamed, passFocusIn } from './a11y.js'
 import { isDisabled, markupValue } from './form-control.js'
+import { textWash } from './theme-chain.js'
 
 interface Tag {
   value: string
@@ -246,13 +247,14 @@ export class TosiTagList extends withAttributes({
 
   static lightStyleSpec: XinStyleSheet = {
     ':host': {
-      '--tag-list-bg': '#f8f8f8',
       '--touch-size': '44px',
       '--spacing': '16px',
       display: 'grid',
       gridTemplateColumns: 'auto',
       alignItems: 'center',
-      background: vars.tagListBg,
+      // #f8f8f8 on white, and a little lighter than the page in the dark, where that was a
+      // white bar with a white arrow on it (#6241).
+      background: varDefault.tagListBg(textWash(3)),
       gap: vars.spacing25,
       borderRadius: varDefault.taglistRoundedRadius(vars.spacing50),
       overflow: 'hidden',

@@ -158,3 +158,31 @@ test('a theme on an ancestor reaches <tosi-icon> as it reaches a bare icon', asy
     element: '30px rgb(0, 0, 255) 4px butt miter',
   })
 })
+
+// The tag list was a fourth: it declared --tag-list-bg on itself (#6241).
+test('--tag-list-bg reaches a tag list from :root and from what is around it', async ({
+  page,
+}) => {
+  await page.goto('/tag-list/')
+  await page.waitForFunction(() => (window as any).xinjsui?.tosiTagList)
+  const seen = await page.evaluate(() => {
+    const { tosiTagList } = (window as any).xinjsui
+    const { div } = (window as any).xinjs.elements
+    const list = tosiTagList({ value: ['a'] })
+    const host = div(list)
+    document.body.append(host)
+    const background = () => getComputedStyle(list).backgroundColor
+    const root = document.documentElement
+    root.style.setProperty('--tag-list-bg', 'rgb(1, 2, 3)')
+    const fromRoot = background()
+    host.style.setProperty('--tag-list-bg', 'rgb(4, 5, 6)')
+    const fromAround = background()
+    root.style.removeProperty('--tag-list-bg')
+    host.remove()
+    return { fromRoot, fromAround }
+  })
+  expect(seen).toEqual({
+    fromRoot: 'rgb(1, 2, 3)',
+    fromAround: 'rgb(4, 5, 6)',
+  })
+})

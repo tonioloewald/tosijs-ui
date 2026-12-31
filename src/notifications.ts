@@ -337,9 +337,7 @@ export class TosiNotification extends Component {
       The literals stay as the FALLBACK, so a page that sets no theme looks exactly as before,
       and `--notification-bg`/`--notification-text-color` still override as they always did.
       */
-      _notificationBg: chainSurface(
-        varDefault.tosiBg(varDefault.background('#fafafa'))
-      ),
+      _notificationBg: chainSurface('#fafafa'),
       // The theme's text first: an app's theme sets --tosi-text, not the doc site's
       // --text-color, so in a dark app the message was #444 on a dark card.
       _notificationTextColor: chainText('#444'),

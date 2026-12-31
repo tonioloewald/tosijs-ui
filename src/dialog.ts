@@ -383,7 +383,7 @@ export class TosiDialog extends Component<DialogParts> {
       _dialogShadow: chainElevation.high(
         varDefault.menuShadow('0 5px 10px #0004')
       ),
-      _dialogBackground: chainSurface(varDefault.background('#fafafa')),
+      _dialogBackground: chainSurface('#fafafa'),
       backdropFilter: chainSurfaceFilter,
       _dialogColor: chainText('#222'),
       boxShadow: vars.dialogShadow,
