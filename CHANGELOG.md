@@ -143,6 +143,8 @@
 - The check of the examples says so when `tsc` was killed, failed without a word, or wasn't done in 5
   minutes, and a `strict` build fails then. It looked like no mistakes.
 - 21 mistakes in our own examples, which ran on the page and failed when pasted into a module (#5967).
+- The examples on the form page styled each other: a list's value sat on the right, and one form had
+  the outlines of another. Each styles its own form now.
 - `tosijs-ui/doc-browser.js` was a module that registers nothing, and `site.js`, `live-example.js`,
   `checklist-client.js`, `checklist-panel.js`, and `inline-tests.js` were files that don't exist. Each
   is what the path without `.js` is (#4369).
@@ -167,6 +169,9 @@
 - `HALTIJA_DEV` is on for 1, true, yes, and on, and off for anything else, where a word it didn't know
   left it to the config. The channel it starts can be reached from your network.
 - It doesn't send brotli to a client that refuses it (#4381).
+- `ws`, which happy-dom brings, is 8.23.4 here: four advisories of 31 December, each a denial of service.
+  Nothing we ship has it in. If you have happy-dom and your build's audit stops on it, put
+  `"overrides": { "ws": "^8.23.4" }` in your `package.json`.
 - As in 1.21.4: `tosijs-tunnel` forwards your public address to 127.0.0.1, and not to `localhost`, where
   another project's dev server on the same port number could answer (#6098).
 

@@ -88,26 +88,26 @@ preview.querySelector('.submit').addEventListener('click', form.submit)
   background: var(--background);
 }
 
-.preview label {
+.preview tosi-field label {
   display: grid;
   grid-template-columns: 180px auto 100px;
   gap: var(--spacing);
 }
 
-.preview label [part="caption"] {
+.preview tosi-field label [part="caption"] {
   text-align: right;
 }
 
-.preview label:has(:invalid:required)::after {
+.preview tosi-field label:has(:invalid:required)::after {
   content: '* required'
 }
 
 @media (max-width: 500px) {
-  .preview label [part="caption"] {
+  .preview tosi-field label [part="caption"] {
     text-align: left;
   }
 
-  .preview label {
+  .preview tosi-field label {
     display: flex;
     flex-direction: column;
     position: relative;
@@ -115,7 +115,7 @@ preview.querySelector('.submit').addEventListener('click', form.submit)
     gap: calc(var(--spacing) * 0.5);
   }
 
-  .preview label:has(:invalid:required)::after {
+  .preview tosi-field label:has(:invalid:required)::after {
     position: absolute;
     top: 0;
     right: 0;
@@ -127,7 +127,7 @@ preview.querySelector('.submit').addEventListener('click', form.submit)
   }
 }
 
-.preview :invalid {
+.preview tosi-field :invalid {
   box-shadow: inset 0 0 0 2px #F008;
 }
 ```
@@ -246,18 +246,12 @@ These components can be used directly in a standard `<form>` element with full s
   gap: 8px;
 }
 
-.preview tosi-rating:invalid,
-.preview tosi-select:invalid,
-.preview tosi-segmented:invalid,
-.preview tosi-tag-list:invalid {
+.preview .native-form :is(tosi-rating, tosi-select, tosi-segmented, tosi-tag-list):invalid {
   outline: 2px solid #f008;
   outline-offset: 2px;
 }
 
-.preview tosi-rating:valid,
-.preview tosi-select:valid,
-.preview tosi-segmented:valid,
-.preview tosi-tag-list:valid {
+.preview .native-form :is(tosi-rating, tosi-select, tosi-segmented, tosi-tag-list):valid {
   outline: 2px solid #0a08;
   outline-offset: 2px;
 }
@@ -288,7 +282,7 @@ own. Enabling it brings each back as it was. A reset goes back to the values in 
   <fieldset>
     <legend>Book a table</legend>
     <label>Where <tosi-select name="where" options="Inside,Terrace" value="Inside"></tosi-select></label>
-    <label>How many <tosi-segmented name="people" choices="2,4,6" value="2"></tosi-segmented></label>
+    <label>Guests <tosi-segmented name="people" choices="2,4,6" value="2"></tosi-segmented></label>
     <label>Occasion <tosi-tag-list name="tags" editable available-tags="birthday,quiet,dog" value="quiet"></tosi-tag-list></label>
     <label>Last visit <tosi-rating name="rating" value="4"></tosi-rating></label>
     <div class="send">
@@ -318,14 +312,24 @@ form.addEventListener('submit', async (event) => {
 .booking fieldset {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 8px 12px 12px;
+  border: 1px solid #8888;
+  border-radius: 8px;
 }
-.booking label,
+.booking label {
+  display: grid;
+  grid-template-columns: 5em 1fr;
+  align-items: center;
+  justify-items: start;
+  gap: 12px;
+}
 .booking .send {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
 }
 ```
 
@@ -411,6 +415,16 @@ and validation without needing the hidden input workaround that `tosi-field` use
 
 .preview #tosi-form ::part(footer) {
   padding: 8px 16px;
+}
+
+.preview #tosi-form :is(tosi-rating, tosi-select, tosi-segmented, tosi-tag-list):invalid {
+  outline: 2px solid #f008;
+  outline-offset: 2px;
+}
+
+.preview #tosi-form :is(tosi-rating, tosi-select, tosi-segmented, tosi-tag-list):valid {
+  outline: 2px solid #0a08;
+  outline-offset: 2px;
 }
 ```
 ```js

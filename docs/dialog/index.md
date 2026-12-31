@@ -95,14 +95,16 @@ Shortcuts work there too, and one with no modifier, such as `x`, is left alone i
       <span>Reference</span>
       <input placeholder="Try typing an x">
     </label>
-    <tosi-menu title="Choose how fast">Speed</tosi-menu>
+    <div class="speed">
+      <tosi-menu title="Choose how fast">Speed</tosi-menu>
+      <output>Standard</output>
+    </div>
     <div class="desk">
       <div class="note">
         A note. Drag its corner.
         <tosi-sizer></tosi-sizer>
       </div>
     </div>
-    <output>Standard</output>
   </div>
 </tosi-dialog>
 ```
@@ -126,23 +128,35 @@ preview.querySelector('.open').addEventListener('click', () => dialog.showModal(
 .parcel {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
   gap: 12px;
 }
-.parcel label {
-  display: flex;
+.parcel label,
+.parcel .speed {
+  display: grid;
+  grid-template-columns: 5em 1fr;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
+}
+.parcel input {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+}
+.parcel .speed tosi-menu {
+  justify-self: start;
 }
 .parcel .desk {
   position: relative;
-  width: 100%;
-  height: 110px;
+  height: 120px;
 }
 .parcel .note {
   position: absolute;
-  width: 160px;
+  width: 100%;
   height: 70px;
+  min-width: 180px;
+  min-height: 70px;
+  max-width: 100%;
+  max-height: 100%;
   padding: 8px;
   box-sizing: border-box;
   box-shadow: inset 0 0 0 1px #8888;
