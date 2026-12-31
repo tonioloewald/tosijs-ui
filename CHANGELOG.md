@@ -35,7 +35,8 @@
   `tosijs-ui/inline-tests` (one preload, one define, one test file), and says what to change if that is
   set up wrong. See [Inline tests](https://ui.tosijs.net/inline-tests/).
   - A one-line `@example call(1) // 'literal'` in a doc comment runs as a test.
-  - `browserTest` is for what needs layout. One Playwright test runs them all, with no server.
+  - `browserTest` is for what needs layout. One Playwright test runs them all, with no server. It works
+    for a component that imports tjs-lang, installed or not.
   - None of it ships: `buildSite` leaves them out of its bundles, and cuts them out of what `tsc` emits.
     A project that builds itself has `stripInlineTests` and `shipsInlineTests`, from `tosijs-ui/site`.
   - `bun test` warns when an import that only the tests use makes your bundle bigger, with the size and
@@ -49,7 +50,9 @@
   any CodeMirror language, loaded when an editor opens in it (#5972).
 - A live example can import a part of tosijs-ui as an app does: `import { tosiQr } from 'tosijs-ui/qr'`. It
   gets the page's own copy, for every part that the page's bundle has: the components, the icons, the
-  themes, and the doc system.
+  themes, and the doc system. A part the site provides itself comes from the site. If a name isn't there,
+  the error says which part the page hasn't got, with `exampleModules` too; a type imported without the
+  word `type` doesn't count as one.
 - `<tosi-rating>`, `<tosi-rich-text>`, and `<tosi-map>` have `disabled` (#4361).
 
 ### Changed
@@ -140,8 +143,8 @@
   were refused (#4350).
 - When several examples or tests on a page failed together, an error could quote another one's line
   (#4349). An edited `ts` example that can't get the compiler says so.
-- The check of the examples says so when `tsc` was killed, failed without a word, or wasn't done in 5
-  minutes, and a `strict` build fails then. It looked like no mistakes.
+- The check of the docs' examples has a time limit, 5 minutes. It says so when `tsc` reaches it, was
+  killed, or failed without a word, and a `strict` build fails then. It looked like no mistakes.
 - 21 mistakes in our own examples, which ran on the page and failed when pasted into a module (#5967).
 - The examples on the form page styled each other: a list's value sat on the right, and one form had
   the outlines of another. Each styles its own form now.
