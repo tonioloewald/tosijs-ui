@@ -10,14 +10,15 @@
   open: look for it in the document, not only in `<body>` (#6091).
 - **Posting a notification made the ones already showing fade in again**, and took the keyboard focus off a
   button in one of them (#6091).
-- **In a dark theme, some text couldn't be read.** Under `createDarkTheme()` a dialog was white with near-white
-  text: `TosiDialog.alert`, `confirm`, and `prompt` too. So were a `<tosi-month>`'s weekend days, and the text of
-  an editable `<tosi-select>` was black on black. Under the Glass and Material presets, what was typed in a
-  `<tosi-search-field>` couldn't be seen, nor could its suggestions. All of them take the background and the text
-  from the same theme now, as does `<tosi-tag-list>`. On a light page they look as they did, except that the
-  suggestion you are on is a lighter grey, and a dialog under `createTheme()` is the theme's own background, as
-  menus are, not `#fafafa` (#6241).
-- `--tag-list-bg` set on `:root`, or on anything around a `<tosi-tag-list>`, had no effect (#6241).
+- **A dialog was near-white text on white under `createDarkTheme()`**: `TosiDialog.alert`, `confirm`, and
+  `prompt` too. A `<tosi-month>`'s weekend days couldn't be read either, and the text of an editable
+  `<tosi-select>` was black on black. They take the background and the text from the same theme now. With
+  `createTheme()`, a dialog's background is the theme's own, as a menu's is, and not `#fafafa` (#6241).
+- **What was typed in a `<tosi-search-field>` couldn't be seen under a theme preset in dark mode**, nor could
+  its suggestions. On a light page they look as they did, except that the suggestion you are on is a lighter
+  grey (#6241).
+- `--tag-list-bg` set on `:root`, or on anything around a `<tosi-tag-list>`, had no effect, and in the dark the
+  list was a white bar with a white arrow on it (#6241).
 
 ## 1.22.1
 
