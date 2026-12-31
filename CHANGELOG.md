@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.22.1
+
+### Fixed
+
+- **A menu cut its captions off at large text sizes**, a `<tosi-select>`'s list among them, and a search
+  field's suggestions ran out of theirs. They wrap now, and the item grows. One that fits on a line is as
+  high as before: `--menu-item-height` is the least it can be. If you had CSS to make menu items wrap,
+  you can drop it (#5842).
+
 ## 1.22.0
 
 > **Tests beside your code, examples that are checked, and TypeScript that needs no tjs-lang.** Write

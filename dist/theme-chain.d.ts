@@ -21,6 +21,24 @@ export declare const chainSurface: (fallback: string) => string;
 export declare const chainText: (fallback?: string) => string;
 /** The blur behind a surface (`none` unless a glass theme sets one). */
 export declare const chainSurfaceFilter: string;
+export declare const chainRow: {
+    display: string;
+    height: string;
+    gridAutoRows: string;
+    alignContent: string;
+    alignItems: string;
+    lineHeight: string;
+};
+/**
+ * The words of a `chainRow`. The room above and below them keeps two rows apart when they wrap. It
+ * comes out of the row's height, so one line is as high as the row says; only text over 20px, which
+ * may leave none, adds to it.
+ */
+export declare const chainRowWords: {
+    padding: string;
+    whiteSpace: string;
+    overflowWrap: string;
+};
 /** The transition a pressable control needs; add its own after a comma if it has any. */
 export declare const chainPressTransition: string;
 /**

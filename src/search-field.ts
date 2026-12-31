@@ -299,6 +299,8 @@ import {
 import { popFloat } from './pop-float.js'
 import {
   chainElevation,
+  chainRow,
+  chainRowWords,
   chainSurface,
   chainSurfaceFilter,
 } from './theme-chain.js'
@@ -307,7 +309,7 @@ import { tosiTag, TosiTag } from './tag.js'
 import { x as xIcon } from './icons/x.js'
 import { tagColors } from './tag-colors.js'
 
-const { div, input, button } = elements
+const { div, input, button, span } = elements
 
 export interface SearchTag {
   caption: string
@@ -359,13 +361,12 @@ function ensureHintStyles(): void {
       ),
     },
     '.tosi-search-hints [role="option"]': {
+      ...chainRow,
       padding: varDefault.menuItemPadding('0 8px'),
-      height: varDefault.menuItemHeight('48px'),
-      lineHeight: varDefault.menuItemHeight('48px'),
       color: varDefault.menuItemColor('#222'),
       cursor: 'default',
-      whiteSpace: 'nowrap',
     },
+    '.tosi-search-hints [role="option"] > span': chainRowWords,
     '.tosi-search-hints [role="option"]:hover': {
       background: varDefault.menuItemHoverBg('#eee'),
     },
@@ -708,7 +709,7 @@ export class TosiSearchField extends withAttributes({
             ariaSelected: 'false',
             dataIndex: String(index),
           },
-          hint.caption
+          span(hint.caption)
         )
       )
     )

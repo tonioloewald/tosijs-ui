@@ -40,6 +40,32 @@ export const chainText = (fallback = '#222') => varDefault.tosiText(varDefault.t
 /** The blur behind a surface (`none` unless a glass theme sets one). */
 export const chainSurfaceFilter = varDefault.tosiSurfaceFilter('none');
 /*
+A row of a list that floats: a menu's item, a search field's suggestion. It is
+`--menu-item-height` high, and higher if its words need it: they wrap rather than be cut off, as
+they were at a phone's accessibility text sizes (#5842).
+
+The height is the grid row's, not a `min-height`, so that a site's own `height` still wins.
+*/
+const ROW_HEIGHT = varDefault.menuItemHeight('48px');
+export const chainRow = {
+    display: 'grid',
+    height: 'auto',
+    gridAutoRows: `minmax(${ROW_HEIGHT}, auto)`,
+    alignContent: 'center',
+    alignItems: 'center',
+    lineHeight: '1.25',
+};
+/**
+ * The words of a `chainRow`. The room above and below them keeps two rows apart when they wrap. It
+ * comes out of the row's height, so one line is as high as the row says; only text over 20px, which
+ * may leave none, adds to it.
+ */
+export const chainRowWords = {
+    padding: `max(0px, min((${ROW_HEIGHT} - 1.25em) / 2, 0.5em), min(1em - 20px, 0.5em) / 2) 0`,
+    whiteSpace: 'normal',
+    overflowWrap: 'anywhere',
+};
+/*
 A press, as a native control shows one (#4739): at once, and fading out over
 `--tosi-press-release` (0.25s) when it ends. Easing it in, as a transition on the control does,
 puts it over before a quick tap shows it. What it looks like is the theme's: a layer laid over

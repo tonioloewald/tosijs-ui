@@ -287,11 +287,11 @@ How many hints are currently listed (0 when the list is closed).
 /*{ "parent": "Form Components", "description": "<tosi-search-field> suggests refinements as you type and turns them into tags, for Finder-style searches with power operators." }*/
 import { elements, vars, varDefault, StyleSheet, withAttributes, } from 'tosijs';
 import { popFloat } from './pop-float.js';
-import { chainElevation, chainSurface, chainSurfaceFilter, } from './theme-chain.js';
+import { chainElevation, chainRow, chainRowWords, chainSurface, chainSurfaceFilter, } from './theme-chain.js';
 import { tosiTag, TosiTag } from './tag.js';
 import { x as xIcon } from './icons/x.js';
 import { tagColors } from './tag-colors.js';
-const { div, input, button } = elements;
+const { div, input, button, span } = elements;
 /*
 The hint list floats in <body> (so an overflow:hidden ancestor cannot clip it), which puts it
 outside the component and its style sheet. So its styles are a global sheet, injected on first
@@ -315,13 +315,12 @@ function ensureHintStyles() {
             boxShadow: varDefault.menuShadow(chainElevation.mid(`${vars.spacing13} ${vars.spacing50} ${vars.spacing} #0004`)),
         },
         '.tosi-search-hints [role="option"]': {
+            ...chainRow,
             padding: varDefault.menuItemPadding('0 8px'),
-            height: varDefault.menuItemHeight('48px'),
-            lineHeight: varDefault.menuItemHeight('48px'),
             color: varDefault.menuItemColor('#222'),
             cursor: 'default',
-            whiteSpace: 'nowrap',
         },
+        '.tosi-search-hints [role="option"] > span': chainRowWords,
         '.tosi-search-hints [role="option"]:hover': {
             background: varDefault.menuItemHoverBg('#eee'),
         },
@@ -625,7 +624,7 @@ export class TosiSearchField extends withAttributes({
             role: 'option',
             ariaSelected: 'false',
             dataIndex: String(index),
-        }, hint.caption)));
+        }, span(hint.caption))));
         if (this.listed.length === 0) {
             this.closeHints();
         }

@@ -4569,6 +4569,9 @@ press and separators are washes of its text colour, so it reads in a dark theme 
 set. `--menu-item-color`, `--menu-item-hover-bg`, `--menu-item-active-bg` and
 `--menu-item-active-color` still override them.
 
+An item is `--menu-item-height` high, and higher if its caption doesn't fit on one line: it wraps,
+so that nothing is cut off at large text sizes.
+
 Menu metrics are all theme variables — `--menu-item-height`, `--menu-item-padding`,
 `--menu-bg`, `--menu-inset`, `--menu-separator-margin`, `--menu-item-gap`. Setting them on
 your component **does not work**, and it is worth knowing why rather than concluding they are

@@ -367,6 +367,9 @@ press and separators are washes of its text colour, so it reads in a dark theme 
 set. `--menu-item-color`, `--menu-item-hover-bg`, `--menu-item-active-bg` and
 `--menu-item-active-color` still override them.
 
+An item is `--menu-item-height` high, and higher if its caption doesn't fit on one line: it wraps,
+so that nothing is cut off at large text sizes.
+
 Menu metrics are all theme variables — `--menu-item-height`, `--menu-item-padding`,
 `--menu-bg`, `--menu-inset`, `--menu-separator-margin`, `--menu-item-gap`. Setting them on
 your component **does not work**, and it is worth knowing why rather than concluding they are
@@ -838,6 +841,8 @@ import {
 import { popFloat, FloatPosition } from './pop-float.js'
 import {
   chainElevation,
+  chainRow,
+  chainRowWords,
   chainSurface,
   chainSurfaceFilter,
   chainText,
@@ -1046,8 +1051,7 @@ const menuStyles = {
 const menuItemStyles = {
   boxShadow: 'none',
   border: 'none !important',
-  display: 'grid',
-  alignItems: 'center',
+  ...chainRow,
   justifyContent: 'flex-start',
   textDecoration: 'none',
   // Shortcut column sizes to its content (collapses to ~0 with no shortcut, fits
@@ -1057,8 +1061,6 @@ const menuItemStyles = {
   gap: 0,
   background: 'transparent',
   padding: varDefault.menuItemPadding('0 8px'),
-  height: varDefault.menuItemHeight('48px'),
-  lineHeight: varDefault.menuItemHeight('48px'),
   textAlign: 'left',
 }
 const menuItemColorStyles = {
@@ -1139,9 +1141,7 @@ const menuHelperStyleSpec = {
       background: MENU_HOVER_BG,
     },
   '.xin-menu-item > span:nth-child(2), .tosi-menu-item > span:nth-child(2)': {
-    whiteSpace: 'nowrap',
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
+    ...chainRowWords,
     textAlign: 'left',
   },
   '.xin-menu-item:hover, .tosi-menu-item:hover': menuItemHoverStyles,
