@@ -2198,7 +2198,7 @@ included, at zero.
 
 ### Components
 
-- **Elastic table columns (snowfox, #3858).** A `<tosi-table>` column with `elastic: true` takes
+- **Elastic table columns (#3858).** A `<tosi-table>` column with `elastic: true` takes
   a share of the space left over when the columns add up to less than the table's width, in
   proportion to its `width`, and never shrinks below it, so a narrow table still scrolls. The
   table's `elastic` attribute makes every unpinned column elastic unless it says
@@ -3701,7 +3701,7 @@ and pluggable live-example dialects, and nothing that changes how existing code 
 `dist/iife.js` grows by 2.9 kB gzip (469.9 → 472.8 kB), which is both features going through
 the batteries-included bundle; the ESM path pays only for what it imports.
 
-### `<tosi-search-field>`: a search box that suggests refinements (snowfox, virta #2459)
+### `<tosi-search-field>`: a search box that suggests refinements (virta #2459)
 
 A new component in the spirit of Finder's search field. As you type, it lists **hints** from
 rules you supply: type `doc` and it can offer *name contains "doc"* or *Word documents*.
@@ -3967,7 +3967,7 @@ repeated Escape), so nothing waits forever.
 
 **New: `dialogWillClose` can refuse a close.** Return `false`, or a Promise of `false`, and the
 dialog stays open, e.g. while an async save is in flight. `close()` now returns whether it
-closed. Reported by snowfox-app, which carried a workaround at nine sites.
+closed. Reported by a closed-source app, which carried a workaround at nine sites.
 
 The default `dialogWillClose` no longer `console.log`s on every close, and the docs now say that
 the built-in **OK** button sits beside footer buttons rather than being replaced by them.
@@ -5353,7 +5353,7 @@ a bare `import 'tosijs-ui'` down to zero registrations — so a bundler must tre
 `export *` target as side-effectful and cannot drop it. All four were therefore eager in any
 app that imported _anything_ from the barrel.
 
-Measured by snowfox-app moving a 15MB React bundle to the bun bundler, and reproduced here:
+Measured by a closed-source app moving a 15MB React bundle to the bun bundler, and reproduced here:
 
 |                         | size                                 |
 | ----------------------- | ------------------------------------ |
@@ -7426,7 +7426,7 @@ documented where adopters actually look. (#80, #81)
 > straight from 1.10.0 to 1.11.0. Kept here because these changes are real and a reader
 > tracing when something landed needs to find them. ([#101](https://github.com/tonioloewald/tosijs-ui/issues/101))
 
-Two fixes to 1.10.0's row grouping and scroll preservation, both reported by snowfox against
+Two fixes to 1.10.0's row grouping and scroll preservation, both reported by a closed-source app against
 a real wide, grouped, pinned table.
 
 **A pinned column that repeats a group value is no longer a hole.** A column that is both
@@ -7691,7 +7691,7 @@ package changes.
 
 ## 1.9.6
 
-**`<tosi-table>` sorts correctly** (#62, reported by snowfox). Two independent defects, one
+**`<tosi-table>` sorts correctly** (#62). Two independent defects, one
 in each half of the column comparator.
 
 **Numeric strings sorted by first digit.** The comparator used a raw `>`, which compares
@@ -7768,7 +7768,7 @@ been reported as a problem. Coerce numeric strings in the valuator, or pass valu
 
 ## 1.9.5
 
-**`localize()` no longer destroys literal `#`** (#55, reported by snowfox).
+**`localize()` no longer destroys literal `#`** (#55).
 
 `#` separates a string from a context annotation (`Okay#confirm`) and every `#` was
 stripped, so any literal one was lost: `'C# Tutorial'` became `'C'`, `'Issue #42'` became

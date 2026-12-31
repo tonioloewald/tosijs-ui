@@ -193,7 +193,7 @@ function resolveUnion(schema) {
  *
  * Marks first: a discriminator is an exact answer, and it is the reason schemas carry one.
  * Otherwise score by how many of the branch's own required keys are present — the component
- * this design learned from demanded that **every** key match (its SF-10), so a
+ * this design learned from demanded that **every** key match, so a
  * half-filled object matched no branch at all and the editor showed the user nothing.
  */
 export function matchBranch(branches, value) {
@@ -487,7 +487,7 @@ The component this design learned from rewrote DOM path strings to reindex after
 `currentPath.replace(/\[\d+\]/, ...)` — unanchored and non-global, so it rewrote the
 OUTERMOST index. `items[2].variants[1].sku` moving to index 0 became
 `items[0].variants[1].sku`: the parent index clobbered, the child index untouched, and it
-corrupted on every pass even when nothing had moved (its SF-1).
+corrupted on every pass even when nothing had moved.
 
 Splicing an array cannot do that. There are no path strings; the indices are wherever the
 elements now are, because the array IS the order.

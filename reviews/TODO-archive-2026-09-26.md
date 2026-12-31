@@ -115,7 +115,7 @@ security prose. What is left:
       pointer events (as this entry previously suggested) would break it to fix a test's
       fixture placement.
 
-**From snowfox's build-system reports (deferred — the cheap halves are done):**
+**From a closed-source app's build-system reports (deferred — the cheap halves are done):**
 
 - [ ] **[#56](https://github.com/tonioloewald/tosijs-ui/issues/56) — label build-only
       advisories in the audit verdict.** NOT a change to what blocks: blocking on every
@@ -124,7 +124,7 @@ security prose. What is left:
       release valve. The additive half is worth it — the gate already annotates _nature_
       (`LEAK/ALTER` / `DoS-only`), so adding _reach_ lets a reader judge whether a red build
       is proportionate. Deferred because it is a `bun.lock` + workspace-manifest walk, not a
-      flag — snowfox says so themselves — and a classifier that mislabels a runtime dep as
+      flag — the closed-source app says so themselves — and a classifier that mislabels a runtime dep as
       build-only is worse than none. Advisory labelling first; policy only if it earns it.
       They offered a write-up of their reachability walk; take it before implementing.
 - [ ] **[#58](https://github.com/tonioloewald/tosijs-ui/issues/58) — CodeMirror's 12 hard
@@ -370,7 +370,7 @@ Analysis worth keeping (full version in the issue thread):
       and is the unstable axis), **filter state**, **library version**, **mount context**, and
       **frame liveness**. A matcher designed from one substrate ships with one of these and
       discovers the rest as flakiness.
-- [ ] **Mount context is DOM-only and does not travel** (snowfox). `bounds` is a function of the
+- [ ] **Mount context is DOM-only and does not travel** (a closed-source app). `bounds` is a function of the
       ancestor chain and the host page's globals; `tosi-table` renders light DOM so its cells are
       styled from outside by definition, and a doc-page fence reproduces neither app's cascade.
       A baseline must record where it was mounted (host page + a hash of applicable global
@@ -395,7 +395,7 @@ Analysis worth keeping (full version in the issue thread):
       broken. Tell: `el.getAnimations()` showing a `CSSTransition` at `currentTime: 0,
       playState: 'running'`.
 - [ ] **Every primitive must say what it does with nothing to measure, and the answer is never
-      "passes."** Two independent reports (tosijs-platform §4, snowfox §4), so this is a rule now.
+      "passes."** Two independent reports (tosijs-platform §4, the closed-source app §4), so this is a rule now.
       Sharpest instance: `enableAgentInterface()` exposes nothing by default — correct posture —
       so a fence that forgets to opt in gets an EMPTY map, over which `not.toBeDrawn()` passes and
       a diff of two empties reports no changes. Snapshot primitives should throw on an empty map

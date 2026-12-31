@@ -79,7 +79,7 @@ test('width recomputation during an in-flight columns change cannot tear the gri
     /*
     The exact sequence from the report. `set columns` updates the column list synchronously
     and queues the rebuild for the next frame; a resize or scroll handler — or a host reacting
-    to a page-size change, which is what snowfox does — recomputes widths inside that window.
+    to a page-size change, which is what one app does — recomputes widths inside that window.
     The check runs BEFORE the frame lands, because that gap is the whole defect: afterwards it
     corrects itself and there is nothing to see.
     */

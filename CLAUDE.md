@@ -569,7 +569,7 @@ inferSchema, unenforcedKeywords })`, and all three matter (omitting the third ma
   nobody has run. The consumed surface is three things (`marked(text, options)`,
   `marked.parseInline(text)`, and the `MarkedOptions` type), which is why the majors are
   drop-in: verified byte-identical output on 16.4.2 / 17.0.6 / 18.0.9, plus a full
-  unit+Playwright+doc-test run with 18 swapped in (#60, reported by snowfox). When marked 19
+  unit+Playwright+doc-test run with 18 swapped in (#60). When marked 19
   lands, run that same swap before extending the union.
 - `tjs-lang`: live-example transpiler (optional peer dep, lazy-loaded — a plain component consumer never pulls it in). The peer range is `^0.13.1 || ^0.14.0-rc.5` (1.16.16): a bare `^0.14.0` excludes every prerelease, so npm refused the release candidates that carry `stripExports` and `prelude`/`body`, both of which are FEATURE-DETECTED. The devDependency and `TJS_VERSION` are pinned to **0.14.15** (2026-12-30, #5107: every version before 0.14.10 has an advisory; the peer range stays, since 1.23 drops it); from 1.16.17 they were pinned to 0.14.0-rc.5 (the maintainer's call: it was release-quality code waiting on documentation, and far ahead of 0.13.13); `tests/tjs-lang-rc-features.pw.ts` holds both features against the served bundle and FAILS, not skips, if they are missing. Live examples load its **self-contained browser bundles** (`tjs-lang/browser`), for `tjs` examples only: since 1.22.0 `ts` ones don't use tjs-lang (#5972). `TYPESCRIPT_VERSION` in `code-transform.ts` follows the `typescript` devDep, within 5 or 6. Load order: installed peer → **same-origin** copy the doc-site build ships under `/tjs/` (via `__TJS_LOCAL_BASE`) → CDN chain (jsdelivr → unpkg → esm.sh). The version is pinned by `TJS_VERSION` in `src/live-example/code-transform.ts` — **bump it in lockstep with the dep** when upgrading. (Replaced `sucrase`, which is gone.)
 - `happy-dom`: DOM simulation for unit tests (dev dep); also the ePub builder's HTML→XHTML pass. `@resvg/resvg-js`: rasterizes the generated ePub cover. Both `happy-dom` and `@resvg/resvg-js` are **optional peer deps** (`peerDependenciesMeta.optional`) as well as dev deps — an adopter building ePubs via `tosijs-ui/site` needs them installed (both are lazy-loaded with a graceful fallback + warning when absent).
@@ -1108,7 +1108,7 @@ Root-level markdown that is _not_ published to the doc site — read the relevan
 - `UPSTREAM.md` — findings and asks filed against tjs-lang / tosijs
 - `RELEASE-REVIEW-1.7.md`, `RELEASE-REVIEW-1.9.md`, `reviews-1.11-pass{1,2,3}.md` — pre-release reviews. **A finished review is a RECORD, not a gate**: mark it historical the moment its findings are dispositioned, and put the open items in `TODO.md`. 1.11.0 shipped a review file reading "Verdict: BLOCK" with 59 of 59 boxes unticked long after the blockers were fixed, which reads as an open gate and is exactly how this project twice claimed a fix a later review found still live.
 - `SCHEMA-FORM-PLAN.md` — the schema-driven editing design note (built; see its status header)
-- `schema-form.md` — the snowfox handover this work learned from (source + defect report)
+- `schema-form.md` — the handover this work learned from
 - `REMOTE-ACCESS-PLAN.md` — the tunnel / remote-editing plan
 - `import-resolver-plan.md`, `self-contained-examples-plan.md` — live-example infrastructure
 - `src/doc-system/doc-site-system.md` — the canonical reference for `tosijs-ui/site`.

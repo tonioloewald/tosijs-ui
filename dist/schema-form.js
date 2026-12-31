@@ -2229,8 +2229,8 @@ export class TosiSchemaForm extends withAttributes({
   
     Hiding rather than disabling is deliberate: a greyed-out "Add" and a row of dead ↑ ↓ ✕
     buttons is a form telling the user about affordances it will not honour. There is nothing
-    to explain if they are not there. (The component this design learned from disabled them —
-    its SF-5.) Whole-form and idempotent, so it can run after any partial refill.
+    to explain if they are not there. (The component this design learned from disabled
+    them.) Whole-form and idempotent, so it can run after any partial refill.
     */
     applyReadOnly() {
         // A curated field can be read-only on its own (`[data-locked]`).
@@ -2707,7 +2707,7 @@ Forms currently on screen, so registering a plugin can reach them.
 Without this, a plugin registered from application code — after the page has rendered, which
 is the normal case — would take effect only on the NEXT form. That asymmetry is what made the
 component this design learned from need a load-bearing bare import above its component
-definition (its SF-4), and it is a trap because everything looks fine until it doesn't.
+definition, and it is a trap because everything looks fine until it doesn't.
 */
 const live = new Set();
 // A validator registered after a form is on screen still takes effect — same reasoning as

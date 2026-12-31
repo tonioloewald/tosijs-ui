@@ -2,7 +2,7 @@
 The format-plugin seam: a schema `format` the form does not know, rendered by you.
 
 Two things make this different from the component this design learned from, and both are
-answers to the same defect (its SF-4). There, `render` was looked up per render but `styles`
+answers to the same defect. There, `render` was looked up per render but `styles`
 were merged into the component's style spec **once, when the component was defined** — so a
 plugin registered a moment too late rendered correctly and was completely unstyled, silently.
 The fix was a bare `import './plugin'` placed above the component definition, load-bearing and

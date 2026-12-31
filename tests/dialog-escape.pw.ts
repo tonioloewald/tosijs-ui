@@ -1,7 +1,7 @@
 import { test, expect, type Page } from './fixtures'
 
 /*
-Escape must go through `close()` (#183, from snowfox-app).
+Escape must go through `close()` (#183).
 
 Escape in a modal `<dialog>` fires `cancel` and the browser closes the element itself, so
 before this fix `close()` never ran: `dialogWillClose` was skipped, which is the ONLY way the

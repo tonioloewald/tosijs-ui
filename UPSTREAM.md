@@ -742,9 +742,9 @@ npm is at 1.5.1).
 - **Blocked on [#5](https://github.com/tonioloewald/tosijs-schema/issues/5)** (no spelling
   for an intentionally OPEN object). Inferred schemas describe a _sample_, not a contract,
   so they must be `additionalProperties: true` — otherwise `filter()` strips any field that
-  happened not to appear. That is not hypothetical: the snowfox `schema-form` we are
+  happened not to appear. That is not hypothetical: the closed-source app's `schema-form` we are
   learning from rebuilds output from a schema-shaped view and silently discards timestamps
-  and provenance on every save (its `SF-2`). Closed-by-default inference would build that
+  and provenance on every save. Closed-by-default inference would build that
   same failure in.
 
 - **[#7](https://github.com/tonioloewald/tosijs-schema/issues/7) — `inferSchema` labels a

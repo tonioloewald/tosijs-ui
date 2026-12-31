@@ -1,7 +1,7 @@
 # Schema-driven editing — design note
 
 Status: **built, on branch `schema-form-impl`.** Written first, as a design note, after
-reading the snowfox `schema-form` handover (`schema-form.md`, 3,365 lines including full
+reading a closed-source app's `schema-form` handover (`schema-form.md`, 3,365 lines including full
 source and a ten-item defect report); kept because the reasoning is the durable part.
 
 What landed, in the order it was built:
@@ -26,7 +26,7 @@ cells instead of fields.
 
 ## 1. The one architectural decision
 
-The snowfox component makes the **DOM the source of truth**: data goes in as a
+That app's component makes the **DOM the source of truth**: data goes in as a
 property, and comes out by scraping rendered inputs (`getData()`). Its own handover
 lists the consequence under "working as intended":
 
@@ -36,12 +36,12 @@ lists the consequence under "working as intended":
 **We will not carry that over.** Not on taste — on the observation that its two
 data-integrity defects are _symptoms of that choice_, not independent bugs:
 
-- **SF-1** (verified here by executing the expression): reindexing a nested array
+- **Reindexing** (verified here by executing the expression): reindexing a nested array
   rewrites the outermost bracket, so `items[2].variants[1].sku` at index 0 becomes
   `items[0].variants[1].sku`. It corrupts even when nothing moved. This bug can only
   exist because array order lives in DOM path _strings_ that must be rewritten. With a
   model you splice an array; there are no paths to rewrite.
-- **SF-2** (verified by reading `collectFormData`, whose `_schema` argument is unused):
+- **Output** (verified by reading `collectFormData`, whose `_schema` argument is unused):
   output is rebuilt from `{}` plus rendered inputs, so any field the schema does not
   describe is dropped. Editing one field can discard timestamps and provenance. With a
   model, unknown fields are simply still there.
@@ -57,7 +57,7 @@ component here.
 ## 2. Validation, coercion, dirty state come from `tosijs-schema`
 
 Zero dependencies, already in the tree transitively via `tjs-lang`, and ours to extend.
-The snowfox component has **no schema validation pass at all** — it relies on native
+That app's component has **no schema validation pass at all** — it relies on native
 constraint validation (`required`, `pattern`, `min`) — which is a strange gap for a
 component whose pitch is validation.
 
@@ -69,7 +69,7 @@ component whose pitch is validation.
 
 Open question: `setPredicateEvaluator` suggests predicates could express **progressive
 disclosure** ("show this field when …") _in the schema_ rather than in bespoke config.
-Worth confirming how snowfox uses it — if at all — before inventing a second mechanism.
+Worth confirming how that app uses it — if at all — before inventing a second mechanism.
 
 ## 3. Schema inference — and it belongs upstream
 
@@ -152,30 +152,30 @@ not after someone embeds two of them.
 
 ## 6. State the supported subset
 
-The snowfox component covers less than `tosijs-schema` does: no `$ref`, no `allOf`, and
-`discriminator` / `additionalProperties` are typed but unimplemented (SF-9). Whatever we
+That app's component covers less than `tosijs-schema` does: no `$ref`, no `allOf`, and
+`discriminator` / `additionalProperties` are typed but unimplemented. Whatever we
 build must **name what it handles and fail loudly on the rest**, rather than implying
 "any schema" and degrading silently.
 
 ## 7. Defect disposition
 
-| id                                          | fate                                                                         |
+| defect                                      | fate                                                                         |
 | ------------------------------------------- | ---------------------------------------------------------------------------- |
-| SF-1 nested-array reindex corruption        | **gone by construction** (no DOM paths to rewrite)                           |
-| SF-2 `getData()` drops undescribed fields   | **gone by construction** (model retains them)                                |
+| nested-array reindex corruption             | **gone by construction** (no DOM paths to rewrite)                           |
+| `getData()` drops undescribed fields        | **gone by construction** (model retains them)                                |
 | focus / scroll / `<details>` loss           | **gone by construction** (targeted updates)                                  |
-| SF-3 `schema-change` has no detail          | **done** — one `change` event; read `.value`, per the house contract         |
-| SF-4 plugin `styles` need pre-registration  | **gone by construction** — styles inject on registration, live forms rebuild |
-| SF-5 `readOnly` disables add/remove buttons | **done** — hidden, not disabled                                              |
-| SF-6 `Item ${n}` untranslatable             | **done** — `localize('Add {item}', {item})`; the KEY is the whole sentence   |
-| SF-9 `discriminator` unimplemented          | **done** — derived from branch `const`s, or declared OpenAPI-style           |
-| SF-10 `detectVariant` needs every key       | **done** — marks first, then scored on required keys present                 |
-| SF-7 / SF-8 dead files                      | not ours — snowfox cleanup                                                   |
+| `schema-change` has no detail               | **done** — one `change` event; read `.value`, per the house contract         |
+| plugin `styles` need pre-registration       | **gone by construction** — styles inject on registration, live forms rebuild |
+| `readOnly` disables add/remove buttons      | **done** — hidden, not disabled                                              |
+| `Item ${n}` untranslatable                  | **done** — `localize('Add {item}', {item})`; the KEY is the whole sentence   |
+| `discriminator` unimplemented               | **done** — derived from branch `const`s, or declared OpenAPI-style           |
+| `detectVariant` needs every key             | **done** — marks first, then scored on required keys present                 |
+| dead files                                  | not ours — that app's cleanup                                                |
 
-**Verification status:** SF-1 and SF-2 confirmed here. SF-3…SF-10 are read from source
+**Verification status:** the first two confirmed here. The rest are read from source
 and not browser-verified — reproduce before fixing.
 
-## 8. Worth keeping from snowfox, verbatim in spirit
+## 8. Worth keeping from that app, verbatim in spirit
 
 The product knowledge, which is the expensive part and only comes from real use:
 field dispatch order (plugin → union → const → enum → type), the **format-plugin seam**,

@@ -506,7 +506,7 @@ gap, recorded rather than hidden.
 
 ## 1.16.14 (2026-10-13)
 
-- **Shipped:** snowfox's second round on GitHub #221: curation inside arrays and unions
+- **Shipped:** a closed-source app's second round on GitHub #221: curation inside arrays and unions
   (nested `fields`), sections, and `proposals` for review screens. Published; the run's own
   verify job passed.
 - **Review:** two rounds, both GO_WITH_FOLLOWUPS, no blocker. Round one found three majors,
@@ -530,7 +530,7 @@ gap, recorded rather than hidden.
 - **Lanes:** unit 1805; Playwright 558 passed, 15 skipped; consumer 54 checks; test-browser
   85 over 18 pages. CI and the dry run green on the tagged commit.
 - **Open:** board #3240 (deferrals, and the maintainer's ruling on shipping the
-  `FieldCuration` type widening in a patch); #221 left open for snowfox to confirm.
+  `FieldCuration` type widening in a patch); #221 left open for the closed-source app to confirm.
 
 ## 1.16.15 (2026-10-13)
 
@@ -1046,7 +1046,7 @@ gap, recorded rather than hidden.
   static dir, and the dev server's rebuild-loop guard (correctly) shut it down mid-run. Twice
   more, the unit lane raced a dev server rebuilding `dist/` (36–40 false failures, clean on
   rerun). Both are tools sharing one tree with a long-lived watcher.
-- **Late asks were cheap when taken one at a time:** snowfox's elastic columns, tosijs-3d's icon
+- **Late asks were cheap when taken one at a time:** a closed-source app's elastic columns, tosijs-3d's icon
   fix (smoked against their icon set: identical to their post-pass), and four GitHub issues
   landed between beta.5 and the final, each with a test; #244 (embed seam) was held back as a
   feature.

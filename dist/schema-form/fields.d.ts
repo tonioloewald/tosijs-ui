@@ -83,7 +83,7 @@ export declare function scalarField(schema: JSONSchema, path: string, label: str
  *
  * Marks first: a discriminator is an exact answer, and it is the reason schemas carry one.
  * Otherwise score by how many of the branch's own required keys are present — the component
- * this design learned from demanded that **every** key match (its SF-10), so a
+ * this design learned from demanded that **every** key match, so a
  * half-filled object matched no branch at all and the editor showed the user nothing.
  */
 export declare function matchBranch(branches: UnionBranch[], value: any): number;

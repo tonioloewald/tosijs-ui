@@ -9,7 +9,7 @@ registers custom elements at import time and a blanket `sideEffects: false` shak
 `import 'tosijs-ui'` down to zero registrations — so a bundler must treat every re-exported
 module as side-effectful and cannot drop it.
 
-Measured on a real 15MB React bundle (snowfox-app): 1.35 MB / 8.9% saved. Re-measured here on
+Measured on a real 15MB React bundle (a closed-source app's): 1.35 MB / 8.9% saved. Re-measured here on
 the barrel alone: 1.68 MB → 0.38 MB, i.e. the cluster was 77% of it.
 
 A SOURCE-level assertion rather than a size budget: a byte threshold would drift with every

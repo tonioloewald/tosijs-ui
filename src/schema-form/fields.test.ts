@@ -159,7 +159,7 @@ test('getByPath is total on missing branches', () => {
 
 test('REGRESSION: a field the schema does not describe survives an edit', () => {
   /*
-  The defect this design exists to prevent (snowfox SF-2): output rebuilt from the rendered
+  The defect this design exists to prevent (an earlier component had it): output rebuilt from the rendered
   inputs drops anything the schema does not mention, so editing one field discards timestamps
   and provenance. Here the model IS the data, so unmentioned keys are simply still there.
   */
@@ -370,7 +370,7 @@ test('a scalar item is one field at the index; an object item expands', () => {
 
 test('REGRESSION: reordering a NESTED array cannot corrupt its parent index', () => {
   /*
-  This is snowfox SF-1, reproduced as data rather than as paths. Their reindexer ran
+  This is a closed-source app's defect, reproduced as data rather than as paths. Their reindexer ran
   `currentPath.replace(/\[\d+\]/, '[' + index + ']')` — unanchored and non-global — so moving
   `items[2].variants[1]` to index 0 produced `items[0].variants[1]`: the PARENT index
   clobbered with the child's position, the child index never updated, corrupting on every
@@ -589,7 +589,7 @@ test('matchBranch identifies a branch by its marks', () => {
 })
 
 test('matchBranch scores a partly-filled object rather than demanding every key', () => {
-  // The component this design learned from required EVERY key to be present (its SF-10), so
+  // The component this design learned from required EVERY key to be present, so
   // a half-filled variant matched nothing and the editor showed the user an empty box.
   const branches = [
     {

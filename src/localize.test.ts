@@ -232,7 +232,7 @@ test('ditto resolution works regardless of row order', () => {
   expect(localize('Okay#confirm')).toBe("D'accord")
 })
 
-// ── literal '#' (tosijs-ui#55, reported by snowfox) ──────────────────────────
+// ── literal '#' (tosijs-ui#55) ──────────────────────────────────────────────
 //
 // `#` separates a string from its annotation (`Okay#confirm`), and every `#` used to be
 // stripped — so any literal `#` was destroyed. The suite covered annotations thoroughly
