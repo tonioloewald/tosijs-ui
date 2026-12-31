@@ -1,8 +1,8 @@
 # Schema-driven editing — design note
 
 Status: **built, on branch `schema-form-impl`.** Written first, as a design note, after
-reading a closed-source app's `schema-form` handover (`schema-form.md`, 3,365 lines including full
-source and a ten-item defect report); kept because the reasoning is the durable part.
+reading a closed-source app's handover of its own schema form (not in this repo: it isn't ours to
+publish); kept because the reasoning is the durable part.
 
 What landed, in the order it was built:
 
