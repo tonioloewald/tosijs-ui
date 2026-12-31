@@ -1629,3 +1629,15 @@ gap, recorded rather than hidden.
   repo since 1.11.0, and a closed-source app's name was in 18 files. A review of 1.11.0 listed the file, as badly named.
   tosijs-coding-practices found both (#6194, #6195). `main` has neither now; the history and the older tags do.
 - Dry run, tag, publish, and approval each worked the first time.
+
+## 1.22.1 (2026-12-31) — menus and suggestions at large text sizes
+
+- **Two projects had already worked around it** by restyling the inside of our menu, which is how it was found:
+  one of them filed it (#5842). A consumer's CSS that reaches into a component's markup is a bug report.
+- **The first test of it tested nothing.** It enlarged the text on the page, and a menu item is a `<button>`,
+  which didn't take the size. The test sets the size on the buttons now, and checks that they have it.
+- **An ordinary menu was compared with the old one, pixel for pixel,** since most menus never see large text: a row
+  that fits on one line is as high as before, and a site's own `height` or `line-height` still wins.
+- **Not changed:** an icon stays 16 px beside large text.
+- Released without a checklist, on the owner's word, with a before-and-after picture. Dry run, tag, publish, and
+  approval each worked the first time. `dist/` identical to the tag.
