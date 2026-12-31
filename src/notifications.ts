@@ -208,6 +208,10 @@ bar, a notch) and are never wider than the screen. Three things are the app's to
 They sit at z-index 1000 (`--notification-z-index`), or above the highest z-index on the page
 when something there is higher.
 
+While a modal dialog is open, nothing outside it can be seen clearly or pressed, so the
+notifications are above it: `<tosi-notification>` moves into the dialog on top, and back to the
+page when that closes. They keep their place, their time and their order.
+
 For an app with a 56px tab bar:
 
 ```css:static
@@ -229,6 +233,7 @@ import { messageSquare } from './icons/messageSquare.js'
 import { x as xIcon } from './icons/x.js'
 import type { IconElement } from './icon-types.js'
 import { findHighestZ } from './track-drag.js'
+import { mountInModal, topModal } from './top-layer.js'
 import {
   chainDuration,
   chainEasing,
@@ -299,6 +304,8 @@ const nextFrame = (fn: () => void) =>
     ? requestAnimationFrame(fn)
     : setTimeout(fn, 16)
 
+const OPENED_OR_CLOSED = { attributes: true, attributeFilter: ['open'] }
+
 /** How much a note's type demands attention, for the colour of Dismiss all's ×. */
 const SEVERITY: Record<string, number> = {
   error: 4,
@@ -363,6 +370,17 @@ export class TosiNotification extends Component {
       // No scrolling: past `maxVisible`, the bottom note becomes a stack (see layout).
       boxShadow: 'none !important',
       color: vars.notificationTextColor,
+    },
+    // In a modal dialog it is a popover (see `place`), and looks as it does on the page.
+    ':host([popover])': {
+      top: 'auto',
+      height: 'auto',
+      paddingTop: 0,
+      paddingLeft: 0,
+      paddingRight: 0,
+      border: 'none',
+      overflow: 'visible',
+      background: 'none',
     },
     /*
     From the top, as an in-app banner is on iOS: the same column mirrored, so the oldest note
@@ -559,10 +577,75 @@ export class TosiNotification extends Component {
         const notes = [...TosiNotification.leaving]
         TosiNotification.leaving.clear()
         const singleton = TosiNotification.singleton
-        if (singleton) singleton.moveTo(() => notes.forEach((n) => n.remove()))
-        else notes.forEach((n) => n.remove())
+        if (singleton) {
+          singleton.moveTo(() => notes.forEach((n) => n.remove()))
+          singleton.place()
+        } else notes.forEach((n) => n.remove())
       })
     }, FADE_MS)
+  }
+
+  /*
+  A modal dialog is drawn above everything in the page, and makes everything outside itself dead to
+  the pointer and the keyboard, so "Couldn't save" was behind the dialog that couldn't save (#6091).
+  While one is open the notes are in it, or in the one on top; when it closes, they go to the one
+  below it, or back to the page. One that opens or closes without a post moves them too.
+  */
+  private over: HTMLElement | null = null
+  private following = false
+
+  private place({ posting = false, reopened = false } = {}): void {
+    const notes = [
+      ...(this.shadowRoot?.querySelectorAll<HTMLElement>('.note') ?? []),
+    ]
+    const wanted = posting || notes.length > 0
+    this.follow(wanted)
+    // Taken off the page by hand, the notes stay off it until the next one is posted.
+    if (!posting && !this.isConnected && !this.over) return
+    const modal = wanted ? topModal() : null
+    if (this.parentNode === (modal ?? document.body) && !(modal && reopened))
+      return
+    // An element that is moved starts its CSS animations again, and only an arriving note fades in.
+    for (const note of notes) note.style.animation = 'none'
+    this.over = modal
+    mountInModal(this, modal)
+    // This one may be in a shadow root, which the document's observer doesn't see into.
+    if (modal) this.modals.observe(modal, OPENED_OR_CLOSED)
+  }
+
+  private modals = new MutationObserver((changes) => {
+    const dialogs = changes
+      .map(({ target }) => target)
+      .filter((target) => target instanceof HTMLDialogElement)
+    // Closed and opened again at once, the dialog we are in is above us.
+    if (dialogs.length)
+      this.place({ reopened: dialogs.some((dialog) => dialog === this.over) })
+  })
+
+  // A dialog takes the focus as it opens, which is all there is to see of one in a shadow root.
+  private focused = (event: FocusEvent) => {
+    const inAnother = event
+      .composedPath()
+      .some((node) => node instanceof HTMLDialogElement && node !== this.over)
+    if (inAnother) this.place()
+  }
+
+  private follow(on: boolean): void {
+    if (on === this.following) return
+    this.following = on
+    if (on) {
+      this.modals.observe(document, { ...OPENED_OR_CLOSED, subtree: true })
+      document.addEventListener('focusin', this.focused)
+    } else {
+      this.modals.disconnect()
+      document.removeEventListener('focusin', this.focused)
+    }
+  }
+
+  // The dialog was taken out of the page with the notes in it, or was emptied.
+  disconnectedCallback(): void {
+    super.disconnectedCallback()
+    if (this.over) nextFrame(() => this.isConnected || this.place())
   }
 
   /**
@@ -708,9 +791,9 @@ export class TosiNotification extends Component {
       this.singleton = tosiNotification()
     }
 
-    const singleton = this.singleton as HTMLElement
+    const singleton: TosiNotification = this.singleton
 
-    document.body.append(singleton)
+    singleton.place({ posting: true })
     enablePressFeedback()
     singleton.setAttribute('placement', TosiNotification.placement)
     /*
@@ -790,7 +873,7 @@ export class TosiNotification extends Component {
     )
 
     TosiNotification.closers.set(note, closeCallback)
-    ;(singleton as TosiNotification).moveTo(() => root.append(note))
+    singleton.moveTo(() => root.append(note))
 
     if (
       progressBar instanceof HTMLProgressElement &&

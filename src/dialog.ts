@@ -390,8 +390,8 @@ export class TosiDialog extends Component<DialogParts> {
       background: vars.dialogBackground,
       color: vars.dialogColor,
     },
-    // Not a menu popped in it, which is put here too (top-layer.ts).
-    ':host > dialog > :where(:not(tosi-float))': {
+    // Not a menu popped in it, nor the notifications, which are put here too (top-layer.ts).
+    ':host > dialog > :where(:not(tosi-float, tosi-notification))': {
       padding: '0 20px',
     },
     ':host > dialog > header': {

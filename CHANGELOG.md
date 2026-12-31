@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.22.2
+
+### Fixed
+
+- **A notification was behind an open dialog**, blurred, and its buttons couldn't be pressed; a screen reader
+  didn't find it. Notifications are above a modal dialog now, whether they were posted before it opened or
+  after, and they stay when it closes. To do that, `<tosi-notification>` moves into the dialog while it is
+  open: look for it in the document, not only in `<body>` (#6091).
+- **Posting a notification made the ones already showing fade in again**, and took the keyboard focus off a
+  button in one of them (#6091).
+
 ## 1.22.1
 
 ### Fixed
