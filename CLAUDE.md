@@ -1097,7 +1097,6 @@ Root-level markdown that is _not_ published to the doc site — read the relevan
 - `UPSTREAM.md` — findings and asks filed against tjs-lang / tosijs
 - `RELEASE-REVIEW-1.7.md`, `RELEASE-REVIEW-1.9.md`, `reviews-1.11-pass{1,2,3}.md` — pre-release reviews. **A finished review is a RECORD, not a gate**: mark it historical the moment its findings are dispositioned, and put the open items in `TODO.md`. 1.11.0 shipped a review file reading "Verdict: BLOCK" with 59 of 59 boxes unticked long after the blockers were fixed, which reads as an open gate and is exactly how this project twice claimed a fix a later review found still live.
 - `SCHEMA-FORM-PLAN.md` — the schema-driven editing design note (built; see its status header)
-- `schema-form.md` — the snowfox handover this work learned from (source + defect report)
 - `REMOTE-ACCESS-PLAN.md` — the tunnel / remote-editing plan
 - `import-resolver-plan.md`, `self-contained-examples-plan.md` — live-example infrastructure
 - `src/doc-system/doc-site-system.md` — the canonical reference for `tosijs-ui/site`.
