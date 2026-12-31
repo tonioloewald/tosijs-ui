@@ -29,14 +29,47 @@ export const chainElevation = {
     mid: (fallback) => varDefault.tosiElevationMid(fallback),
     high: (fallback) => varDefault.tosiElevationHigh(fallback),
 };
-/** A floating surface's fill, falling back to `fallback`. */
-export const chainSurface = (fallback) => varDefault.tosiSurface(fallback);
+/**
+ * A floating surface's fill: a preset's `--tosi-surface`, then `--tosi-bg`, which `createTheme` and
+ * `createDarkTheme` set, then the legacy `--background`, then the fallback. All of it, because
+ * the text on it (`chainText`) has a source for each: a dialog that left out `--tosi-bg` was
+ * near-white text on white in a dark theme (#6241).
+ */
+export const chainSurface = (fallback) => varDefault.tosiSurface(varDefault.tosiBg(varDefault.background(fallback)));
 /**
  * Text on a theme's surface: the theme's `--tosi-text`, then the legacy `--text-color`, then the
  * fallback. Use it wherever the background goes through `chainSurface`: a dialog drew `#222` on a
  * preset's dark surface because only its background was chained (#5334).
  */
 export const chainText = (fallback = '#222') => varDefault.tosiText(varDefault.textColor(fallback));
+/**
+ * What a field with a fill of its own is drawn in: the theme's pair, as a surface's is, and with no
+ * theme the browser's (`Field` is white, unless the page's `color-scheme` is dark, and then its
+ * text isn't black). A search field was white whatever was typed in it (#6241). Not
+ * `--text-color`: a header that is all brand colour redefines that for what is on it, and a
+ * field in it has its own fill.
+ */
+export const chainField = {
+    background: varDefault.inputBg(varDefault.tosiInputBg('Field')),
+    text: varDefault.tosiText('FieldText'),
+};
+/** A wash of the text's own colour, so it reads on a light surface and a dark one alike. */
+export const textWash = (percent) => `color-mix(in srgb, currentColor ${percent}%, transparent)`;
+/*
+What a row of a menu and a suggestion of a search field are drawn in. The text and the surface are
+the theme's pair (#4813, #6241): the rows were #222 on any surface. The literals stay as the
+fallback, so a page with no theme looks as before.
+*/
+const menuText = varDefault.menuItemColor(chainText('#222'));
+export const chainMenu = {
+    background: varDefault.menuBg(chainSurface('#fafafa')),
+    text: menuText,
+    activeText: varDefault.menuItemActiveColor(menuText),
+    hoverBackground: varDefault.menuItemHoverBg(textWash(6)),
+    activeBackground: varDefault.menuItemActiveBg(textWash(35)),
+    // Not pressed for a moment but chosen for as long as it takes to read.
+    chosenBackground: varDefault.menuItemActiveBg(textWash(25)),
+};
 /** The blur behind a surface (`none` unless a glass theme sets one). */
 export const chainSurfaceFilter = varDefault.tosiSurfaceFilter('none');
 /*

@@ -54,7 +54,7 @@ export declare class TosiDialog extends Component<DialogParts> {
             background: string;
             color: string;
         };
-        ':host > dialog > :where(:not(tosi-float))': {
+        ':host > dialog > :where(:not(tosi-float, tosi-notification))': {
             padding: string;
         };
         ':host > dialog > header': {

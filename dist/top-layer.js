@@ -91,10 +91,50 @@ export function mountOverlay(element, target) {
         return;
     raised.set(element, over);
     closeWith(over);
-    // Without popovers (before Safari 17 and Firefox 125) it is in the dialog and works, but the
-    // dialog may cut it off.
+    raise(element);
+}
+// Without popovers (before Safari 17 and Firefox 125) it is in the dialog and works, but the
+// dialog may cut it off.
+function raise(element) {
     if (typeof element.showPopover !== 'function')
         return;
     element.setAttribute('popover', 'manual');
     element.showPopover();
+}
+/** @internal The modal dialog on top, in a shadow root or not: all that can be used just now. */
+export function topModal() {
+    // Nothing says which was opened last, but only that one can be hit, and its backdrop covers the
+    // window: whatever is in the middle is in it.
+    // (Of the document's own window: a test's DOM may have no such globals.)
+    const { innerWidth = 0, innerHeight = 0 } = document.defaultView ?? {};
+    let hit = null;
+    let root = document;
+    while (typeof root?.elementFromPoint === 'function') {
+        const deeper = root.elementFromPoint(innerWidth / 2, innerHeight / 2);
+        if (deeper?.getRootNode() !== root)
+            break;
+        hit = deeper;
+        root = deeper.shadowRoot;
+    }
+    let node = hit;
+    while (node) {
+        if (node instanceof HTMLElement && matches(node, 'dialog:modal'))
+            return node;
+        node =
+            (node instanceof Element && node.assignedSlot) ||
+                (node.parentNode ?? node.host ?? null);
+    }
+    // One that lets the pointer through.
+    const modals = [...document.querySelectorAll('dialog')].filter((dialog) => matches(dialog, 'dialog:modal'));
+    return modals.at(-1) ?? null;
+}
+/**
+ * @internal Put something of the page's own in `modal`, above it, or back on the page. Unlike an
+ * overlay it isn't closed with the dialog: whoever put it there takes it out.
+ */
+export function mountInModal(element, modal) {
+    element.removeAttribute('popover');
+    (modal ?? document.body).append(element);
+    if (modal)
+        raise(element);
 }

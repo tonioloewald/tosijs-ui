@@ -115,6 +115,8 @@ function raise(element: HTMLElement): void {
 export function topModal(): HTMLElement | null {
   // Nothing says which was opened last, but only that one can be hit, and its backdrop covers the
   // window: whatever is in the middle is in it.
+  // (Of the document's own window: a test's DOM may have no such globals.)
+  const { innerWidth = 0, innerHeight = 0 } = document.defaultView ?? {}
   let hit: Element | null = null
   let root: Document | ShadowRoot | null = document
   while (typeof root?.elementFromPoint === 'function') {

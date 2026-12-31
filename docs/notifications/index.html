@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="../doc-system.css?v=99b62a240f63" data-tosi-doc-system />
+  <link rel="stylesheet" href="../doc-system.css?v=87a57e1c960d" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>notifications — tosijs-ui</title>
   <meta name="description" content="postNotification() shows stacked toast notifications: info, success, warning, error or progress, timed or persistent, newest on top." />
@@ -43,13 +43,13 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://ui.tosijs.net/og/notifications.webp" />
   <meta name="twitter:image:alt" content="notifications — tosijs-ui" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"notifications","description":"postNotification() shows stacked toast notifications: info, success, warning, error or progress, timed or persistent, newest on top.","url":"https://ui.tosijs.net/notifications/","inLanguage":"en","image":"https://ui.tosijs.net/og/notifications.webp","dateModified":"2026-12-28T22:20:19+02:00","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"notifications","description":"postNotification() shows stacked toast notifications: info, success, warning, error or progress, timed or persistent, newest on top.","url":"https://ui.tosijs.net/notifications/","inLanguage":"en","image":"https://ui.tosijs.net/og/notifications.webp","dateModified":"2026-12-31T19:40:02.928Z","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Components","item":"https://ui.tosijs.net/components/"},{"@type":"ListItem","position":2,"name":"notifications","item":"https://ui.tosijs.net/notifications/"}]}</script>
   <link rel="icon" href="../favicon.svg" />
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="../docs.json?v=e7fb6f814af3" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
+  <tosi-doc-system docs="../docs.json?v=d1745423257c" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
   <article class="doc-content" data-doc="notifications.ts">
 <h1 id="notifications">notifications</h1>
 <p><code>TosiNotification</code> provides a singleton custom <code>&lt;tosi-notification&gt;</code> element that manages
@@ -218,6 +218,39 @@ exactly as given.</li>
 <p><code>--notification-bg</code>, <code>--notification-text-color</code> and <code>--notification-shadow</code> still override the
 card, and <code>--notification-border-width</code> gives it a border, in a neutral colour
 (<code>--notification-border-color</code>).</p>
+<h2 id="while-a-dialog-is-open">While a dialog is open</h2>
+<p>Nothing outside a modal dialog can be seen clearly or pressed, so notifications go above it:
+<code>&lt;tosi-notification&gt;</code> moves into the dialog on top, and back to the page when that closes. They
+keep their place, their time, and their order.</p>
+<pre><code class="language-js">import { postNotification, tosiDialog } from &#39;tosijs-ui&#39;
+import { elements } from &#39;tosijs&#39;
+
+const { button, h3, p } = elements
+
+const save = button(
+  {
+    slot: &#39;footer&#39;,
+    onClick() {
+      postNotification({
+        message: &#39;Couldn’t save: there is no connection.&#39;,
+        type: &#39;error&#39;,
+      })
+    },
+  },
+  &#39;Save&#39;
+)
+const dialog = tosiDialog(
+  { closeOnBackgroundClick: true },
+  h3({ slot: &#39;header&#39; }, &#39;Rename the project&#39;),
+  p(&#39;Save fails, and says so. Close the dialog, and the notification stays.&#39;),
+  save
+)
+
+preview.append(
+  button({ onClick: () =&gt; dialog.showModal() }, &#39;Rename…&#39;),
+  dialog
+)
+</code></pre>
 <h2 id="on-a-phone">On a phone</h2>
 <p>Notifications keep clear of what the system covers (the home indicator, Android&#39;s navigation
 bar, a notch) and are never wider than the screen. Three things are the app&#39;s to say:</p>
@@ -352,6 +385,6 @@ when something there is higher.</p>
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="../hydrate-abscjhna.js"></script>
+  <script type="module" src="../hydrate-r4fman69.js"></script>
 </body>
 </html>

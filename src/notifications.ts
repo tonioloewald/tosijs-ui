@@ -188,6 +188,43 @@ the card in a red that suits none of them.
 card, and `--notification-border-width` gives it a border, in a neutral colour
 (`--notification-border-color`).
 
+## While a dialog is open
+
+Nothing outside a modal dialog can be seen clearly or pressed, so notifications go above it:
+`<tosi-notification>` moves into the dialog on top, and back to the page when that closes. They
+keep their place, their time, and their order.
+
+```js
+import { postNotification, tosiDialog } from 'tosijs-ui'
+import { elements } from 'tosijs'
+
+const { button, h3, p } = elements
+
+const save = button(
+  {
+    slot: 'footer',
+    onClick() {
+      postNotification({
+        message: 'Couldn’t save: there is no connection.',
+        type: 'error',
+      })
+    },
+  },
+  'Save'
+)
+const dialog = tosiDialog(
+  { closeOnBackgroundClick: true },
+  h3({ slot: 'header' }, 'Rename the project'),
+  p('Save fails, and says so. Close the dialog, and the notification stays.'),
+  save
+)
+
+preview.append(
+  button({ onClick: () => dialog.showModal() }, 'Rename…'),
+  dialog
+)
+```
+
 ## On a phone
 
 Notifications keep clear of what the system covers (the home indicator, Android's navigation
@@ -207,10 +244,6 @@ bar, a notch) and are never wider than the screen. Three things are the app's to
 
 They sit at z-index 1000 (`--notification-z-index`), or above the highest z-index on the page
 when something there is higher.
-
-While a modal dialog is open, nothing outside it can be seen clearly or pressed, so the
-notifications are above it: `<tosi-notification>` moves into the dialog on top, and back to the
-page when that closes. They keep their place, their time and their order.
 
 For an app with a 56px tab bar:
 
@@ -305,6 +338,11 @@ const nextFrame = (fn: () => void) =>
     : setTimeout(fn, 16)
 
 const OPENED_OR_CLOSED = { attributes: true, attributeFilter: ['open'] }
+const isDialog = (node: unknown): boolean =>
+  (node as Element).localName === 'dialog'
+// An app's unit tests may post a note in a DOM that has none, and used not to need one.
+const observer = (changed: MutationCallback) =>
+  typeof MutationObserver === 'function' ? new MutationObserver(changed) : null
 
 /** How much a note's type demands attention, for the colour of Dismiss all's ×. */
 const SEVERITY: Record<string, number> = {
@@ -608,13 +646,11 @@ export class TosiNotification extends Component {
     this.over = modal
     mountInModal(this, modal)
     // This one may be in a shadow root, which the document's observer doesn't see into.
-    if (modal) this.modals.observe(modal, OPENED_OR_CLOSED)
+    if (modal) this.modals?.observe(modal, OPENED_OR_CLOSED)
   }
 
-  private modals = new MutationObserver((changes) => {
-    const dialogs = changes
-      .map(({ target }) => target)
-      .filter((target) => target instanceof HTMLDialogElement)
+  private modals = observer((changes) => {
+    const dialogs = changes.map(({ target }) => target).filter(isDialog)
     // Closed and opened again at once, the dialog we are in is above us.
     if (dialogs.length)
       this.place({ reopened: dialogs.some((dialog) => dialog === this.over) })
@@ -624,7 +660,7 @@ export class TosiNotification extends Component {
   private focused = (event: FocusEvent) => {
     const inAnother = event
       .composedPath()
-      .some((node) => node instanceof HTMLDialogElement && node !== this.over)
+      .some((node) => isDialog(node) && node !== this.over)
     if (inAnother) this.place()
   }
 
@@ -632,10 +668,10 @@ export class TosiNotification extends Component {
     if (on === this.following) return
     this.following = on
     if (on) {
-      this.modals.observe(document, { ...OPENED_OR_CLOSED, subtree: true })
+      this.modals?.observe(document, { ...OPENED_OR_CLOSED, subtree: true })
       document.addEventListener('focusin', this.focused)
     } else {
-      this.modals.disconnect()
+      this.modals?.disconnect()
       document.removeEventListener('focusin', this.focused)
     }
   }

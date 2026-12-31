@@ -287,7 +287,7 @@ How many hints are currently listed (0 when the list is closed).
 /*{ "parent": "Form Components", "description": "<tosi-search-field> suggests refinements as you type and turns them into tags, for Finder-style searches with power operators." }*/
 import { elements, vars, varDefault, StyleSheet, withAttributes, } from 'tosijs';
 import { popFloat } from './pop-float.js';
-import { chainElevation, chainRow, chainRowWords, chainSurface, chainSurfaceFilter, } from './theme-chain.js';
+import { chainElevation, chainField, chainMenu, chainRow, chainRowWords, chainSurfaceFilter, textWash, } from './theme-chain.js';
 import { tosiTag, TosiTag } from './tag.js';
 import { x as xIcon } from './icons/x.js';
 import { tagColors } from './tag-colors.js';
@@ -310,22 +310,23 @@ function ensureHintStyles() {
             overscrollBehavior: 'contain',
             maxHeight: `calc(${vars.maxHeight} - ${varDefault.menuInset('8px')})`,
             borderRadius: varDefault.tosiRadius(vars.spacing50),
-            background: varDefault.menuBg(chainSurface('#fafafa')),
+            background: chainMenu.background,
             backdropFilter: chainSurfaceFilter,
             boxShadow: varDefault.menuShadow(chainElevation.mid(`${vars.spacing13} ${vars.spacing50} ${vars.spacing} #0004`)),
         },
         '.tosi-search-hints [role="option"]': {
             ...chainRow,
             padding: varDefault.menuItemPadding('0 8px'),
-            color: varDefault.menuItemColor('#222'),
+            color: chainMenu.text,
             cursor: 'default',
         },
         '.tosi-search-hints [role="option"] > span': chainRowWords,
         '.tosi-search-hints [role="option"]:hover': {
-            background: varDefault.menuItemHoverBg('#eee'),
+            background: chainMenu.hoverBackground,
         },
         '.tosi-search-hints [role="option"][aria-selected="true"]': {
-            background: varDefault.menuItemActiveBg('#aaa'),
+            background: chainMenu.chosenBackground,
+            color: chainMenu.activeText,
         },
     });
 }
@@ -343,9 +344,11 @@ export class TosiSearchField extends withAttributes({
             alignItems: 'center',
             gap: vars.spacing25,
             padding: vars.spacing25,
-            background: varDefault.inputBg('#fff'),
+            background: chainField.background,
+            color: chainField.text,
             borderRadius: varDefault.searchFieldRadius(varDefault.inputRadius(vars.spacing50)),
-            boxShadow: varDefault.inputBorderShadow('inset 0 0 2px #0006'),
+            // #0006 round black text; round light text, light, or there is no edge to see in the dark.
+            boxShadow: varDefault.inputBorderShadow(`inset 0 0 2px ${textWash(40)}`),
             cursor: 'text',
         },
         // The inner <input> has no outline of its own, so the FIELD shows focus.
@@ -364,6 +367,9 @@ export class TosiSearchField extends withAttributes({
             background: 'transparent',
             padding: `0 ${vars.spacing25}`,
         },
+        // The browser gives an <input> a colour of its own. Weightless, so an app's rule for its
+        // inputs still says otherwise.
+        ':where(:host [part="input"])': { color: 'inherit' },
         // The field has its own clear button, which clears tags AND text; the browser's ✕ on a
         // search input would clear only the text, and two ✕s that differ is worse than one.
         ':host [part="input"]::-webkit-search-cancel-button': {

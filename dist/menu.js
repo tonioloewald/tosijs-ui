@@ -829,7 +829,7 @@ preview.append(btn)
 /*{ "headTitle": "Pop-up, nested and drop menus — tosijs-ui", "parent": "Components", "description": "Pop up a menu anywhere with popMenu() or <tosi-menu>: nested submenus, icons, keyboard shortcuts, and drop menus that accept drags." }*/
 import { elements, varDefault, vars, StyleSheet, withAttributes, } from 'tosijs';
 import { popFloat } from './pop-float.js';
-import { chainElevation, chainRow, chainRowWords, chainSurface, chainSurfaceFilter, chainText, } from './theme-chain.js';
+import { chainElevation, chainMenu, chainRow, chainRowWords, chainSurfaceFilter, textWash, } from './theme-chain.js';
 import { icons } from './icon-core.js';
 import { chevronRight as chevronRightIcon } from './icons/chevronRight.js';
 import { localize } from './localize.js';
@@ -939,9 +939,7 @@ export const filterForClick = (items, hideDisabled = false) => {
     }
     return cleanSeparators(filtered);
 };
-const MENU_TEXT = varDefault.menuItemColor(chainText('#222'));
-// Washes of the item's own colour, so they read on a light surface and a dark one alike.
-const textWash = (percent) => `color-mix(in srgb, currentColor ${percent}%, transparent)`;
+const MENU_TEXT = chainMenu.text;
 // @deprecated xin-menu-* classes — use tosi-menu-* instead; remove in next major
 const menuStyles = {
     overflow: 'hidden auto',
@@ -950,10 +948,7 @@ const menuStyles = {
     overscrollBehavior: 'contain',
     maxHeight: `calc(${vars.maxHeight} - ${varDefault.menuInset('8px')})`,
     borderRadius: varDefault.tosiRadius(vars.spacing50),
-    // The surface and the text are the theme's pair, as a notification's are (#4813): the items
-    // were #222 on any surface, so a dark theme's menu was near-black on near-black. The
-    // literals stay as the fallback, so a page with no theme looks as before.
-    background: varDefault.menuBg(chainSurface(varDefault.tosiBg(varDefault.background('#fafafa')))),
+    background: chainMenu.background,
     color: MENU_TEXT,
     backdropFilter: chainSurfaceFilter,
     boxShadow: varDefault.menuShadow(chainElevation.mid(`${vars.spacing13} ${vars.spacing50} ${vars.spacing} #0004`)),
@@ -976,15 +971,15 @@ const menuItemStyles = {
 const menuItemColorStyles = {
     color: MENU_TEXT,
 };
-const MENU_HOVER_BG = varDefault.menuItemHoverBg(textWash(6));
+const MENU_HOVER_BG = chainMenu.hoverBackground;
 const menuItemHoverStyles = {
     boxShadow: 'none !important',
     background: MENU_HOVER_BG,
 };
 const menuItemActiveStyles = {
     boxShadow: 'none !important',
-    background: varDefault.menuItemActiveBg(textWash(35)),
-    color: varDefault.menuItemActiveColor(MENU_TEXT),
+    background: chainMenu.activeBackground,
+    color: chainMenu.activeText,
 };
 const dropOverStyles = {
     background: `${varDefault.menuDropOverBg('#2196F3')} !important`,

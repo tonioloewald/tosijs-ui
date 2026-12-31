@@ -11,7 +11,12 @@ export declare const chainElevation: {
     mid: (fallback: string) => string;
     high: (fallback: string) => string;
 };
-/** A floating surface's fill, falling back to `fallback`. */
+/**
+ * A floating surface's fill: a preset's `--tosi-surface`, then `--tosi-bg`, which `createTheme` and
+ * `createDarkTheme` set, then the legacy `--background`, then the fallback. All of it, because
+ * the text on it (`chainText`) has a source for each: a dialog that left out `--tosi-bg` was
+ * near-white text on white in a dark theme (#6241).
+ */
 export declare const chainSurface: (fallback: string) => string;
 /**
  * Text on a theme's surface: the theme's `--tosi-text`, then the legacy `--text-color`, then the
@@ -19,6 +24,27 @@ export declare const chainSurface: (fallback: string) => string;
  * preset's dark surface because only its background was chained (#5334).
  */
 export declare const chainText: (fallback?: string) => string;
+/**
+ * What a field with a fill of its own is drawn in: the theme's pair, as a surface's is, and with no
+ * theme the browser's (`Field` is white, unless the page's `color-scheme` is dark, and then its
+ * text isn't black). A search field was white whatever was typed in it (#6241). Not
+ * `--text-color`: a header that is all brand colour redefines that for what is on it, and a
+ * field in it has its own fill.
+ */
+export declare const chainField: {
+    background: string;
+    text: string;
+};
+/** A wash of the text's own colour, so it reads on a light surface and a dark one alike. */
+export declare const textWash: (percent: number) => string;
+export declare const chainMenu: {
+    background: string;
+    text: string;
+    activeText: string;
+    hoverBackground: string;
+    activeBackground: string;
+    chosenBackground: string;
+};
 /** The blur behind a surface (`none` unless a glass theme sets one). */
 export declare const chainSurfaceFilter: string;
 export declare const chainRow: {

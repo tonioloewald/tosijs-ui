@@ -188,6 +188,43 @@ the card in a red that suits none of them.
 card, and `--notification-border-width` gives it a border, in a neutral colour
 (`--notification-border-color`).
 
+## While a dialog is open
+
+Nothing outside a modal dialog can be seen clearly or pressed, so notifications go above it:
+`<tosi-notification>` moves into the dialog on top, and back to the page when that closes. They
+keep their place, their time, and their order.
+
+```js
+import { postNotification, tosiDialog } from 'tosijs-ui'
+import { elements } from 'tosijs'
+
+const { button, h3, p } = elements
+
+const save = button(
+  {
+    slot: 'footer',
+    onClick() {
+      postNotification({
+        message: 'Couldn’t save: there is no connection.',
+        type: 'error',
+      })
+    },
+  },
+  'Save'
+)
+const dialog = tosiDialog(
+  { closeOnBackgroundClick: true },
+  h3({ slot: 'header' }, 'Rename the project'),
+  p('Save fails, and says so. Close the dialog, and the notification stays.'),
+  save
+)
+
+preview.append(
+  button({ onClick: () => dialog.showModal() }, 'Rename…'),
+  dialog
+)
+```
+
 ## On a phone
 
 Notifications keep clear of what the system covers (the home indicator, Android's navigation
@@ -226,6 +263,7 @@ import { checkCircle } from './icons/checkCircle.js';
 import { messageSquare } from './icons/messageSquare.js';
 import { x as xIcon } from './icons/x.js';
 import { findHighestZ } from './track-drag.js';
+import { mountInModal, topModal } from './top-layer.js';
 import { chainDuration, chainEasing, chainElevation, chainRadius, chainPressable, chainPressed, chainSafeArea, chainSurface, chainSurfaceFilter, enablePressFeedback, chainText, } from './theme-chain.js';
 const { div, button } = elements;
 /*
@@ -265,6 +303,10 @@ const MOVE_MS = 200;
 const nextFrame = (fn) => typeof requestAnimationFrame === 'function'
     ? requestAnimationFrame(fn)
     : setTimeout(fn, 16);
+const OPENED_OR_CLOSED = { attributes: true, attributeFilter: ['open'] };
+const isDialog = (node) => node.localName === 'dialog';
+// An app's unit tests may post a note in a DOM that has none, and used not to need one.
+const observer = (changed) => typeof MutationObserver === 'function' ? new MutationObserver(changed) : null;
 /** How much a note's type demands attention, for the colour of Dismiss all's ×. */
 const SEVERITY = {
     error: 4,
@@ -293,7 +335,7 @@ export class TosiNotification extends Component {
             The literals stay as the FALLBACK, so a page that sets no theme looks exactly as before,
             and `--notification-bg`/`--notification-text-color` still override as they always did.
             */
-            _notificationBg: chainSurface(varDefault.tosiBg(varDefault.background('#fafafa'))),
+            _notificationBg: chainSurface('#fafafa'),
             // The theme's text first: an app's theme sets --tosi-text, not the doc site's
             // --text-color, so in a dark app the message was #444 on a dark card.
             _notificationTextColor: chainText('#444'),
@@ -324,6 +366,17 @@ export class TosiNotification extends Component {
             // No scrolling: past `maxVisible`, the bottom note becomes a stack (see layout).
             boxShadow: 'none !important',
             color: vars.notificationTextColor,
+        },
+        // In a modal dialog it is a popover (see `place`), and looks as it does on the page.
+        ':host([popover])': {
+            top: 'auto',
+            height: 'auto',
+            paddingTop: 0,
+            paddingLeft: 0,
+            paddingRight: 0,
+            border: 'none',
+            overflow: 'visible',
+            background: 'none',
         },
         /*
         From the top, as an in-app banner is on iOS: the same column mirrored, so the oldest note
@@ -516,12 +569,76 @@ export class TosiNotification extends Component {
                 const notes = [...TosiNotification.leaving];
                 TosiNotification.leaving.clear();
                 const singleton = TosiNotification.singleton;
-                if (singleton)
+                if (singleton) {
                     singleton.moveTo(() => notes.forEach((n) => n.remove()));
+                    singleton.place();
+                }
                 else
                     notes.forEach((n) => n.remove());
             });
         }, FADE_MS);
+    }
+    /*
+    A modal dialog is drawn above everything in the page, and makes everything outside itself dead to
+    the pointer and the keyboard, so "Couldn't save" was behind the dialog that couldn't save (#6091).
+    While one is open the notes are in it, or in the one on top; when it closes, they go to the one
+    below it, or back to the page. One that opens or closes without a post moves them too.
+    */
+    over = null;
+    following = false;
+    place({ posting = false, reopened = false } = {}) {
+        const notes = [
+            ...(this.shadowRoot?.querySelectorAll('.note') ?? []),
+        ];
+        const wanted = posting || notes.length > 0;
+        this.follow(wanted);
+        // Taken off the page by hand, the notes stay off it until the next one is posted.
+        if (!posting && !this.isConnected && !this.over)
+            return;
+        const modal = wanted ? topModal() : null;
+        if (this.parentNode === (modal ?? document.body) && !(modal && reopened))
+            return;
+        // An element that is moved starts its CSS animations again, and only an arriving note fades in.
+        for (const note of notes)
+            note.style.animation = 'none';
+        this.over = modal;
+        mountInModal(this, modal);
+        // This one may be in a shadow root, which the document's observer doesn't see into.
+        if (modal)
+            this.modals?.observe(modal, OPENED_OR_CLOSED);
+    }
+    modals = observer((changes) => {
+        const dialogs = changes.map(({ target }) => target).filter(isDialog);
+        // Closed and opened again at once, the dialog we are in is above us.
+        if (dialogs.length)
+            this.place({ reopened: dialogs.some((dialog) => dialog === this.over) });
+    });
+    // A dialog takes the focus as it opens, which is all there is to see of one in a shadow root.
+    focused = (event) => {
+        const inAnother = event
+            .composedPath()
+            .some((node) => isDialog(node) && node !== this.over);
+        if (inAnother)
+            this.place();
+    };
+    follow(on) {
+        if (on === this.following)
+            return;
+        this.following = on;
+        if (on) {
+            this.modals?.observe(document, { ...OPENED_OR_CLOSED, subtree: true });
+            document.addEventListener('focusin', this.focused);
+        }
+        else {
+            this.modals?.disconnect();
+            document.removeEventListener('focusin', this.focused);
+        }
+    }
+    // The dialog was taken out of the page with the notes in it, or was emptied.
+    disconnectedCallback() {
+        super.disconnectedCallback();
+        if (this.over)
+            nextFrame(() => this.isConnected || this.place());
     }
     /**
      * Apply `change`, lay out, and animate every note (and the Dismiss all button) from where it
@@ -661,7 +778,7 @@ export class TosiNotification extends Component {
             this.singleton = tosiNotification();
         }
         const singleton = this.singleton;
-        document.body.append(singleton);
+        singleton.place({ posting: true });
         enablePressFeedback();
         singleton.setAttribute('placement', TosiNotification.placement);
         /*

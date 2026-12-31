@@ -125,6 +125,9 @@ export declare class TosiSelect extends TosiSelect_base<SelectParts> {
             background: string;
             flex: string;
         };
+        ':where(:host [part="value"])': {
+            color: string;
+        };
         ':host [part="value"]:not(:focus)': {
             overflow: string;
             textOverflow: string;

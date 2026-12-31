@@ -334,15 +334,15 @@ export class TosiDialog extends Component {
             flexDirection: 'column',
             gap: 5,
             _dialogShadow: chainElevation.high(varDefault.menuShadow('0 5px 10px #0004')),
-            _dialogBackground: chainSurface(varDefault.background('#fafafa')),
+            _dialogBackground: chainSurface('#fafafa'),
             backdropFilter: chainSurfaceFilter,
             _dialogColor: chainText('#222'),
             boxShadow: vars.dialogShadow,
             background: vars.dialogBackground,
             color: vars.dialogColor,
         },
-        // Not a menu popped in it, which is put here too (top-layer.ts).
-        ':host > dialog > :where(:not(tosi-float))': {
+        // Not a menu popped in it, nor the notifications, which are put here too (top-layer.ts).
+        ':host > dialog > :where(:not(tosi-float, tosi-notification))': {
             padding: '0 20px',
         },
         ':host > dialog > header': {

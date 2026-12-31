@@ -15,6 +15,23 @@ describe('notifications', () => {
     document.querySelectorAll('tosi-notification').forEach((el) => el.remove())
   })
 
+  test('a note can be posted in a DOM that has only the basics', () => {
+    // An app's unit tests, with a DOM of their own: no window size here, nor an observer.
+    const { MutationObserver } = globalThis
+    const { singleton } = TosiNotification as any
+    try {
+      Reflect.deleteProperty(globalThis, 'MutationObserver')
+      ;(TosiNotification as any).singleton = undefined
+      expect('innerWidth' in globalThis).toBe(false)
+      const close = postNotification('Saved')
+      expect(document.querySelector('tosi-notification')).not.toBeNull()
+      close()
+    } finally {
+      Object.assign(globalThis, { MutationObserver })
+      ;(TosiNotification as any).singleton = singleton
+    }
+  })
+
   describe('TosiNotification', () => {
     test('creates a custom element', () => {
       const notification = tosiNotification()

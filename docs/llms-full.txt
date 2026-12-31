@@ -5219,6 +5219,43 @@ the card in a red that suits none of them.
 card, and `--notification-border-width` gives it a border, in a neutral colour
 (`--notification-border-color`).
 
+## While a dialog is open
+
+Nothing outside a modal dialog can be seen clearly or pressed, so notifications go above it:
+`<tosi-notification>` moves into the dialog on top, and back to the page when that closes. They
+keep their place, their time, and their order.
+
+```js
+import { postNotification, tosiDialog } from 'tosijs-ui'
+import { elements } from 'tosijs'
+
+const { button, h3, p } = elements
+
+const save = button(
+  {
+    slot: 'footer',
+    onClick() {
+      postNotification({
+        message: 'Couldn’t save: there is no connection.',
+        type: 'error',
+      })
+    },
+  },
+  'Save'
+)
+const dialog = tosiDialog(
+  { closeOnBackgroundClick: true },
+  h3({ slot: 'header' }, 'Rename the project'),
+  p('Save fails, and says so. Close the dialog, and the notification stays.'),
+  save
+)
+
+preview.append(
+  button({ onClick: () => dialog.showModal() }, 'Rename…'),
+  dialog
+)
+```
+
 ## On a phone
 
 Notifications keep clear of what the system covers (the home indicator, Android's navigation

@@ -40,6 +40,16 @@ export declare class TosiNotification extends Component {
             boxShadow: string;
             color: string;
         };
+        ':host([popover])': {
+            top: string;
+            height: string;
+            paddingTop: number;
+            paddingLeft: number;
+            paddingRight: number;
+            border: string;
+            overflow: string;
+            background: string;
+        };
         ':host([placement="top"])': {
             top: string;
             bottom: string;
@@ -194,6 +204,13 @@ export declare class TosiNotification extends Component {
     private static closers;
     private static leaving;
     static removeNote(note: HTMLElement): void;
+    private over;
+    private following;
+    private place;
+    private modals;
+    private focused;
+    private follow;
+    disconnectedCallback(): void;
     /**
      * Apply `change`, lay out, and animate every note (and the Dismiss all button) from where it
      * was to where it now is. A note coming out of hiding fades in.
