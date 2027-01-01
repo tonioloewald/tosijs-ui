@@ -1641,3 +1641,17 @@ gap, recorded rather than hidden.
 - **Not changed:** an icon stays 16 px beside large text.
 - Released without a checklist, on the owner's word, with a before-and-after picture. Dry run, tag, publish, and
   approval each worked the first time. `dist/` identical to the tag.
+
+## 1.22.2 (2027-01-01) — notifications above a dialog, and text that matches its background in the dark
+
+- **Checking one fix found a worse fault.** A picture of a notification over a dialog (#6091) showed that, under
+  `createDarkTheme()`, the dialog was white with near-white text (#6241). It had shipped that way. No test looked
+  at a component with a theme that is dark by its own colours and not by `color-scheme`.
+- **Visible isn't usable.** A notification raised above a modal dialog shows, and the browser ignores every press
+  on it. It has to be in the dialog. The tests press the button; one that only looked would have passed.
+- **Fifteen unit tests failed on a bare `innerWidth`.** An adopter's test DOM may lack such a global too, so a
+  component asks the document's own window.
+- **A new wash of colour failed contrast** (4.4:1 on one light theme) until a test measured it on every preset.
+- **The dev server switched itself off while the checklist waited** (#6272), after eight idle hours. The owner
+  would have found a dead link.
+- Checklist 5 of 5. Dry run, tag, publish, and approval each worked the first time. `dist/` identical to the tag.
