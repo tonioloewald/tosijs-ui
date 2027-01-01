@@ -83,6 +83,11 @@ follows the page's direction, or that of anything around it. This one stops at e
 </tosi-carousel>
 ```
 ```css
+tosi-carousel[dir='rtl'] {
+  --carousel-button-color: #fffc;
+  --carousel-button-hover-color: white;
+}
+
 .rtl-slide {
   display: grid;
   place-content: center;

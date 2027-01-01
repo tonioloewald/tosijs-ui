@@ -41,6 +41,11 @@ export declare class TosiNotification extends Component {
             color: string;
         };
         ':host([popover])': {
+            textAlign: string;
+            textTransform: string;
+            letterSpacing: string;
+            whiteSpace: string;
+            cursor: string;
             top: string;
             height: string;
             paddingTop: number;

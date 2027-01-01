@@ -463,6 +463,12 @@ export class TosiNotification extends Component {
     },
     // In a modal dialog it is a popover (see `place`), and looks as it does on the page.
     ':host([popover])': {
+      // What it is in may centre its text, or, as a game does, hide the pointer.
+      textAlign: 'start',
+      textTransform: 'none',
+      letterSpacing: 'normal',
+      whiteSpace: 'normal',
+      cursor: 'auto',
       top: 'auto',
       height: 'auto',
       paddingTop: 0,

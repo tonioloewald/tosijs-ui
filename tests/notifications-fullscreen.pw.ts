@@ -72,6 +72,42 @@ test('posted before and during full screen, and after it', async ({
   await pressClose(page, 'During')
 })
 
+test('it does not take its look from what is full screen', async ({
+  page,
+  baseURL,
+}) => {
+  const look = () =>
+    page.evaluate(() => {
+      const note = document
+        .querySelector('tosi-notification')!
+        .shadowRoot!.querySelector('.note')!
+      const style = getComputedStyle(note)
+      const message = note.querySelector('.message') ?? note
+      const { textAlign, textTransform, letterSpacing, whiteSpace, cursor } =
+        getComputedStyle(message)
+      return {
+        color: style.color,
+        background: style.backgroundColor,
+        textAlign,
+        textTransform,
+        letterSpacing,
+        whiteSpace,
+        cursor,
+      }
+    })
+  await page_(
+    page,
+    baseURL,
+    `<div id="view" style="text-align: center; text-transform: uppercase; letter-spacing: 5px;
+      white-space: nowrap; cursor: none; color: white; background: #246">A game</div>`
+  )
+  await post(page, 'A note')
+  const onThePage = await look()
+  await goFull(page)
+  await expect.poll(() => where(page)).toBe('view, above')
+  expect(await look()).toEqual(onThePage)
+})
+
 for (const view of [
   '<video id="view"></video>',
   '<canvas id="view"></canvas>',
