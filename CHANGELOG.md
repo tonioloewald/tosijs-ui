@@ -9,6 +9,8 @@
   Safari, it can be read but not pressed: make the box around it full screen instead (#6240).
 - **The dev server switched itself off while a checklist waited for answers**, so the address someone had been
   given was dead by the morning. It stays for 24 idle hours then, not 8 (#6272).
+- **The dependency audit said how to stop build-only packages blocking when nothing was blocking.** It says so
+  only when one is, and names it (#5503).
 
 ## 1.22.2
 

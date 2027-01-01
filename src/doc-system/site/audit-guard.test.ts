@@ -670,6 +670,25 @@ describe('what the audit report says (#5459)', () => {
     expect(out).not.toContain('dependency audit clean')
   })
 
+  test('how to stop a build-only package blocking is said only when one is (#5503)', () => {
+    const reach = { p: 'build-only', q: 'runtime' } as const
+    const hint = "blockOn: 'runtime'"
+    const below = [advisory('p', '1', 'moderate')]
+    expect(captureAll({ ...base, reach, belowThreshold: below })).not.toContain(
+      hint
+    )
+    const red = { ...base, ok: false, reach, belowThreshold: below }
+    expect(
+      captureAll({ ...red, blocking: [advisory('q', '2')] })
+    ).not.toContain(hint)
+    const out = captureAll({
+      ...red,
+      blocking: [advisory('p', '3'), advisory('p', '4'), advisory('q', '2')],
+    })
+    expect(out).toContain('1 of 2 blocking package(s) are BUILD-ONLY')
+    expect(out).toContain(hint)
+  })
+
   test('the per-package tally counts waived advisories too', () => {
     const out = captureAll({
       ...base,
