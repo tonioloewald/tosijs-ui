@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.22.6 (unreleased)
+## 1.22.6
 
 ### New
 
