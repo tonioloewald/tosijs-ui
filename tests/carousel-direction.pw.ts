@@ -1,4 +1,4 @@
-import { test, expect, type Page } from './fixtures'
+import { test, expect, isolateThirdParty, type Page } from './fixtures'
 
 /*
 The carousel works the same way in both directions (#5849), and the arrow keys stop where its
@@ -19,7 +19,7 @@ const open = async (
   await page.route(`${baseURL}/carousel-test`, (route) =>
     route.fulfill({
       contentType: 'text/html',
-      body: `<!doctype html><html dir="${dir}"><body style="margin:0">
+      body: `<!doctype html><html dir="${dir}"><meta name="viewport" content="width=device-width"><body style="margin:0">
         <tosi-carousel arrows dots ${attributes} style="width:${width}px">${slides.join('')}</tosi-carousel>
         <script src="/iife.js"></script></body></html>`,
     })
@@ -427,4 +427,58 @@ test('no timer runs unless auto is on and the page is showing', async ({
   // Gone from the page, it must not start again when the page is shown.
   await show(false)
   expect(await timers()).toBe(0)
+})
+
+/*
+A tap leaves the control under `:hover` until the next one, and two quick taps zoom the page: on a
+phone a tapped dot stayed swollen after the carousel had moved on, and Next stopped answering.
+*/
+test('a tap is not a hover, and two quick ones are not a zoom', async ({
+  browser,
+  baseURL,
+  browserName,
+}) => {
+  test.skip(browserName === 'firefox', 'Firefox does not emulate isMobile')
+  const context = await browser.newContext({
+    ignoreHTTPSErrors: true,
+    hasTouch: true,
+    isMobile: true,
+    viewport: { width: 390, height: 660 },
+  })
+  const page = await context.newPage()
+  await isolateThirdParty(page)
+  await open(page, baseURL, 'ltr')
+  const size = (index: number) =>
+    page
+      .locator('tosi-carousel .dot')
+      .nth(index)
+      .evaluate((dot) => getComputedStyle(dot, '::before').width)
+  const arrow = page.locator('tosi-carousel [part="forward"]')
+  const colour = () => arrow.evaluate((b) => getComputedStyle(b).color)
+  const resting = [await size(0), await colour()]
+
+  await page.locator('tosi-carousel .dot').nth(1).tap()
+  await expect.poll(() => seen(page)).toEqual(at(1))
+  await page.evaluate(() => {
+    document.querySelector<any>('tosi-carousel')!.page = 3
+  })
+  await expect.poll(() => seen(page)).toEqual(at(3))
+  await page.waitForTimeout(400) // the dot's own transition
+  expect(await size(1)).toBe(resting[0])
+  await page.locator('tosi-carousel [part="back"]').tap()
+  await expect.poll(() => seen(page)).toEqual(at(2))
+  await arrow.tap()
+  await expect.poll(() => seen(page)).toEqual(at(3))
+  await page.evaluate(() => {
+    document.querySelector<any>('tosi-carousel')!.page = 0
+  })
+  await expect.poll(() => seen(page)).toEqual(at(0))
+  expect(await colour()).toBe(resting[1])
+
+  for (const control of ['[part="forward"]', '[part="back"]', '.dot'])
+    await expect(page.locator(`tosi-carousel ${control}`).first()).toHaveCSS(
+      'touch-action',
+      'manipulation'
+    )
+  await context.close()
 })

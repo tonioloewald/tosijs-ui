@@ -451,7 +451,7 @@ export async function killStrayServer(port, cwd = process.cwd()) {
     reached the other one: tjs-lang's server on 8797 turned a release run into 338 red tests.
     */
     let refusal = null;
-    const pids = await outputOf(['lsof', `-ti:${port}`, '-sTCP:LISTEN'])
+    const pids = await outputOf(['lsof', `-tiTCP:${port}`, '-sTCP:LISTEN'])
         .then((out) => out
         .trim()
         .split('\n')

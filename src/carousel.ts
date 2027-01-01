@@ -309,6 +309,8 @@ export class TosiCarousel extends withAttributes({
       background: 'transparent',
       color: vars.carouselButtonColor,
       padding: 0,
+      // Two quick taps are two pages, not a double-tap that zooms the page.
+      touchAction: 'manipulation',
     },
     ':host::part(back), :host::part(forward)': {
       position: 'absolute',
@@ -331,8 +333,16 @@ export class TosiCarousel extends withAttributes({
       opacity: 0.5,
       pointerEvents: 'none',
     },
-    ':host button:hover': {
-      color: vars.carouselButtonHoverColor,
+    // A phone's tap leaves the button under :hover until the next one, looking pointed at.
+    '@media (hover: hover)': {
+      ':host button:hover': {
+        color: vars.carouselButtonHoverColor,
+      },
+      ':host .dot:not(.current):hover::before': {
+        background: vars.carouselButtonHoverColor,
+        height: vars.carouselDotSize150,
+        width: vars.carouselDotSize150,
+      },
     },
     ':host button:active': {
       color: vars.carouselButtonActiveColor,
@@ -400,11 +410,6 @@ export class TosiCarousel extends withAttributes({
       height: vars.carouselDotSize,
       width: vars.carouselDotSize,
       transition: vars.carouselDotTransition,
-    },
-    ':host .dot:not(.current):hover::before': {
-      background: vars.carouselButtonHoverColor,
-      height: vars.carouselDotSize150,
-      width: vars.carouselDotSize150,
     },
     ':host .dot:not(.current):active::before': {
       background: vars.carouselButtonActiveColor,

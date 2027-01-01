@@ -61,6 +61,7 @@ export declare class TosiCarousel extends TosiCarousel_base {
             background: string;
             color: string;
             padding: number;
+            touchAction: string;
         };
         ':host::part(back), :host::part(forward)': {
             position: string;
@@ -82,8 +83,15 @@ export declare class TosiCarousel extends TosiCarousel_base {
             opacity: number;
             pointerEvents: string;
         };
-        ':host button:hover': {
-            color: string;
+        '@media (hover: hover)': {
+            ':host button:hover': {
+                color: string;
+            };
+            ':host .dot:not(.current):hover::before': {
+                background: string;
+                height: string;
+                width: string;
+            };
         };
         ':host button:active': {
             color: string;
@@ -138,11 +146,6 @@ export declare class TosiCarousel extends TosiCarousel_base {
             height: string;
             width: string;
             transition: string;
-        };
-        ':host .dot:not(.current):hover::before': {
-            background: string;
-            height: string;
-            width: string;
         };
         ':host .dot:not(.current):active::before': {
             background: string;

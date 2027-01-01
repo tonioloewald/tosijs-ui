@@ -19,6 +19,8 @@
   focus. They work from any of its controls (#5850).
 - **The keys went round from the last slide to the first with `loop` off,** and so did Back on the first slide, until
   something had moved. They stop at either end now (#5850).
+- **On a phone, a tap on the carousel's controls is no longer taken for a hover.** The tapped dot stayed swollen after
+  the carousel had moved on, and two quick taps on an arrow zoomed the page instead of moving two slides (#5849).
 - **The carousel's dots and arrows can be seen in the dark.** They were black at any time of day; they take the
   text's colour (#5849).
 - **A key or button pressed just after the carousel stopped could be undone,** and narrowing it at that moment
