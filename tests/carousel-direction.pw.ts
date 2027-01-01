@@ -421,11 +421,22 @@ test('the strip is drawn on its way, never first at its end', async ({
     const at = () =>
       carousel.getBoundingClientRect().left -
       carousel.children[0].getBoundingClientRect().left
+    /*
+    In an animation's last frame, Playwright's WebKit now and then gives the position of its first
+    one (1 in 15, on a page with none of our code). It isn't drawn there: a film of 100 in Safari on
+    iOS 26.5 has none.
+    */
+    const isOld = (x: number, before = 0) => {
+      const [move] = carousel.parts.grid.getAnimations()
+      return x < before - 2 && move?.effect.getComputedTiming().progress > 0.95
+    }
     const seen: number[] = []
     carousel.page = 1
     while (seen.at(-1) !== 390 && seen.length < 600) {
       await new Promise(requestAnimationFrame)
-      seen.push(Math.round(at()))
+      const x = Math.round(at())
+      if (isOld(x, seen.at(-1))) continue
+      seen.push(x)
       // Turned back halfway, it goes from where it is.
       if (carousel.page === 1 && seen.at(-1)! > 200 && !carousel.turned) {
         carousel.turned = true
