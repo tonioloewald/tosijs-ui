@@ -124,13 +124,17 @@ try {
   Tripped again at 1.18.0 (3.42MB → 3.54MB): the theme editor, theme data and <tosi-css-value>,
   their share of the iife and its map (+197kB unpacked of the +435kB), and no stray file.
   Ordinary growth again, so raised to 4MB, still well under the 5.2MB accident.
+
+  And at 1.22.4 (3.997MB → 4.005MB): the checklist's one item at a time, +7kB, and no stray
+  file. A small step this time, since 1.23 takes the built-in tjs out. What weighs is
+  `iife.js.map`, 1.7MB of the 4 (#6341).
   */
   const bytes = Bun.file(tarball).size
   check(
-    `tarball is under 4MB (is ${(bytes / 1e6).toFixed(2)}MB, ${
+    `tarball is under 4.25MB (is ${(bytes / 1e6).toFixed(2)}MB, ${
       listing.length
     } files)`,
-    bytes < 4_000_000
+    bytes < 4_250_000
   )
   for (const bin of Object.values(pkg.bin ?? {}) as string[]) {
     check(
