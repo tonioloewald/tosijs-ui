@@ -159,12 +159,15 @@ let sb: string
 let bin: string
 const box = (file: string) => join(sb, 'box', file)
 /**
- * A port nobody has, with the next one free too. Below the range a system hands out by itself
- * (from 32768 on Linux): one from there can be some browser's outgoing connection a moment later.
+ * A port nobody has, with the next one free too, and never the same twice: a dev server takes
+ * the port after its own as well, and two picks at random met (21196's second was the other).
+ * Below the range a system hands out by itself (from 32768 on Linux): one from there can be some
+ * browser's outgoing connection a moment later.
  */
+let lastPort = 20_000 + 2 * Math.floor(Math.random() * 5_000)
 const free = (): number => {
   for (;;) {
-    const port = 20_000 + Math.floor(Math.random() * 12_000)
+    const port = (lastPort += 2)
     try {
       for (const p of [port, port + 1])
         Bun.serve({ port: p, fetch: () => new Response() }).stop(true)
@@ -370,6 +373,8 @@ function checkout(name: string, config: Record<string, any>) {
       env: { ...cleanEnv(), ...env },
       stdout: 'pipe',
       stderr: 'pipe',
+      // A group of its own, so that what it starts can be stopped with it (below).
+      detached: true,
     })
     running.add(child)
     const it = {
@@ -428,7 +433,19 @@ function checkout(name: string, config: Record<string, any>) {
       return { code, said: it.output }
     },
     async [Symbol.asyncDispose]() {
-      for (const child of running) child.kill('SIGKILL')
+      /*
+      With everything it started. Its `ssh` outlived it by a moment and went on writing to the
+      box's folder while the next test was clearing it, which failed that one before it began.
+      */
+      const gone = ({ pid }: { pid: number }) => {
+        try {
+          process.kill(-pid, 'SIGKILL')
+          return false
+        } catch {
+          return true
+        }
+      }
+      while (![...running].map(gone).every(Boolean)) await Bun.sleep(5)
       await Promise.all([...running].map((child) => child.exited))
     },
   }
