@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.22.4 (unreleased)
+
+### New
+
+- **The test checklist shows one item at a time,** so that on a phone it no longer covers the page being checked. It
+  opens on the first item still to check, and a row of dots says how each was answered and goes to it. The panel
+  stays on an item whose link was followed. On `<tosi-checklist>` it is the `paged` option, off unless you ask, with
+  `shown` and an `item-shown` event (#6285).
+
 ## 1.22.3
 
 ### Fixed

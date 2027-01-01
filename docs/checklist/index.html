@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="../doc-system.css?v=b5e7dcfb773c" data-tosi-doc-system />
+  <link rel="stylesheet" href="../doc-system.css?v=bd427ead8a5e" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>checklist — tosijs-ui</title>
   <meta name="description" content="&lt;tosi-checklist&gt; shows things to check and takes a thumbs up or down and a comment for each; the dev server&#39;s test checklists use it." />
@@ -43,13 +43,13 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://ui.tosijs.net/og/index.webp" />
   <meta name="twitter:image:alt" content="checklist — tosijs-ui" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"checklist","description":"\u003ctosi-checklist> shows things to check and takes a thumbs up or down and a comment for each; the dev server's test checklists use it.","url":"https://ui.tosijs.net/checklist/","inLanguage":"en","image":"https://ui.tosijs.net/og/index.webp","dateModified":"2026-12-28T22:20:19+02:00","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"checklist","description":"\u003ctosi-checklist> shows things to check and takes a thumbs up or down and a comment for each; the dev server's test checklists use it.","url":"https://ui.tosijs.net/checklist/","inLanguage":"en","image":"https://ui.tosijs.net/og/index.webp","dateModified":"2027-01-01T15:36:07.603Z","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Helper Libraries","item":"https://ui.tosijs.net/helper-libraries/"},{"@type":"ListItem","position":2,"name":"checklist","item":"https://ui.tosijs.net/checklist/"}]}</script>
   <link rel="icon" href="../favicon.svg" />
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="../docs.json?v=6051ea38ade4" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
+  <tosi-doc-system docs="../docs.json?v=1ae561f1a6bb" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
   <article class="doc-content" data-doc="checklist.ts">
 <h1 id="checklist">checklist</h1>
 <p><code>&lt;tosi-checklist&gt;</code> shows a list of things to check and takes a 👍 or 👎 and a comment for each.
@@ -110,6 +110,49 @@ caller can, for instance, capture the page only when a verdict is given. A comme
 <code>change</code> as it is typed, so a caller that saves comments should debounce them.</p>
 <p>An item&#39;s <code>url</code> becomes an <strong>Open</strong> link. Only a site path (<code>/button/</code>) or an http(s) URL is
 linked; anything else is shown as text.</p>
+<h2 id="one-item-at-a-time">One item at a time</h2>
+<p>With <code>paged</code>, one item shows at a time, and a row of dots says how each was answered and takes you
+to it: a green disc passed, a red square failed, and a ring is still to check. The arrow keys go
+from dot to dot. It suits a small panel over the page being checked, which is where the doc site
+uses it.</p>
+<pre><code class="language-js">import { tosiChecklist } from &#39;tosijs-ui/checklist&#39;
+
+preview.append(
+  tosiChecklist({
+    paged: true,
+    value: {
+      title: &#39;Before the release&#39;,
+      items: [
+        { id: &#39;tap&#39;, text: &#39;The menu opens with one tap&#39; },
+        {
+          id: &#39;scroll&#39;,
+          text: &#39;The table scrolls smoothly&#39;,
+          steps: [&#39;Open the table page&#39;, &#39;Flick the rows up and down&#39;],
+        },
+        { id: &#39;focus&#39;, text: &#39;Keyboard focus is always visible&#39; },
+      ],
+    },
+    answers: { tap: { verdict: &#39;pass&#39;, comment: &#39;&#39; } },
+  })
+)
+</code></pre>
+<pre><code class="language-test">const list = preview.querySelector(&#39;tosi-checklist&#39;)
+test(&#39;it opens on the first item still to check, and a dot goes to another&#39;, async () =&gt; {
+  await list.whenHydrated
+  await new Promise((resolve) =&gt; requestAnimationFrame(resolve))
+  const showing = () =&gt;
+    [...list.shadowRoot.querySelectorAll(&#39;.item&#39;)]
+      .filter((item) =&gt; item.offsetHeight &gt; 0)
+      .map((item) =&gt; item.dataset.id)
+  expect(showing()).toEqual([&#39;scroll&#39;])
+  list.shadowRoot.querySelectorAll(&#39;.dot&#39;)[2].click()
+  expect(showing()).toEqual([&#39;focus&#39;])
+  expect(list.shown).toBe(&#39;focus&#39;)
+})
+</code></pre>
+<p>It opens on the first item still to check. <code>shown</code> is the id of the item on show, which you can set
+(after <code>value</code>, since a new list starts again), and an <code>item-shown</code> event, whose <code>detail</code> is
+<code>{ itemId }</code>, says when it changes. Nothing moves on by itself after an answer: a comment may follow.</p>
 
   </article>
   <nav class="doc-nav" aria-label="Documentation">
@@ -221,6 +264,6 @@ linked; anything else is shown as text.</p>
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="../hydrate-44bbntsn.js"></script>
+  <script type="module" src="../hydrate-b6af70bw.js"></script>
 </body>
 </html>

@@ -82,7 +82,12 @@ async function answerTheList(page: import('@playwright/test').Page) {
   // The panel is not the page under test.
   expect(svg).not.toContain('The menu opens')
 
+  // It stays on the item answered, since a comment may follow.
   const second = panel.locator('tosi-checklist [data-id="s1-2"]')
+  await expect(item).toBeVisible()
+  await expect(second).toBeHidden()
+  await panel.getByRole('button', { name: 'Next item' }).click()
+  await expect(item).toBeHidden()
   await second.locator('.fail').click()
   // Under 16px, iOS zooms the page into the field when it takes focus.
   const fontSize = await second
@@ -113,6 +118,7 @@ async function answerTheList(page: import('@playwright/test').Page) {
   // A poll landing while a comment waits out its pause does not undo it, and a verdict
   // given then carries it.
   const first = item.locator('textarea')
+  await panel.getByRole('button', { name: '1 of 2, passed' }).click()
   await first.fill('keep me')
   await first.blur()
   const polled = page.waitForResponse(
@@ -128,9 +134,11 @@ async function answerTheList(page: import('@playwright/test').Page) {
     .poll(() => checklistResults(DIR).answers.menu)
     .toMatchObject({ verdict: 'fail', comment: 'keep me' })
 
-  // The panel comes back after a reload, with the answers.
+  // The panel comes back after a reload, with the answers, and on the item it was on.
   await page.reload()
   await expect(panel).toBeVisible()
+  await expect(item).toBeVisible()
+  await expect(second).toBeHidden()
   await expect(item.locator('.fail')).toHaveAttribute('aria-pressed', 'true')
   await expect(first).toHaveValue('keep me')
   await expect(second.locator('textarea')).toHaveValue(
@@ -181,12 +189,13 @@ test.describe('the panel on a phone-sized screen', () => {
   const box = async (locator: import('@playwright/test').Locator) =>
     (await locator.boundingBox())!
 
-  // The last item can be scrolled into view inside the panel, on screen.
+  // The last item, by its dot: all of it is on screen, or can be scrolled to inside the panel.
   async function lastItemReachable(
     page: import('@playwright/test').Page,
     panel: import('@playwright/test').Locator
   ) {
     const { height } = page.viewportSize()!
+    await panel.getByRole('button', { name: '30 of 30' }).click()
     /*
     Scroll and measure together, until it holds: under load the list can still be laying out
     when it's first scrolled, which scrolled to a stale end (seen once in a full lane, with the
@@ -209,6 +218,99 @@ test.describe('the panel on a phone-sized screen', () => {
     const opened = await box(panel)
     expect(opened.y + opened.height).toBeLessThanOrEqual(height)
     await lastItemReachable(page, panel)
+  })
+
+  /*
+  The owner, answering a list on a phone (#6285): one item at a time, and open where there is
+  something to do. Every item of a list like the ones agents post fits without scrolling.
+  */
+  test('one item at a time, each without scrolling, from the first open', async ({
+    page,
+  }) => {
+    const list = normalizeChecklist({
+      id: 'one',
+      title: 'tosijs-ui 1.22.3: three items',
+      items: [
+        { id: 'a', text: 'A notification shows over a dialog' },
+        {
+          id: 'b',
+          text: 'The slides stay with your finger, every time',
+          url: '/carousel/',
+          steps: [
+            'On your phone. Reload the page, and start at once: this is the moment that was worst.',
+            'Drag and flick the first carousel a dozen times, slowly and quickly, in both directions.',
+            'Reload, and do it again. Every load should be like the one good one.',
+          ],
+        },
+        { id: 'c', text: 'The dots can be seen in the dark' },
+      ],
+    })
+    // The page is its own server: WebKit's keepalive requests go past page.route().
+    await page.addInitScript((list) => {
+      const real = window.fetch
+      const saved = () =>
+        JSON.parse(
+          sessionStorage.getItem('answers') ??
+            '{"a":{"verdict":"pass","comment":""}}'
+        )
+      window.fetch = (async (input: string, init?: RequestInit) => {
+        const { pathname } = new URL(String(input), location.href)
+        if (pathname === '/__checklist') {
+          const answers = saved()
+          const given = Object.values<any>(answers).filter((a) => a.verdict)
+          return Response.json({ list, answers, open: 3 - given.length })
+        }
+        if (pathname !== '/__checklist/answer') return real(input, init)
+        const sent = new Response(init!.body).body!
+        const { itemId, verdict, comment } = await new Response(
+          sent.pipeThrough(new DecompressionStream('gzip'))
+        ).json()
+        const answers = { ...saved(), [itemId]: { verdict, comment } }
+        sessionStorage.setItem('answers', JSON.stringify(answers))
+        return Response.json({})
+      }) as typeof fetch
+    }, list)
+    await page.goto('/')
+    const panel = page.locator('.checklist-panel')
+    const checklist = panel.locator('tosi-checklist')
+    const item = (id: string) => checklist.locator(`[data-id="${id}"]`)
+    const next = panel.getByRole('button', { name: 'Next item' })
+    const close = panel.getByRole('button', {
+      name: 'Close the test checklist',
+    })
+    const badge = page.locator('.checklist-badge')
+    const fits = () =>
+      checklist.evaluate((e) => e.scrollHeight - e.clientHeight)
+
+    await badge.click()
+    await expect(item('b')).toBeVisible()
+    await expect(item('a')).toBeHidden()
+    expect(await fits()).toBe(0)
+    await item('b').locator('.pass').click()
+    await expect(item('b')).toBeVisible()
+    await next.click()
+    await expect(item('c')).toBeVisible()
+    expect(await fits()).toBe(0)
+    // By the dots, too, and by the keys along them.
+    await panel.getByRole('button', { name: '1 of 3, passed' }).click()
+    await expect(item('a')).toBeVisible()
+    await page.keyboard.press('ArrowRight')
+    await expect(item('b')).toBeVisible()
+    await expect(
+      panel.getByRole('button', { name: '2 of 3, passed' })
+    ).toBeFocused()
+
+    // An item's link loads its page, and the panel there is still on that item.
+    await item('b').getByRole('link', { name: 'Open' }).click()
+    await expect(page).toHaveURL(/\/carousel\/$/)
+    await expect(item('b')).toBeVisible()
+    await expect(item('c')).toBeHidden()
+
+    // Closed and opened again, it is on the first still to check.
+    await close.click()
+    await badge.click()
+    await expect(item('c')).toBeVisible()
+    await expect(item('b')).toBeHidden()
   })
 
   test('a mouse drag keeps the title bar on screen', async ({ page }) => {

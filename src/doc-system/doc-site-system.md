@@ -937,7 +937,10 @@ waiting". The settings menu gains **Test Checklist…** too. The reader answers 
 device, or the tunnel with an edit session. These are the same people who may save files, because
 reading and answering go through the same gate as `/__docstore/data`. The one addition is a visitor
 [another service vouched for](#let-another-service-vouch-for-a-visitor). Answers are saved as they
-are given, and the panel reopens after a reload.
+are given.
+
+The panel shows one item at a time, with a dot for each that says how it was answered. It opens on
+the first item still to check. Following an item's link keeps the panel open, on that item.
 
 **Each verdict carries a schematic of the page.** The page draws an SVG of what is on screen at
 that moment: a labelled box for each visible element (tag, id, part, role, accessible name) and

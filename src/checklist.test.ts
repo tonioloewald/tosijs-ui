@@ -147,3 +147,101 @@ test('the schematic draws visible boxes, skips what it is told to, and keeps for
     host.remove()
   }
 })
+
+test('paged: one item at a time, from the first still to check', async () => {
+  const list = tosiChecklist({
+    paged: true,
+    value: {
+      title: 'Checks',
+      sections: [
+        { title: 'Phone', items: [{ id: 'a', text: 'A' }] },
+        {
+          title: 'Desktop',
+          items: [
+            { id: 'b', text: 'B' },
+            { id: 'c', text: 'C' },
+          ],
+        },
+      ],
+    },
+    answers: { a: { verdict: 'pass', comment: '' } },
+  })
+  const shown: string[] = []
+  list.addEventListener('item-shown', (e) =>
+    shown.push((e as CustomEvent).detail.itemId)
+  )
+  document.body.append(list)
+  await nextFrame()
+  const root = list.shadowRoot!
+  const click = (selector: string) =>
+    (root.querySelector(selector) as HTMLElement).click()
+  const showing = () =>
+    [...root.querySelectorAll<HTMLElement>('.item, h3')]
+      .filter((e) => !e.hidden && !e.parentElement!.hidden)
+      .map((e) => e.dataset.id ?? e.textContent)
+  const dots = () =>
+    [...root.querySelectorAll('.dot')].map((d) => d.getAttribute('aria-label'))
+  expect(showing()).toEqual(['Desktop', 'b'])
+  expect(dots()).toEqual([
+    '1 of 3, passed',
+    '2 of 3, to check',
+    '3 of 3, to check',
+  ])
+
+  // An answer doesn't move it on: a comment may follow.
+  click('[data-id="b"] .fail')
+  expect(showing()).toEqual(['Desktop', 'b'])
+  expect(dots()[1]).toBe('2 of 3, failed')
+  click('.next')
+  expect(showing()).toEqual(['Desktop', 'c'])
+  // The end is the end, and says so without losing the focus.
+  expect(root.querySelector('.next')!.getAttribute('aria-disabled')).toBe(
+    'true'
+  )
+  click('.next')
+  expect(list.shown).toBe('c')
+  click('.dot')
+  expect(showing()).toEqual(['Phone', 'a'])
+  expect(shown).toEqual(['b', 'c', 'a'])
+
+  // Answers from elsewhere leave it where it is; a new list starts again.
+  list.answers = { a: { verdict: null, comment: '' } }
+  await nextFrame()
+  expect(list.shown).toBe('a')
+  list.value = { title: 'Next', items: [{ id: 'z', text: 'Z' }] }
+  await nextFrame()
+  expect(list.shown).toBe('z')
+  expect((root.querySelector('.pager') as HTMLElement).hidden).toBe(true)
+  list.remove()
+})
+
+test('paged: an item asked for is shown, answered or not', async () => {
+  const list = tosiChecklist({
+    paged: true,
+    value: {
+      title: 'Checks',
+      items: [
+        { id: 'a', text: 'A' },
+        { id: 'b', text: 'B' },
+      ],
+    },
+    answers: { a: { verdict: 'pass', comment: '' } },
+    shown: 'a',
+  })
+  document.body.append(list)
+  await nextFrame()
+  expect(list.shown).toBe('a')
+  // One that isn't in the list is nothing to show.
+  list.shown = 'gone'
+  await nextFrame()
+  expect(list.shown).toBe('b')
+  // All of them again, when it isn't paged.
+  list.paged = false
+  await nextFrame()
+  expect(
+    [...list.shadowRoot!.querySelectorAll<HTMLElement>('.item')].map(
+      (i) => i.hidden
+    )
+  ).toEqual([false, false])
+  list.remove()
+})

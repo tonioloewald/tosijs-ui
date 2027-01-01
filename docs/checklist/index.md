@@ -66,3 +66,52 @@ caller can, for instance, capture the page only when a verdict is given. A comme
 
 An item's `url` becomes an **Open** link. Only a site path (`/button/`) or an http(s) URL is
 linked; anything else is shown as text.
+
+## One item at a time
+
+With `paged`, one item shows at a time, and a row of dots says how each was answered and takes you
+to it: a green disc passed, a red square failed, and a ring is still to check. The arrow keys go
+from dot to dot. It suits a small panel over the page being checked, which is where the doc site
+uses it.
+
+```js
+import { tosiChecklist } from 'tosijs-ui/checklist'
+
+preview.append(
+  tosiChecklist({
+    paged: true,
+    value: {
+      title: 'Before the release',
+      items: [
+        { id: 'tap', text: 'The menu opens with one tap' },
+        {
+          id: 'scroll',
+          text: 'The table scrolls smoothly',
+          steps: ['Open the table page', 'Flick the rows up and down'],
+        },
+        { id: 'focus', text: 'Keyboard focus is always visible' },
+      ],
+    },
+    answers: { tap: { verdict: 'pass', comment: '' } },
+  })
+)
+```
+```test
+const list = preview.querySelector('tosi-checklist')
+test('it opens on the first item still to check, and a dot goes to another', async () => {
+  await list.whenHydrated
+  await new Promise((resolve) => requestAnimationFrame(resolve))
+  const showing = () =>
+    [...list.shadowRoot.querySelectorAll('.item')]
+      .filter((item) => item.offsetHeight > 0)
+      .map((item) => item.dataset.id)
+  expect(showing()).toEqual(['scroll'])
+  list.shadowRoot.querySelectorAll('.dot')[2].click()
+  expect(showing()).toEqual(['focus'])
+  expect(list.shown).toBe('focus')
+})
+```
+
+It opens on the first item still to check. `shown` is the id of the item on show, which you can set
+(after `value`, since a new list starts again), and an `item-shown` event, whose `detail` is
+`{ itemId }`, says when it changes. Nothing moves on by itself after an answer: a comment may follow.

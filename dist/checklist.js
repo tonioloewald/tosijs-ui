@@ -67,6 +67,55 @@ caller can, for instance, capture the page only when a verdict is given. A comme
 
 An item's `url` becomes an **Open** link. Only a site path (`/button/`) or an http(s) URL is
 linked; anything else is shown as text.
+
+## One item at a time
+
+With `paged`, one item shows at a time, and a row of dots says how each was answered and takes you
+to it: a green disc passed, a red square failed, and a ring is still to check. The arrow keys go
+from dot to dot. It suits a small panel over the page being checked, which is where the doc site
+uses it.
+
+```js
+import { tosiChecklist } from 'tosijs-ui/checklist'
+
+preview.append(
+  tosiChecklist({
+    paged: true,
+    value: {
+      title: 'Before the release',
+      items: [
+        { id: 'tap', text: 'The menu opens with one tap' },
+        {
+          id: 'scroll',
+          text: 'The table scrolls smoothly',
+          steps: ['Open the table page', 'Flick the rows up and down'],
+        },
+        { id: 'focus', text: 'Keyboard focus is always visible' },
+      ],
+    },
+    answers: { tap: { verdict: 'pass', comment: '' } },
+  })
+)
+```
+```test
+const list = preview.querySelector('tosi-checklist')
+test('it opens on the first item still to check, and a dot goes to another', async () => {
+  await list.whenHydrated
+  await new Promise((resolve) => requestAnimationFrame(resolve))
+  const showing = () =>
+    [...list.shadowRoot.querySelectorAll('.item')]
+      .filter((item) => item.offsetHeight > 0)
+      .map((item) => item.dataset.id)
+  expect(showing()).toEqual(['scroll'])
+  list.shadowRoot.querySelectorAll('.dot')[2].click()
+  expect(showing()).toEqual(['focus'])
+  expect(list.shown).toBe('focus')
+})
+```
+
+It opens on the first item still to check. `shown` is the id of the item on show, which you can set
+(after `value`, since a new list starts again), and an `item-shown` event, whose `detail` is
+`{ itemId }`, says when it changes. Nothing moves on by itself after an answer: a comment may follow.
 */
 /*{ "parent": "Helper Libraries", "description": "<tosi-checklist> shows things to check and takes a thumbs up or down and a comment for each; the dev server's test checklists use it." }*/
 import { elements, withAttributes } from 'tosijs';
@@ -87,18 +136,32 @@ const fitComment = (field) => {
 export class TosiChecklist extends withAttributes({
     /** answers can be seen but not changed */
     disabled: false,
+    /** one item at a time, with a dot for each */
+    paged: false,
 }) {
     static preferredTagName = 'tosi-checklist';
     _value = null;
     _answers = {};
     builtFor = undefined;
     listening = false;
+    _shown = null;
+    // The item it last said is on show.
+    reported = null;
     /** the list */
     get value() {
         return this._value;
     }
     set value(spec) {
         this._value = spec && typeof spec === 'object' ? spec : null;
+        this._shown = null;
+        this.queueRender();
+    }
+    /** the id of the item on show, when `paged`; set it after `value` */
+    get shown() {
+        return this._shown;
+    }
+    set shown(id) {
+        this._shown = id;
         this.queueRender();
     }
     /** each item's answer, by id */
@@ -124,6 +187,67 @@ export class TosiChecklist extends withAttributes({
             margin: '16px 0 4px',
         },
         '.summary': { fontSize: '0.85em', opacity: '0.75' },
+        '.pager': {
+            display: 'flex',
+            alignItems: 'center',
+            gap: '4px',
+            margin: '8px 0 0',
+        },
+        '.pager[hidden]': { display: 'none' },
+        '.dots': {
+            display: 'flex',
+            flex: '1',
+            flexWrap: 'wrap',
+            justifyContent: 'center',
+        },
+        '.pager button': {
+            display: 'grid',
+            placeItems: 'center',
+            padding: '0',
+            border: 'none',
+            borderRadius: '6px',
+            background: 'transparent',
+            color: 'inherit',
+            font: 'inherit',
+            cursor: 'pointer',
+            touchAction: 'manipulation',
+        },
+        '.turn': { width: '44px', height: '44px', flexShrink: '0' },
+        '.turn::before': {
+            content: '""',
+            width: '9px',
+            height: '9px',
+            borderTop: '2px solid currentColor',
+            borderRight: '2px solid currentColor',
+            transform: 'rotate(45deg) translate(-1px, 1px)',
+        },
+        '.turn.previous::before': {
+            transform: 'rotate(-135deg) translate(-1px, 1px)',
+        },
+        '.turn[aria-disabled="true"]': { opacity: '0.3', cursor: 'default' },
+        '.dot': { width: '26px', height: '30px' },
+        // To check: a ring. Passed: a disc. Failed: a square, so that colour isn't all that tells.
+        '.dot::before': {
+            content: '""',
+            boxSizing: 'border-box',
+            width: '12px',
+            height: '12px',
+            borderRadius: '50%',
+            border: '2px solid color-mix(in srgb, currentColor 55%, transparent)',
+        },
+        '.dot[data-verdict="pass"]::before': {
+            background: '#2e9e52',
+            borderColor: '#2e9e52',
+        },
+        '.dot[data-verdict="fail"]::before': {
+            background: '#d9304c',
+            borderColor: '#d9304c',
+            borderRadius: '1px',
+        },
+        '.dot[aria-current="true"]::before': {
+            outline: '2px solid currentColor',
+            outlineOffset: '2px',
+        },
         '.items': { listStyle: 'none', margin: '0', padding: '0' },
         '.item': {
             padding: '8px 0',
@@ -157,7 +281,11 @@ export class TosiChecklist extends withAttributes({
             background: '#b0002022',
             borderColor: '#b00020',
         },
-        '.verdicts button:focus-visible, textarea:focus-visible, a:focus-visible': {
+        // With the room to itself, an item has its buttons under it, as wide as a thumb likes.
+        ':host([paged]) .item': { borderBottom: 'none' },
+        ':host([paged]) .row': { flexDirection: 'column', alignItems: 'stretch' },
+        ':host([paged]) .verdicts button': { flex: '1', minHeight: '44px' },
+        'button:focus-visible, textarea:focus-visible, a:focus-visible': {
             outline: '2px solid #0064d2',
             outlineOffset: '1px',
         },
@@ -192,8 +320,51 @@ export class TosiChecklist extends withAttributes({
             detail: { itemId, ...this.answerFor(itemId), changed },
         }));
     }
+    get ids() {
+        return checklistSections(this._value).flatMap((section) => section.items.map((item) => item.id));
+    }
+    /** Show the item `by` places on, if there is one. */
+    turn(by) {
+        const { ids } = this;
+        const id = ids[ids.indexOf(this._shown ?? '') + by];
+        if (id === undefined)
+            return;
+        this._shown = id;
+        this.render();
+    }
+    // The dots are one Tab stop, and the arrow keys go along them.
+    handleKey = (event) => {
+        const { key, target } = event;
+        if (!target.closest?.('.dot'))
+            return;
+        const { ids } = this;
+        const at = ids.indexOf(this._shown ?? '');
+        const rightToLeft = getComputedStyle(this).direction === 'rtl';
+        const by = {
+            ArrowRight: rightToLeft ? -1 : 1,
+            ArrowLeft: rightToLeft ? 1 : -1,
+            Home: -at,
+            End: ids.length - 1 - at,
+        }[key];
+        if (by === undefined)
+            return;
+        event.preventDefault();
+        this.turn(by);
+        this.parts.dots.querySelector('[aria-current="true"]')?.focus();
+    };
     handleClick = (event) => {
-        const target = event.target.closest('button[data-verdict]');
+        const pager = event.target.closest('.pager button');
+        if (pager) {
+            const { turn, item } = pager.dataset;
+            if (turn)
+                this.turn(Number(turn));
+            else if (item) {
+                this._shown = item;
+                this.render();
+            }
+            return;
+        }
+        const target = event.target.closest('.verdicts button[data-verdict]');
         if (!target || this.disabled)
             return;
         const id = target.closest('.item')?.getAttribute('data-id');
@@ -235,6 +406,23 @@ export class TosiChecklist extends withAttributes({
     content = () => [
         h2({ part: 'title' }),
         div({ part: 'summary', class: 'summary', role: 'status' }),
+        div({
+            part: 'pager',
+            class: 'pager',
+            role: 'group',
+            ariaLabel: 'Items',
+            hidden: true,
+        }, button({
+            class: 'turn previous',
+            part: 'previous',
+            dataTurn: '-1',
+            ariaLabel: 'Previous item',
+        }), div({ class: 'dots', part: 'dots' }), button({
+            class: 'turn next',
+            part: 'next',
+            dataTurn: '1',
+            ariaLabel: 'Next item',
+        })),
         div({ part: 'sections' }),
     ];
     connectedCallback() {
@@ -248,11 +436,13 @@ export class TosiChecklist extends withAttributes({
             this.shadowRoot?.addEventListener('click', this.handleClick);
             this.shadowRoot?.addEventListener('change', this.handleComment);
             this.shadowRoot?.addEventListener('input', this.handleInput);
+            this.shadowRoot?.addEventListener('keydown', this.handleKey);
         }
     }
     build() {
         const sections = checklistSections(this._value);
         this.parts.title.textContent = this._value?.title ?? '';
+        this.parts.dots.replaceChildren(...this.ids.map((id) => button({ class: 'dot', dataItem: id })));
         this.parts.sections.replaceChildren(...sections.flatMap((section) => [
             ...(section.title ? [h3(section.title)] : []),
             ol({ class: 'items' }, ...section.items.map((item) => li({ class: 'item', dataId: item.id }, div({ class: 'row' }, div({ class: 'text' }, span(item.text), ...(item.url && linkableUrl(item.url)
@@ -284,6 +474,51 @@ export class TosiChecklist extends withAttributes({
             })))),
         ]));
     }
+    /** When `paged`, hide every item but one, and mark the dots. True if another one shows now. */
+    showOne(ids) {
+        const { pager, dots, previous, next, sections } = this.parts;
+        pager.toggleAttribute('hidden', !this.paged || ids.length < 2);
+        if (this.paged && !ids.includes(this._shown ?? ''))
+            this._shown =
+                ids.find((id) => !this.answerFor(id).verdict) ?? ids[0] ?? null;
+        const at = ids.indexOf(this._shown ?? '');
+        for (const list of sections.querySelectorAll('.items')) {
+            let any = false;
+            for (const item of [...list.children]) {
+                item.hidden = this.paged && item.dataset.id !== this._shown;
+                any ||= !item.hidden;
+            }
+            list.hidden = !any;
+            const title = list.previousElementSibling;
+            if (title?.localName === 'h3')
+                title.hidden = !any;
+        }
+        if (!this.paged) {
+            this.reported = null;
+            return false;
+        }
+        previous.setAttribute('aria-disabled', String(at <= 0));
+        next.setAttribute('aria-disabled', String(at >= ids.length - 1));
+        [...dots.children].forEach((dot, index) => {
+            const { verdict } = this.answerFor(ids[index]);
+            const now = index === at;
+            dot.setAttribute('data-verdict', verdict ?? '');
+            dot.setAttribute('aria-current', String(now));
+            dot.setAttribute('tabindex', now ? '0' : '-1');
+            dot.setAttribute('aria-label', `${index + 1} of ${ids.length}, ${verdict === 'pass'
+                ? 'passed'
+                : verdict === 'fail'
+                    ? 'failed'
+                    : 'to check'}`);
+        });
+        if (this.reported === this._shown)
+            return false;
+        this.reported = this._shown;
+        // The host scrolls, where it has less room than an item needs.
+        this.scrollTop = 0;
+        this.dispatchEvent(new CustomEvent('item-shown', { detail: { itemId: this._shown } }));
+        return true;
+    }
     render() {
         super.render();
         if (!this.hydrated)
@@ -292,7 +527,8 @@ export class TosiChecklist extends withAttributes({
             this.builtFor = this._value;
             this.build();
         }
-        const ids = checklistSections(this._value).flatMap((s) => s.items.map((item) => item.id));
+        const { ids } = this;
+        const shown = this.showOne(ids);
         let pass = 0;
         let fail = 0;
         for (const element of this.parts.sections.querySelectorAll('.item')) {
@@ -315,6 +551,9 @@ export class TosiChecklist extends withAttributes({
                     fitComment(comment);
                 }
             }
+            // One that was filled in while it was hidden had no size to fit.
+            if (shown && id === this._shown)
+                fitComment(comment);
             comment.disabled = this.disabled;
         }
         const open = ids.length - pass - fail;

@@ -37,6 +37,7 @@ const { div, span, button } = elements
 /** Left out of the schematic: the panel and the badge are not the page under test. */
 const SKIP = '[data-schematic-skip]'
 const OPEN_KEY = 'tosi-checklist-open'
+const ITEM_KEY = 'tosi-checklist-item'
 const POLL_MS = 15_000
 const COMMENT_PAUSE_MS = 600
 
@@ -56,6 +57,23 @@ const remember = (open: boolean) => {
 }
 
 const remembered = (): boolean => storageGet(OPEN_KEY, 'session') === '1'
+
+/*
+The item on show, while the panel is open. An item's link loads its page, and the panel that comes
+back there has to be on that item, answered or not. Closed and opened again, it starts on the
+first one still to check.
+*/
+const rememberItem = (listId: string, itemId: string | null) =>
+  storageSet(ITEM_KEY, JSON.stringify([listId, itemId]), 'session')
+
+const rememberedItem = (listId: string): string | null => {
+  try {
+    const [list, item] = JSON.parse(storageGet(ITEM_KEY, 'session') ?? '[]')
+    return list === listId && typeof item === 'string' ? item : null
+  } catch {
+    return null
+  }
+}
 
 // Where the panel opens, and the gap it keeps from the edges of the screen.
 const TOP = 64
@@ -241,6 +259,7 @@ export function closeChecklist(): void {
   panel?.remove()
   panel = null
   remember(false)
+  storageRemove(ITEM_KEY, 'session')
   updateBadge()
 }
 
@@ -256,9 +275,15 @@ export async function openChecklist(): Promise<void> {
   const status = span({ class: 'checklist-panel-status', role: 'status' })
   const editor = tosiChecklist({
     class: 'no-drag',
+    paged: true,
     value: state.list,
     answers: state.answers,
+    shown: rememberedItem(state.list.id),
   }) as TosiChecklist
+  editor.addEventListener('item-shown', (event) => {
+    if (state?.list)
+      rememberItem(state.list.id, (event as CustomEvent).detail.itemId)
+  })
   // One send at a time, so an older comment never lands after a newer one.
   let sending: Promise<void> = Promise.resolve()
   // The list is the one answered when the change was made, so a replaced list is a 409.
