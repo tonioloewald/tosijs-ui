@@ -239,6 +239,7 @@ depth = pageDepth(at)) {
         wikilinks,
         accessible: !!config.accessibility,
         title: doc.title,
+        policy: config.liveExamples ?? 'auto',
     }), 
     // The SAME policy the client will apply, so the build and the browser agree about
     // which blocks are live examples and which are static code to highlight.
@@ -557,6 +558,7 @@ export async function generateSite(config) {
             wikilinks,
             accessible: !!config.accessibility,
             title: doc.title,
+            policy: config.liveExamples ?? 'auto',
         });
         const dead = deadInPageAnchors(rendered);
         // On the root page (`/`) a bare name resolves to `/name`, which works; elsewhere it does not.

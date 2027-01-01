@@ -302,3 +302,64 @@ test('alt and title text are escaped, so they cannot end the attribute', () => {
     expect(images[0].getAttribute('onerror')).toBe(null)
   }
 })
+
+// ── Anchors (#6338): every heading and live example has an id a link can go to ──────────────
+const idsOf = (html: string) =>
+  [...html.matchAll(/<(h\d|pre)[^>]*? id="([^"]+)"/g)].map(
+    ([, tag, id]) => `${tag}#${id}`
+  )
+
+test('a live example is named after the heading it is under, on the first block of its group', () => {
+  const html = renderDocMarkdown(
+    '# tabs\n\n```html\n<i></i>\n```\n```js\n1\n```\n\n## Closing tabs\n\n```js\n2\n```\n\nand\n\n```js\n3\n```',
+    { policy: 'auto' }
+  )
+  expect(idsOf(html)).toEqual([
+    'h1#tabs',
+    'pre#tabs-example',
+    'h2#closing-tabs',
+    'pre#closing-tabs-example',
+    'pre#closing-tabs-example-2',
+  ])
+})
+
+test("an example keeps its name when one is added above it, and an author's own id wins", () => {
+  const page = (above: string) =>
+    idsOf(
+      renderDocMarkdown(
+        `# a\n\n${above}## Keys\n\n\`\`\`js\n1\n\`\`\`\n\n## Mine\n\n\`\`\`html\n<b></b>\n\`\`\`\n\`\`\`js#own\n2\n\`\`\``,
+        { policy: 'auto' }
+      )
+    )
+  expect(page('')).toContain('pre#keys-example')
+  expect(page('```js\n0\n```\n\n')).toContain('pre#keys-example')
+  // the author's id, on the group's second block here, names the whole example
+  expect(page('')).toContain('pre#own')
+})
+
+test('an example never takes the id of a heading, one further down included', () => {
+  const html = renderDocMarkdown(
+    '```js\n0\n```\n\n## Keys\n\n```js\n1\n```\n\n## Keys example\n\n## Example 1',
+    { policy: 'auto' }
+  )
+  expect(idsOf(html)).toEqual([
+    'pre#example-1-2',
+    'h2#keys',
+    'pre#keys-example-2',
+    'h2#keys-example',
+    'h2#example-1',
+  ])
+})
+
+test('only the fences the site runs are examples, and with no policy none are', () => {
+  const text =
+    '# a\n\n```js\n1\n```\n\nx\n\n```js:static\n2\n```\n\nx\n\n```json\n3\n```\n\nx\n\n```js:inline\n4\n```'
+  const named = (policy?: any) =>
+    idsOf(renderDocMarkdown(text, { policy })).filter((id) =>
+      id.startsWith('pre')
+    )
+  expect(named('auto')).toEqual(['pre#a-example', 'pre#a-example-2'])
+  expect(named('opt-in')).toEqual(['pre#a-example'])
+  expect(named('none')).toEqual([])
+  expect(named()).toEqual([])
+})

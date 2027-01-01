@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="doc-system.css?v=ed232c8643f7" data-tosi-doc-system />
+  <link rel="stylesheet" href="doc-system.css?v=386a7107cbde" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>Theme, CSS variables and dark mode — tosijs-ui</title>
   <meta name="description" content="The tosijs-ui theme: CSS variables for spacing, colour and type shared by every component, with dark mode computed from your colours." />
@@ -49,7 +49,7 @@
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="docs.json?v=1ae561f1a6bb" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
+  <tosi-doc-system docs="docs.json?v=985861931651" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
   <article class="doc-content" data-doc="theme.ts">
 <h1 id="theme">theme</h1>
 <p>The theme system provides consistent CSS variables across all tosijs-ui components,
@@ -155,7 +155,7 @@ with support for automatic dark mode via tosijs&#39;s <code>Color</code> class a
 <h2 id="dark-mode">Dark Mode</h2>
 <p>Toggle between light and dark themes. <code>createTheme</code> and <code>createDarkTheme</code> return
 <code>XinStyleSheet</code> objects — ordinary CSS variable maps you can apply however you like:</p>
-<pre><code class="language-html">&lt;label&gt;&lt;input type=&quot;checkbox&quot; class=&quot;dark-toggle&quot;&gt; Dark mode&lt;/label&gt;
+<pre id="dark-mode-example"><code class="language-html">&lt;label&gt;&lt;input type=&quot;checkbox&quot; class=&quot;dark-toggle&quot;&gt; Dark mode&lt;/label&gt;
 &lt;div class=&quot;theme-sample&quot;&gt;
   &lt;span&gt;Sample text&lt;/span&gt;
   &lt;button&gt;Button&lt;/button&gt;
@@ -219,7 +219,7 @@ failure — happy-dom can&#39;t resolve <code>var()</code> or the cascade), so i
 browser, which is exactly where this inline test runs. Green here means &quot;styling is
 fundamentally working&quot;; a red means a <strong>system-level</strong> CSS break, not a component
 quirk — the signal that keeps a debugging session out of a blind alley.</p>
-<pre><code class="language-test">import { StyleSheet, vars, Color } from &#39;tosijs&#39;
+<pre id="css-canary-example"><code class="language-test">import { StyleSheet, vars, Color } from &#39;tosijs&#39;
 import { createTheme, createDarkTheme } from &#39;tosijs-ui&#39;
 
 // Let the style/layout system apply an injected StyleSheet before we measure.
@@ -416,6 +416,6 @@ test(&#39;css canary: Color math (inverseLuminance) yields a distinct valid colo
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="hydrate-frn9nqzp.js"></script>
+  <script type="module" src="hydrate-aejdb5pa.js"></script>
 </body>
 </html>

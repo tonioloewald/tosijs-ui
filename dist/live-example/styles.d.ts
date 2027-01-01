@@ -282,7 +282,7 @@ export declare const liveExampleStyleSpec: {
         gap: string;
         padding: string;
     };
-    ':host [part="exampleWidgets"] button, :host [part="exampleWidgets"] label': {
+    ':host [part="exampleWidgets"] :is(button, a:not([hidden]), label)': {
         display: string;
         alignItems: string;
         justifyContent: string;
@@ -296,7 +296,7 @@ export declare const liveExampleStyleSpec: {
         color: string;
         cursor: string;
     };
-    ':host [part="exampleWidgets"] button:hover, :host [part="exampleWidgets"] label:hover': {
+    ':host [part="exampleWidgets"] :is(button, a, label):hover': {
         background: string;
     };
     ':host [part="exampleWidgets"] button': {

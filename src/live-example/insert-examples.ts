@@ -311,14 +311,16 @@ export function insertExamples(
       }
       example.setAttribute('mode', modes[0])
     }
-    // Stable anchor for deep-linking (and for book "run this live" links): an
-    // author override `data-example-id` (from a ```js#my-id fence on any block in
-    // the group) wins, else the 1-based positional `example-N`. The book builder
-    // derives the same id from the same rendered DOM, so the links line up.
+    // The anchor links go to. A page rendered by the doc system has named it already, on the
+    // group's first block (`nameAnchors` in render.ts), and it moves to the example: two
+    // elements with one id would leave a link on the hidden source. Other HTML has the
+    // author's `data-example-id` at most, and otherwise the example's place on the page.
+    const named = exampleSources[0].block.id
+    exampleSources[0].block.removeAttribute('id')
     const overrideId = exampleSources
       .map((s) => s.block.getAttribute('data-example-id'))
       .find((v): v is string => !!v)
-    example.id = overrideId || `example-${ordinal + 1}`
+    example.id = named || overrideId || `example-${ordinal + 1}`
     ordinal += 1
     const parent = exampleSources[0].block.parentElement as HTMLElement
     parent.insertBefore(example, exampleSources[0].block)

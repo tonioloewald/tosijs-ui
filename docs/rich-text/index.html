@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="../doc-system.css?v=ed232c8643f7" data-tosi-doc-system />
+  <link rel="stylesheet" href="../doc-system.css?v=386a7107cbde" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>rich text — tosijs-ui</title>
   <meta name="description" content="&lt;tosi-rich-text&gt; is a small, extensible WYSIWYG editor with a customizable toolbar, editing its own contents or a value you set." />
@@ -49,14 +49,14 @@
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="../docs.json?v=1ae561f1a6bb" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
+  <tosi-doc-system docs="../docs.json?v=985861931651" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
   <article class="doc-content" data-doc="rich-text.ts">
 <h1 id="rich-text">rich text</h1>
 <p><code>&lt;tosi-rich-text&gt;</code> is a simple and easily extensible <code>document.execCommand</code> WYSIWYG editor with some conveniences.
 The class name is <code>RichText</code> and the ElementCreator is <code>tosiRichText</code>.</p>
 <h2 id="widget-sets">Widget sets</h2>
 <h3 id="default-widgets"><code>default</code> widgets</h3>
-<pre><code class="language-html">&lt;tosi-rich-text&gt;
+<pre id="default-widgets-example"><code class="language-html">&lt;tosi-rich-text&gt;
 &lt;h3&gt;Heading&lt;/h3&gt;
 &lt;p&gt;And some &lt;b&gt;text&lt;/b&gt;&lt;/p&gt;
 &lt;/tosi-rich-text&gt;
@@ -74,7 +74,7 @@ tosi-rich-text [part=&quot;doc&quot;] {
 }
 </code></pre>
 <h3 id="minimal-widgets"><code>minimal</code> widgets</h3>
-<pre><code class="language-html">&lt;tosi-rich-text widgets=&quot;minimal&quot;&gt;
+<pre id="minimal-widgets-example"><code class="language-html">&lt;tosi-rich-text widgets=&quot;minimal&quot;&gt;
 &lt;h3&gt;Heading&lt;/h3&gt;
 &lt;p&gt;And some &lt;b&gt;text&lt;/b&gt;&lt;/p&gt;
 &lt;/tosi-rich-text&gt;
@@ -121,7 +121,7 @@ simply passes through document <code>selectionchange</code> events, but also pas
 the <code>&lt;tosi-rich-text&gt;</code> component).</p>
 <h2 id="form-integration">Form Integration</h2>
 <p><code>&lt;tosi-rich-text&gt;</code> is form-associated, making it work directly in native forms:</p>
-<pre><code class="language-html">&lt;form class=&quot;richtext-form&quot;&gt;
+<pre id="form-integration-example"><code class="language-html">&lt;form class=&quot;richtext-form&quot;&gt;
   &lt;label&gt;
     &lt;b&gt;Compose message (required):&lt;/b&gt;
     &lt;tosi-rich-text name=&quot;content&quot; widgets=&quot;minimal&quot; required style=&quot;height: 150px&quot;&gt;
@@ -267,6 +267,6 @@ form.addEventListener(&#39;submit&#39;, (e) =&gt; {
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="../hydrate-frn9nqzp.js"></script>
+  <script type="module" src="../hydrate-aejdb5pa.js"></script>
 </body>
 </html>

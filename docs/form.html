@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="doc-system.css?v=ed232c8643f7" data-tosi-doc-system />
+  <link rel="stylesheet" href="doc-system.css?v=386a7107cbde" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>&lt;tosi-form&gt; forms with native validation — tosijs-ui</title>
   <meta name="description" content="&lt;tosi-form&gt; and &lt;tosi-field&gt; build forms with native client-side validation and a submit callback that receives the form&#39;s values." />
@@ -49,12 +49,12 @@
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="docs.json?v=1ae561f1a6bb" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
+  <tosi-doc-system docs="docs.json?v=985861931651" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
   <article class="doc-content" data-doc="form.ts">
 <h1 id="forms">forms</h1>
 <p><code>&lt;tosi-form&gt;</code> and <code>&lt;tosi-field&gt;</code> can be used to quickly create forms complete with
 <a href="https://developer.mozilla.org/en-US/docs/Learn/Forms/Form_validation#built-in_form_validation_examples">client-side validation</a>.</p>
-<pre><code class="language-js">const form = preview.querySelector(&#39;tosi-form&#39;)
+<pre id="forms-example"><code class="language-js">const form = preview.querySelector(&#39;tosi-form&#39;)
 preview.querySelector(&#39;.submit&#39;).addEventListener(&#39;click&#39;, form.submit)
 </code></pre>
 <pre><code class="language-html">&lt;tosi-form value=&#39;{&quot;formInitializer&quot;: &quot;initial value from form&quot;}&#39;&gt;
@@ -221,7 +221,7 @@ has a <code>caption</code> attribute.</p>
 <li>Required field validation</li>
 <li>The <code>:invalid</code> and <code>:valid</code> CSS pseudo-classes</li>
 </ul>
-<pre><code class="language-html">&lt;form id=&quot;native-form&quot; class=&quot;native-form&quot;&gt;
+<pre id="native-form-integration-example"><code class="language-html">&lt;form id=&quot;native-form&quot; class=&quot;native-form&quot;&gt;
   &lt;label&gt;
     &lt;span&gt;Rate our service (required):&lt;/span&gt;
     &lt;tosi-rating name=&quot;rating&quot; required min=&quot;1&quot;&gt;&lt;/tosi-rating&gt;
@@ -306,7 +306,7 @@ form.addEventListener(&#39;reset&#39;, () =&gt; {
 <h3 id="disabled-while-it-is-sent">Disabled while it is sent</h3>
 <p>Put the controls in a <code>&lt;fieldset&gt;</code>, and disabling that disables all of them, as it does the browser&#39;s
 own. Enabling it brings each back as it was. A reset goes back to the values in the markup.</p>
-<pre><code class="language-html">&lt;form class=&quot;booking&quot;&gt;
+<pre id="disabled-while-it-is-sent-example"><code class="language-html">&lt;form class=&quot;booking&quot;&gt;
   &lt;fieldset&gt;
     &lt;legend&gt;Book a table&lt;/legend&gt;
     &lt;label&gt;Where &lt;tosi-select name=&quot;where&quot; options=&quot;Inside,Terrace&quot; value=&quot;Inside&quot;&gt;&lt;/tosi-select&gt;&lt;/label&gt;
@@ -369,7 +369,7 @@ provides additional benefits:</p>
 </ul>
 <p>Since these components now support <code>formAssociated</code>, they participate directly in form submission
 and validation without needing the hidden input workaround that <code>tosi-field</code> uses.</p>
-<pre><code class="language-html">&lt;tosi-form id=&quot;tosi-form&quot; value=&#39;{&quot;rating&quot;: 3, &quot;tier&quot;: &quot;pro&quot;}&#39;&gt;
+<pre id="using-formassociated-components-with-tosi-form-example"><code class="language-html">&lt;tosi-form id=&quot;tosi-form&quot; value=&#39;{&quot;rating&quot;: 3, &quot;tier&quot;: &quot;pro&quot;}&#39;&gt;
   &lt;h4 slot=&quot;header&quot;&gt;tosi-form with formAssociated Components&lt;/h4&gt;
 
   &lt;label class=&quot;form-row&quot;&gt;
@@ -595,6 +595,6 @@ preview.querySelector(&#39;.set-values-btn&#39;).addEventListener(&#39;click&#39
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="hydrate-frn9nqzp.js"></script>
+  <script type="module" src="hydrate-aejdb5pa.js"></script>
 </body>
 </html>

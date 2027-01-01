@@ -2384,8 +2384,8 @@ exported from `tosijs-ui/site`, and the previous build output is restored):
 
 - **An in-page link points at nothing.** `[text](#some-heading)` where the page has no such
   id is a link that looks live and does nothing. The warning names the page and the anchor.
-  Not checked: `#/route` and `#!…` (hash routers), `#top`, and `#example-2`, the number a
-  live example gets in the browser. An id that only exists once a script has run (a live
+  Not checked: `#/route` and `#!…` (hash routers), `#top`, and `#example-2`, an example by its
+  place on the page. An id that only exists once a script has run (a live
   example rendering its HTML, say) is reported, because the build cannot see it.
 
 One related failure shows up in the browser, not the build. `bundleEntry` replaces the bundle
@@ -2536,12 +2536,23 @@ case is fully covered.
   number, a space, `-` or `_` dropped, and each space turned into `-`. So "What's new?" is
   `whats-new` and "Foo & Bar" is `foo--bar`. Letters of any script are kept. A heading
   repeated on one page gets `-1`, `-2`, and so on, in order. An entity such as `&copy;` adds
-  nothing to the id. One overlap to know about: live examples are `example-1`, `example-2`, …
-  in the browser. A heading titled "Example 2" (or a second heading titled "Example", which
-  is `example-1`) can therefore share an id with a live example on the same page, and a link
-  to it reaches whichever comes first. The build does not check for this; title such
-  headings differently if you link to them. The build warns about an
-  in-page link that matches no id on its page (it fails under `strict`).
+  nothing to the id. The build warns about an in-page link that matches no id on its page (it
+  fails under `strict`).
+- **Every live example has an `id` too**, made from the heading it is under: the example under
+  "Closing tabs" is `/tabs/#closing-tabs-example`, and a second one there is
+  `#closing-tabs-example-2`. A link to it scrolls to the example and flashes it. To choose the
+  name yourself, put it on the fence (` ```js#my-example `); that one stays when you reword the
+  heading. An example never takes a heading's id. `#example-3`, the page's third example, was
+  every example's name until 1.22.5 and still works, but it means another example as soon as one
+  is added above.
+- **Readers get these links from the page.** A heading shows a link mark when it is pointed at or
+  reached with the keyboard (always, where nothing can hover), and an example has one on its
+  toolbar and in its menu. Pressing it goes there and copies the address. An embedded browser
+  (`routing: 'memory'`) has none, since it has no addresses.
+- **Search finds places, not only pages.** For the words a page's title doesn't have, a result
+  can be one of its sections (by its heading, or by its text) or a live example (by its code),
+  and opens there. So "carousel arrows" offers the carousel page, its section on attributes, and
+  the example that has arrows.
 - **Wikilinks**: `[[target]]` links to another page, `[[target|label]]` with your own text.
   The target is a page's slug (its file name, `[[registry]]` → `/registry/`) or, when no page
   has that slug, its title (`[[The feature registry]]` → `/registry/`). A slug always wins, and

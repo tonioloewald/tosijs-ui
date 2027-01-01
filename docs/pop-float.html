@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="doc-system.css?v=ed232c8643f7" data-tosi-doc-system />
+  <link rel="stylesheet" href="doc-system.css?v=386a7107cbde" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>popFloat — tosijs-ui</title>
   <meta name="description" content="popFloat() pops a floating element up beside a target, placing it to stay on screen, for popovers, pickers and other one-off overlays." />
@@ -49,7 +49,7 @@
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="docs.json?v=1ae561f1a6bb" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
+  <tosi-doc-system docs="docs.json?v=985861931651" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
   <article class="doc-content" data-doc="pop-float.ts">
 <h1 id="popfloat">popFloat</h1>
 <p>There are so many cases in user-interfaces where it&#39;s useful to pop-up a floating
@@ -59,7 +59,7 @@ a good idea.</p>
 use-case (e.g. popup menu or combo box) and while meeting the creator&#39;s intended
 purpose admirably, turn out to have some annoying limitation that prevents them
 handling the specific case at hand.</p>
-<pre><code class="language-js">import { popFloat, positionFloat } from &#39;tosijs-ui&#39;
+<pre id="popfloat-example"><code class="language-js">import { popFloat, positionFloat } from &#39;tosijs-ui&#39;
 import { button } from &#39;tosijs&#39;.elements
 const grid = preview.querySelector(&#39;.grid&#39;)
 
@@ -182,7 +182,7 @@ a draggable float is left where it is.</p>
 <h2 id="draggable">Draggable</h2>
 <p>Sometimes it&#39;s nice to have popup palettes and modeless dialogs the user can drag away.
 <code>popFloat()</code> makes this really easy to do.</p>
-<pre><code class="language-js">import { elements } from &#39;tosijs&#39;
+<pre id="draggable-example"><code class="language-js">import { elements } from &#39;tosijs&#39;
 import { popFloat, icons } from &#39;tosijs-ui&#39;
 
 const { button, h4, p } = elements
@@ -390,6 +390,6 @@ in the shadow root too, the float goes on <code>&lt;body&gt;</code>, behind the 
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="hydrate-frn9nqzp.js"></script>
+  <script type="module" src="hydrate-aejdb5pa.js"></script>
 </body>
 </html>

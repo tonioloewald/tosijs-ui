@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="doc-system.css?v=ed232c8643f7" data-tosi-doc-system />
+  <link rel="stylesheet" href="doc-system.css?v=386a7107cbde" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>schema-form — tosijs-ui</title>
   <meta name="description" content="&lt;tosi-schema-form&gt; builds an editable, validated form from a JSON Schema, keeping its value, not the inputs, as the source of truth." />
@@ -49,13 +49,13 @@
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="docs.json?v=1ae561f1a6bb" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
+  <tosi-doc-system docs="docs.json?v=985861931651" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
   <article class="doc-content" data-doc="schema-form.ts">
 <h1 id="schema-form">schema-form</h1>
 <!--{ "parent": "Components" }-->
 
 <p>A form generated from a <a href="https://json-schema.org/">JSON Schema</a>, with validation.</p>
-<pre><code class="language-js">import { tosiSchemaForm } from &#39;tosijs-ui&#39;
+<pre id="schema-form-example"><code class="language-js">import { tosiSchemaForm } from &#39;tosijs-ui&#39;
 
 const schemaForm = tosiSchemaForm({
   schema: {
@@ -97,7 +97,7 @@ schemaForm<span class="token punctuation">.</span>value <span class="token comme
 <p>Errors come from <a href="https://www.npmjs.com/package/tosijs-schema"><code>tosijs-schema</code></a> and appear
 under the field they belong to. <code>validate()</code> returns whether the current value conforms, and
 <code>errors</code> is the list.</p>
-<pre><code class="language-js">import { tosiSchemaForm } from &#39;tosijs-ui&#39;
+<pre id="validation-example"><code class="language-js">import { tosiSchemaForm } from &#39;tosijs-ui&#39;
 
 const schemaForm = tosiSchemaForm({
   schema: {
@@ -188,7 +188,7 @@ as a partial view of it.</p>
 the registered validator&#39;s <code>inferSchema</code> — useful for editing a record whose shape you don&#39;t
 have written down. With no validator there is nothing to infer from, and the form says so
 rather than rendering an empty box.</p>
-<pre><code class="language-js">import { tosiSchemaForm } from &#39;tosijs-ui&#39;
+<pre id="no-schema-it-infers-one-example"><code class="language-js">import { tosiSchemaForm } from &#39;tosijs-ui&#39;
 
 const inferred = tosiSchemaForm({
   value: {
@@ -246,7 +246,7 @@ form whose fields are hidden looks empty, and a user who does not know a section
 fill it in.</p>
 <p><code>required</code> is scoped to the object that declares it, which is what JSON Schema means: a
 required <code>city</code> inside an optional <code>address</code> says <em>if you give an address, it needs a city</em>.</p>
-<pre><code class="language-js">import { tosiSchemaForm } from &#39;tosijs-ui&#39;
+<pre id="nested-objects-example"><code class="language-js">import { tosiSchemaForm } from &#39;tosijs-ui&#39;
 
 preview.append(
   tosiSchemaForm({
@@ -304,7 +304,7 @@ famously corrupt data: reindexing a nested array with an unanchored pattern rewr
 <em>outer</em> index, so moving <code>items[2].variants[1]</code> puts its data on <code>items[0]</code>. There are no
 path strings here, so there is nothing to rewrite wrongly. The indices are wherever the
 elements now are.</p>
-<pre><code class="language-js">import { tosiSchemaForm } from &#39;tosijs-ui&#39;
+<pre id="arrays-example"><code class="language-js">import { tosiSchemaForm } from &#39;tosijs-ui&#39;
 
 preview.append(
   tosiSchemaForm({
@@ -409,7 +409,7 @@ differently.</p>
 <p>Switching branch writes the new branch&#39;s <code>const</code> marks and <strong>deletes nothing</strong> — switch back
 and your data is still there. <code>filter()</code> is what strips a value to a schema; a form is an
 editor.</p>
-<pre><code class="language-js">import { tosiSchemaForm } from &#39;tosijs-ui&#39;
+<pre id="unions-example"><code class="language-js">import { tosiSchemaForm } from &#39;tosijs-ui&#39;
 
 const unionForm = tosiSchemaForm({
   schema: {
@@ -527,7 +527,7 @@ lying in the component whose whole point is that it does not.</p>
 <p><strong>Prefer <code>anyOf</code> for a discriminated union.</strong> 1.8.0 validates <code>oneOf</code> by trying every branch
 with no short-circuit, where <code>anyOf</code> stops at the first match. Same result, more work.</p>
 </blockquote>
-<pre><code class="language-js">import { tosiSchemaForm } from &#39;tosijs-ui&#39;
+<pre id="when-a-keyword-is-not-validated-the-field-says-so-example"><code class="language-js">import { tosiSchemaForm } from &#39;tosijs-ui&#39;
 
 preview.append(
   tosiSchemaForm({
@@ -601,7 +601,7 @@ plugin styles into its style spec <em>once, when the component was defined</em>,
 registered a moment later rendered correctly and completely unstyled — with no error. Its
 workaround was a bare <code>import &#39;./plugin&#39;</code> placed above the component definition: load-bearing,
 invisible, and unavailable to anyone registering from application code.</p>
-<pre><code class="language-js">import { tosiSchemaForm, registerFieldPlugin } from &#39;tosijs-ui&#39;
+<pre id="format-plugins-example"><code class="language-js">import { tosiSchemaForm, registerFieldPlugin } from &#39;tosijs-ui&#39;
 
 const pluginForm = tosiSchemaForm({
   schema: {
@@ -723,7 +723,7 @@ fields, so a curated form cannot quietly save a value that does not conform. <co
 <p>Set <code>fields = null</code> to show everything again.</p>
 <p>Tick <strong>View only</strong> below to turn the same curated form into a viewer, and <strong>Every field</strong> to
 see what the schema describes when nothing is curated.</p>
-<pre><code class="language-js">import { tosiSchemaForm, tosiRating } from &#39;tosijs-ui&#39;
+<pre id="curated-forms-example"><code class="language-js">import { tosiSchemaForm, tosiRating } from &#39;tosijs-ui&#39;
 import { elements } from &#39;tosijs&#39;
 
 const { div, label, input, pre } = elements
@@ -906,7 +906,7 @@ test(&#39;the same form is a viewer, and shows every field on request&#39;, asyn
 <h3 id="a-problem-in-a-field-that-is-not-shown">A problem in a field that is not shown</h3>
 <p>This value arrives with an <code>audit.retainDays</code> that is not an integer. The form shows one
 field, and still reports the problem:</p>
-<pre><code class="language-js">import { tosiSchemaForm } from &#39;tosijs-ui&#39;
+<pre id="a-problem-in-a-field-that-is-not-shown-example"><code class="language-js">import { tosiSchemaForm } from &#39;tosijs-ui&#39;
 
 const hiddenErrorForm = tosiSchemaForm({
   schema: {
@@ -978,7 +978,7 @@ the same paths you would use outside it.</p>
 <code>collapsed: true</code>, gets the class <code>-invalid</code> and a red title while a field inside it is in
 error, so collapsing one cannot hide a problem. In TypeScript, <code>isSection(entry)</code> tells a
 section from a field entry when you walk a curation yourself. Sections can sit inside an array&#39;s or a union&#39;s <code>fields</code> too.</p>
-<pre><code class="language-js">import { tosiSchemaForm } from &#39;tosijs-ui&#39;
+<pre id="sections-example"><code class="language-js">import { tosiSchemaForm } from &#39;tosijs-ui&#39;
 import { elements } from &#39;tosijs&#39;
 
 const { div, pre } = elements
@@ -1135,7 +1135,7 @@ affected by <code>readOnly</code>.</li>
 <li>Proposals are presentation, like the rest of this page: nothing stops code from writing
 <code>form.value</code>. Who may accept is for your application to enforce.</li>
 </ul>
-<pre><code class="language-js">import { tosiSchemaForm } from &#39;tosijs-ui&#39;
+<pre id="proposals-example"><code class="language-js">import { tosiSchemaForm } from &#39;tosijs-ui&#39;
 import { elements } from &#39;tosijs&#39;
 
 const { div, pre } = elements
@@ -1292,7 +1292,7 @@ a schema that never mentioned it, which is how an editor loses data without anyo
 <li><code>validate()</code> — <code>true</code> when the value conforms.</li>
 <li><code>change</code> — fires when the user edits a field.</li>
 </ul>
-<pre><code class="language-js">import { tosiSchemaForm } from &#39;tosijs-ui&#39;
+<pre id="properties-methods-events-example"><code class="language-js">import { tosiSchemaForm } from &#39;tosijs-ui&#39;
 
 preview.append(
   tosiSchemaForm({
@@ -1458,6 +1458,6 @@ test(&#39;editing keeps unknown keys, fires change, and does not rebuild under t
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="hydrate-frn9nqzp.js"></script>
+  <script type="module" src="hydrate-aejdb5pa.js"></script>
 </body>
 </html>

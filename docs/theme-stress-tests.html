@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="doc-system.css?v=ed232c8643f7" data-tosi-doc-system />
+  <link rel="stylesheet" href="doc-system.css?v=386a7107cbde" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>Theme stress tests — tosijs-ui</title>
   <meta name="description" content="Two themes the theme editor handles without knowing them: Material 3 tokens and a faux-glass look, each found in its own CSS by a variable pattern." />
@@ -49,7 +49,7 @@
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="docs.json?v=1ae561f1a6bb" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
+  <tosi-doc-system docs="docs.json?v=985861931651" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
   <article class="doc-content" data-doc="theme-stress-tests.md">
 <h1 id="theme-stress-tests">Theme stress tests</h1>
 <!--{ "parent": "Helper Libraries", "description": "Two themes the theme editor handles without knowing them: Material 3 tokens and a faux-glass look, each found in its own CSS by a variable pattern." }-->
@@ -65,7 +65,7 @@ it follows the override instead.</p>
 <p>Material&#39;s own token names (<code>--md-sys-color-primary</code>, <code>--md-sys-shape-corner-*</code>,
 <code>--md-sys-elevation-level*</code>, the type scale), with the containers and surfaces mixed from the
 primary colour.</p>
-<pre><code class="language-css">.md-demo {
+<pre id="material-3-tokens-example"><code class="language-css">.md-demo {
   --md-sys-color-primary: #6750a4;
   --md-sys-color-on-primary: #ffffff;
   --md-sys-color-primary-container: color-mix(in oklab, var(--md-sys-color-primary) 18%, white);
@@ -185,7 +185,7 @@ The surfaces are the tint at an opacity, so a translucent colour must survive ed
 <p>It also declares modes of its own beyond light and dark: <strong>tinted</strong> (every colour toward the
 accent&#39;s hue) and <strong>monochrome</strong>. Each is derived from the few root colours; the surfaces, rim
 and field follow in the browser because they are mixed from the tint.</p>
-<pre><code class="language-css">.glass-demo {
+<pre id="faux-glass-example"><code class="language-css">.glass-demo {
   --glass-accent: #3355dd;
   --glass-tint: #ffffff;
   --glass-surface: color-mix(in srgb, var(--glass-tint) 20%, transparent);
@@ -449,6 +449,6 @@ test(&#39;a declared mode derives the roots, and the mixes follow&#39;, async ()
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="hydrate-frn9nqzp.js"></script>
+  <script type="module" src="hydrate-aejdb5pa.js"></script>
 </body>
 </html>

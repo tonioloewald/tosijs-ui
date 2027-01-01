@@ -27,6 +27,7 @@ Material	Material	Material	Material	Material	Material	Material	Material	Material
 Column Options	Options de colonne	Sarakkeen asetukset	Kolumnalternativ	列选项	列のオプション	열 옵션	Opciones de columna	Spaltenoptionen	Opzioni colonna
 Confirm	Confirmer	Vahvista	Bekräfta	确认	確認	확인	Confirmar	Bestätigen	Conferma
 Copy	Copier	Kopioi	Kopiera	复制	コピー	복사	Copiar	Kopieren	Copia
+Copy link	Copier le lien	Kopioi linkki	Kopiera länk	复制链接	リンクをコピー	링크 복사	Copiar enlace	Link kopieren	Copia link
 Cut	Couper	Leikkaa	Klipp ut	剪切	カット	잘라내기	Cortar	Ausschneiden	Taglia
 Dark	Sombre	Tumma	Mörk	深色	ダーク	다크	Oscuro	Dunkel	Scuro
 Delete	Supprimer	Poista	Radera	删除	削除	삭제	Eliminar	Löschen	Elimina
@@ -49,6 +50,7 @@ Language	Langue	Kieli	Språk	语言	言語	언어	Idioma	Sprache	Lingua
 Left#direction	Gauche	Vasen	Vänster	左边	左	왼쪽	Izquierda	Links	Sinistra
 Library	Bibliothèque	Kirjasto	Bibliotek	库	ライブラリ	라이브러리	Biblioteca	Bibliothek	Biblioteca
 Light	Clair	Vaalea	Ljus	浅色	ライト	라이트	Claro	Hell	Chiaro
+Link copied	Lien copié	Linkki kopioitu	Länken har kopierats	链接已复制	リンクをコピーしました	링크가 복사되었습니다	Enlace copiado	Link kopiert	Link copiato
 Loading	Chargement	Ladataan	Läser in	正在加载	読み込み中	불러오는 중	Cargando	Wird geladen	Caricamento
 Localize	Localiser	Lokalisoi	Lokalisera	本地化	ローカライズ	현지화	Localizar	Lokalisieren	Localizzare
 Localized Placeholder	Espace réservé localisé	Lokalisoitu paikkamerkki	Lokaliserad platshållare	本地化占位符	ローカライズされたプレースホルダー	지역화된 플레이스홀더	Marcador de posición localizado	Lokalisierter Platzhalter	Segnaposto localizzato
@@ -97,6 +99,7 @@ Subcategory	Sous-catégorie	Alaluokka	Underkategori	子类别	サブカテゴリ
 System	Système	Järjestelmä	System	系统	システム	시스템	Sistema	System	Sistema
 Table	Tableau	Taulukko	Tabell	表格	テーブル	테이블	Tabla	Tabelle	Tabella
 Tabs	Onglets	Välilehdet	Flikar	标签页	タブ	탭	Pestañas	Registerkarten	Schede
+The link is in the address bar	Le lien est dans la barre d'adresse	Linkki on osoiterivillä	Länken finns i adressfältet	链接在地址栏中	リンクはアドレスバーにあります	링크는 주소 표시줄에 있습니다	El enlace está en la barra de direcciones	Der Link steht in der Adressleiste	Il link è nella barra degli indirizzi
 Unacceptable	Inacceptable	Hyväksymätön	Oacceptabel	不可接受	受け入れられない	받아들일 수 없음	Inaceptable	Unakzeptabel	Inaccettabile
 Underline	Souligné	Alleviivaus	Understrykning	下划线	下線	밑줄	Subrayado	Unterstrichen	Sottolineato
 Undo	Défaire	Kumoa	Ångra	撤销	元に戻す	실행 취소	Deshacer	Rückgängig machen	Annulla

@@ -771,6 +771,7 @@ import { tosiTabs } from '../tab-selector.js';
 import { icons } from '../icons.js';
 import { tosiAffix } from '../affix.js';
 import { tosiSplitter } from '../splitter.js';
+import { copyClickedLink } from '../doc-system/copy-link.js';
 import { postNotification } from '../notifications.js';
 import { popMenu } from '../menu.js';
 import { prefersReducedMotion } from '../reduced-motion.js';
@@ -791,7 +792,7 @@ import { runTests } from './test-harness.js';
 import { hasSourceEndpoint, sourceAccess, sourceWritable, LAN_REFUSAL_ADVICE, } from './source-access.js';
 import { servedForDevelopment } from './dev-served.js';
 import { storageGet, storageSet } from '../safe-storage.js';
-const { div, tosiSlot, style, button, pre, span, label, input, textarea } = elements;
+const { a: anchor, div, tosiSlot, style, button, pre, span, label, input, textarea, } = elements;
 /** Every string property name reachable from a value, prototype chain included. */
 function propertyNamesOf(value) {
     if (value === null || value === undefined)
@@ -947,6 +948,9 @@ export class LiveExample extends withAttributes({
     // (fully sandboxed, real published deps — the standalone-app mode). Set from a
     // `<lang>:<mode>` fence by insert-examples; `iframe` boolean is a back-compat alias.
     mode: '',
+    // Where this example can be linked to. The doc browser sets it; with one, the toolbar and
+    // the example menu offer "copy link".
+    permalink: '',
 }) {
     static preferredTagName = 'tosi-example';
     static lightStyleSpec = liveExampleStyleSpec;
@@ -2420,7 +2424,12 @@ export class LiveExample extends withAttributes({
         icons.maximize({ class: 'hide-if-maximized' }), icons.minimize({ class: 'show-if-maximized' })), button({ title: 'view/edit code', onClick: this.showCode }, icons.edit2()), button({
             title: 'view/edit code in a new window',
             onClick: this.openEditorWindow,
-        }, icons.edit()), label({ class: 'tests-toggle', title: 'run tests' }, input({
+        }, icons.edit()), anchor({
+            part: 'permalink',
+            title: 'copy link',
+            hidden: true,
+            onClick: copyClickedLink,
+        }, icons.link()), label({ class: 'tests-toggle', title: 'run tests' }, input({
             type: 'checkbox',
             part: 'testsCheckbox',
             onChange: this.handleTestsToggle,
@@ -2886,6 +2895,16 @@ export class LiveExample extends withAttributes({
                     shortcut: '⌘⇧C',
                     action: this.copy,
                 },
+                // The toolbar's link, which the inline views hide: one way to copy and to go there.
+                ...(this.permalink
+                    ? [
+                        {
+                            icon: 'link',
+                            caption: 'Copy link',
+                            action: () => this.parts.permalink.click(),
+                        },
+                    ]
+                    : []),
                 { icon: 'download', caption: 'Download', action: this.downloadExample },
                 null,
                 ...(hasSnapshot
@@ -3458,6 +3477,9 @@ export class LiveExample extends withAttributes({
     render() {
         super.render();
         this.updateExampleWidgets();
+        this.parts.permalink.hidden = !this.permalink;
+        if (this.permalink)
+            this.parts.permalink.href = this.permalink;
         if (this.remoteId !== '') {
             const data = storageGet(this.storageKey);
             let payload = null;

@@ -84,7 +84,8 @@ async function toolbar(host: any) {
       editors: box(el.querySelector(':scope > .code-editors')),
     }
   })
-  expect(report.controls.length).toBe(4)
+  // maximize, code, code in a new window, copy link, and the tests check
+  expect(report.controls.length).toBe(5)
   for (const control of report.controls)
     expect(control, control.title).toMatchObject({
       inViewport: true,

@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="../doc-system.css?v=ed232c8643f7" data-tosi-doc-system />
+  <link rel="stylesheet" href="../doc-system.css?v=386a7107cbde" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>drag &amp; drop — tosijs-ui</title>
   <meta name="description" content="Make HTML5 drag and drop usable: one init() call highlights compatible drop zones as a drag starts, including zones added mid-drag." />
@@ -49,7 +49,7 @@
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="../docs.json?v=1ae561f1a6bb" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
+  <tosi-doc-system docs="../docs.json?v=985861931651" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
   <article class="doc-content" data-doc="drag-and-drop.ts">
 <h1 id="drag--drop">drag &amp; drop</h1>
 <p>A lightweight library that leverages HTML5 drag and drop behavior.</p>
@@ -134,7 +134,7 @@ set using <code>data-drop</code> attributes, but everything else is default beha
 drop the draggable objects to another window or the desktop, and similarly you can drag
 appropriate stuff into the drop zones. (You can test this out by opening this page in
 a second browser window—event a different browser.)</p>
-<pre><code class="language-html">&lt;div style=&quot;display: grid; grid-template-columns: 50% 50%&quot;&gt;
+<pre id="typed-drop-zones-example-example"><code class="language-html">&lt;div style=&quot;display: grid; grid-template-columns: 50% 50%&quot;&gt;
   &lt;div&gt;
     &lt;h4&gt;Draggable&lt;/h4&gt;
     &lt;a class=&quot;drag&quot; href=&quot;javascript: alert(&#39;I don&#39;t do anything)&quot;&gt;Links are draggable by default&lt;/a&gt;
@@ -217,7 +217,7 @@ example (or between two different browsers) and it will work.</p>
 into the correct order you &quot;win&quot; and then the items are reshuffled.</p>
 <p>Also notice that the <code>data-drag</code> and <code>data-drop</code> values are set to a
 random dragId so you cannot drag to another window or the desktop.</p>
-<pre><code class="language-js">import { elements, tosi, getListItem } from &#39;tosijs&#39;
+<pre id="reorderable-list-example-example"><code class="language-js">import { elements, tosi, getListItem } from &#39;tosijs&#39;
 import { dragAndDrop, TosiDialog } from &#39;tosijs-ui&#39;
 
 dragAndDrop.init()
@@ -429,6 +429,6 @@ wouldn&#39;t make sense) a random dragId is assigned to <code>data-drag</code> a
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="../hydrate-frn9nqzp.js"></script>
+  <script type="module" src="../hydrate-aejdb5pa.js"></script>
 </body>
 </html>

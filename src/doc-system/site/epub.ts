@@ -251,8 +251,8 @@ function htmlToXhtml(
 // Each example in the book gets a link to its anchored spot on the live site, so
 // a reader is one tap from the real, interactive, editable version. The grouping
 // + id derivation MUST match insertExamples (same rendered DOM, same rule) so the
-// links line up: consecutive example-language <pre> siblings form one example;
-// id = an author `data-example-id` override (```js#my-id) or the 1-based `example-N`.
+// links line up: consecutive example-language <pre> siblings form one example; its id is on
+// the first of them, where the renderer put it (`nameAnchors` in render.ts).
 
 /*
 NOT a local set. `isLiveFence` is the shared predicate — see `doc-system/example-policy.ts`.
@@ -528,7 +528,6 @@ function injectExampleLinks(
 ): void {
   const pres: any[] = []
   collectExamplePres(doc.body, pres, policy)
-  let ordinal = 0
   for (let i = 0; i < pres.length; i += 1) {
     const group: any[] = [pres[i]]
     while (
@@ -538,11 +537,7 @@ function injectExampleLinks(
       group.push(pres[i + 1])
       i += 1
     }
-    const overrideId = group
-      .map((p) => p.getAttribute('data-example-id'))
-      .find((v: any) => !!v)
-    const id = overrideId || `example-${ordinal + 1}`
-    ordinal += 1
+    const id = group[0].getAttribute('id')
     const p = doc.createElement('p')
     p.setAttribute('class', 'example-live-link')
     const a = doc.createElement('a')
@@ -1262,6 +1257,7 @@ export async function buildEpub(
           wikilinks,
           accessible: !!config.accessibility,
           title: doc.title,
+          policy: livePolicy,
         }),
         'none'
       ),

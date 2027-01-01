@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="doc-system.css?v=ed232c8643f7" data-tosi-doc-system />
+  <link rel="stylesheet" href="doc-system.css?v=386a7107cbde" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>&lt;tosi-md&gt; markdown viewer — tosijs-ui</title>
   <meta name="description" content="&lt;tosi-md&gt; renders markdown from a src URL or from its own text, sanitizing the HTML by default, so you can show markdown anywhere on a page." />
@@ -49,13 +49,13 @@
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="docs.json?v=1ae561f1a6bb" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
+  <tosi-doc-system docs="docs.json?v=985861931651" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
   <article class="doc-content" data-doc="markdown-viewer.ts">
 <h1 id="markdown">markdown</h1>
 <p><code>&lt;tosi-md&gt;</code> renders markdown using <a href="https://www.npmjs.com/package/marked">marked</a>.</p>
 <p><code>&lt;tosi-md&gt;</code> renders <a href="https://www.markdownguide.org/">markdown</a> anywhere, either using the
 <code>src</code> attribute to load the file asynchronously, or rendering the text inside it.</p>
-<pre><code class="language-html">&lt;tosi-md sanitize=&quot;on&quot;&gt;
+<pre id="markdown-example"><code class="language-html">&lt;tosi-md sanitize=&quot;on&quot;&gt;
 ## hello
 world
 
@@ -110,7 +110,7 @@ the <code>elements</code> property, and for markdown rendering not to be blocked
 start on a new line and not be indented. E.g.</p>
 <p>This example uses <code>sanitize=&quot;off&quot;</code>: it is markup the page&#39;s author wrote, and <code>sanitize=&quot;on&quot;</code>
 removes a <code>&lt;form&gt;</code> together with everything inside it.</p>
-<pre><code class="language-html">&lt;tosi-md elements sanitize=&quot;off&quot;&gt;
+<pre id="elements-example"><code class="language-html">&lt;tosi-md elements sanitize=&quot;off&quot;&gt;
 &lt;form&gt;
 ### this is a form
 &lt;label&gt;
@@ -136,7 +136,7 @@ handlebars-style doubled curly braces, e.g. <code>{{path.to.value}}</code>.</p>
 <p>If no value is found, the original text is passed through.</p>
 <p>Finally, note that template substitution occurs <em>before</em> markdown transformation, which means you can
 pass context data through to HTML elements.</p>
-<pre><code class="language-html">&lt;tosi-md
+<pre id="context-and-template-variables-example"><code class="language-html">&lt;tosi-md
   elements
   sanitize=&quot;on&quot;
   context=&#39;{&quot;title&quot;: &quot;template example&quot;, &quot;foo&quot;: {&quot;bar&quot;: 17}, &quot;nested&quot;: &quot;*work*: {{foo.bar}}&quot;}&#39;
@@ -259,6 +259,6 @@ Oh, and nested templates {{nested}}.
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="hydrate-frn9nqzp.js"></script>
+  <script type="module" src="hydrate-aejdb5pa.js"></script>
 </body>
 </html>

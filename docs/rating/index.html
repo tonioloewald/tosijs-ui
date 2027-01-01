@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="../doc-system.css?v=ed232c8643f7" data-tosi-doc-system />
+  <link rel="stylesheet" href="../doc-system.css?v=386a7107cbde" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>&lt;tosi-rating&gt; star rating input — tosijs-ui</title>
   <meta name="description" content="&lt;tosi-rating&gt; is a form-associated rating input drawn with icons, with half steps, custom icons and sizes, that behaves like an &lt;input&gt;." />
@@ -49,12 +49,12 @@
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="../docs.json?v=1ae561f1a6bb" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
+  <tosi-doc-system docs="../docs.json?v=985861931651" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
   <article class="doc-content" data-doc="rating.ts">
 <h1 id="rating">rating</h1>
 <p><code>TosiRating</code> / <code>&lt;tosi-rating&gt;</code> provides a drop-in replacement for an <code>&lt;input&gt;</code>
 that renders a rating using icons.</p>
-<pre><code class="language-js">import { tosiRating } from &#39;tosijs-ui&#39;
+<pre id="rating-example"><code class="language-js">import { tosiRating } from &#39;tosijs-ui&#39;
 preview.append(
   tosiRating({ value: 3.4 }),
   tosiRating({ min: 0, value: 3.4, step: 0.5, hollow: true }),
@@ -103,7 +103,7 @@ test(&#39;rating has correct max&#39;, () =&gt; {
 </ul>
 <h2 id="form-integration">Form Integration</h2>
 <p><code>&lt;tosi-rating&gt;</code> is form-associated, meaning it works directly in native <code>&lt;form&gt;</code> elements:</p>
-<pre><code class="language-html">&lt;form&gt;
+<pre id="form-integration-example"><code class="language-html">&lt;form&gt;
   &lt;tosi-rating name=&quot;rating&quot; required&gt;&lt;/tosi-rating&gt;
   &lt;button type=&quot;submit&quot;&gt;Submit&lt;/button&gt;
 &lt;/form&gt;
@@ -227,6 +227,6 @@ and (in my opinion) common sense, but  not like <a href="https://mui.com/materia
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="../hydrate-frn9nqzp.js"></script>
+  <script type="module" src="../hydrate-aejdb5pa.js"></script>
 </body>
 </html>

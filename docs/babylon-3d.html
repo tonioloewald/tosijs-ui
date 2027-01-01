@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="doc-system.css?v=ed232c8643f7" data-tosi-doc-system />
+  <link rel="stylesheet" href="doc-system.css?v=386a7107cbde" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>&lt;tosi-3d&gt; Babylon.js wrapper (deprecated) — tosijs-ui</title>
   <meta name="description" content="Deprecated: &lt;tosi-3d&gt; is a thin Babylon.js wrapper kept for compatibility. New 3D work should use the tosijs-3d package." />
@@ -49,7 +49,7 @@
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="docs.json?v=1ae561f1a6bb" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
+  <tosi-doc-system docs="docs.json?v=985861931651" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
   <article class="doc-content" data-doc="babylon-3d.ts">
 <h1 id="3d">3d</h1>
 <blockquote>
@@ -70,7 +70,7 @@ carry over.</p>
 <p>If you view this example with an XR-enabled device, such as the
 <a href="https://www.meta.com/quest/quest-3/">Meta Quest 3</a>, then you should be able to view this
 as an AR scene.</p>
-<pre><code class="language-js">import { b3d, gamepadText, xrControllers, xrControllersText } from &#39;tosijs-ui&#39;
+<pre id="️-deprecated--use-tosijs-3d-example"><code class="language-js">import { b3d, gamepadText, xrControllers, xrControllersText } from &#39;tosijs-ui&#39;
 
 preview.append(b3d({
   async sceneCreated(element, BABYLON) {
@@ -152,7 +152,7 @@ but if <code>BABYLON</code> is already defined (e.g. if you&#39;ve bundled it) t
 <p>If you need additional libraries, e.g. <code>https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js</code> for loading models such as <code>gltf</code> and <code>glb</code> files, you should load those in <code>sceneCreated</code>.</p>
 <p>Here&#39;s a simple example of a terrain mesh comprising 125k triangles, 50% of which is being scaled using a <code>profileScale</code> function that
 takes an array of numbers that use a linear profile to change the landform.</p>
-<pre><code class="language-js">import { b3d } from &#39;tosijs-ui&#39;
+<pre id="️-deprecated--use-tosijs-3d-example-2"><code class="language-js">import { b3d } from &#39;tosijs-ui&#39;
 import { MoreMath } from &#39;tosijs&#39;
 
 const debugCutoff = 0.5
@@ -236,7 +236,7 @@ composite the 3D over the page (great for themed narrative pages).</li>
 </ul>
 <p>This loads the same scene as the example above, in plain HTML, with a hero key
 light and a slightly longer lens:</p>
-<pre><code class="language-html">&lt;tosi-3d src=&quot;/xin3d.glb&quot; hero-light fov=&quot;0.6&quot;&gt;&lt;/tosi-3d&gt;
+<pre id="pure-html-scenes-attributes-example"><code class="language-html">&lt;tosi-3d src=&quot;/xin3d.glb&quot; hero-light fov=&quot;0.6&quot;&gt;&lt;/tosi-3d&gt;
 </code></pre>
 <pre><code class="language-css">.preview tosi-3d {
   width: 100%;
@@ -359,6 +359,6 @@ be used to load <code>.glb</code> files. Setting <code>src</code> calls this for
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="hydrate-frn9nqzp.js"></script>
+  <script type="module" src="hydrate-aejdb5pa.js"></script>
 </body>
 </html>

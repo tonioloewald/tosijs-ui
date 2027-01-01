@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="doc-system.css?v=ed232c8643f7" data-tosi-doc-system />
+  <link rel="stylesheet" href="doc-system.css?v=386a7107cbde" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>&lt;tosi-table&gt; virtual data table — tosijs-ui</title>
   <meta name="description" content="A virtual data table for very large datasets: sortable, resizable, pinnable columns inferred from the data, keyboard navigation and row detail." />
@@ -49,12 +49,12 @@
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="docs.json?v=1ae561f1a6bb" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
+  <tosi-doc-system docs="docs.json?v=985861931651" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
   <article class="doc-content" data-doc="data-table.ts">
 <h1 id="table">table</h1>
 <p>A virtual data-table, configurable via a <code>columns</code> array (which will automatically be generated if not provided),
 that displays gigantic tables with fixed headers (and live column-resizing) using a minimum of resources and cpu.</p>
-<pre><code class="language-js">import { tosiTable } from &#39;tosijs-ui&#39;
+<pre id="table-example"><code class="language-js">import { tosiTable } from &#39;tosijs-ui&#39;
 import { input } from &#39;tosijs&#39;.elements
 
 const emojiRequest = await fetch(&#39;https://raw.githubusercontent.com/tonioloewald/emoji-metadata/master/emoji-metadata.json&#39;)
@@ -258,7 +258,7 @@ by default; <code>boolean</code> centers and renders icons. An explicit <code>al
 always wins. Formatting follows the app locale (<code>setLocale()</code>). Numeric cells also get a
 <code>-negative</code> or <code>-zero</code> state class by value sign, so the red &quot;Change&quot; values above come from
 one CSS rule (<code>.-negative { color: #d32f2f }</code>), no cell renderer.</p>
-<pre><code class="language-js">import { tosiTable } from &#39;tosijs-ui&#39;
+<pre id="column-value-types-example"><code class="language-js">import { tosiTable } from &#39;tosijs-ui&#39;
 
 const rows = [
   { item: &#39;Alpha Widget&#39;, price: 12.5, qty: 1240, change: 3.25, rate: 0.075, mass: 1.23456, size: 1_536_000, active: true, flagged: false },
@@ -296,7 +296,7 @@ dragging a column into/out of a pinned zone.</p>
 (pinned top rows appear below the header row).</p>
 <p>All pinning uses CSS <code>position: sticky</code> for frame-perfect rendering with
 no jitter.</p>
-<pre><code class="language-js">import { elements } from &#39;tosijs&#39;
+<pre id="pinned-columns-and-rows-example"><code class="language-js">import { elements } from &#39;tosijs&#39;
 import { tosiTable, icons } from &#39;tosijs-ui&#39;
 
 const { button, span } = elements
@@ -560,7 +560,7 @@ wrapper around it that takes no part in the layout (<code>.control-cell</code>) 
 reader, which then hears the input as what it is. An element your own <code>dataCell</code> returns is the
 cell itself, so if it is a bare <code>&lt;input&gt;</code> or <code>&lt;button&gt;</code>, a screen reader hears a cell and not a
 control. Return a <code>&lt;span&gt;</code> around it, and give it an <code>aria-label</code>.</p>
-<pre><code class="language-js">import { tosiTable } from &#39;tosijs-ui&#39;
+<pre id="editing-example"><code class="language-js">import { tosiTable } from &#39;tosijs-ui&#39;
 
 const rows = [
   { sku: &#39;W-1&#39;, name: &#39;Widget&#39;, qty: 12, price: 9.99, active: true },
@@ -748,7 +748,7 @@ and are not counted.</p>
 block. Scroll it: the table is virtual, so these rows are created and destroyed as you go,
 and the stripes stay attached to the right groups because they are computed from the data
 rather than from the DOM.</p>
-<pre><code class="language-js">import { tosiTable } from &#39;tosijs-ui&#39;
+<pre id="example-example"><code class="language-js">import { tosiTable } from &#39;tosijs-ui&#39;
 
 const emojiRequest = await fetch(&#39;https://raw.githubusercontent.com/tonioloewald/emoji-metadata/master/emoji-metadata.json&#39;)
 const emojiData = await emojiRequest.json()
@@ -898,7 +898,7 @@ by adding the <code>noreorder</code> attribute to the <code>&lt;tosi-table&gt;</
 than its container leaves a strip of blank space on the right. Add the <code>full-width-header</code>
 attribute (<code>fullWidthHeader: true</code> from the creator) and the leftover space goes to the last
 <strong>unpinned</strong> column instead. The same columns, without and with it:</p>
-<pre><code class="language-js">import { tosiTable } from &#39;tosijs-ui&#39;
+<pre id="column-width-example"><code class="language-js">import { tosiTable } from &#39;tosijs-ui&#39;
 
 const array = [
   { id: 1, name: &#39;Ada&#39;, role: &#39;Analyst&#39; },
@@ -949,7 +949,7 @@ to its right, the space it gives up is left beside the columns.</p>
 <p>When the columns don&#39;t fill the table, the space to their right shows the table&#39;s
 background. Set <strong><code>--tosi-table-fill</code></strong> to paint it differently, to make it obvious where
 the table ends:</p>
-<pre><code class="language-js">import { tosiTable } from &#39;tosijs-ui&#39;
+<pre id="filling-the-space-beside-the-columns-example"><code class="language-js">import { tosiTable } from &#39;tosijs-ui&#39;
 
 const array = [
   { id: 1, name: &#39;Ada&#39;, role: &#39;Analyst&#39; },
@@ -1025,7 +1025,7 @@ nothing expanded you will not notice. Scrolling past a tall expanded row moves i
 step when its top edge leaves the view. If your details are tall, keep few of them open.</p>
 <p>Style the detail area with <code>--tosi-table-detail-bg</code> and <code>--tosi-table-detail-padding</code>, or
 target <code>.tr-detail</code>. Add <code>Details</code> to your localized strings.</p>
-<pre><code class="language-js">import { tosiTable } from &#39;tosijs-ui&#39;
+<pre id="row-detail-example"><code class="language-js">import { tosiTable } from &#39;tosijs-ui&#39;
 import { elements } from &#39;tosijs&#39;
 
 const { div, span, b } = elements
@@ -1327,6 +1327,6 @@ happy with the untranslated headers.</p>
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="hydrate-frn9nqzp.js"></script>
+  <script type="module" src="hydrate-aejdb5pa.js"></script>
 </body>
 </html>

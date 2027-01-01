@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="../doc-system.css?v=ed232c8643f7" data-tosi-doc-system />
+  <link rel="stylesheet" href="../doc-system.css?v=386a7107cbde" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>&lt;tosi-otp&gt; one-time code input — tosijs-ui</title>
   <meta name="description" content="&lt;tosi-otp&gt; takes a verification code as boxes over one real input, so iOS and Android can fill it from a text or email, with paste that behaves." />
@@ -49,7 +49,7 @@
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="../docs.json?v=1ae561f1a6bb" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
+  <tosi-doc-system docs="../docs.json?v=985861931651" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
   <article class="doc-content" data-doc="otp.ts">
 <h1 id="one-time-code">one-time code</h1>
 <p><code>&lt;tosi-otp&gt;</code> takes a verification code: the six digits a text message brings, the code an app
@@ -59,7 +59,7 @@ you: iOS offers a code from Messages (and, since iOS 17, from Mail) above the ke
 Android&#39;s keyboard offers one from Messages. Accepting it puts the whole code in at once. The
 usual widget, a row of one-character inputs, breaks that: the whole code lands in the first box
 and is cut to one character, and a screen reader announces six unlabelled fields.</p>
-<pre><code class="language-js">import { tosiOtp } from &#39;tosijs-ui&#39;
+<pre id="one-time-code-example"><code class="language-js">import { tosiOtp } from &#39;tosijs-ui&#39;
 import { elements } from &#39;tosijs&#39;
 const { div, span } = elements
 
@@ -281,6 +281,6 @@ these set them directly: <code>--tosi-otp-box-width</code>, <code>--tosi-otp-box
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="../hydrate-frn9nqzp.js"></script>
+  <script type="module" src="../hydrate-aejdb5pa.js"></script>
 </body>
 </html>

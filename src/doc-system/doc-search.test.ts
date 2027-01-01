@@ -121,3 +121,59 @@ test('a plural and its singular match each other as whole words, camelCase split
     'trackDrag',
   ])
 })
+
+// ── Where on the page (#6338) ───────────────────────────────────────────────────────────────
+const tabs = {
+  filename: 'tabs.ts',
+  title: 'tabs',
+  text: [
+    '# tabs\n\nPanels behind tabs.',
+    '```html\n<tosi-tabs></tosi-tabs>\n```\n```test\nexpect(hidden)\n```',
+    '## Closeable tabs\n\nThe reader can close one.',
+    "```js\ntabs.handleCloseTab = () => confirm('sure?')\n```",
+    '## Events\n\n- `change` fires when the reader picks a tab',
+  ].join('\n\n'),
+}
+const tabsIndex = buildDocIndex([tabs, ...docs], { policy: 'auto' })
+const places = (q: string) =>
+  searchDocs(tabsIndex, q)
+    .find((h) => h.doc.title === 'tabs')
+    ?.places.map(({ kind, id, by }) => `${kind} ${id} ${by}`)
+
+test('a word the title lacks leads to the section whose text has it', () => {
+  expect(places('tabs reader change')).toEqual(['section events text'])
+  const [hit] = searchDocs(tabsIndex, 'fires')
+  expect(hit.places[0].snippet).toBe('change fires when the reader picks a tab')
+})
+
+test('a word in an example leads to the example, by the id the page gives it', () => {
+  expect(places('confirm')).toEqual(['example closeable-tabs-example code'])
+  const [hit] = searchDocs(tabsIndex, 'confirm')
+  expect(hit.places[0].snippet).toBe(
+    "tabs.handleCloseTab = () => confirm('sure?')"
+  )
+})
+
+test('a heading with the words comes before the example that uses them', () => {
+  expect(places('close')).toEqual([
+    'section closeable-tabs heading',
+    'example closeable-tabs-example code',
+  ])
+})
+
+test('the title says it all: no places. Nor for what only a test says, or a letter or two', () => {
+  expect(places('tabs')).toEqual([])
+  expect(places('hidden')).toEqual([])
+  expect(places('co')).toEqual([])
+})
+
+test('a heading with one of many words is not why to go there', () => {
+  expect(places('picks events')).toEqual(['section events heading'])
+  expect(places('reader picks change events')).toEqual(['section events text'])
+  expect(places('panels behind closeable')).toEqual([])
+})
+
+test('without the policy no example is offered, since the page may not run it', () => {
+  const [hit] = searchDocs(buildDocIndex([tabs]), 'confirm')
+  expect(hit.places.every(({ kind }) => kind === 'section')).toBe(true)
+})

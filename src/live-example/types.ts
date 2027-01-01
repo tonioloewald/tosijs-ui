@@ -21,6 +21,7 @@ export interface ExampleParts extends PartsMap {
   // The example toolbar: the fixture of the example affix; its tests check carries the status.
   exampleWidgets: HTMLElement
   testsCheckbox: HTMLInputElement
+  permalink: HTMLAnchorElement
   editors: TosiTabs
   code: HTMLElement
   sources: HTMLElement

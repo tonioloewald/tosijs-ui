@@ -76,9 +76,9 @@ const unescapeAttr = (s) => s
  * (`renderDocMarkdown`, THE renderer) and no second copy of the heading-id rule exists here.
  *
  * Not reported, because they are not in-page anchors or resolve only in the browser:
- * `#/route` and `#!…` (hash routers), a bare `#`, `#top`, and `#example-N` (live examples
- * are numbered when the page hydrates). A fence's own `#id` is on the rendered page and is
- * checked like any other id.
+ * `#/route` and `#!…` (hash routers), a bare `#`, `#top`, and `#example-N` (the page's Nth live
+ * example, found by its place). An example's name, its author's or the one it gets from its
+ * heading, is on the rendered page and is checked like any other id.
  *
  * Tags are read with their attributes in any order and any quoting. What it cannot see is
  * an id that only exists once a script has run; such a link is reported.

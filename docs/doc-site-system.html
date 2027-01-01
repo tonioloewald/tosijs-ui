@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="doc-system.css?v=ed232c8643f7" data-tosi-doc-system />
+  <link rel="stylesheet" href="doc-system.css?v=386a7107cbde" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>Doc-Site System — tosijs-ui</title>
   <meta name="description" content="How tosijs-ui&#39;s static, pre-rendered, hydrating documentation-site system works — and how to adopt it (tosijs-ui/site) in your own project." />
@@ -43,13 +43,13 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://ui.tosijs.net/og/index.webp" />
   <meta name="twitter:image:alt" content="Doc-Site System — tosijs-ui" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Doc-Site System","description":"How tosijs-ui's static, pre-rendered, hydrating documentation-site system works — and how to adopt it (tosijs-ui/site) in your own project.","url":"https://ui.tosijs.net/doc-site-system/","inLanguage":"en","image":"https://ui.tosijs.net/og/index.webp","dateModified":"2027-01-01T17:41:13+02:00","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Doc-Site System","description":"How tosijs-ui's static, pre-rendered, hydrating documentation-site system works — and how to adopt it (tosijs-ui/site) in your own project.","url":"https://ui.tosijs.net/doc-site-system/","inLanguage":"en","image":"https://ui.tosijs.net/og/index.webp","dateModified":"2027-01-01T17:44:00.334Z","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Documentation System","item":"https://ui.tosijs.net/documentation-system/"},{"@type":"ListItem","position":2,"name":"Doc-Site System","item":"https://ui.tosijs.net/doc-site-system/"}]}</script>
   <link rel="icon" href="favicon.svg" />
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="docs.json?v=1ae561f1a6bb" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
+  <tosi-doc-system docs="docs.json?v=985861931651" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
   <article class="doc-content" data-doc="doc-site-system.md">
 <!--{"order":30,"title":"Doc-Site System","description":"How tosijs-ui's static, pre-rendered, hydrating documentation-site system works — and how to adopt it (tosijs-ui/site) in your own project.","parent":"Documentation System"}-->
 
@@ -2489,8 +2489,8 @@ image type; see <a href="#the-book-epub--the-book-manifest">the book</a>). The w
 </li>
 <li><p><strong>An in-page link points at nothing.</strong> <code>[text](#some-heading)</code> where the page has no such
 id is a link that looks live and does nothing. The warning names the page and the anchor.
-Not checked: <code>#/route</code> and <code>#!…</code> (hash routers), <code>#top</code>, and <code>#example-2</code>, the number a
-live example gets in the browser. An id that only exists once a script has run (a live
+Not checked: <code>#/route</code> and <code>#!…</code> (hash routers), <code>#top</code>, and <code>#example-2</code>, an example by its
+place on the page. An id that only exists once a script has run (a live
 example rendering its HTML, say) is reported, because the build cannot see it.</p>
 </li>
 </ul>
@@ -2657,12 +2657,23 @@ the heading&#39;s text as GitHub slugs it: lowercased, everything that is not a 
 number, a space, <code>-</code> or <code>_</code> dropped, and each space turned into <code>-</code>. So &quot;What&#39;s new?&quot; is
 <code>whats-new</code> and &quot;Foo &amp; Bar&quot; is <code>foo--bar</code>. Letters of any script are kept. A heading
 repeated on one page gets <code>-1</code>, <code>-2</code>, and so on, in order. An entity such as <code>&amp;copy;</code> adds
-nothing to the id. One overlap to know about: live examples are <code>example-1</code>, <code>example-2</code>, …
-in the browser. A heading titled &quot;Example 2&quot; (or a second heading titled &quot;Example&quot;, which
-is <code>example-1</code>) can therefore share an id with a live example on the same page, and a link
-to it reaches whichever comes first. The build does not check for this; title such
-headings differently if you link to them. The build warns about an
-in-page link that matches no id on its page (it fails under <code>strict</code>).</li>
+nothing to the id. The build warns about an in-page link that matches no id on its page (it
+fails under <code>strict</code>).</li>
+<li><strong>Every live example has an <code>id</code> too</strong>, made from the heading it is under: the example under
+&quot;Closing tabs&quot; is <code>/tabs/#closing-tabs-example</code>, and a second one there is
+<code>#closing-tabs-example-2</code>. A link to it scrolls to the example and flashes it. To choose the
+name yourself, put it on the fence (<code>```js#my-example</code>); that one stays when you reword the
+heading. An example never takes a heading&#39;s id. <code>#example-3</code>, the page&#39;s third example, was
+every example&#39;s name until 1.22.5 and still works, but it means another example as soon as one
+is added above.</li>
+<li><strong>Readers get these links from the page.</strong> A heading shows a link mark when it is pointed at or
+reached with the keyboard (always, where nothing can hover), and an example has one on its
+toolbar and in its menu. Pressing it goes there and copies the address. An embedded browser
+(<code>routing: &#39;memory&#39;</code>) has none, since it has no addresses.</li>
+<li><strong>Search finds places, not only pages.</strong> For the words a page&#39;s title doesn&#39;t have, a result
+can be one of its sections (by its heading, or by its text) or a live example (by its code),
+and opens there. So &quot;carousel arrows&quot; offers the carousel page, its section on attributes, and
+the example that has arrows.</li>
 <li><strong>Wikilinks</strong>: <code>[[target]]</code> links to another page, <code>[[target|label]]</code> with your own text.
 The target is a page&#39;s slug (its file name, <code>[[registry]]</code> → <code>/registry/</code>) or, when no page
 has that slug, its title (<code>[[The feature registry]]</code> → <code>/registry/</code>). A slug always wins, and
@@ -3089,6 +3100,6 @@ exports.</p>
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="hydrate-frn9nqzp.js"></script>
+  <script type="module" src="hydrate-aejdb5pa.js"></script>
 </body>
 </html>

@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="doc-system.css?v=ed232c8643f7" data-tosi-doc-system />
+  <link rel="stylesheet" href="doc-system.css?v=386a7107cbde" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>search-field — tosijs-ui</title>
   <meta name="description" content="&lt;tosi-search-field&gt; suggests refinements as you type and turns them into tags, for Finder-style searches with power operators." />
@@ -49,7 +49,7 @@
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="docs.json?v=1ae561f1a6bb" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
+  <tosi-doc-system docs="docs.json?v=985861931651" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
   <article class="doc-content" data-doc="search-field.ts">
 <h1 id="search-field">search-field</h1>
 <p><code>&lt;tosi-search-field&gt;</code> is a search box that suggests <strong>refinements</strong> as you type, in the
@@ -60,7 +60,7 @@ whatever text is left in the field.</p>
 <p>What gets suggested is up to you: <code>hints</code> is a list of <strong>rules</strong>, each a function from the
 typed text (and the tags already chosen) to zero or more hints. Every rule runs on each
 keystroke and their hints are listed in rule order.</p>
-<pre><code class="language-js">import { tosiSearchField } from &#39;tosijs-ui&#39;
+<pre id="search-field-example"><code class="language-js">import { tosiSearchField } from &#39;tosijs-ui&#39;
 
 const kinds = [
   { caption: &#39;Word documents&#39;, match: &#39;documents&#39;, ext: &#39;docx&#39;, background: &#39;#1565c0&#39; },
@@ -164,7 +164,7 @@ test(&#39;Enter with no hint highlighted is an action, not a tag&#39;, async () 
 field&#39;s <code>filter</code> is ready to hand to a <code>&lt;tosi-table&gt;</code>. Here it filters 3,655 emoji: type
 <code>food</code>, <code>flag</code> or <code>cat</code>, and pick a category or subcategory, or just keep typing to match
 names.</p>
-<pre><code class="language-js">import { tosiSearchField, tosiTable } from &#39;tosijs-ui&#39;
+<pre id="as-a-filter-example"><code class="language-js">import { tosiSearchField, tosiTable } from &#39;tosijs-ui&#39;
 import { div } from &#39;tosijs&#39;.elements
 
 const emojiRequest = await fetch(&#39;https://raw.githubusercontent.com/tonioloewald/emoji-metadata/master/emoji-metadata.json&#39;)
@@ -431,6 +431,6 @@ scripted demos.</p>
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="hydrate-frn9nqzp.js"></script>
+  <script type="module" src="hydrate-aejdb5pa.js"></script>
 </body>
 </html>

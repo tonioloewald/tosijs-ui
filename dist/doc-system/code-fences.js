@@ -9,7 +9,7 @@ doc-browser's test runner asks here too (`hasTestBlock`), and so does save-to-so
 had the last regex scanner and wrote edits into the wrong example with it (#4343).
 */
 import { parseFenceInfo } from './example-policy.js';
-import { docTokens, rendersNoElement } from './render.js';
+import { docTokens, walkBlocks } from './render.js';
 /** Every code block in `text`, in document order, with its place. */
 export function lexCodeTokens(text) {
     const out = [];
@@ -18,51 +18,37 @@ export function lexCodeTokens(text) {
     needs them (save-to-source) normalises first.
     */
     const lexed = text.replace(/\r\n|\r/g, '\n');
-    const walk = (tokens, from) => {
-        let cursor = from;
-        let followsCode = false;
-        for (const t of tokens) {
-            let at = null;
-            if (cursor !== null && typeof t.raw === 'string') {
-                const found = lexed.startsWith(t.raw, cursor)
-                    ? cursor
-                    : lexed.indexOf(t.raw, cursor);
-                if (found !== -1) {
-                    at = found;
-                    cursor = found + t.raw.length;
-                }
+    let cursor = 0;
+    walkBlocks(docTokens(lexed), (t, { followsCode, top }) => {
+        let at = null;
+        if (top && typeof t.raw === 'string') {
+            const found = lexed.startsWith(t.raw, cursor)
+                ? cursor
+                : lexed.indexOf(t.raw, cursor);
+            if (found !== -1) {
+                at = found;
+                cursor = found + t.raw.length;
             }
-            // After a code block, a token that renders nothing keeps the next one beside it.
-            if (followsCode && t.type !== 'code' && rendersNoElement(t))
-                continue;
-            if (t.type === 'code') {
-                /*
-                Keep the MODE. `dialectOf` reduced `js:static` to `js`, so the checker could not tell a
-                block that will never run from one that will — and hard-failed a build over the syntax
-                of illustrative code, advising the author to retag it as `typescript`, which is exactly
-                the mislabelling this release exists to abolish (review major M2).
-                */
-                const info = parseFenceInfo(t.lang ?? '');
-                out.push({
-                    lang: info.lang,
-                    text: t.text,
-                    mode: info.mode,
-                    raw: t.raw,
-                    fenced: t.codeBlockStyle !== 'indented',
-                    at,
-                    followsCode,
-                });
-                followsCode = true;
-                continue;
-            }
-            followsCode = false;
-            if (Array.isArray(t.tokens))
-                walk(t.tokens, null);
-            if (Array.isArray(t.items))
-                walk(t.items, null); // list items
         }
-    };
-    walk(docTokens(lexed), 0);
+        if (t.type !== 'code')
+            return;
+        /*
+        Keep the MODE. `dialectOf` reduced `js:static` to `js`, so the checker could not tell a
+        block that will never run from one that will — and hard-failed a build over the syntax
+        of illustrative code, advising the author to retag it as `typescript`, which is exactly
+        the mislabelling this release exists to abolish (review major M2).
+        */
+        const info = parseFenceInfo(t.lang ?? '');
+        out.push({
+            lang: info.lang,
+            text: t.text,
+            mode: info.mode,
+            raw: t.raw,
+            fenced: t.codeBlockStyle !== 'indented',
+            at,
+            followsCode,
+        });
+    });
     return out;
 }
 /*

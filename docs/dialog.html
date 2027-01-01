@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="doc-system.css?v=ed232c8643f7" data-tosi-doc-system />
+  <link rel="stylesheet" href="doc-system.css?v=386a7107cbde" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>&lt;tosi-dialog&gt; modal dialogs and prompts — tosijs-ui</title>
   <meta name="description" content="&lt;tosi-dialog&gt; wraps the native &lt;dialog&gt; element with an OK button, a footer slot, and promise-based alert, confirm and prompt helpers." />
@@ -49,12 +49,12 @@
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="docs.json?v=1ae561f1a6bb" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
+  <tosi-doc-system docs="docs.json?v=985861931651" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
   <article class="doc-content" data-doc="dialog.ts">
 <h1 id="dialog">dialog</h1>
 <p><code>&lt;tosi-dialog&gt;</code> is a simple wrapper around the standard HTML <code>&lt;dialog&gt;</code> element designed
 to make creating dialogs as convenient as possible.</p>
-<pre><code class="language-html">&lt;button&gt;Show Dialog&lt;/button&gt;
+<pre id="dialog-example"><code class="language-html">&lt;button&gt;Show Dialog&lt;/button&gt;
 &lt;tosi-dialog&gt;
   &lt;h3 slot=&#39;header&#39;&gt;A Dialog&lt;/h3&gt;
   &lt;p&gt;
@@ -117,7 +117,7 @@ still calls <code>dialogWillClose</code> and resolves, so nothing waits forever.
 <h2 id="what-opens-in-a-dialog">What opens in a dialog</h2>
 <p>A menu, a <code>&lt;tosi-select&gt;</code>&#39;s list, or a tooltip opens above the dialog it is in, and closes with it.
 Shortcuts work there too, and one with no modifier, such as <code>x</code>, is left alone in a field.</p>
-<pre><code class="language-html">&lt;button class=&quot;open&quot;&gt;Send a parcel&lt;/button&gt;
+<pre id="what-opens-in-a-dialog-example"><code class="language-html">&lt;button class=&quot;open&quot;&gt;Send a parcel&lt;/button&gt;
 &lt;tosi-dialog&gt;
   &lt;h3 slot=&quot;header&quot;&gt;Send a parcel&lt;/h3&gt;
   &lt;div class=&quot;parcel&quot;&gt;
@@ -253,7 +253,7 @@ your own.</p>
 <p>The older form, <code>prompt(message, title, currentValue)</code>, still works.</p>
 <p>You can look at the code that implements them to see how to leverage <code>TosiDialog</code> to build
 more complex, bespoke dialogs that can be used just as conveniently.</p>
-<pre><code class="language-js">import { elements } from &#39;tosijs&#39;
+<pre id="static-functions-example"><code class="language-js">import { elements } from &#39;tosijs&#39;
 import { TosiDialog, postNotification } from &#39;tosijs-ui&#39;
 
 const { button, div } = elements
@@ -437,6 +437,6 @@ preview.append(
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="hydrate-frn9nqzp.js"></script>
+  <script type="module" src="hydrate-aejdb5pa.js"></script>
 </body>
 </html>

@@ -388,7 +388,7 @@ export const liveExampleStyleSpec = {
     gap: '2px',
     padding: '4px 2px',
   },
-  ':host [part="exampleWidgets"] button, :host [part="exampleWidgets"] label': {
+  ':host [part="exampleWidgets"] :is(button, a:not([hidden]), label)': {
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
@@ -402,10 +402,9 @@ export const liveExampleStyleSpec = {
     color: 'inherit',
     cursor: 'pointer',
   },
-  ':host [part="exampleWidgets"] button:hover, :host [part="exampleWidgets"] label:hover':
-    {
-      background: 'color-mix(in srgb, currentColor 15%, transparent)',
-    },
+  ':host [part="exampleWidgets"] :is(button, a, label):hover': {
+    background: 'color-mix(in srgb, currentColor 15%, transparent)',
+  },
   // The doc site brand-colours bare <button>s by overriding --text-color ON the
   // button (a link affordance). Revert it here so the toolbar's icon buttons are
   // neutral, matching the check <label> (which the button rule never touched).

@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="doc-system.css?v=ed232c8643f7" data-tosi-doc-system />
+  <link rel="stylesheet" href="doc-system.css?v=386a7107cbde" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>notifications — tosijs-ui</title>
   <meta name="description" content="postNotification() shows stacked toast notifications: info, success, warning, error or progress, timed or persistent, newest on top." />
@@ -49,7 +49,7 @@
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="docs.json?v=1ae561f1a6bb" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
+  <tosi-doc-system docs="docs.json?v=985861931651" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
   <article class="doc-content" data-doc="notifications.ts">
 <h1 id="notifications">notifications</h1>
 <p><code>TosiNotification</code> provides a singleton custom <code>&lt;tosi-notification&gt;</code> element that manages
@@ -90,7 +90,7 @@ then an indefinite <code>&lt;progress&gt;</code> element will be displayed.</p>
 <p><code>postNotification</code> returns a callback function that closes the note programmatically (e.g.
 when an operation completes). This will <em>also</em> call any <code>close</code> callback function you
 provided. (The progress demos in the example exercise this functionality.)</p>
-<pre><code class="language-js">import { postNotification, TosiNotification, icons } from &#39;tosijs-ui&#39;
+<pre id="notifications-example"><code class="language-js">import { postNotification, TosiNotification, icons } from &#39;tosijs-ui&#39;
 
 const form = preview.querySelector(&#39;tosi-form&#39;)
 const submit = preview.querySelector(&#39;.submit&#39;)
@@ -222,7 +222,7 @@ card, and <code>--notification-border-width</code> gives it a border, in a neutr
 <p>Nothing outside a modal dialog can be seen clearly or pressed, so notifications go above it:
 <code>&lt;tosi-notification&gt;</code> moves into the dialog on top, and back to the page when that closes. They
 keep their place, their time, and their order.</p>
-<pre><code class="language-js">import { postNotification, tosiDialog } from &#39;tosijs-ui&#39;
+<pre id="while-a-dialog-is-open-example"><code class="language-js">import { postNotification, tosiDialog } from &#39;tosijs-ui&#39;
 import { elements } from &#39;tosijs&#39;
 
 const { button, h3, p } = elements
@@ -256,7 +256,7 @@ preview.append(
 shows nothing that is put in it, and nor does a <code>&lt;canvas&gt;</code> in Safari. Over one of those a
 notification can be read but not pressed, so make the box around it full screen, and not the video
 or the canvas itself.</p>
-<pre><code class="language-js">import { postNotification } from &#39;tosijs-ui&#39;
+<pre id="in-full-screen-example"><code class="language-js">import { postNotification } from &#39;tosijs-ui&#39;
 import { elements } from &#39;tosijs&#39;
 
 const { button, div, p } = elements
@@ -434,6 +434,6 @@ when something there is higher.</p>
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="hydrate-frn9nqzp.js"></script>
+  <script type="module" src="hydrate-aejdb5pa.js"></script>
 </body>
 </html>

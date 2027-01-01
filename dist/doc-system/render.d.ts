@@ -1,3 +1,4 @@
+import type { ExamplePolicy } from './example-policy.js';
 export interface ExampleBake {
     dialect: string;
     js: string;
@@ -28,6 +29,12 @@ export declare function renderDocMarkdown(text: string, opts?: {
      */
     accessible?: boolean;
     title?: string;
+    /**
+     * Which fences are live examples on this page. Given it, each example's first block gets the
+     * example's id (`nameAnchors`), so a link to it works before, and without, the script that
+     * makes it live. Without it only headings get ids.
+     */
+    policy?: ExamplePolicy;
 }): string;
 /**
  * A doc's top-level tokens as the page's renderer reads them, with its extensions (footnotes,
@@ -65,4 +72,45 @@ export declare function docDescription(text: string, maxLength?: number): string
 export declare function derivedDescription(text: string, maxLength?: number): {
     text: string;
     cut: boolean;
+};
+/**
+ * Visit every block of a page in document order, nested ones (quotes, lists) included.
+ *
+ * `followsCode` is the rule `insert-examples` groups by: the previous element on the page is a
+ * code block, with nothing between them but what renders no element. `top` is false inside a
+ * quote or a list.
+ */
+export declare function walkBlocks(tokens: any[], visit: (token: any, place: {
+    followsCode: boolean;
+    top: boolean;
+}) => void, top?: boolean): void;
+/** A live example of a page: its id, and the code blocks it is made of. */
+export interface PageExample {
+    id: string;
+    blocks: any[];
+}
+/**
+ * THE names of a page's anchors, build, browser, book and search alike: every heading's id, and
+ * every live example's. It writes them on the tokens (`token.anchor`; an example's is on its
+ * first block), where the renderer finds them, and returns the examples.
+ *
+ * An example is named after the heading it is under: `behaviour-example`, then
+ * `behaviour-example-2`. Numbered by its place on the page (`example-3`), as it was until
+ * 1.22.5, its name passed to another example whenever one was added above it. An author's own
+ * id (```` ```js#my-id ````) wins, and an example above the first heading has only its place.
+ *
+ * Headings choose first, so no example takes the id of a heading further down.
+ */
+export declare function nameAnchors(tokens: any[], policy?: ExamplePolicy): PageExample[];
+/**
+ * A page's tokens as its renderer names them, with its live examples: what the search reads, so
+ * a result's anchor is one the page carries.
+ */
+export declare function pageTokens(text: string, opts?: {
+    policy?: ExamplePolicy;
+    accessible?: boolean;
+    title?: string;
+}): {
+    tokens: any[];
+    examples: PageExample[];
 };

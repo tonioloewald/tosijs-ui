@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="doc-system.css?v=ed232c8643f7" data-tosi-doc-system />
+  <link rel="stylesheet" href="doc-system.css?v=386a7107cbde" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>&lt;tosi-crud&gt; list-and-edit screens — tosijs-ui</title>
   <meta name="description" content="&lt;tosi-crud&gt; pairs a searchable table with a schema-driven form over a store you supply (REST, IndexedDB or an array) for list-and-edit screens." />
@@ -49,14 +49,14 @@
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="docs.json?v=1ae561f1a6bb" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
+  <tosi-doc-system docs="docs.json?v=985861931651" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
   <article class="doc-content" data-doc="crud.ts">
 <h1 id="crud">crud</h1>
 <!--{ "parent": "Components" }-->
 
 <p>Search, list, edit — <a href="/data-table/"><code>&lt;tosi-table&gt;</code></a> and
 <a href="/schema-form/"><code>&lt;tosi-schema-form&gt;</code></a> over a store you supply.</p>
-<pre><code class="language-js">import { tosiCrud } from &#39;tosijs-ui&#39;
+<pre id="crud-example"><code class="language-js">import { tosiCrud } from &#39;tosijs-ui&#39;
 
 // A store is three promise-returning methods. This one is an array in a closure; yours
 // might be `fetch`, a DocStore, or IndexedDB — the component neither knows nor cares.
@@ -154,7 +154,7 @@ then holds.</p>
 <h2 id="the-parts-stay-usable-on-their-own">The parts stay usable on their own</h2>
 <p><code>&lt;tosi-crud&gt;</code> composes public components and exposes them — <code>.table</code> and <code>.form</code> are the real
 elements, so anything you can do to a <code>&lt;tosi-table&gt;</code> you can do here:</p>
-<pre><code class="language-js">import { tosiCrud } from &#39;tosijs-ui&#39;
+<pre id="the-parts-stay-usable-on-their-own-example"><code class="language-js">import { tosiCrud } from &#39;tosijs-ui&#39;
 
 const crud = tosiCrud({
   store: { async list() { return [{ id: 1, name: &#39;Ada&#39;, role: &#39;admin&#39; }] } },
@@ -196,7 +196,7 @@ works <strong>provided a validator is registered</strong> — inference is its <
 import (the seam replaced that). With no validator and no schema the table still lists rows
 from its own inference while the form has nothing to render, which is the most confusing
 combination there is, so give a schema when you have one.</p>
-<pre><code class="language-js">import { tosiCrud } from &#39;tosijs-ui&#39;
+<pre id="schema-give-one-or-let-it-infer-example"><code class="language-js">import { tosiCrud } from &#39;tosijs-ui&#39;
 
 let rows = [
   { sku: &#39;W-1&#39;, qty: 2, price: 9.99 },
@@ -257,7 +257,7 @@ reports success on a failure.</p>
 from a slower earlier query is discarded rather than overwriting newer results. That is the
 classic search-as-you-type bug — you stop typing and the list flips back to the results for a
 prefix.</p>
-<pre><code class="language-js">import { tosiCrud } from &#39;tosijs-ui&#39;
+<pre id="failures-are-shown-never-swallowed-example"><code class="language-js">import { tosiCrud } from &#39;tosijs-ui&#39;
 
 const wait = (ms) =&gt; new Promise((r) =&gt; setTimeout(r, ms))
 const all = [&#39;alpha&#39;, &#39;alps&#39;, &#39;alphabet&#39;].map((name, id) =&gt; ({ id, name }))
@@ -484,6 +484,6 @@ selected record, which is now <code>deleteRecord()</code>.</li>
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="hydrate-frn9nqzp.js"></script>
+  <script type="module" src="hydrate-aejdb5pa.js"></script>
 </body>
 </html>

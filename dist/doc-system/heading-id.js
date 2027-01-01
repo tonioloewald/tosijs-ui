@@ -35,12 +35,9 @@ export const headingSlug = (token) => slugOfHeadingText(headingText(token));
 /**
  * Hands out ids for one page, suffixing a repeat the way GitHub does.
  *
- * It knows about headings and nothing else. In particular it does NOT keep headings out of
- * `example-N`, the ids live examples get in the browser: a reservation here was tried for
- * 1.16.11 and made `next('example')` loop forever on its second call, because every suffix
- * of `example` is `example-N`. A heading "Example 2" is `example-2`, as on GitHub. On a page
- * that also has a second live example the two share that id, and a link reaches whichever
- * comes first in the document (a known overlap, not checked by the build).
+ * Headings choose first: every heading has its id before the first live example is named
+ * (`nameAnchors` in render.ts), so an example never takes a heading's id. A heading "Example 2"
+ * is `example-2`, as on GitHub, whatever examples the page has.
  */
 export class HeadingIds {
     seen = new Map();
@@ -56,7 +53,19 @@ export class HeadingIds {
             this.seen.set(slug, n);
             id = `${slug}-${n}`;
         }
+        this.take(id);
+        return id;
+    }
+    /** Something on the page already has this id (an author's own, say): hand it to nothing else. */
+    take(id) {
         this.seen.set(id, this.seen.get(id) ?? 0);
+    }
+    /** `base`, or `base-2`, `base-3`, … when it is taken: the name of a live example. */
+    nth(base) {
+        let id = base;
+        for (let n = 2; this.seen.has(id); n += 1)
+            id = `${base}-${n}`;
+        this.take(id);
         return id;
     }
 }

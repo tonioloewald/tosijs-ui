@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="../doc-system.css?v=ed232c8643f7" data-tosi-doc-system />
+  <link rel="stylesheet" href="../doc-system.css?v=386a7107cbde" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>&lt;tosi-affix&gt; edge toolbars and badges — tosijs-ui</title>
   <meta name="description" content="&lt;tosi-affix&gt; attaches a toolbar, badge or caption to one edge of its content, laid out beside it rather than floated, so it never covers it." />
@@ -49,12 +49,12 @@
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="../docs.json?v=1ae561f1a6bb" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
+  <tosi-doc-system docs="../docs.json?v=985861931651" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
   <article class="doc-content" data-doc="affix.ts">
 <h1 id="affix">affix</h1>
 <p><code>&lt;tosi-affix&gt;</code> fixes a <strong>fixture</strong> — a toolbar, a badge, a caption — to one edge of its
 <strong>content</strong>. Put the content in the default slot and the fixture in <code>slot=&quot;fixture&quot;</code>:</p>
-<pre><code class="language-html">&lt;div class=&quot;affix-demo&quot;&gt;
+<pre id="affix-example"><code class="language-html">&lt;div class=&quot;affix-demo&quot;&gt;
   &lt;tosi-affix position=&quot;en&quot;&gt;
     &lt;div class=&quot;affix-content&quot;&gt;Content&lt;/div&gt;
     &lt;button slot=&quot;fixture&quot; title=&quot;Edit&quot;&gt;&lt;tosi-icon icon=&quot;edit&quot;&gt;&lt;/tosi-icon&gt;&lt;/button&gt;
@@ -148,7 +148,7 @@ fires a <code>reposition</code> event, whose <code>detail</code> is <code>{ posi
 placement as the <code>placed</code> attribute (<code>placed=&quot;s inside&quot;</code>) for styling. To change one half of
 the WANTED place while it sits at its fallback, read <code>wanted</code> (<code>{ position, inside }</code>), not
 <code>position</code> and <code>inside</code>.</p>
-<pre><code class="language-html">&lt;tosi-affix class=&quot;affix-resizable&quot; position=&quot;en&quot; fallback=&quot;s inside&quot;&gt;
+<pre id="where-it-actually-is-example"><code class="language-html">&lt;tosi-affix class=&quot;affix-resizable&quot; position=&quot;en&quot; fallback=&quot;s inside&quot;&gt;
   &lt;div class=&quot;affix-content&quot;&gt;Drag the corner to shrink me&lt;/div&gt;
   &lt;button slot=&quot;fixture&quot; title=&quot;Edit&quot;&gt;&lt;tosi-icon icon=&quot;edit&quot;&gt;&lt;/tosi-icon&gt;&lt;/button&gt;
   &lt;button slot=&quot;fixture&quot; title=&quot;Copy&quot;&gt;&lt;tosi-icon icon=&quot;copy&quot;&gt;&lt;/tosi-icon&gt;&lt;/button&gt;
@@ -310,6 +310,6 @@ placement takes.</p>
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="../hydrate-frn9nqzp.js"></script>
+  <script type="module" src="../hydrate-aejdb5pa.js"></script>
 </body>
 </html>

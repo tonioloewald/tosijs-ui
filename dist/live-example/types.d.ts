@@ -11,6 +11,7 @@ export interface ExampleParts extends PartsMap {
     redo: HTMLButtonElement;
     exampleWidgets: HTMLElement;
     testsCheckbox: HTMLInputElement;
+    permalink: HTMLAnchorElement;
     editors: TosiTabs;
     code: HTMLElement;
     sources: HTMLElement;

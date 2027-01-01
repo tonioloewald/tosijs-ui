@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="../doc-system.css?v=ed232c8643f7" data-tosi-doc-system />
+  <link rel="stylesheet" href="../doc-system.css?v=386a7107cbde" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>Pop-up, nested and drop menus — tosijs-ui</title>
   <meta name="description" content="Pop up a menu anywhere with popMenu() or &lt;tosi-menu&gt;: nested submenus, icons, keyboard shortcuts, and drop menus that accept drags." />
@@ -49,7 +49,7 @@
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="../docs.json?v=1ae561f1a6bb" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
+  <tosi-doc-system docs="../docs.json?v=985861931651" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
   <article class="doc-content" data-doc="menu.ts">
 <h1 id="menu">menu</h1>
 <p>Being able to pop a menu up anywhere is just so nice, and <code>tosijs-ui</code> allows menus
@@ -59,7 +59,7 @@ to be generated on-the-fly, and even supports hierarchical menus.</p>
 <p>The <code>&lt;tosi-menu&gt;</code> component places creates a trigger button, hosts
 menuItems, and (because it persists in the DOM) supports keyboard
 shortcuts.</p>
-<pre><code class="language-js">import { popMenu, localize, tosiMenu, postNotification, tosiLocalized, icons } from &#39;tosijs-ui&#39;
+<pre id="popmenu-and-tosi-menu-example"><code class="language-js">import { popMenu, localize, tosiMenu, postNotification, tosiLocalized, icons } from &#39;tosijs-ui&#39;
 import { elements } from &#39;tosijs&#39;
 
 let picked = &#39;&#39;
@@ -230,7 +230,7 @@ preview.append(
 }
 </code></pre>
 <h2 id="overflow-test">Overflow test</h2>
-<pre><code class="language-js">import { popMenu, icons, postNotification } from &#39;tosijs-ui&#39;
+<pre id="overflow-test-example"><code class="language-js">import { popMenu, icons, postNotification } from &#39;tosijs-ui&#39;
 import { elements } from &#39;tosijs&#39;
 
 preview.querySelector(&#39;button&#39;).addEventListener(&#39;click&#39;, (event) =&gt; {
@@ -327,7 +327,7 @@ quick option-picking — pass a function that returns an <code>HTMLElement</code
 <p>The returned element is added as-is and tagged with the <code>tosi-menu-element</code>
 class, which sets <code>min-height</code> to match standard menu items so the row
 aligns visually. The widget is responsible for its own click/focus behaviour.</p>
-<pre><code class="language-js">import { popMenu, tosiSegmented } from &#39;tosijs-ui&#39;
+<pre id="menuelement-example"><code class="language-js">import { popMenu, tosiSegmented } from &#39;tosijs-ui&#39;
 import { elements } from &#39;tosijs&#39;
 
 const { button } = elements
@@ -417,7 +417,7 @@ its trigger button.</p>
 <p>To see this in action, see the example below, or look at the
 <a href="../data-table/">table example</a>. It uses a <code>localized</code> menu
 to render column names when you show hidden columns.</p>
-<pre><code class="language-js">import { elements } from &#39;tosijs&#39;
+<pre id="localization-example"><code class="language-js">import { elements } from &#39;tosijs&#39;
 import { tosiLocalized, localize, icons, popMenu, postNotification } from &#39;tosijs-ui&#39;
 const { button } = elements
 const makeItem = s =&gt; ({
@@ -511,7 +511,7 @@ directly on the trigger (e.g. saving to the root folder). Set <code>disclosure-d
 menuElement.dropAction = (data) =&gt; saveToRoot(data)
 </code></pre>
 <h3 id="drop-menu-example">Drop Menu Example</h3>
-<pre><code class="language-js">import { popMenu, popDropMenu, tosiMenu, dragAndDrop, icons, postNotification } from &#39;tosijs-ui&#39;
+<pre id="drop-menu-example-example"><code class="language-js">import { popMenu, popDropMenu, tosiMenu, dragAndDrop, icons, postNotification } from &#39;tosijs-ui&#39;
 import { elements } from &#39;tosijs&#39;
 
 dragAndDrop.init()
@@ -693,7 +693,7 @@ a folder is disclosed (dynamic <code>menuItems</code>).</p>
 <h2 id="shadow-dom">Shadow DOM</h2>
 <p>Menus work when triggered from inside a shadow DOM. Clicking outside
 the menu dismisses it; clicking the shadow DOM target toggles it.</p>
-<pre><code class="language-js">import { popMenu, removeLastMenu } from &#39;tosijs-ui&#39;
+<pre id="shadow-dom-example"><code class="language-js">import { popMenu, removeLastMenu } from &#39;tosijs-ui&#39;
 
 class ShadowMenuHost extends HTMLElement {
   constructor() {
@@ -760,7 +760,7 @@ test(&#39;shadow DOM menu: open and dismiss&#39;, async () =&gt; {
 <h2 id="menu-item-tooltips">Menu Item Tooltips</h2>
 <p>Add <code>tooltip</code> to any menu item to show a tooltip on hover (requires
 <code>initTooltips()</code>).</p>
-<pre><code class="language-js">import { elements } from &#39;tosijs&#39;
+<pre id="menu-item-tooltips-example"><code class="language-js">import { elements } from &#39;tosijs&#39;
 import { popMenu, initTooltips, icons } from &#39;tosijs-ui&#39;
 
 initTooltips()
@@ -896,6 +896,6 @@ preview.append(btn)
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="../hydrate-frn9nqzp.js"></script>
+  <script type="module" src="../hydrate-aejdb5pa.js"></script>
 </body>
 </html>

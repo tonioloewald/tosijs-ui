@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="../doc-system.css?v=ed232c8643f7" data-tosi-doc-system />
+  <link rel="stylesheet" href="../doc-system.css?v=386a7107cbde" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>SVG icon library and composition — tosijs-ui</title>
   <meta name="description" content="SVG icons as element creators (icons.chevronDown()), themeable with CSS variables, with a small language for composing new icons from old." />
@@ -49,7 +49,7 @@
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="../docs.json?v=1ae561f1a6bb" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
+  <tosi-doc-system docs="../docs.json?v=985861931651" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
   <article class="doc-content" data-doc="icons.ts">
 <h1 id="icons">icons</h1>
 <div class="center" style="display: flex; gap: 10px; padding: 10px">
@@ -65,7 +65,7 @@ downward-pointing chevron.</p>
 icons in the same style, <a href="https://lucide.dev">lucide</a> is a fork and expansion of Feather and a
 great place to start: its SVGs drop straight into <code>defineIcons()</code> (see
 <a href="#need-more-icons">Need More Icons?</a>).</p>
-<pre><code class="language-js">import { tosi, elements } from &#39;tosijs&#39;
+<pre id="icons-example"><code class="language-js">import { tosi, elements } from &#39;tosijs&#39;
 import { icons, svgIcon, postNotification } from &#39;tosijs-ui&#39;
 
 const { div, span, input, select, option } = elements
@@ -296,7 +296,7 @@ icon styling.</p>
 default <code>--tosi-bg</code>), so a figure drawn over another shape hides what is behind it. A path
 with its own <code>fill=&quot;none&quot;</code> stays open. <code>tosijs-make-icons</code> gives an icon both classes when
 it sits in a <code>stroked/filled/</code> folder.</p>
-<pre><code class="language-js">import { icons, defineIcons } from &#39;tosijs-ui&#39;
+<pre id="icon-classes-example"><code class="language-js">import { icons, defineIcons } from &#39;tosijs-ui&#39;
 
 defineIcons({
   knockoutDemo:
@@ -341,7 +341,7 @@ defaults: a property you set yourself is kept. So <code>icons.star({ style: { fi
 is a solid star. Before 1.20.3 the defaults were set after your style and replaced it without a
 word, and <code>&lt;tosi-icon&gt;</code>&#39;s <code>fill</code>, <code>stroke</code> and <code>stroke-width</code> did nothing. The variables
 (<code>--tosi-icon-fill</code> and the rest) and the <code>F</code>/<code>S</code>/<code>W</code> suffixes worked then and still do.</p>
-<pre><code class="language-js">import { icons } from &#39;tosijs-ui&#39;
+<pre id="a-style-you-give-an-icon-wins-example"><code class="language-js">import { icons } from &#39;tosijs-ui&#39;
 
 preview.append(
   icons.star({ style: { height: &#39;48px&#39; } }),
@@ -360,7 +360,7 @@ preview.append(
 })
 </code></pre>
 <h2 id="svgs-as-data-urls">SVGs as data-urls</h2>
-<pre><code class="language-js">import { elements } from &#39;tosijs&#39;
+<pre id="svgs-as-data-urls-example"><code class="language-js">import { elements } from &#39;tosijs&#39;
 import { icons, svg2DataUrl } from &#39;tosijs-ui&#39;
 
 preview.append(
@@ -401,7 +401,7 @@ draws its XR widget with it.)</p>
 <code>--tosi-icon-*</code> variables don&#39;t reach an image. Pass a <code>fill</code>, <code>stroke</code> or <code>strokeWidth</code> for all of
 its shapes, or style the icon you give it.</p>
 <h2 id="color-icons">Color Icons</h2>
-<pre><code class="language-html">&lt;tosi-icon icon=&quot;tosiFavicon&quot; class=&quot;demo-icon&quot;&gt;&lt;/tosi-icon&gt;
+<pre id="color-icons-example"><code class="language-html">&lt;tosi-icon icon=&quot;tosiFavicon&quot; class=&quot;demo-icon&quot;&gt;&lt;/tosi-icon&gt;
 &lt;tosi-icon icon=&quot;tosiPlatform&quot; class=&quot;demo-icon recolored&quot;&gt;&lt;/tosi-icon&gt;
 &lt;tosi-icon icon=&quot;tosiXr&quot; class=&quot;demo-icon animated&quot;&gt;&lt;/tosi-icon&gt;
 </code></pre>
@@ -545,7 +545,7 @@ may apply to another rule, so <code>un:check:square</code> slashes the checked s
 (and <code>unCheckLock</code> works too). A <code>:</code> is not valid in a
 JavaScript identifier, so write <code>icons[&#39;check:square&#39;]()</code>, or
 <code>&lt;tosi-icon icon=&quot;check:square&quot;&gt;</code>.</p>
-<pre><code class="language-html">&lt;tosi-icon icon=&quot;checkSquare&quot; size=&quot;48&quot;&gt;&lt;/tosi-icon&gt;
+<pre id="explicit-rules-ruleicon-example"><code class="language-html">&lt;tosi-icon icon=&quot;checkSquare&quot; size=&quot;48&quot;&gt;&lt;/tosi-icon&gt;
 &lt;tosi-icon icon=&quot;check:square&quot; size=&quot;48&quot;&gt;&lt;/tosi-icon&gt;
 &lt;tosi-icon icon=&quot;un:lock&quot; size=&quot;48&quot;&gt;&lt;/tosi-icon&gt;
 </code></pre>
@@ -595,7 +595,7 @@ they&#39;re consistent. If you redesign the trash icon or change
 <p>You can also use <code>defineIcons</code> for one-off named compositions. Then just
 use <code>icons.cloudSync()</code> or <code>&lt;tosi-icon icon=&quot;cloudSync&quot;&gt;</code>: the composition
 is invisible to consumers of the icon.</p>
-<pre><code class="language-js">import { defineIcons, icons } from &#39;tosijs-ui&#39;
+<pre id="building-an-icon-vocabulary-example"><code class="language-js">import { defineIcons, icons } from &#39;tosijs-ui&#39;
 
 defineIcons({
   cloudSync: &#39;spin120Loader40s_30x$cloud&#39;,
@@ -762,6 +762,6 @@ copies or substantial portions of the Software.</p>
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="../hydrate-frn9nqzp.js"></script>
+  <script type="module" src="../hydrate-aejdb5pa.js"></script>
 </body>
 </html>

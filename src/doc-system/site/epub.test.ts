@@ -443,21 +443,21 @@ test('buildEpub emits a mimetype-first, STORED zip with well-formed chapters', a
     // each example links back to its anchor on the live site
     const chA = fs.readFileSync(path.join(dir, 'OEBPS/a.xhtml'), 'utf8')
     expect(chA).toContain('class="example-live-link"')
-    expect(chA).toContain('href="https://example.test/a/#example-1"') // auto id
+    expect(chA).toContain('href="https://example.test/a/#a-example"') // named by its heading
     /*
-    EXACTLY ONE link in this chapter, and it is `#example-1`.
+    EXACTLY ONE link in this chapter, to the one example the page has.
 
     The `:static` block ahead of it is display-only, so the page never makes an example of it.
-    Under the old local six-language set the book emitted TWO links here and numbered the real
-    example `#example-2` — a dead anchor, in the one medium where a broken link cannot be
+    Under the old local six-language set the book emitted TWO links here and named the real
+    example as the second — a dead anchor, in the one medium where a broken link cannot be
     corrected after publication.
     */
     expect(chA.match(/class="example-live-link"/g)?.length).toBe(1)
-    expect(chA).not.toContain('#example-2')
+    expect(chA).not.toContain('#a-example-2')
     expect(chB).toContain('href="https://example.test/b/#cool"') // ```js#cool override
     // the home doc (README) lives at the site root '/', NOT '/index/'
     const homeCh = fs.readFileSync(path.join(dir, 'OEBPS/index.xhtml'), 'utf8')
-    expect(homeCh).toContain('href="https://example.test/#example-1"')
+    expect(homeCh).toContain('href="https://example.test/#home-example"')
     expect(homeCh).not.toContain('/index/#')
   } finally {
     fs.rmSync(dir, { recursive: true, force: true })
@@ -646,9 +646,9 @@ test('the ePub child counts declared dialects as examples, so live links match t
   expect(run.exitCode).toBe(0)
   Bun.spawnSync(['unzip', '-o', '-q', out, '-d', dir])
   const chapter = fs.readFileSync(path.join(dir, 'OEBPS/a.xhtml'), 'utf8')
-  // the page numbers the ajsdemo example #example-1 and the js one #example-2
+  // on the page the ajsdemo example is the first under its heading, and the js one the second
   expect(chapter.match(/class="example-live-link"/g)?.length).toBe(2)
-  expect(chapter).toContain('href="https://example.test/a/#example-2"')
+  expect(chapter).toContain('href="https://example.test/a/#a-example-2"')
   fs.rmSync(dir, { recursive: true, force: true })
 })
 

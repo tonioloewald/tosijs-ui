@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="doc-system.css?v=ed232c8643f7" data-tosi-doc-system />
+  <link rel="stylesheet" href="doc-system.css?v=386a7107cbde" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>&lt;tosi-example&gt; live code examples — tosijs-ui</title>
   <meta name="description" content="&lt;tosi-example&gt; turns code blocks into live, editable examples with a preview, a console and inline tests, in JavaScript, TypeScript, HTML or CSS." />
@@ -43,13 +43,13 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://ui.tosijs.net/og/component.webp" />
   <meta name="twitter:image:alt" content="&lt;tosi-example&gt; live code examples — tosijs-ui" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"\u003ctosi-example> live code examples","description":"\u003ctosi-example> turns code blocks into live, editable examples with a preview, a console and inline tests, in JavaScript, TypeScript, HTML or CSS.","url":"https://ui.tosijs.net/component/","inLanguage":"en","image":"https://ui.tosijs.net/og/component.webp","dateModified":"2026-12-30T17:39:05+02:00","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"\u003ctosi-example> live code examples","description":"\u003ctosi-example> turns code blocks into live, editable examples with a preview, a console and inline tests, in JavaScript, TypeScript, HTML or CSS.","url":"https://ui.tosijs.net/component/","inLanguage":"en","image":"https://ui.tosijs.net/og/component.webp","dateModified":"2027-01-01T17:44:32.397Z","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Components","item":"https://ui.tosijs.net/components/"},{"@type":"ListItem","position":2,"name":"example","item":"https://ui.tosijs.net/component/"}]}</script>
   <link rel="icon" href="favicon.svg" />
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="docs.json?v=1ae561f1a6bb" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
+  <tosi-doc-system docs="docs.json?v=985861931651" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
   <article class="doc-content" data-doc="component.ts">
 <h1 id="example">example</h1>
 <p><code>&lt;tosi-example&gt;</code> makes it easy to insert interactive code examples in a web page. It
@@ -57,7 +57,7 @@ started life as a super lightweight, easier-to-embed implementation of
 <a href="https://b8rjs.com">b8rjs&#39;s fiddle component</a>—which I dearly missed—but now the student
 is, by far, the master. And it&#39;s still super lightweight.</p>
 <p><em>You&#39;re probably looking at it right now.</em></p>
-<pre><code class="language-js">// this code executes in an async function body
+<pre id="example-example"><code class="language-js">// this code executes in an async function body
 // it has preview (the preview div) as a local variable, and imports what else it uses
 import { elements } from &#39;tosijs&#39;
 const { div } = elements
@@ -119,7 +119,7 @@ compiler. TypeScript itself is loaded when somebody edits the example or uses it
 JavaScript. <strong>Built in only until 1.23</strong>: after that a site brings it itself, as it would any
 other language. <a href="/migrating/#1220">What to do</a>.</li>
 </ul>
-<pre><code class="language-ts">import { elements } from &#39;tosijs&#39;
+<pre id="source-dialects-js-tjs-ts-example"><code class="language-ts">import { elements } from &#39;tosijs&#39;
 
 interface Item {
   name: string
@@ -144,7 +144,7 @@ preview.append(ul(...items.map((item) =&gt; li(line(item)))))
 and the inline <code>test &#39;…&#39; { … }</code> unit test. Open the code panel: the source tab
 is labeled <strong>tjs</strong>, with read-only <strong>JS</strong> (the compiled output) and <strong>tjs tests</strong>
 (the inline-test results) tabs, alongside the <strong>DOM tests</strong> tab.</p>
-<pre><code class="language-tjs">import { div } from &#39;tosijs&#39;.elements
+<pre id="source-dialects-js-tjs-ts-example-2"><code class="language-tjs">import { div } from &#39;tosijs&#39;.elements
 
 function badge(label: string, n: number) {
   return `${label}: ${n}`
@@ -173,7 +173,7 @@ evaluate it in the example&#39;s scope, as in the browser&#39;s console. On a ph
 have no console at all, this is the console.</p>
 <p>Each example gets its own <code>console</code>, injected the way <code>preview</code> is, so its output is never mixed
 with another example&#39;s. Everything still reaches the browser&#39;s console too.</p>
-<pre><code class="language-js">const words = [&#39;tosijs&#39;, &#39;tjs&#39;, &#39;xinjs&#39;]
+<pre id="the-console-example"><code class="language-js">const words = [&#39;tosijs&#39;, &#39;tjs&#39;, &#39;xinjs&#39;]
 console.log(&#39;words:&#39;, words)
 for (const word of words) console.log(word, word.length)
 console.warn(&#39;xinjs is the old name&#39;)
@@ -194,7 +194,7 @@ test(&#39;and evaluates in its scope&#39;, async () =&gt; {
 </code></pre>
 <p>An example that only logs still shows something. When a run finishes with nothing rendered
 into its <code>preview</code>, the lines it logged appear where the preview would be:</p>
-<pre><code class="language-js">const total = [1, 2, 3].reduce((sum, n) =&gt; sum + n, 0)
+<pre id="the-console-example-2"><code class="language-js">const total = [1, 2, 3].reduce((sum, n) =&gt; sum + n, 0)
 console.log(&#39;1 + 2 + 3 =&#39;, total)
 </code></pre>
 <p>That is the same output as the Console tab, placed where a reader will see it without
@@ -253,7 +253,7 @@ that with a fence option on the example&#39;s source block, written after the la
 <code>{&quot;view&quot;: &quot;code&quot;}</code> puts the preview beside the code, and <code>{&quot;view&quot;: &quot;console&quot;}</code> puts the
 console beside the code, where the preview would be.</p>
 <p><code>&quot;code&quot;</code> is for &quot;edit this and watch it change&quot;:</p>
-<pre data-example-options="{&quot;view&quot;:&quot;code&quot;}"><code class="language-js">import { elements } from &#39;tosijs&#39;
+<pre id="opening-with-the-code-showing-example" data-example-options="{&quot;view&quot;:&quot;code&quot;}"><code class="language-js">import { elements } from &#39;tosijs&#39;
 
 const { button } = elements
 let clicks = 0
@@ -287,7 +287,7 @@ full-screen code view (the <code>&lt;&gt;</code> button) still shows them all, w
 </ul>
 <p><code>&quot;console&quot;</code> is for &quot;type a line, see the answer&quot;, where the point is a value and not a
 rendering. Try <code>total * 2</code> at the prompt:</p>
-<pre data-example-options="{&quot;view&quot;:&quot;console&quot;}"><code class="language-js">const total = [1, 2, 3].reduce((sum, n) =&gt; sum + n, 0)
+<pre id="opening-with-the-code-showing-example-2" data-example-options="{&quot;view&quot;:&quot;console&quot;}"><code class="language-js">const total = [1, 2, 3].reduce((sum, n) =&gt; sum + n, 0)
 console.log(&#39;total is&#39;, total)
 </code></pre>
 <ul>
@@ -367,7 +367,7 @@ where your page&#39;s registrations don&#39;t, so this is how it learns them:</p
 <p>Here a tiny <code>run</code> dialect is registered and an example is created in it. The example in the
 <code>reverse</code> dialect is the one INSIDE this example&#39;s preview, so it has its own toolbar: open
 its code with its <code>&lt;&gt;</code> button (not this example&#39;s) to see its <strong>Docs</strong> tab beside its source.</p>
-<pre><code class="language-js">import { registerDialect, liveExample } from &#39;tosijs-ui/live-example&#39;
+<pre id="adding-a-dialect-example"><code class="language-js">import { registerDialect, liveExample } from &#39;tosijs-ui/live-example&#39;
 
 registerDialect(&#39;reverse&#39;, {
   label: &#39;Reverse&#39;,
@@ -420,7 +420,7 @@ thousand particles is held on a grid by springs and pushed aside by your pointer
 every particle&#39;s position updated four at a time in WASM SIMD. <strong>Click the button to
 toggle WASM ↔ JavaScript</strong> and watch the per-step time — the same code, one path
 compiled to SIMD bytecode:</p>
-<pre><code class="language-tjs">// One physics step for the whole field, 4 particles per iteration with f32x4 SIMD:
+<pre id="inline-webassembly-simd-example"><code class="language-tjs">// One physics step for the whole field, 4 particles per iteration with f32x4 SIMD:
 // a spring pulls each particle to its home cell, and an inverse-square push shoves
 // it away from the pointer. Pure arithmetic — no per-lane branches (tjs&#39;s f32x4 has
 // no compare/select yet), which is exactly what SIMD wants. `fallback { }` is the
@@ -622,7 +622,7 @@ examples</strong> the shared-page default is usually the nicer behavior: it show
 isolation and lets you poke demos through the live global state.</em></p>
 <h2 id="test-blocks">Test Blocks</h2>
 <p>Add ```<code>test</code> code blocks to write inline tests that run against the preview:</p>
-<pre><code class="language-html">&lt;button class=&quot;demo-btn&quot;&gt;Click me&lt;/button&gt;
+<pre id="test-blocks-example"><code class="language-html">&lt;button class=&quot;demo-btn&quot;&gt;Click me&lt;/button&gt;
 </code></pre>
 <pre><code class="language-js">preview.querySelector(&#39;.demo-btn&#39;).onclick = () =&gt; {
   preview.querySelector(&#39;.demo-btn&#39;).textContent = &#39;Clicked!&#39;
@@ -681,7 +681,7 @@ the mess.</p>
 <h3 id="async-tests">Async Tests</h3>
 <p>Tests can be async functions. Use <code>waitMs</code> for simple delays and <code>waitFor</code> to wait
 for dynamically created elements:</p>
-<pre><code class="language-html">&lt;button class=&quot;async-btn&quot;&gt;Load Data&lt;/button&gt;
+<pre id="async-tests-example"><code class="language-html">&lt;button class=&quot;async-btn&quot;&gt;Load Data&lt;/button&gt;
 &lt;div class=&quot;result&quot;&gt;&lt;/div&gt;
 </code></pre>
 <pre><code class="language-js">preview.querySelector(&#39;.async-btn&#39;).onclick = () =&gt; {
@@ -707,7 +707,7 @@ test(&#39;waitMs delays execution&#39;, async () =&gt; {
 <p>A <code>```test</code> fence with nothing beside it has no preview to render. Rather than an empty box
 — which reads as a broken example and hides the one thing the block is there to show — the
 results become the example&#39;s body:</p>
-<pre><code class="language-test">test(&#39;a test-only example renders its own results&#39;, () =&gt; {
+<pre id="a-test-only-example-shows-its-results-example"><code class="language-test">test(&#39;a test-only example renders its own results&#39;, () =&gt; {
   expect(1 + 1).toBe(2)
 })
 
@@ -839,6 +839,6 @@ context = {
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="hydrate-frn9nqzp.js"></script>
+  <script type="module" src="hydrate-aejdb5pa.js"></script>
 </body>
 </html>

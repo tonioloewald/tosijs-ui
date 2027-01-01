@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.22.5 (unreleased)
+
+### New
+
+- **You can link to any heading or live example of a doc page, and the page gives you the link.** A heading shows a
+  link mark when you point at it (always, on a touch screen), and an example has one on its toolbar and in its menu.
+  Pressing it goes there and copies the address (#6338).
+- **Search in a doc site opens at the section or the live example that matched,** not only at the page: "carousel
+  arrows" offers the section and the example that have arrows (#6338).
+
+### Changed
+
+- **A live example's id now comes from the heading it is under** (`#closing-tabs-example`), so a link to it survives
+  an example being added above, and it is in the page's HTML, before any script. Links to `#example-3` still work, and
+  an id of your own on the fence still wins. CSS or a script of yours that selects `#example-3` needs the new id
+  (#6338).
+
 ## 1.22.4
 
 ### New

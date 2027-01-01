@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="doc-system.css?v=ed232c8643f7" data-tosi-doc-system />
+  <link rel="stylesheet" href="doc-system.css?v=386a7107cbde" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>localize — tosijs-ui</title>
   <meta name="description" content="Localize an interface: localize() for strings, &lt;tosi-localized&gt; for markup, and &lt;tosi-locale-picker&gt; so readers can choose the language." />
@@ -49,7 +49,7 @@
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="docs.json?v=1ae561f1a6bb" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
+  <tosi-doc-system docs="docs.json?v=985861931651" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
   <article class="doc-content" data-doc="localize.ts">
 <h1 id="localize">localize</h1>
 <p><code>tosijs-ui</code> provides support for localization via the <code>localize</code> method and the <code>&lt;tosi-locale-picker&gt;</code>
@@ -67,7 +67,7 @@ and date format. Most European locales use commas where we use decimal points in
 <p>Enables localization from TSV string data.</p>
 <h2 id="tosilocalepicker">TosiLocalePicker</h2>
 <p>A selector that lets the user pick from among supported languages.</p>
-<pre><code class="language-html">&lt;h3&gt;Locale Picker&lt;/h3&gt;
+<pre id="tosilocalepicker-example"><code class="language-html">&lt;h3&gt;Locale Picker&lt;/h3&gt;
 &lt;tosi-locale-picker&gt;&lt;/tosi-locale-picker&gt;
 
 &lt;h3&gt;Locale Picker with &lt;code&gt;hide-captions&lt;/code&gt;&lt;/h3&gt;
@@ -92,7 +92,7 @@ and off each of its cells, so the row <code>Searching…</code> answers <code>lo
 <h3 id="placeholders">placeholders</h3>
 <p><code>localize(pattern, values)</code> fills <code>{name}</code> placeholders <strong>after</strong> translating, so the
 translation key is the whole sentence:</p>
-<pre><code class="language-js">import { localize } from &#39;tosijs-ui&#39;
+<pre id="placeholders-example"><code class="language-js">import { localize } from &#39;tosijs-ui&#39;
 
 preview.textContent = localize(&#39;Add {item}&#39;, { item: &#39;line item&#39; })
 </code></pre>
@@ -106,7 +106,7 @@ translation is visible instead of a hole.</p>
 <h3 id="whole-sentences-with-a-fallback">whole sentences, with a fallback</h3>
 <p>When a caption is built from parts, <code>localizePhrase(key, fragments)</code> asks for the <strong>sentence</strong>
 first and joins the fragments only if nobody has translated it:</p>
-<pre><code class="language-js">import { localizePhrase } from &#39;tosijs-ui&#39;
+<pre id="whole-sentences-with-a-fallback-example"><code class="language-js">import { localizePhrase } from &#39;tosijs-ui&#39;
 
 preview.textContent = localizePhrase(&#39;Sort Ascending&#39;, [
   &#39;Sort#order&#39;,
@@ -229,7 +229,7 @@ supplies a layer could show a whole interface in a language the app&#39;s transl
 in effect, layers included, and the missing-translation handler hears only what no table
 answers.</p>
 <h2 id="setlocalelanguage-string"><code>setLocale(language: string)</code></h2>
-<pre><code class="language-js">import { button, p } from &#39;tosijs&#39;.elements
+<pre id="setlocalelanguage-string-example"><code class="language-js">import { button, p } from &#39;tosijs&#39;.elements
 import { setLocale } from &#39;tosijs-ui&#39;
 
 preview.append(
@@ -276,7 +276,7 @@ wants.</p>
 <p>An invoicing app shows its own screens in the seller&#39;s language and, at the same time, the bill
 in the payer&#39;s. Put <code>lang</code> on the part of the page that is in another language, as HTML intends,
 and everything localized inside it follows that language while the rest follows the app&#39;s:</p>
-<pre><code class="language-js">import { elements } from &#39;tosijs&#39;
+<pre id="two-languages-at-once-example"><code class="language-js">import { elements } from &#39;tosijs&#39;
 import { tosiLocalized, valueRenderer } from &#39;tosijs-ui&#39;
 
 const { div, button, p, strong } = elements
@@ -360,7 +360,7 @@ a <code>srcdoc</code>, or an unsafe URL.</p>
 <p>The keys must be reference strings that exist in your localization data — try
 switching languages with the locale picker above and watch the <code>title</code> and
 <code>placeholder</code> below update (hover the button to see its tooltip).</p>
-<pre><code class="language-html">&lt;button data-tosi-localized=&#39;{&quot;title&quot;:&quot;Delete&quot;,&quot;aria-label&quot;:&quot;Delete&quot;}&#39;&gt;
+<pre id="data-tosi-localized-directive-example"><code class="language-html">&lt;button data-tosi-localized=&#39;{&quot;title&quot;:&quot;Delete&quot;,&quot;aria-label&quot;:&quot;Delete&quot;}&#39;&gt;
   &lt;tosi-localized&gt;Delete&lt;/tosi-localized&gt;
 &lt;/button&gt;
 &lt;input data-tosi-localized=&#39;{&quot;placeholder&quot;:&quot;Filter…&quot;}&#39;&gt;
@@ -378,7 +378,7 @@ add localized elements inside a shadow root. Closed shadow roots are
 inaccessible by design.</p>
 <p>If the JSON is malformed, the directive logs a warning and skips that element
 — it never throws.</p>
-<pre><code class="language-html">&lt;button
+<pre id="data-tosi-localized-directive-example-2"><code class="language-html">&lt;button
   id=&quot;tdl-demo&quot;
   data-tosi-localized=&#39;{&quot;title&quot;:&quot;Cancel&quot;,&quot;aria-label&quot;:&quot;Cancel&quot;}&#39;
 &gt;Hover me&lt;/button&gt;
@@ -405,7 +405,7 @@ The case in the localized data is preserved, unless the reference text is all lo
 its row&#39;s key is not, in which case the localized text is also lowercased (as <code>localize</code>).</p>
 <p>While viewing this documentation, all <code>&lt;tosi-localized&gt;</code> elements should display a <strong>red
 underline</strong>.</p>
-<pre><code class="language-html">&lt;h3&gt;Localized Widgets&lt;/h3&gt;
+<pre id="tosilocalized-example"><code class="language-html">&lt;h3&gt;Localized Widgets&lt;/h3&gt;
 &lt;button&gt;&lt;tosi-localized&gt;Yes&lt;/tosi-localized&gt;&lt;/button&gt;
 &lt;button&gt;&lt;tosi-localized&gt;No&lt;/tosi-localized&gt;&lt;/button&gt;
 &lt;button&gt;&lt;tosi-localized&gt;Open…&lt;/tosi-localized&gt;&lt;/button&gt; &lt;i&gt;note the ellipsis&lt;/i&gt;
@@ -436,7 +436,7 @@ which is the text that it localizes. You can set it directly. Its <code>optional
 text that may not be in the table: a miss isn&#39;t reported (see <code>localizeOptional</code>).</p>
 <p>For a sentence with <code>{placeholders}</code>, set its <code>values</code> property. It fills them after
 translating, and again on every language change and whenever <code>values</code> is set:</p>
-<pre><code class="language-js">import { button } from &#39;tosijs&#39;.elements
+<pre id="tosilocalized-example-2"><code class="language-js">import { button } from &#39;tosijs&#39;.elements
 import { tosiLocalized } from &#39;tosijs-ui&#39;
 
 const page = tosiLocalized({ refString: &#39;Page {n}&#39;, values: { n: 1 } })
@@ -850,6 +850,6 @@ an instance without one throws, and stops every instance after it updating.</p>
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="hydrate-frn9nqzp.js"></script>
+  <script type="module" src="hydrate-aejdb5pa.js"></script>
 </body>
 </html>

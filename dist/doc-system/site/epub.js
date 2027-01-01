@@ -133,8 +133,8 @@ function htmlToXhtml(html, win, transform) {
 // Each example in the book gets a link to its anchored spot on the live site, so
 // a reader is one tap from the real, interactive, editable version. The grouping
 // + id derivation MUST match insertExamples (same rendered DOM, same rule) so the
-// links line up: consecutive example-language <pre> siblings form one example;
-// id = an author `data-example-id` override (```js#my-id) or the 1-based `example-N`.
+// links line up: consecutive example-language <pre> siblings form one example; its id is on
+// the first of them, where the renderer put it (`nameAnchors` in render.ts).
 /*
 NOT a local set. `isLiveFence` is the shared predicate — see `doc-system/example-policy.ts`.
 
@@ -362,7 +362,6 @@ pagePath = '/') {
 function injectExampleLinks(doc, pageUrl, policy = 'auto') {
     const pres = [];
     collectExamplePres(doc.body, pres, policy);
-    let ordinal = 0;
     for (let i = 0; i < pres.length; i += 1) {
         const group = [pres[i]];
         while (i < pres.length - 1 &&
@@ -370,11 +369,7 @@ function injectExampleLinks(doc, pageUrl, policy = 'auto') {
             group.push(pres[i + 1]);
             i += 1;
         }
-        const overrideId = group
-            .map((p) => p.getAttribute('data-example-id'))
-            .find((v) => !!v);
-        const id = overrideId || `example-${ordinal + 1}`;
-        ordinal += 1;
+        const id = group[0].getAttribute('id');
         const p = doc.createElement('p');
         p.setAttribute('class', 'example-live-link');
         const a = doc.createElement('a');
@@ -939,6 +934,7 @@ export async function buildEpub(config, opts = {}) {
             wikilinks,
             accessible: !!config.accessibility,
             title: doc.title,
+            policy: livePolicy,
         }), 'none'), bookFiles, slugMap, config.basePath);
         hasImages ||= /<img\b/i.test(linked);
         const html = embedLocalImages(linked, outDir, config.basePath, images, unboundImages, pathForSlug(slugMap[doc.filename] ?? ''));

@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="doc-system.css?v=ed232c8643f7" data-tosi-doc-system />
+  <link rel="stylesheet" href="doc-system.css?v=386a7107cbde" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>segmented select — tosijs-ui</title>
   <meta name="description" content="&lt;tosi-segmented&gt; is a form-associated segmented control for choosing one value or several, with icons and labels." />
@@ -49,11 +49,11 @@
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="docs.json?v=1ae561f1a6bb" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
+  <tosi-doc-system docs="docs.json?v=985861931651" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
   <article class="doc-content" data-doc="segmented.ts">
 <h1 id="segmented-select">segmented select</h1>
 <p>This is a fairly general-purpose segmented select control.</p>
-<pre><code class="language-html">&lt;div class=&quot;grid&quot;&gt;
+<pre id="segmented-select-example"><code class="language-html">&lt;div class=&quot;grid&quot;&gt;
   &lt;tosi-segmented value=&quot;yes&quot; choices=&quot;yes, no, don&#39;t care&quot;&gt;
     Should we?
   &lt;/tosi-segmented&gt;
@@ -120,7 +120,7 @@ test(&#39;multiple segmented has array value&#39;, () =&gt; {
 </blockquote>
 <h2 id="form-integration">Form Integration</h2>
 <p><code>&lt;tosi-segmented&gt;</code> is form-associated, meaning it works directly in native <code>&lt;form&gt;</code> elements:</p>
-<pre><code class="language-html">&lt;form class=&quot;segmented-form&quot;&gt;
+<pre id="form-integration-example"><code class="language-html">&lt;form class=&quot;segmented-form&quot;&gt;
   &lt;tosi-segmented name=&quot;choice&quot; choices=&quot;a,b,c&quot; required&gt;&lt;/tosi-segmented&gt;
   &lt;button type=&quot;submit&quot;&gt;Submit&lt;/button&gt;
   &lt;span class=&quot;output&quot;&gt;&lt;/span&gt;
@@ -290,6 +290,6 @@ rest:</p>
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="hydrate-frn9nqzp.js"></script>
+  <script type="module" src="hydrate-aejdb5pa.js"></script>
 </body>
 </html>

@@ -10,7 +10,8 @@ give that example a stable anchor — see the docMarked renderer below.
 */
 
 import { Marked, Renderer } from 'marked'
-import { parseFenceInfo } from './example-policy.js'
+import { isLiveFence, parseFenceInfo } from './example-policy.js'
+import type { ExamplePolicy } from './example-policy.js'
 import { HeadingIds, headingSlug, headingText } from './heading-id.js'
 import { pathForSlug, slugify } from './routing.js'
 import { scriptJson } from './script-json.js'
@@ -44,8 +45,7 @@ export type ExampleBakes = Map<string, ExampleBake>
 let currentBakes: ExampleBakes | undefined
 let currentWikilinks: Map<string, string> | undefined
 
-// Per-parse, reset in `preprocess` below (same pattern as the footnote state).
-let headingIds = new HeadingIds()
+let currentPolicy: ExamplePolicy | undefined
 
 /*
 The accessibility mode (`accessibility: 'wcag22-aa'` in the site config, #3521) changes what a
@@ -228,7 +228,7 @@ docMarked.use({
     },
     // Every heading gets an id, so `[text](#that-heading)` resolves — see heading-id.ts.
     heading(this: any, token: any) {
-      const id = headingIds.next(headingSlug(token))
+      const id: string = token.anchor ?? ''
       const inner = this.parser.parseInline(token.tokens)
       return `<h${token.depth}${
         id ? ` id="${escapeAttr(id)}"` : ''
@@ -254,9 +254,13 @@ docMarked.use({
         parsed.options && escapeAttr(JSON.stringify(parsed.options))
       const optionsError =
         parsed.optionsError && escapeAttr(parsed.optionsError)
-      if (!id && !mode && !bake && !options && !optionsError) return false // default rendering — byte-identical
+      // The live example's id (`nameAnchors`), on the first block of its group.
+      const anchor: string = token.anchor ?? ''
+      if (!anchor && !id && !mode && !bake && !options && !optionsError)
+        return false // default rendering — byte-identical
       let html = baseRenderer.code({ ...token, lang })
       const attrs = [
+        anchor && `id="${escapeAttr(anchor)}"`,
         id && `data-example-id="${id}"`,
         mode && `data-example-mode="${mode}"`,
         options && `data-example-options="${options}"`,
@@ -300,15 +304,16 @@ let footnoteOrder: string[] = []
 docMarked.use({
   hooks: {
     processAllTokens(tokens: any) {
-      if (!currentA11y) return tokens
-      const rewritten = accessibleTokens([...tokens], currentA11y.title)
+      const rewritten = currentA11y
+        ? accessibleTokens([...tokens], currentA11y.title)
+        : tokens
+      nameAnchors(rewritten, currentPolicy)
       // A TokensList carries `links` (reference definitions); keep it.
       return Object.assign(rewritten, { links: tokens.links })
     },
     preprocess(markdown: string) {
       footnoteDefs = new Map()
       footnoteOrder = []
-      headingIds = new HeadingIds()
       return markdown
     },
     postprocess(html: string) {
@@ -450,15 +455,23 @@ export function renderDocMarkdown(
      */
     accessible?: boolean
     title?: string
+    /**
+     * Which fences are live examples on this page. Given it, each example's first block gets the
+     * example's id (`nameAnchors`), so a link to it works before, and without, the script that
+     * makes it live. Without it only headings get ids.
+     */
+    policy?: ExamplePolicy
   } = {}
 ): string {
   currentBakes = opts.bakes
+  currentPolicy = opts.policy
   currentWikilinks = opts.wikilinks
   currentA11y = opts.accessible ? { title: opts.title } : undefined
   try {
     return unwrapLoneCustomElements(docMarked.parse(text) as string)
   } finally {
     currentBakes = undefined
+    currentPolicy = undefined
     currentWikilinks = undefined
     currentA11y = undefined
   }
@@ -604,4 +617,101 @@ export function derivedDescription(
         .trim() + '…',
     cut: true,
   }
+}
+
+/**
+ * Visit every block of a page in document order, nested ones (quotes, lists) included.
+ *
+ * `followsCode` is the rule `insert-examples` groups by: the previous element on the page is a
+ * code block, with nothing between them but what renders no element. `top` is false inside a
+ * quote or a list.
+ */
+export function walkBlocks(
+  tokens: any[],
+  visit: (token: any, place: { followsCode: boolean; top: boolean }) => void,
+  top = true
+): void {
+  let followsCode = false
+  for (const token of tokens) {
+    visit(token, { followsCode, top })
+    if (token.type === 'code') {
+      followsCode = true
+      continue
+    }
+    if (followsCode && rendersNoElement(token)) continue
+    followsCode = false
+    if (Array.isArray(token.tokens)) walkBlocks(token.tokens, visit, false)
+    if (Array.isArray(token.items)) walkBlocks(token.items, visit, false)
+  }
+}
+
+/** A live example of a page: its id, and the code blocks it is made of. */
+export interface PageExample {
+  id: string
+  blocks: any[]
+}
+
+/**
+ * THE names of a page's anchors, build, browser, book and search alike: every heading's id, and
+ * every live example's. It writes them on the tokens (`token.anchor`; an example's is on its
+ * first block), where the renderer finds them, and returns the examples.
+ *
+ * An example is named after the heading it is under: `behaviour-example`, then
+ * `behaviour-example-2`. Numbered by its place on the page (`example-3`), as it was until
+ * 1.22.5, its name passed to another example whenever one was added above it. An author's own
+ * id (```` ```js#my-id ````) wins, and an example above the first heading has only its place.
+ *
+ * Headings choose first, so no example takes the id of a heading further down.
+ */
+export function nameAnchors(
+  tokens: any[],
+  policy?: ExamplePolicy
+): PageExample[] {
+  const ids = new HeadingIds()
+  const examples: (PageExample & { under: string })[] = []
+  let under = ''
+  let open: (typeof examples)[number] | undefined
+  walkBlocks(tokens, (token, { followsCode }) => {
+    if (token.type === 'heading') {
+      token.anchor = ids.next(headingSlug(token))
+      under = token.anchor || under
+    } else if (token.type === 'code' && policy) {
+      const { lang, mode, id } = parseFenceInfo(String(token.lang || ''))
+      if (!isLiveFence(lang, mode, policy)) {
+        open = undefined
+        return
+      }
+      if (!open || !followsCode) {
+        open = { id: '', blocks: [], under }
+        examples.push(open)
+      }
+      open.blocks.push(token)
+      open.id ||= id ?? ''
+    }
+  })
+  for (const { id } of examples) if (id) ids.take(id)
+  examples.forEach((example, place) => {
+    example.id ||= ids.nth(
+      example.under ? `${example.under}-example` : `example-${place + 1}`
+    )
+    example.blocks[0].anchor = example.id
+  })
+  return examples.map(({ id, blocks }) => ({ id, blocks }))
+}
+
+/**
+ * A page's tokens as its renderer names them, with its live examples: what the search reads, so
+ * a result's anchor is one the page carries.
+ */
+export function pageTokens(
+  text: string,
+  opts: {
+    policy?: ExamplePolicy
+    accessible?: boolean
+    title?: string
+  } = {}
+): { tokens: any[]; examples: PageExample[] } {
+  let tokens = docTokens(text)
+  if (opts.accessible) tokens = accessibleTokens(tokens, opts.title)
+  return { tokens, examples: nameAnchors(tokens, opts.policy) }
 }

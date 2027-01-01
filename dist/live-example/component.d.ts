@@ -29,6 +29,7 @@ declare const LiveExample_base: import("tosijs").WithAttributes<{
     persistToDom: boolean;
     iframe: boolean;
     mode: string;
+    permalink: string;
 }>;
 export declare class LiveExample extends LiveExample_base<ExampleParts> {
     static preferredTagName: string;
@@ -316,7 +317,7 @@ export declare class LiveExample extends LiveExample_base<ExampleParts> {
             gap: string;
             padding: string;
         };
-        ':host [part="exampleWidgets"] button, :host [part="exampleWidgets"] label': {
+        ':host [part="exampleWidgets"] :is(button, a:not([hidden]), label)': {
             display: string;
             alignItems: string;
             justifyContent: string;
@@ -330,7 +331,7 @@ export declare class LiveExample extends LiveExample_base<ExampleParts> {
             color: string;
             cursor: string;
         };
-        ':host [part="exampleWidgets"] button:hover, :host [part="exampleWidgets"] label:hover': {
+        ':host [part="exampleWidgets"] :is(button, a, label):hover': {
             background: string;
         };
         ':host [part="exampleWidgets"] button': {

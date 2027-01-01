@@ -183,6 +183,26 @@ describe('fence options reach the example', () => {
     expect(example.html).toBe('<b>x</b>')
   })
 
+  test('an example takes over the id its source was rendered with (#6338)', () => {
+    const root = document.createElement('div')
+    root.innerHTML = renderDocMarkdown(
+      '## Keys\n\n```html\n<b></b>\n```\n```js\n1\n```\n\nx\n\n```js\n2\n```',
+      { policy: 'auto' }
+    )
+    const made: any[] = []
+    const creator: any = () => {
+      const el: any = document.createElement('div')
+      el.showDefaultTab = () => {}
+      el.snapshotAndRestoreLocalEdit = () => {}
+      made.push(el)
+      return el
+    }
+    insertExamples(root, {} as any, creator, 'live-example')
+    expect(made.map(({ id }) => id)).toEqual(['keys-example', 'keys-example-2'])
+    // and its source gives it up: one element per id
+    expect(root.querySelectorAll('pre[id]').length).toBe(0)
+  })
+
   test('an options error is reported, naming the example', () => {
     const error = spyOn(console, 'error').mockImplementation(() => {})
     try {

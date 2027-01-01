@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="doc-system.css?v=ed232c8643f7" data-tosi-doc-system />
+  <link rel="stylesheet" href="doc-system.css?v=386a7107cbde" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>&lt;tosi-qr&gt; QR codes in SVG — tosijs-ui</title>
   <meta name="description" content="&lt;tosi-qr&gt; draws text as a QR code in SVG, with error correction L to H, a logo the code still reads past, and brand colours. tosijs-ui/qr-svg needs no DOM." />
@@ -49,11 +49,11 @@
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="docs.json?v=1ae561f1a6bb" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
+  <tosi-doc-system docs="docs.json?v=985861931651" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
   <article class="doc-content" data-doc="qr.ts">
 <h1 id="qr">qr</h1>
 <p><code>&lt;tosi-qr&gt;</code> draws its <code>value</code> as a QR code, in SVG: a URL, a payment, any text.</p>
-<pre><code class="language-html">&lt;tosi-qr value=&quot;https://ui.tosijs.net/&quot;&gt;&lt;/tosi-qr&gt;
+<pre id="qr-example"><code class="language-html">&lt;tosi-qr value=&quot;https://ui.tosijs.net/&quot;&gt;&lt;/tosi-qr&gt;
 &lt;tosi-qr value=&quot;https://ui.tosijs.net/qr/&quot; error-correction=&quot;H&quot; class=&quot;big&quot;&gt;&lt;/tosi-qr&gt;
 </code></pre>
 <pre><code class="language-css">.preview {
@@ -77,7 +77,7 @@
 })
 </code></pre>
 <p>Type into the field and the code follows:</p>
-<pre><code class="language-js">import { elements } from &#39;tosijs&#39;
+<pre id="qr-example-2"><code class="language-js">import { elements } from &#39;tosijs&#39;
 import { tosiQr } from &#39;tosijs-ui/qr&#39;
 
 const { input, div } = elements
@@ -130,7 +130,7 @@ code at its error correction logs an error and draws nothing.</p>
 in the middle for it and centres it there, a module in from the square&#39;s edges. Colour the code
 with <code>--tosi-qr-dark</code> (<code>#000</code>), <code>--tosi-qr-light</code> (<code>#fff</code>) and <code>--tosi-qr-finder</code>, the three
 corner eyes (the dark colour unless you give them one).</p>
-<pre><code class="language-html">&lt;tosi-qr value=&quot;https://ui.tosijs.net/&quot; class=&quot;brand&quot;&gt;
+<pre id="branding-example"><code class="language-html">&lt;tosi-qr value=&quot;https://ui.tosijs.net/&quot; class=&quot;brand&quot;&gt;
   &lt;img src=&quot;/favicon.svg&quot; alt=&quot;&quot;&gt;
 &lt;/tosi-qr&gt;
 </code></pre>
@@ -299,6 +299,6 @@ level, and read its codes back with jsQR.</p>
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="hydrate-frn9nqzp.js"></script>
+  <script type="module" src="hydrate-aejdb5pa.js"></script>
 </body>
 </html>

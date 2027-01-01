@@ -153,6 +153,7 @@ import { TestResults, labelEditedResults } from './live-example/test-harness.js'
 import { highlightBlocks } from './doc-system/highlight.js'
 import { examplePolicy } from './live-example/insert-examples.js'
 import { collectCodeTokens } from './doc-system/code-fences.js'
+import { copyClickedLink } from './doc-system/copy-link.js'
 import {
   isExampleView,
   isLiveFence,
@@ -401,6 +402,52 @@ export const testIndicatorStyleSpec: XinStyleSheet = {
   '.example-target': {
     animation: 'example-target-pulse 1.5s ease-out',
     borderRadius: vars.roundedRadius,
+  },
+}
+
+/*
+The link mark after a heading (#6338). It takes no room of its own (the margin gives back its
+width, and it is no taller than the text), so a heading breaks where it did without one, and
+its `::after` is the rest of the target. It shows for a mouse on the heading and
+for the keyboard on the mark, and always, more quietly, where nothing can hover.
+*/
+const headingLinkStyleSpec: XinStyleSheet = {
+  'a.heading-link': {
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
+    width: '28px',
+    height: '1em',
+    marginInlineEnd: '-28px',
+    verticalAlign: 'text-bottom',
+    color: 'inherit',
+    // not a word in a sentence: no line under it, whatever links have
+    border: 'none',
+    textDecoration: 'none',
+    opacity: '0',
+    transition: 'opacity 0.15s',
+  },
+  '.heading-link::after': {
+    content: '""',
+    position: 'absolute',
+    inset: '-8px 0',
+  },
+  '.heading-link > svg': {
+    width: '16px',
+    height: '16px',
+    // centred on the letters, which sit above the middle of their line
+    transform: 'translateY(-0.08em)',
+  },
+  ':is(h1, h2, h3, h4, h5, h6):hover > a.heading-link, a.heading-link:focus-visible':
+    {
+      opacity: '1',
+    },
+  '@media (hover: none)': {
+    'a.heading-link': { opacity: '0.6' },
+  },
+  '@media print': {
+    'a.heading-link': { display: 'none' },
   },
 }
 
@@ -1127,26 +1174,16 @@ export function createDocBrowser(options: DocBrowserOptions): HTMLElement {
       : null
     return parent ? `${parent.title} › ${doc.title}` : String(doc.title)
   }
-  const openDoc = (filename: string, anchor?: string) => {
-    // go() refuses when the reader keeps unsaved source edits: then the URL and scroll
-    // position stay exactly where they were (#3484).
-    if (!go(filename) || !anchor) return
-    if (!memoryRouting) {
-      window.history.replaceState(
-        { ...window.history.state, href: hrefFor(filename) },
-        '',
-        `${hrefFor(filename)}#${anchor}`
-      )
-    }
-    requestAnimationFrame(() => {
-      docContent
-        .querySelector(`#${CSS.escape(anchor)}`)
-        ?.scrollIntoView({ block: 'start' })
-    })
-  }
+  // go() refuses when the reader keeps unsaved source edits: then the URL and scroll
+  // position stay exactly where they were (#3484).
+  const openDoc = (filename: string, anchor?: string) =>
+    void go(filename, anchor ? `#${encodeURIComponent(anchor)}` : '')
   const docSearchSource = (query: string): PaletteResult[] => {
-    searchIndex ??= buildDocIndex(docs as any)
-    return searchDocs(searchIndex, query, 30).flatMap((hit) => {
+    searchIndex ??= buildDocIndex(docs as any, {
+      policy: examplePolicy(),
+      accessible: !!accessibility,
+    })
+    const rows = searchDocs(searchIndex, query, 30).flatMap((hit) => {
       const doc = hit.doc as any
       const page: PaletteResult = {
         title: String(doc.title),
@@ -1154,23 +1191,31 @@ export function createDocBrowser(options: DocBrowserOptions): HTMLElement {
         path: crumbsFor(doc),
         icon: 'fileText',
         kind: 'page',
-        score: hit.score,
         action: () => openDoc(doc.filename),
       }
-      if (!hit.heading) return [page]
+      const places = hit.places.map(
+        ({ kind, id, text, by, snippet }): PaletteResult & { by: string } => ({
+          title:
+            kind === 'example'
+              ? `${localize('Example')}: ${text || doc.title}`
+              : text,
+          description: snippet || `In ${doc.title}`,
+          path: text ? `${crumbsFor(doc)} › ${text}` : crumbsFor(doc),
+          icon: kind === 'example' ? 'code' : 'hash',
+          kind,
+          by,
+          action: () => openDoc(doc.filename, id),
+        })
+      )
+      // A heading with the words in it is a better answer than its page; a mention is not.
       return [
-        {
-          title: hit.heading.text,
-          description: `In ${doc.title}`,
-          path: `${crumbsFor(doc)} › ${hit.heading.text}`,
-          icon: 'hash',
-          kind: 'section',
-          score: hit.score + 1,
-          action: () => openDoc(doc.filename, hit.heading!.id),
-        },
+        ...places.filter(({ by }) => by === 'heading'),
         page,
+        ...places.filter(({ by }) => by !== 'heading'),
       ]
     })
+    // In this order: a page's places stay beside it, whatever the next page scored.
+    return rows.map((row, i) => ({ ...row, score: rows.length - i }))
   }
   const quickLinks: PaletteResult[] = docs
     .filter((d: any) => !d.hidden && !d.parent && !d.home)
@@ -1523,10 +1568,9 @@ export function createDocBrowser(options: DocBrowserOptions): HTMLElement {
     }
   }
 
-  // Deep-link to a specific live example: arriving at /slug/#example-2 (or a
-  // custom ```js#my-id anchor) scrolls it into view with a brief highlight. The
-  // example ids are set by insertExamples, so this runs after it. Skipped in
-  // memory routing (which must never touch window.location).
+  // Deep-link to a heading or a live example: arriving at /slug/#closing-tabs-example scrolls
+  // it into view with a brief highlight. insertExamples moves an example's id to it, so this
+  // runs after it. Skipped in memory routing (which must never touch window.location).
   const scrollToHashExample = (): void => {
     if (memoryRouting) return
     scrollToTarget(location.hash)
@@ -1552,6 +1596,10 @@ export function createDocBrowser(options: DocBrowserOptions): HTMLElement {
       } catch {
         el = null
       }
+      // `#example-3`, the page's third live example: what every example was called before they
+      // had names of their own (1.22.5), and what books and links out there still say.
+      const place = /^example-(\d+)$/.exec(hash)
+      if (!el && place) el = pageExamples()[Number(place[1]) - 1] ?? null
       if (!el) return
       // A heading (they have ids as of 1.16.11) goes to the top, where a reader expects a
       // section to start; an example is centred and flashed.
@@ -1563,6 +1611,45 @@ export function createDocBrowser(options: DocBrowserOptions): HTMLElement {
       el.classList.add('example-target')
       setTimeout(() => el && el.classList.remove('example-target'), 1600)
     })
+  }
+
+  /** The page's own live examples: not one that an example shows. */
+  const pageExamples = (): LiveExample[] => {
+    const tag = LiveExample.tagName as string
+    return [...docContent.querySelectorAll<LiveExample>(tag)].filter(
+      (example) => !example.parentElement?.closest(tag)
+    )
+  }
+
+  /*
+  Every heading and live example can be linked to, so each offers its link (#6338). The page's
+  title doesn't: its link is the page's own address. An embedded browser (memory routing) has no
+  addresses to give.
+  */
+  const offerLinks = (doc: Doc): void => {
+    if (memoryRouting) return
+    const linkTo = (id: string) =>
+      `${hrefFor(doc.filename)}#${encodeURIComponent(id)}`
+    for (const example of pageExamples())
+      if (example.id) example.permalink = linkTo(example.id)
+    const title = docContent.querySelector('h1')
+    for (const heading of docContent.querySelectorAll(
+      ':is(h1, h2, h3, h4, h5, h6)[id]'
+    )) {
+      if (heading === title || heading.closest(LiveExample.tagName as string))
+        continue
+      heading.append(
+        a(
+          {
+            class: 'heading-link',
+            href: linkTo(heading.id),
+            title: localize('Copy link'),
+            ariaLabel: localize('Copy link'),
+          },
+          icons.link()
+        )
+      )
+    }
   }
 
   let adoptInitialContent = contentElement !== undefined && !memoryRouting
@@ -1579,6 +1666,7 @@ export function createDocBrowser(options: DocBrowserOptions): HTMLElement {
     // is the extracted file (.md, or a source file with doc comments).
     stampExampleView(doc)
     LiveExample.insertExamples(docContent, context, doc.path || undefined)
+    offerLinks(doc)
     focusableCodeBlocks(docContent)
     /*
     Highlight whatever is left — the static blocks that are not live examples.
@@ -1644,6 +1732,7 @@ export function createDocBrowser(options: DocBrowserOptions): HTMLElement {
         wikilinks,
         accessible: !!accessibility,
         title: doc.title,
+        policy: examplePolicy(),
       })
       // The same link the static page ends with (continue-link.ts, #255).
       const continueTo = continueTarget(
@@ -1813,6 +1902,7 @@ export function createDocBrowser(options: DocBrowserOptions): HTMLElement {
     const filename = docFilenameForHref(anchor)
     if (filename === null) return
     event.preventDefault()
+    if (anchor.classList.contains('heading-link')) copyClickedLink(event)
     go(filename, new URL(anchor.href, document.location.href).hash)
   })
 
@@ -2455,6 +2545,7 @@ export function createDocBrowser(options: DocBrowserOptions): HTMLElement {
 
   // Inject test indicator styles
   StyleSheet('test-indicators', testIndicatorStyleSpec)
+  StyleSheet('doc-heading-links', headingLinkStyleSpec)
 
   // Header brand-mark sizing (icon / <img> / inline-<svg>), one CSS var each.
   StyleSheet('doc-logo-mark', logoMarkStyleSpec)
