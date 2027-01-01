@@ -90,6 +90,7 @@ import {
   issueSession,
   cookieMayWrite,
   keyedSessionTtlMs,
+  type KeyOpts,
   isNavigation,
   linkPassCookie,
   LINK_PASS_TTL_MS,
@@ -397,10 +398,18 @@ export function resolveIdleMs(
   configHours: number | undefined,
   envHours: string | undefined
 ): number {
-  const env = envHours?.trim()
-  const raw = env ? Number(env) : (configHours ?? DEFAULT_IDLE_HOURS)
-  const hours = Number.isFinite(raw) ? raw : DEFAULT_IDLE_HOURS
-  return hours > 0 ? hours * 3600_000 : 0
+  return resolveLimit(configHours, envHours, DEFAULT_IDLE_HOURS) * 3600_000
+}
+
+/** A limit from the environment, the config or the default, in that order; 0 is off. */
+function resolveLimit(
+  config: number | undefined,
+  env: string | undefined,
+  fallback: number
+): number {
+  const set = env?.trim()
+  const raw = set ? Number(set) : (config ?? fallback)
+  return Math.max(0, Number.isFinite(raw) ? raw : fallback)
 }
 
 const WAITING_HOURS = 24
@@ -437,10 +446,7 @@ export function resolveLimitMb(
   configMb: number | undefined,
   envMb: string | undefined
 ): number {
-  const env = envMb?.trim()
-  const raw = env ? Number(env) : (configMb ?? DEFAULT_LIMIT_MB)
-  const mb = Number.isFinite(raw) ? raw : DEFAULT_LIMIT_MB
-  return mb > 0 ? mb : 0
+  return resolveLimit(configMb, envMb, DEFAULT_LIMIT_MB)
 }
 
 /**
@@ -2447,6 +2453,37 @@ export async function devServer(
     viaTunnel || isSameOriginRequest(request)
 
   /*
+  The session that a global key or a link pass is worth, if `grantOf` says this request may have
+  one: issued, tied to the device that holds it, and as the cookie to send. The one place for it:
+  there were two, and a limit added to one would have been missing from the other (#5460).
+  */
+  const sessionForKey = async (
+    request: Request,
+    viaTunnel: boolean,
+    grantOf: (held: KeyOpts) => 'edit' | 'view' | null
+  ): Promise<{ grant: 'edit' | 'view'; setCookie: string } | null> => {
+    const cookies = request.headers.get('cookie')
+    const { device, revoked } = viaTunnel
+      ? await passCheck(cookies)
+      : { device: null, revoked: null }
+    const held = {
+      auth,
+      keys: globalKeys.keys,
+      now: Date.now(),
+      revoked,
+      // A link pass is a key of its kind here (dev-auth.ts, LINK PASSES).
+      linkPass: viaTunnel ? linkPassOf(request) : null,
+    }
+    const grant = grantOf(held)
+    if (!grant) return null
+    const ttlMs = keyedSessionTtlMs(grant, cookies, held)
+    const session = issueSession(auth, held.now, ttlMs, grant === 'view')
+    if (device) auth.sessionDevices.set(session, device)
+    keepChecklists(session, held.linkPass)
+    return { grant, setCookie: sessionCookie(session, ttlMs) }
+  }
+
+  /*
   A request from this workspace's own page that holds a global key but a dead session (the
   server restarted under it) is served with a fresh session, which its response hands back.
   See `globalKeyRefresh`. The session goes into the request's cookie header, so every gate in
@@ -2467,29 +2504,15 @@ export async function devServer(
       cookieMayWrite(auth, held)
     )
       return handle(request, srv)
-    const { device, revoked } = await passCheck(request.headers.get('cookie'))
-    const keyOpts = {
-      auth,
-      keys: globalKeys.keys,
-      now: Date.now(),
-      revoked,
-      linkPass: linkPassOf(request),
-    }
-    const grant = globalKeyRefresh(request, {
-      ...keyOpts,
-      viaTunnel: true,
-      host: request.headers.get('host') ?? '',
-    })
-    if (!grant) return handle(request, srv)
-    const ttlMs = keyedSessionTtlMs(
-      grant,
-      request.headers.get('cookie'),
-      keyOpts
+    const keyed = await sessionForKey(request, true, (held) =>
+      globalKeyRefresh(request, {
+        ...held,
+        viaTunnel: true,
+        host: request.headers.get('host') ?? '',
+      })
     )
-    const session = issueSession(auth, keyOpts.now, ttlMs, grant === 'view')
-    if (device) auth.sessionDevices.set(session, device)
-    keepChecklists(session, keyOpts.linkPass)
-    const setCookie = sessionCookie(session, ttlMs)
+    if (!keyed) return handle(request, srv)
+    const { grant, setCookie } = keyed
     const headers = new Headers(request.headers)
     const others = (headers.get('cookie') ?? '')
       .split(';')
@@ -2713,33 +2736,16 @@ export async function devServer(
     none of them has to know about keys. A link in the URL is left to the link exchange.
     */
     if (!linkToken) {
-      const { device, revoked } = viaTunnel
-        ? await passCheck(request.headers.get('cookie'))
-        : { device: null, revoked: null }
-      // A link pass is a key of its kind here (dev-auth.ts, LINK PASSES).
-      const keyOpts = {
-        auth,
-        keys: globalKeys.keys,
-        now: Date.now(),
-        revoked,
-        linkPass: viaTunnel ? linkPassOf(request) : null,
-      }
-      const grant = globalKeyExchange(request, { ...keyOpts, viaTunnel })
-      if (grant) {
-        const ttlMs = keyedSessionTtlMs(
-          grant,
-          request.headers.get('cookie'),
-          keyOpts
-        )
-        const session = issueSession(auth, keyOpts.now, ttlMs, grant === 'view')
-        if (device) auth.sessionDevices.set(session, device)
-        keepChecklists(session, keyOpts.linkPass)
-        console.log(`🔓 ${grant} session issued for a key or link pass`)
+      const keyed = await sessionForKey(request, viaTunnel, (held) =>
+        globalKeyExchange(request, { ...held, viaTunnel })
+      )
+      if (keyed) {
+        console.log(`🔓 ${keyed.grant} session issued for a key or link pass`)
         return new Response(null, {
           status: 302,
           headers: {
             Location: sameOriginPath(request.url),
-            'Set-Cookie': sessionCookie(session, ttlMs),
+            'Set-Cookie': keyed.setCookie,
             'Referrer-Policy': 'no-referrer',
             'Cache-Control': 'no-store',
           },

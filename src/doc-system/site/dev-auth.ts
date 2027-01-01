@@ -1599,7 +1599,7 @@ export function isNavigation(request: {
  * Only over the tunnel, only on a page load, and only when it would add something: no valid
  * session yet, or a read-only one when the edit key is held.
  */
-interface KeyOpts {
+export interface KeyOpts {
   auth: AuthState
   keys: GlobalKeys
   now: number
