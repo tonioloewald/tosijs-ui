@@ -69,6 +69,7 @@ export declare class TosiCarousel extends TosiCarousel_base {
             bottom: number;
             width: string;
             zIndex: number;
+            touchAction: string;
         };
         ':host::part(back)': {
             insetInlineStart: number;
@@ -175,9 +176,8 @@ export declare class TosiCarousel extends TosiCarousel_base {
     back: () => void;
     forward: () => void;
     handleDotClick: (event: Event) => void;
-    private animationFrame;
-    private cancelAnimation;
-    animateScroll(position: number, startingPosition?: number, timestamp?: number): void;
+    animateScroll(position: number): void;
+    private handleSwipe;
     content: () => HTMLDivElement[];
     connectedCallback(): void;
     disconnectedCallback(): void;

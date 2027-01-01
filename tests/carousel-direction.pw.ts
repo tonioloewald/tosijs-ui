@@ -212,11 +212,11 @@ test('a finger that stops halfway holds the slide there, and it settles when let
     )
   // Through 1.22.2, held past half the slide left by itself, and let go before half it stayed there.
   for (const [to, rests] of [
-    [90, 1],
-    [220, 1],
+    [50, 1],
+    [180, 1],
   ]) {
-    await touch('touchStart', 340)
-    for (let at = 340; at >= to; at -= 10) await touch('touchMove', at)
+    await touch('touchStart', 300) // on the slide, clear of the arrow
+    for (let at = 300; at >= to; at -= 10) await touch('touchMove', at)
     await page.waitForTimeout(100)
     const held = await scrolled()
     expect(held % 390).toBeGreaterThan(50)
@@ -225,6 +225,222 @@ test('a finger that stops halfway holds the slide there, and it settles when let
     await touch('touchEnd')
     await expect.poll(() => seen(page)).toEqual(at(rests))
   }
+})
+
+/*
+A finger put down while the carousel is moving itself. A script wrote the strip's position over the
+drag at every frame, a jump of 362px under the finger in the iOS Simulator.
+*/
+/** How far along the strip is drawn, whichever way it runs. */
+const drawn = (page: Page) =>
+  page.evaluate(() => {
+    const carousel = document.querySelector('tosi-carousel')!
+    const first = carousel.children[0].getBoundingClientRect().left
+    return Math.abs(carousel.getBoundingClientRect().left - first)
+  })
+/** Sends it from one slide to another, slowly, and comes back when it is well on the way. */
+const midMove = async (page: Page, from: number, to: number, by = 60) => {
+  await page.evaluate((from) => {
+    const carousel = document.querySelector<any>('tosi-carousel')!
+    carousel.snapDuration = 0
+    carousel.page = from
+  }, from)
+  await expect.poll(() => drawn(page)).toBe(from * 390)
+  await page.evaluate((to) => {
+    const carousel = document.querySelector<any>('tosi-carousel')!
+    carousel.snapDuration = 2
+    carousel.page = to
+  }, to)
+  await expect
+    .poll(async () => Math.abs((await drawn(page)) - from * 390))
+    .toBeGreaterThan(by)
+}
+
+for (const dir of ['ltr', 'rtl'] as const)
+  test(`${dir}: a finger stops a moving strip, and it settles where it is seen to be`, async ({
+    page,
+    baseURL,
+  }) => {
+    await open(page, baseURL, dir)
+    const touch = (type: string, onward = 0) =>
+      page.evaluate(
+        ({ type, clientX }) => {
+          document.querySelector('tosi-carousel > div')!.dispatchEvent(
+            new PointerEvent(type, {
+              pointerType: 'touch',
+              isPrimary: true,
+              clientX,
+              bubbles: true,
+              composed: true,
+            })
+          )
+        },
+        { type, clientX: 200 + (dir === 'ltr' ? -onward : onward) }
+      )
+    await midMove(page, 0, 2)
+    await touch('pointerdown')
+    const stopped = await drawn(page)
+    expect(stopped % 390).not.toBe(0)
+    await page.waitForTimeout(300)
+    expect(await drawn(page)).toBeCloseTo(stopped, 0)
+    await touch('pointerup')
+    // The page it was nearest to, not the one it was on its way to.
+    await expect.poll(() => seen(page)).toEqual(at(Math.round(stopped / 390)))
+
+    // Dragged on past the middle of the next one, slowly. Going by where the browser has it, back it went.
+    await midMove(page, 0, 2, 100)
+    await touch('pointerdown')
+    const caught = await drawn(page)
+    const onward = Math.round(1.7 * 390 - caught)
+    await touch('pointermove', onward)
+    expect(await drawn(page)).toBeCloseTo(caught + onward, 0)
+    await page.waitForTimeout(1200)
+    await touch('pointerup', onward)
+    await expect.poll(() => seen(page)).toEqual(at(2))
+
+    // At rest again, the next swipe is the browser's: nothing here answers it.
+    await page.waitForTimeout(2200)
+    await touch('pointerdown')
+    await touch('pointermove', 100)
+    expect(await drawn(page)).toBe(2 * 390)
+    await touch('pointerup', 100)
+    expect(
+      await page
+        .locator('tosi-carousel [part="scroller"]')
+        .evaluate((strip) => getComputedStyle(strip).touchAction)
+    ).toBe('auto')
+  })
+
+test('a drag that begins while the strip moves goes where the finger goes', async ({
+  page,
+  baseURL,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'only Chromium takes real touches here')
+  await open(page, baseURL, 'ltr')
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true })
+  const { x, y } = (await page.locator('tosi-carousel').boundingBox())!
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', at?: number) =>
+    cdp.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: at === undefined ? [] : [{ x: x + at, y: y + 60 }],
+    })
+  // Back to the first, as it does when it goes round, and by now nearest to the third.
+  await midMove(page, 3, 0, 250)
+  await touch('touchStart', 300)
+  const from = await drawn(page)
+  for (let at = 300; at >= 200; at -= 10) await touch('touchMove', at)
+  await page.waitForTimeout(100)
+  const held = await drawn(page)
+  // As far as the finger went, less what it takes to begin a drag.
+  expect(held - from).toBeGreaterThan(60)
+  expect(held - from).toBeLessThanOrEqual(100)
+  await page.waitForTimeout(2100) // past the end of the move it interrupted
+  expect(await drawn(page)).toBeCloseTo(held, 0)
+  await touch('touchEnd')
+  await expect.poll(async () => (await drawn(page)) % 390).toBe(0)
+  expect(await drawn(page)).toBeGreaterThan(0)
+})
+
+/*
+A thumb often begins a swipe on an arrow, whose hit area is as tall as the slide. An arrow isn't in
+the strip, so the browser scrolls nothing from there, and through 1.22.2 nothing happened.
+*/
+for (const dir of ['ltr', 'rtl'] as const)
+  test(`${dir}: a swipe can begin on an arrow`, async ({ page, baseURL }) => {
+    await open(page, baseURL, dir)
+    /** Onward is a positive distance. Comes back with how far the strip was drawn before it lifted. */
+    const swipe = (
+      part: string,
+      distance: number,
+      ms: number,
+      end = 'pointerup'
+    ) =>
+      page.evaluate(
+        async ({ part, by, ms, end }) => {
+          const carousel = document.querySelector('tosi-carousel')!
+          const arrow = carousel.shadowRoot!.querySelector(`[part="${part}"]`)!
+          const fire = (type: string, clientX: number) =>
+            arrow.dispatchEvent(
+              new PointerEvent(type, {
+                pointerType: 'touch',
+                isPrimary: true,
+                clientX,
+                bubbles: true,
+                composed: true,
+              })
+            )
+          const left = () => carousel.children[0].getBoundingClientRect().left
+          const before = left()
+          fire('pointerdown', 200)
+          for (let step = 1; step <= 10; step++) {
+            await new Promise((resolve) => setTimeout(resolve, ms / 10))
+            fire('pointermove', 200 + (by * step) / 10)
+          }
+          const moved = Math.abs(left() - before)
+          fire(end, 200 + by)
+          return moved
+        },
+        { part, by: dir === 'ltr' ? -distance : distance, ms, end }
+      )
+    // It follows, less what makes it a swipe.
+    const followed = await swipe('forward', 250, 1000)
+    expect(followed).toBeGreaterThan(200)
+    expect(followed).toBeLessThanOrEqual(250)
+    await expect.poll(() => seen(page)).toEqual(at(1))
+    await swipe('forward', 100, 30) // a flick
+    await expect.poll(() => seen(page)).toEqual(at(2))
+    await swipe('back', -100, 30)
+    await expect.poll(() => seen(page)).toEqual(at(1))
+    await swipe('forward', 100, 1000) // not far enough
+    await expect.poll(() => seen(page)).toEqual(at(1))
+    await swipe('forward', 100, 30, 'pointercancel') // it was up or down after all
+    await expect.poll(() => seen(page)).toEqual(at(1))
+    await swipe('back', -5, 30) // a tap, which the click answers
+    await page.waitForTimeout(300)
+    expect(await seen(page)).toEqual(at(1))
+    // At the end it gives a little, and comes back.
+    await page.evaluate(() => {
+      document.querySelector<any>('tosi-carousel')!.page = 3
+    })
+    await expect.poll(() => seen(page)).toEqual(at(3))
+    const given = await swipe('back', 150, 30)
+    expect(given).toBeGreaterThan(20)
+    expect(given).toBeLessThan(75)
+    await expect.poll(() => seen(page)).toEqual(at(3))
+  })
+
+test('the strip is drawn on its way, never first at its end', async ({
+  page,
+  baseURL,
+}) => {
+  await open(page, baseURL, 'ltr')
+  const frames = await page.evaluate(async () => {
+    const carousel = document.querySelector<any>('tosi-carousel')!
+    const at = () =>
+      carousel.getBoundingClientRect().left -
+      carousel.children[0].getBoundingClientRect().left
+    const seen: number[] = []
+    carousel.page = 1
+    while (seen.at(-1) !== 390 && seen.length < 600) {
+      await new Promise(requestAnimationFrame)
+      seen.push(Math.round(at()))
+      // Turned back halfway, it goes from where it is.
+      if (carousel.page === 1 && seen.at(-1)! > 200 && !carousel.turned) {
+        carousel.turned = true
+        carousel.page = 0
+        seen.push(Math.round(at()))
+        const turn = seen.at(-1)! - seen.at(-2)!
+        if (Math.abs(turn) > 2) return ['jumped', turn]
+        carousel.page = 1
+      }
+    }
+    return seen
+  })
+  expect(frames).toEqual([...frames].sort((a: any, b: any) => a - b))
+  expect(frames.length).toBeGreaterThan(5)
+  expect(frames.at(-1)).toBe(390)
 })
 
 for (const from of ['a dot', 'an arrow', 'the slide']) {
@@ -475,10 +691,14 @@ test('a tap is not a hover, and two quick ones are not a zoom', async ({
   await expect.poll(() => seen(page)).toEqual(at(0))
   expect(await colour()).toBe(resting[1])
 
-  for (const control of ['[part="forward"]', '[part="back"]', '.dot'])
+  for (const [control, action] of [
+    ['[part="forward"]', 'pan-y pinch-zoom'],
+    ['[part="back"]', 'pan-y pinch-zoom'],
+    ['.dot', 'manipulation'],
+  ])
     await expect(page.locator(`tosi-carousel ${control}`).first()).toHaveCSS(
       'touch-action',
-      'manipulation'
+      action
     )
   await context.close()
 })

@@ -19,6 +19,11 @@
   focus. They work from any of its controls (#5850).
 - **The keys went round from the last slide to the first with `loop` off,** and so did Back on the first slide, until
   something had moved. They stop at either end now (#5850).
+- **A drag of the carousel that began while it was moving itself sprang back under the finger.** With `auto`, or
+  just after a tap on an arrow, a script went on moving what was being dragged. A finger stops it where it is now,
+  and takes it from there (#5849).
+- **A swipe that began on one of the carousel's arrows did nothing.** An arrow answers a touch over the whole height
+  of the slide, so a thumb often starts there. The slide follows it now, and a tap is still a tap (#5849).
 - **On a phone, a tap on the carousel's controls is no longer taken for a hover.** The tapped dot stayed swollen after
   the carousel had moved on, and two quick taps on an arrow zoomed the page instead of moving two slides (#5849).
 - **The carousel's dots and arrows can be seen in the dark.** They were black at any time of day; they take the

@@ -65,7 +65,8 @@ This is a minimalist carousel component that supports the usual stuff.
   its whole slot and `--carousel-dot-hit-size` (44px) tall, so a tap that just misses a dot
   doesn't open the slide underneath. Dots sit 24px apart (`--carousel-dot-spacing`, 16px), the
   spacing WCAG 2.5.8 asks of a target smaller than 24px.
-- **A swipe is the browser's own,** and stops at the next page.
+- **A swipe is the browser's own,** and stops at the next page. It can begin on an arrow, and a finger
+  stops the carousel in the middle of a move and takes it from there.
 - **The keyboard:** ← and → do what the arrow buttons do, from any of the carousel's controls or from
   the slides, which take focus. They stop at either end unless it loops.
 - **Right to left,** the first slide is on the right, and the buttons and keys change sides with it.

@@ -66,7 +66,8 @@ This is a minimalist carousel component that supports the usual stuff.
   its whole slot and `--carousel-dot-hit-size` (44px) tall, so a tap that just misses a dot
   doesn't open the slide underneath. Dots sit 24px apart (`--carousel-dot-spacing`, 16px), the
   spacing WCAG 2.5.8 asks of a target smaller than 24px.
-- **A swipe is the browser's own,** and stops at the next page.
+- **A swipe is the browser's own,** and stops at the next page. It can begin on an arrow, and a finger
+  stops the carousel in the middle of a move and takes it from there.
 - **The keyboard:** ← and → do what the arrow buttons do, from any of the carousel's controls or from
   the slides, which take focus. They stop at either end unless it loops.
 - **Right to left,** the first slide is on the right, and the buttons and keys change sides with it.
@@ -120,6 +121,12 @@ import { localizeAt } from './locale-scope.js'
 import { textWash } from './theme-chain.js'
 
 const { button, slot, div } = elements
+
+// How far a finger goes before it is a swipe and not a tap, in px, and how fast a flick is, in px/ms.
+const SWIPE_SLOP = 8
+const FLICK_SPEED = 0.3
+// A `touch-action` for where a swipe is ours (see handleSwipe). Up and down is still the page's.
+const OURS = 'pan-y pinch-zoom'
 
 interface CarouselParts {
   [key: string]: HTMLElement
@@ -209,7 +216,7 @@ export class TosiCarousel extends withAttributes({
   private realign = () => {
     if (!this.hydrated) return
     const { scroller } = this.parts as CarouselParts
-    this.cancelAnimation()
+    this.#endMove()
     this.#width = scroller.offsetWidth
     this.#scrolled = this.page * this.#width
   }
@@ -318,6 +325,7 @@ export class TosiCarousel extends withAttributes({
       bottom: 0,
       width: vars.carouselButtonWidth,
       zIndex: 2,
+      touchAction: OURS,
     },
     ':host::part(back)': {
       insetInlineStart: 0,
@@ -449,11 +457,10 @@ export class TosiCarousel extends withAttributes({
     this.lastAutoAdvance = Date.now()
   }
 
-  // The page is the one nearest, unless it is on its way to another.
+  // The page is the one nearest.
   snapPosition = () => {
     const { scroller } = this.parts as CarouselParts
-    // On its way to one; or not shown, and so nowhere.
-    if (this.animationFrame !== null || !scroller.offsetWidth) return
+    if (!scroller.offsetWidth) return // not shown, and so nowhere
     // Resized since, and not seated again yet: where it is says nothing about the page.
     if (scroller.offsetWidth !== this.#width) {
       this.realign()
@@ -523,37 +530,122 @@ export class TosiCarousel extends withAttributes({
     )
   }
 
-  private animationFrame: number | null = null
-  private cancelAnimation(): void {
-    if (this.animationFrame !== null) cancelAnimationFrame(this.animationFrame)
-    this.animationFrame = null
-    ;(this.parts as CarouselParts).scroller.style.scrollSnapType = ''
-  }
-  animateScroll(position: number, startingPosition = -1, timestamp = 0) {
-    if (startingPosition === -1) {
-      this.cancelAnimation()
-      // The browser would put it back on a page at every step.
-      ;(this.parts as CarouselParts).scroller.style.scrollSnapType = 'none'
-      startingPosition = this.#scrolled
-      timestamp = Date.now()
-    } else {
-      const elapsed = (Date.now() - timestamp) / 1000
-      if (
-        prefersReducedMotion() ||
-        elapsed >= this.snapDuration ||
-        Math.abs(this.#scrolled - position) < 2
-      ) {
-        this.#scrolled = position
-        this.cancelAnimation()
-        return
-      }
-      this.#scrolled =
-        startingPosition +
-        this.easing(elapsed / this.snapDuration) * (position - startingPosition)
+  /*
+  The strip is ON the new page at once, and only drawn on its way there, so the browser alone moves the
+  scroll position. When a script moved it too, a finger put down in the middle of a move had the strip
+  spring back under it.
+  */
+  #move?: Animation
+  #movedAt = -Infinity
+  animateScroll(position: number): void {
+    const { scroller, grid } = this.parts as CarouselParts
+    const from = scroller.scrollLeft - this.#offset
+    this.#endMove()
+    this.#scrolled = position
+    const distance = scroller.scrollLeft - from
+    if (!distance || prefersReducedMotion() || !grid.animate) return
+    const steps = 24
+    const move = grid.animate(
+      Array.from({ length: steps + 1 }, (_, step) => ({
+        transform: `translateX(${distance * (1 - this.easing(step / steps))}px)`,
+      })),
+      this.snapDuration * 1000
+    )
+    move.onfinish = () => {
+      if (this.#move !== move) return
+      this.#endMove()
+      // `auto` is the time a slide stays, so it counts from when it gets there.
+      this.lastAutoAdvance = Date.now()
+      this.#movedAt = performance.now()
     }
-    this.animationFrame = requestAnimationFrame(() => {
-      this.animateScroll(position, startingPosition, timestamp)
-    })
+    this.#move = move
+    scroller.style.touchAction = OURS
+  }
+
+  #endMove(): void {
+    const { scroller, grid } = this.parts as CarouselParts
+    this.#move?.cancel()
+    this.#move = undefined
+    grid.style.transform = ''
+    scroller.style.touchAction = ''
+  }
+
+  // How far to the side of its place the strip is drawn.
+  get #offset(): number {
+    const { transform } = getComputedStyle(this.parts.grid)
+    return !transform || transform === 'none' ? 0 : new DOMMatrix(transform).m41
+  }
+
+  /*
+  The swipes the browser can't do. One that begins on an arrow: a thumb often does, since an arrow is
+  as tall as the slide, and it isn't in the strip. And one that catches the strip in the middle of a
+  move: the browser settles by where it is scrolled to, which isn't where it is drawn.
+  */
+  private handleSwipe = (down: PointerEvent) => {
+    if (down.pointerType === 'mouse' || !down.isPrimary) return
+    const { scroller, grid } = this.parts as CarouselParts
+    const held = down.currentTarget as HTMLElement
+    const caught = held === scroller
+    // For a moment after a move the browser may still think the next touch is ours. If not, it cancels.
+    if (caught && !this.#move && performance.now() - this.#movedAt > 50) return
+    const width = scroller.offsetWidth
+    let start: { x: number; time: number; offset: number } | undefined
+    let travel = 0
+    const begin = ({ clientX, timeStamp }: PointerEvent) => {
+      this.touched = true
+      // Where it is drawn, from the page nearest to that, wherever it was going.
+      const drawn = scroller.scrollLeft - this.#offset
+      this.#endMove()
+      this.#scrolled = Math.round(Math.abs(drawn) / width) * width
+      start = {
+        x: clientX,
+        time: timeStamp,
+        offset: scroller.scrollLeft - drawn,
+      }
+      grid.style.transform = `translateX(${start.offset}px)`
+    }
+    const move = (event: PointerEvent) => {
+      if (!start) {
+        if (Math.abs(event.clientX - down.clientX) < SWIPE_SLOP) return
+        begin(event)
+      }
+      travel = event.clientX - start!.x
+      const side = this.#rightToLeft ? 1 : -1
+      const along = (start!.offset + travel) * side
+      // Past either end it gives a little, as the strip itself does.
+      const inside = Math.max(
+        -this.#scrolled,
+        Math.min(this.lastPage * width - this.#scrolled, along)
+      )
+      const drawn = inside + (along - inside) / 3
+      grid.style.transform = `translateX(${drawn * side}px)`
+    }
+    const up = ({ type, timeStamp }: PointerEvent) => {
+      for (const [name, listener] of listeners)
+        held.removeEventListener(name, listener as EventListener)
+      if (!start) return
+      const drawn = Math.abs(scroller.scrollLeft - this.#offset) / width
+      const flicked =
+        type === 'pointerup' &&
+        Math.abs(travel) / (timeStamp - start.time || 1) > FLICK_SPEED
+      const onward = travel > 0 === this.#rightToLeft
+      const page = !flicked
+        ? Math.round(drawn)
+        : onward
+          ? Math.floor(drawn) + 1
+          : Math.ceil(drawn) - 1
+      this.animateScroll(Math.max(0, Math.min(this.lastPage, page)) * width)
+      this.touched = false
+      this.lastAutoAdvance = Date.now()
+    }
+    const listeners = [
+      ['pointermove', move],
+      ['pointerup', up],
+      ['pointercancel', up],
+    ] as const
+    for (const [name, listener] of listeners)
+      held.addEventListener(name, listener as EventListener)
+    if (caught) begin(down)
   }
 
   content = () => [
@@ -581,13 +673,15 @@ export class TosiCarousel extends withAttributes({
     if (!this.hasAttribute('role')) this.setAttribute('role', 'group')
     this.ariaRoleDescription = 'carousel'
 
-    const { back, forward, scroller, progress } = this.parts
+    const { back, forward, scroller, progress } = this.parts as CarouselParts
     back.addEventListener('click', this.back)
     forward.addEventListener('click', this.forward)
     scroller.addEventListener('scroll', this.indicateCurrent)
     progress.addEventListener('click', this.handleDotClick)
     for (const part of [back, forward, progress])
       part.addEventListener('click', this.keepKeys)
+    for (const part of [back, forward, scroller])
+      part.addEventListener('pointerdown', this.handleSwipe)
     this.shadowRoot?.addEventListener('keydown', this.handleKey)
     scroller.addEventListener('touchstart', this.handleTouch, { passive: true })
     this.addEventListener('pointerenter', this.handlePointerEnter)
@@ -620,6 +714,7 @@ export class TosiCarousel extends withAttributes({
     document.removeEventListener('visibilitychange', this.#keepTime)
     this.#keepTime()
     this.resizeObserver?.disconnect()
+    this.#endMove()
     this.hovered = this.touched = this.focusedVisibly = false
   }
 
