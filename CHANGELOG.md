@@ -26,6 +26,8 @@
 - `auto` waits while a finger is on the carousel, as it does for a mouse (#5849).
 - The carousel runs a timer only while `auto` is on and the page is showing. It ran ten times a second always
   (#5850).
+- **The dev server could refuse to start because of a browser.** One with a UDP socket (it has dozens) whose number
+  happened to be the port's was taken for a program listening there (#5460).
 - **The dependency audit said how to stop build-only packages blocking when nothing was blocking.** It says so
   only when one is, and names it (#5503).
 

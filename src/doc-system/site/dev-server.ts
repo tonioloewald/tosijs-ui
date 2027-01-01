@@ -628,7 +628,7 @@ export async function killStrayServer(
   */
   let refusal: string | null = null
 
-  const pids = await outputOf(['lsof', `-ti:${port}`, '-sTCP:LISTEN'])
+  const pids = await outputOf(['lsof', `-tiTCP:${port}`, '-sTCP:LISTEN'])
     .then((out) =>
       out
         .trim()

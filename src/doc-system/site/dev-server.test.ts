@@ -691,6 +691,29 @@ test('a port another project listens on is a refusal, and its holder is left run
   }
 })
 
+test('a UDP socket on our port number is no refusal', async () => {
+  // A browser has dozens (QUIC), and `-sTCP:LISTEN` says nothing about them.
+  const elsewhere = mkdtempSync(nodePath.join(osTmpdir(), 'udp-'))
+  const holder = Bun.spawn(
+    [
+      process.execPath,
+      '-e',
+      'const s = await Bun.udpSocket({}); console.log(s.port); setInterval(() => {}, 1000)',
+    ],
+    { cwd: elsewhere, stdout: 'pipe' }
+  )
+  try {
+    const { value } = await holder.stdout.getReader().read()
+    const port = Number(new TextDecoder().decode(value).trim())
+    expect(port).toBeGreaterThan(0)
+    expect(await killStrayServer(port)).toBe(null)
+    expect(holder.killed).toBe(false)
+  } finally {
+    holder.kill()
+    rmSync(elsewhere, { recursive: true, force: true })
+  }
+})
+
 test('a free port is no refusal', async () => {
   const probe = Bun.serve({ port: 0, fetch: () => new Response('') })
   const port = probe.port
