@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.22.3
+
+### Fixed
+
+- **A notification was hidden while an element was full screen**, a video or a 3D view, say. It shows above it
+  now, and can be closed, whether it was posted before or during. Over a `<video>` itself, or a `<canvas>` in
+  Safari, it can be read but not pressed: make the box around it full screen instead (#6240).
+
 ## 1.22.2
 
 ### Fixed

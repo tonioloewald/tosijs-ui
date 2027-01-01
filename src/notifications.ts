@@ -225,6 +225,13 @@ preview.append(
 )
 ```
 
+## In full screen
+
+It is the same for an element that is full screen: `<tosi-notification>` moves into it. A `<video>`
+shows nothing that is put in it, and nor does a `<canvas>` in Safari. Over one of those a
+notification can be read but not pressed, so make the box around it full screen, and not the video
+or the canvas itself.
+
 ## On a phone
 
 Notifications keep clear of what the system covers (the home indicator, Android's navigation
@@ -266,7 +273,7 @@ import { messageSquare } from './icons/messageSquare.js'
 import { x as xIcon } from './icons/x.js'
 import type { IconElement } from './icon-types.js'
 import { findHighestZ } from './track-drag.js'
-import { mountInModal, topModal } from './top-layer.js'
+import { inFront, mountInFront } from './top-layer.js'
 import {
   chainDuration,
   chainEasing,
@@ -625,9 +632,10 @@ export class TosiNotification extends Component {
   A modal dialog is drawn above everything in the page, and makes everything outside itself dead to
   the pointer and the keyboard, so "Couldn't save" was behind the dialog that couldn't save (#6091).
   While one is open the notes are in it, or in the one on top; when it closes, they go to the one
-  below it, or back to the page. One that opens or closes without a post moves them too.
+  below it, or back to the page. One that opens or closes without a post moves them too. An element
+  that is full screen is the same (#6240).
   */
-  private over: HTMLElement | null = null
+  private over: Element | null = null
   private following = false
 
   private place({ posting = false, reopened = false } = {}): void {
@@ -638,15 +646,14 @@ export class TosiNotification extends Component {
     this.follow(wanted)
     // Taken off the page by hand, the notes stay off it until the next one is posted.
     if (!posting && !this.isConnected && !this.over) return
-    const modal = wanted ? topModal() : null
-    if (this.parentNode === (modal ?? document.body) && !(modal && reopened))
-      return
+    const front = wanted ? inFront() : null
+    if (this.isConnected && this.over === front && !(front && reopened)) return
     // An element that is moved starts its CSS animations again, and only an arriving note fades in.
     for (const note of notes) note.style.animation = 'none'
-    this.over = modal
-    mountInModal(this, modal)
+    this.over = front
+    mountInFront(this, front)
     // This one may be in a shadow root, which the document's observer doesn't see into.
-    if (modal) this.modals?.observe(modal, OPENED_OR_CLOSED)
+    if (front) this.modals?.observe(front, OPENED_OR_CLOSED)
   }
 
   private modals = observer((changes) => {
@@ -664,15 +671,19 @@ export class TosiNotification extends Component {
     if (inAnother) this.place()
   }
 
+  private fullScreen = () => this.place({ reopened: true })
+
   private follow(on: boolean): void {
     if (on === this.following) return
     this.following = on
     if (on) {
       this.modals?.observe(document, { ...OPENED_OR_CLOSED, subtree: true })
       document.addEventListener('focusin', this.focused)
+      document.addEventListener('fullscreenchange', this.fullScreen)
     } else {
       this.modals?.disconnect()
       document.removeEventListener('focusin', this.focused)
+      document.removeEventListener('fullscreenchange', this.fullScreen)
     }
   }
 

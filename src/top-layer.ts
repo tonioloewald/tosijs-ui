@@ -111,9 +111,12 @@ function raise(element: HTMLElement): void {
   element.showPopover()
 }
 
-/** @internal The modal dialog on top, in a shadow root or not: all that can be used just now. */
-export function topModal(): HTMLElement | null {
-  // Nothing says which was opened last, but only that one can be hit, and its backdrop covers the
+/**
+ * @internal What the page is behind just now, in a shadow root or not: the modal dialog on top, or
+ * the element that is full screen. Nothing outside it can be pressed.
+ */
+export function inFront(): Element | null {
+  // Nothing says which came last, but only that one can be hit, and it or its backdrop covers the
   // window: whatever is in the middle is in it.
   // (Of the document's own window: a test's DOM may have no such globals.)
   const { innerWidth = 0, innerHeight = 0 } = document.defaultView ?? {}
@@ -130,7 +133,12 @@ export function topModal(): HTMLElement | null {
   }
   let node: Node | null = hit
   while (node) {
-    if (node instanceof HTMLElement && matches(node, 'dialog:modal'))
+    // The whole page, full screen, is still the page.
+    if (node === document.documentElement) break
+    if (
+      node instanceof Element &&
+      (matches(node, 'dialog:modal') || matches(node, ':fullscreen'))
+    )
       return node
     node =
       (node instanceof Element && node.assignedSlot) ||
@@ -140,18 +148,26 @@ export function topModal(): HTMLElement | null {
   const modals = [...document.querySelectorAll('dialog')].filter((dialog) =>
     matches(dialog, 'dialog:modal')
   )
-  return modals.at(-1) ?? null
+  if (modals.length) return modals.at(-1)!
+  const full = document.fullscreenElement
+  return full && full !== document.documentElement ? full : null
 }
 
 /**
- * @internal Put something of the page's own in `modal`, above it, or back on the page. Unlike an
- * overlay it isn't closed with the dialog: whoever put it there takes it out.
+ * @internal Put something of the page's own in `front` (see `inFront`), above it, or back on the
+ * page. Unlike an overlay it isn't closed with a dialog: whoever put it there takes it out.
  */
-export function mountInModal(
+export function mountInFront(
   element: HTMLElement,
-  modal: HTMLElement | null
+  front: Element | null
 ): void {
   element.removeAttribute('popover')
-  ;(modal ?? document.body).append(element)
-  if (modal) raise(element)
+  ;(front ?? document.body).append(element)
+  if (!front) return
+  raise(element)
+  if (element.getClientRects().length) return
+  // A video full screen shows nothing that is put in it, nor does a canvas in Safari. Above it from
+  // the page, this can be read but not pressed (#6240).
+  document.body.append(element)
+  raise(element)
 }
