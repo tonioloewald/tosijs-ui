@@ -2292,7 +2292,9 @@ under it is a `##` section of its own, its own page first; the top-level pages a
 Each link is the page's markdown copy (`/{slug}/index.md`) unless `markdownPages: false`, and
 each description is the one the page's `<head>` has (see
 [Titles and descriptions](#titles-and-descriptions-the-metadata-lint)). Hidden and `noindex`
-pages are left out.
+pages are left out. A long page's line also links the
+[list of its sections](#markdown-copies-of-pages-markdownpages), and the index says how a heading's
+id is made, so that an agent can send a person to the right place on a page.
 
 `llms.txt` is written **both** to the project root (so you can ship it in your package's
 `files`) **and** to the served output dir, so `{baseUrl}/llms.txt` resolves for
@@ -2415,6 +2417,10 @@ markdown is something none of them can misread.
 - The file is the doc's source as extracted: a `.md` file verbatim, or the joined `/*#`
   comment blocks of a source file. Wikilinks, footnotes and metadata comments are left as
   written.
+- **A page over 20 kB is also written in sections**, `/{slug}/sections/{heading-id}.md`, with a
+  list of them at `/{slug}/sections/index.md`. The part of an address after `#` never reaches the
+  server, so an agent that follows `/guide/#routing` gets the whole guide, or as much of it as its
+  tool returns. There is a file for each heading, with its subheadings, and one over 8 kB is split at those.
 - A `noindex` page gets neither the file nor the link, the same rule the sitemap applies.
   Hidden docs never reach the build at all.
 - The build writes an empty `.nojekyll` whenever this is on, whatever `host` is. GitHub
@@ -2842,7 +2848,7 @@ exports.
 | theme → static CSS (subprocess)             | `site/generate-css.ts`                                                   |
 | DOM shim for the CSS subprocess             | `site/build-dom-shim.ts`                                                 |
 | ePub (+ its child-process CLI)              | `site/epub.ts`, `site/epub-cli.ts`                                       |
-| `llms.txt`                                  | `site/make-llms-txt.ts`                                                  |
+| `llms.txt`, and a long page in sections     | `site/make-llms-txt.ts`, `site/page-sections.ts`                         |
 | build guards (bundle, output dir, examples) | `site/bundle-guard.ts`, `site/output-guard.ts`, `site/check-examples.ts` |
 | runtime component                           | `src/doc-system/` (ships in the bundle)                                  |
 

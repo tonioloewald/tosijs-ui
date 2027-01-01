@@ -10,6 +10,10 @@ Version 1.22.5.
 
 Each link below is the page's markdown. Drop `index.md` from it for the HTML page, where the examples run.
 The whole corpus, as one markdown file: https://ui.tosijs.net/llms-full.txt
+A long page also has a list of its sections, each a file of its own: read that and the
+sections you need, not the page.
+To point a person at a place on a page, add its heading's id to the page's address: the
+heading in lower case, with hyphens for spaces and no other punctuation (`#row-height`). A live example's id is that of the heading above it and `-example`.
 
 Live examples run inline on the shared page by default (not sandboxed):
 each has its own `preview` element, but they share one tosijs module, so
@@ -34,11 +38,11 @@ don't clobber each other; the `iframe` attribute isolates DOM/CSS, not state.
 - [<tosi-dialog> modal dialogs and prompts](https://ui.tosijs.net/dialog/index.md): <tosi-dialog> wraps the native <dialog> element with an OK button, a footer slot, and promise-based alert, confirm and prompt helpers.
 - [<tosi-diff> line-by-line text diff](https://ui.tosijs.net/diff/index.md): <tosi-diff> shows a unified, line-by-line diff between two strings, with removed and added lines marked, as in a code review.
 - [editable-rect](https://ui.tosijs.net/editable-rect/index.md): <tosi-editable> adds handles to an absolutely positioned element to move, resize and rotate it, with optional grid and angle snapping.
-- [<tosi-example> live code examples](https://ui.tosijs.net/component/index.md): <tosi-example> turns code blocks into live, editable examples with a preview, a console and inline tests, in JavaScript, TypeScript, HTML or CSS.
+- [<tosi-example> live code examples](https://ui.tosijs.net/component/index.md) ([its sections](https://ui.tosijs.net/component/sections/index.md)): <tosi-example> turns code blocks into live, editable examples with a preview, a console and inline tests, in JavaScript, TypeScript, HTML or CSS.
 - [<tosi-float> draggable floating panel](https://ui.tosijs.net/float/index.md): <tosi-float> is a minimally styled floating element that can be dragged, and that hides, stays or is removed when the window resizes.
 - [gamepads](https://ui.tosijs.net/gamepad/index.md): Read gamepad and WebXR controller state in a compact form (buttons, triggers, thumbsticks and touch) for games and XR scenes.
 - [<tosi-header> flex header bar](https://ui.tosijs.net/header/index.md): <tosi-header> is a flex header bar; compose it with elastic() and spacer() to place a title, links and menus where you want them.
-- [SVG icon library and composition](https://ui.tosijs.net/icons/index.md): SVG icons as element creators (icons.chevronDown()), themeable with CSS variables, with a small language for composing new icons from old.
+- [SVG icon library and composition](https://ui.tosijs.net/icons/index.md) ([its sections](https://ui.tosijs.net/icons/sections/index.md)): SVG icons as element creators (icons.chevronDown()), themeable with CSS variables, with a small language for composing new icons from old.
 - [Icon composition playground](https://ui.tosijs.net/icon-composition/index.md): Experiment with the icon composition language: stack, recolour, rotate, scale and offset icons with short suffixes on their names.
 - [iconSvg — icon markup without a DOM](https://ui.tosijs.net/icon-svg/index.md): iconSvg() returns an icon's SVG markup as a string and iconNames() lists them, with no DOM, for build scripts, server templates and ePubs.
 - [make-icon-data](https://ui.tosijs.net/make-icon-data/index.md): A build tool that turns folders of SVG files into the icon-data module behind the tosijs-ui icon system, optimizing the paths as it goes.
@@ -46,18 +50,18 @@ don't clobber each other; the `iframe` attribute isolates DOM/CSS, not state.
 - [<tosi-lottie> Lottie animation player](https://ui.tosijs.net/bodymovin-player/index.md): <tosi-lottie> plays Lottie (bodymovin) animations like an <img>: set src or json, and use the bodymovin API through its animation property.
 - [<tosi-map> Mapbox GL map](https://ui.tosijs.net/mapbox/index.md): Embed an interactive Mapbox GL map as a custom element: set the token, style and coordinates as attributes, and use the map object for the rest.
 - [<tosi-md> markdown viewer](https://ui.tosijs.net/markdown-viewer/index.md): <tosi-md> renders markdown from a src URL or from its own text, sanitizing the HTML by default, so you can show markdown anywhere on a page.
-- [Pop-up, nested and drop menus](https://ui.tosijs.net/menu/index.md): Pop up a menu anywhere with popMenu() or <tosi-menu>: nested submenus, icons, keyboard shortcuts, and drop menus that accept drags.
+- [Pop-up, nested and drop menus](https://ui.tosijs.net/menu/index.md) ([its sections](https://ui.tosijs.net/menu/sections/index.md)): Pop up a menu anywhere with popMenu() or <tosi-menu>: nested submenus, icons, keyboard shortcuts, and drop menus that accept drags.
 - [notifications](https://ui.tosijs.net/notifications/index.md): postNotification() shows stacked toast notifications: info, success, warning, error or progress, timed or persistent, newest on top.
 - [<tosi-palette> command palette](https://ui.tosijs.net/palette/index.md): <tosi-palette> is a command palette: a search field that opens a keyboard-driven modal of ranked results from sources you supply.
 - [pocket bar](https://ui.tosijs.net/pocket-bar/index.md): A pocket toolbar: a single icon at rest that expands into a bar of your controls on hover or tap, then tucks away again.
 - [popFloat](https://ui.tosijs.net/pop-float/index.md): popFloat() pops a floating element up beside a target, placing it to stay on screen, for popovers, pickers and other one-off overlays.
 - [<tosi-qr> QR codes in SVG](https://ui.tosijs.net/qr/index.md): <tosi-qr> draws text as a QR code in SVG, with error correction L to H, a logo the code still reads past, and brand colours. tosijs-ui/qr-svg needs no DOM.
-- [schema-form](https://ui.tosijs.net/schema-form/index.md): <tosi-schema-form> builds an editable, validated form from a JSON Schema, keeping its value, not the inputs, as the source of truth.
+- [schema-form](https://ui.tosijs.net/schema-form/index.md) ([its sections](https://ui.tosijs.net/schema-form/sections/index.md)): <tosi-schema-form> builds an editable, validated form from a JSON Schema, keeping its value, not the inputs, as the source of truth.
 - [<tosi-sidenav> responsive sidebar](https://ui.tosijs.net/side-nav/index.md): <tosi-sidenav> shows a sidebar beside the content when there is room and hides it behind a toggle on small screens, as iPad apps do.
 - [size-break](https://ui.tosijs.net/size-break/index.md): <tosi-sizebreak> swaps content by available size, such as a row of buttons that becomes a menu when space runs out.
 - [<tosi-sizer> resize handle](https://ui.tosijs.net/sizer/index.md): <tosi-sizer> adds a bottom-right resize handle to a fixed-size element, so readers can drag it to a new size.
 - [<tosi-splitter> resizable split](https://ui.tosijs.net/splitter/index.md): <tosi-splitter> divides the space between two flex items: drag it or use the keyboard, in a row or a column, respecting each side's minimum size.
-- [<tosi-table> virtual data table](https://ui.tosijs.net/data-table/index.md): A virtual data table for very large datasets: sortable, resizable, pinnable columns inferred from the data, keyboard navigation and row detail.
+- [<tosi-table> virtual data table](https://ui.tosijs.net/data-table/index.md) ([its sections](https://ui.tosijs.net/data-table/sections/index.md)): A virtual data table for very large datasets: sortable, resizable, pinnable columns inferred from the data, keyboard navigation and row detail.
 - [<tosi-tabs> tab panel](https://ui.tosijs.net/tab-selector/index.md): <tosi-tabs> builds a tab panel from its children's name attributes, with closeable tabs and methods to add or remove tabs.
 - [Markdown tooltips](https://ui.tosijs.net/tooltip/index.md): Replace native title tooltips with styled ones that render markdown: call initTooltips() once, then use data-tooltip or title.
 
@@ -86,7 +90,7 @@ don't clobber each other; the `iframe` attribute isolates DOM/CSS, not state.
 - [drag & drop](https://ui.tosijs.net/drag-and-drop/index.md): Make HTML5 drag and drop usable: one init() call highlights compatible drop zones as a drag starts, including zones added mid-drag.
 - [hash-state](https://ui.tosijs.net/hash-state/index.md): Key-value state in the page's URL hash: shareable, bookmarkable, and back/forward work without you writing any of it.
 - [Inline tests](https://ui.tosijs.net/inline-tests/index.md): Tests and one-line examples beside the TypeScript they test, private functions included. bun test runs them, and none of it ships.
-- [localize](https://ui.tosijs.net/localize/index.md): Localize an interface: localize() for strings, <tosi-localized> for markup, and <tosi-locale-picker> so readers can choose the language.
+- [localize](https://ui.tosijs.net/localize/index.md) ([its sections](https://ui.tosijs.net/localize/sections/index.md)): Localize an interface: localize() for strings, <tosi-localized> for markup, and <tosi-locale-picker> so readers can choose the language.
 - [makeSorter](https://ui.tosijs.net/make-sorter/index.md): Build an array sort callback from a function that returns the keys to sort by, with a direction per key, so a multi-key sort is one line.
 - [naturalCompare](https://ui.tosijs.net/natural-compare/index.md): Comparing values the way a reader expects, for sorting tables, navs and lists.
 - [Client-side router for single-page apps](https://ui.tosijs.net/router/index.md): A lightweight client-side router for single-page apps, with named parameters, hash routing, and several named views per route.
@@ -104,7 +108,7 @@ don't clobber each other; the `iframe` attribute isolates DOM/CSS, not state.
 - [Documentation System](https://ui.tosijs.net/documentation-system/index.md): tosijs-ui/site: turn markdown and doc comments into a static, pre-rendered documentation site with live, self-testing examples, an ePub and print.
 - [Adopting the doc system](https://ui.tosijs.net/adopting-the-doc-system/index.md): Your first hour with tosijs-ui/site: the minimum that works, how to tell it works, and four failures that still serve every page.
 - [One Source](https://ui.tosijs.net/one-source-every-artifact/index.md): How one corpus of doc comments and markdown becomes a static SEO site, a live playground, an ePub, a PDF and llms.txt from a single build.
-- [Doc-Site System](https://ui.tosijs.net/doc-site-system/index.md): How tosijs-ui's static, pre-rendered, hydrating documentation-site system works — and how to adopt it (tosijs-ui/site) in your own project.
+- [Doc-Site System](https://ui.tosijs.net/doc-site-system/index.md) ([its sections](https://ui.tosijs.net/doc-site-system/sections/index.md)): How tosijs-ui's static, pre-rendered, hydrating documentation-site system works — and how to adopt it (tosijs-ui/site) in your own project.
 - [doc-system](https://ui.tosijs.net/doc-system/index.md): <tosi-doc-system> hydrates pre-rendered static doc pages into a fast single-page doc browser, keeping full HTML for search engines and no-JS readers.
 - [doc-browser](https://ui.tosijs.net/doc-browser/index.md): createDocBrowser() renders a documentation corpus as a searchable browser with live, self-testing examples: a lighter alternative to Storybook.
 - [extractDocs() doc corpus extractor](https://ui.tosijs.net/docs/index.md): extractDocs() collects markdown files and doc comments from source code into one docs.json corpus, the input to the doc browser and static site.

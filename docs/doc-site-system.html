@@ -43,13 +43,13 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://ui.tosijs.net/og/index.webp" />
   <meta name="twitter:image:alt" content="Doc-Site System — tosijs-ui" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Doc-Site System","description":"How tosijs-ui's static, pre-rendered, hydrating documentation-site system works — and how to adopt it (tosijs-ui/site) in your own project.","url":"https://ui.tosijs.net/doc-site-system/","inLanguage":"en","image":"https://ui.tosijs.net/og/index.webp","dateModified":"2027-01-01T20:26:49+02:00","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Doc-Site System","description":"How tosijs-ui's static, pre-rendered, hydrating documentation-site system works — and how to adopt it (tosijs-ui/site) in your own project.","url":"https://ui.tosijs.net/doc-site-system/","inLanguage":"en","image":"https://ui.tosijs.net/og/index.webp","dateModified":"2027-01-01T20:51:56+02:00","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Documentation System","item":"https://ui.tosijs.net/documentation-system/"},{"@type":"ListItem","position":2,"name":"Doc-Site System","item":"https://ui.tosijs.net/doc-site-system/"}]}</script>
   <link rel="icon" href="favicon.svg" />
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="docs.json?v=d8c72478fc43" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
+  <tosi-doc-system docs="docs.json?v=4bac3f631866" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
   <article class="doc-content" data-doc="doc-site-system.md">
 <!--{"order":30,"title":"Doc-Site System","description":"How tosijs-ui's static, pre-rendered, hydrating documentation-site system works — and how to adopt it (tosijs-ui/site) in your own project.","parent":"Documentation System"}-->
 
@@ -2405,7 +2405,9 @@ under it is a <code>##</code> section of its own, its own page first; the top-le
 Each link is the page&#39;s markdown copy (<code>/{slug}/index.md</code>) unless <code>markdownPages: false</code>, and
 each description is the one the page&#39;s <code>&lt;head&gt;</code> has (see
 <a href="#titles-and-descriptions-the-metadata-lint">Titles and descriptions</a>). Hidden and <code>noindex</code>
-pages are left out.</p>
+pages are left out. A long page&#39;s line also links the
+<a href="#markdown-copies-of-pages-markdownpages">list of its sections</a>, and the index says how a heading&#39;s
+id is made, so that an agent can send a person to the right place on a page.</p>
 <p><code>llms.txt</code> is written <strong>both</strong> to the project root (so you can ship it in your package&#39;s
 <code>files</code>) <strong>and</strong> to the served output dir, so <code>{baseUrl}/llms.txt</code> resolves for
 crawlers/agents. <code>llms-full.txt</code> is the whole indexed corpus as one markdown file, in the same
@@ -2515,6 +2517,10 @@ markdown is something none of them can misread.</p>
 <li>The file is the doc&#39;s source as extracted: a <code>.md</code> file verbatim, or the joined <code>/*#</code>
 comment blocks of a source file. Wikilinks, footnotes and metadata comments are left as
 written.</li>
+<li><strong>A page over 20 kB is also written in sections</strong>, <code>/{slug}/sections/{heading-id}.md</code>, with a
+list of them at <code>/{slug}/sections/index.md</code>. The part of an address after <code>#</code> never reaches the
+server, so an agent that follows <code>/guide/#routing</code> gets the whole guide, or as much of it as its
+tool returns. There is a file for each heading, with its subheadings, and one over 8 kB is split at those.</li>
 <li>A <code>noindex</code> page gets neither the file nor the link, the same rule the sitemap applies.
 Hidden docs never reach the build at all.</li>
 <li>The build writes an empty <code>.nojekyll</code> whenever this is on, whatever <code>host</code> is. GitHub
@@ -2981,8 +2987,8 @@ exports.</p>
 <td><code>site/epub.ts</code>, <code>site/epub-cli.ts</code></td>
 </tr>
 <tr>
-<td><code>llms.txt</code></td>
-<td><code>site/make-llms-txt.ts</code></td>
+<td><code>llms.txt</code>, and a long page in sections</td>
+<td><code>site/make-llms-txt.ts</code>, <code>site/page-sections.ts</code></td>
 </tr>
 <tr>
 <td>build guards (bundle, output dir, examples)</td>

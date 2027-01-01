@@ -1,0 +1,26 @@
+# table: its sections
+
+The page, https://ui.tosijs.net/data-table/, is 49 kB of markdown. Each section is a file of its own here.
+
+- [table](table.md) (5 kB)
+  - [`ColumnOptions`](columnoptions.md) (under 1 kB)
+  - [Column value types](column-value-types.md) (2 kB)
+  - [Pinned Columns and Rows](pinned-columns-and-rows.md) (6 kB)
+  - [Selection](selection.md) (2 kB)
+  - [Row Access](row-access.md) (under 1 kB)
+  - [How many rows can it show? (`maxVisibleRows`)](how-many-rows-can-it-show-maxvisiblerows.md) (3 kB)
+  - [Editing](editing.md) (4 kB)
+  - [Sorting](sorting.md) (under 1 kB)
+  - [Row Grouping](row-grouping.md) (1 kB)
+    - [`visibleGroupedRowIds`](visiblegroupedrowids.md) (under 1 kB)
+    - [`nonRepeatingGroupedRowCells`](nonrepeatinggroupedrowcells.md) (2 kB)
+    - [`rowGroupCounts` — how much of each group is showing](rowgroupcounts--how-much-of-each-group-is-showing.md) (2 kB)
+    - [Example](example.md) (6 kB)
+  - [Hiding (and Showing) Columns](hiding-and-showing-columns.md) (under 1 kB)
+  - [Reordering Columns](reordering-columns.md) (under 1 kB)
+  - [Column Width](column-width.md) (5 kB)
+  - [Row Detail](row-detail.md) (6 kB)
+  - [Row Height](row-height.md) (under 1 kB)
+  - [Scroll Stability](scroll-stability.md) (2 kB)
+  - [Styling](styling.md) (under 1 kB)
+  - [Localization](localization.md) (under 1 kB)

@@ -7,6 +7,7 @@ import { flatten, stripDocMeta } from '../book-html.js';
 import { liveFenceLanguages } from './build-warnings.js';
 import { pageDescription } from './page-metadata.js';
 import { docDescription } from '../render.js';
+import { pageSections } from './page-sections.js';
 const SRC = 'src';
 const DIST = 'dist';
 function extractTitle(text) {
@@ -44,6 +45,16 @@ export function entriesFromCorpus(corpus, meta) {
     const slugMap = buildSlugMap(corpus);
     return inNavOrder(corpus).map(({ doc, section }) => {
         const link = siteUrl(meta, pathForSlug(slugMap[doc.filename]));
+        const copies = meta.markdownPages === false
+            ? undefined
+            : link.endsWith('/')
+                ? link
+                : `${link}/`;
+        const inSections = copies &&
+            pageSections(doc.text ?? '', {
+                policy: meta.liveExamples ?? 'auto',
+                title: doc.title,
+            }).length > 0;
         return {
             // The <title> a search result shows names the page better than a terse nav label.
             // …without the project suffix every headTitle repeats (#3867).
@@ -52,9 +63,8 @@ export function entriesFromCorpus(corpus, meta) {
             // would repeat the summary on every line.
             description: pageDescription({ ...doc, title: doc.title }).text,
             link,
-            markdown: meta.markdownPages === false
-                ? undefined
-                : `${link.endsWith('/') ? link : link + '/'}index.md`,
+            markdown: copies && `${copies}index.md`,
+            sections: inSections ? `${copies}sections/index.md` : undefined,
             section,
         };
     });
@@ -153,6 +163,17 @@ export function generateLlmsTxt(outputPath, meta = {}, corpus) {
             ...(meta.baseUrl
                 ? [`The whole corpus, as one markdown file: ${fullTxtUrl(meta)}`]
                 : []),
+            ...(entries.some((entry) => entry.sections)
+                ? [
+                    'A long page also has a list of its sections, each a file of its own: read that and the',
+                    'sections you need, not the page.',
+                ]
+                : []),
+            "To point a person at a place on a page, add its heading's id to the page's address: the",
+            'heading in lower case, with hyphens for spaces and no other punctuation (`#row-height`).' +
+                (hasLiveExamples
+                    ? " A live example's id is that of the heading above it and `-example`."
+                    : ''),
             '',
         ]
         : [];
@@ -188,6 +209,7 @@ export function generateLlmsTxt(outputPath, meta = {}, corpus) {
         }
         const url = (markdownLinks && entry.markdown) || entry.link;
         lines.push(`- [${linkText(entry.title)}](${url})` +
+            (entry.sections ? ` ([its sections](${entry.sections}))` : '') +
             (entry.description ? `: ${oneLine(entry.description)}` : ''));
     }
     lines.push('', LLMS_TXT_MARK_LINE, '');

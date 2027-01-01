@@ -20,6 +20,8 @@ interface LlmsEntry {
     link: string;
     /** the page's markdown copy, when the site writes one */
     markdown?: string;
+    /** the list of the page's sections, for one long enough to be written in them (#6358) */
+    sections?: string;
     /** the nav section this page sits in (its top-level ancestor), '' at the top level */
     section?: string;
 }
