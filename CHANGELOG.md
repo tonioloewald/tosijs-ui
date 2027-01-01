@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.22.7 (unreleased)
+
+- **On an iPhone, the tests running in the background no longer bring up the keyboard or move the page you are reading.**
+  With a page's tests on, the hidden frame that runs the other pages' examples took the keyboard to half the screen and
+  scrolled the page by hundreds of pixels (#5639). Safari on a Mac scrolled too. In that frame,
+  `scrollIntoView()` is never smooth now, and a field has `inputmode="none"` while it is focused.
+
 ## 1.22.6
 
 ### New

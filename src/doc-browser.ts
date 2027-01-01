@@ -155,6 +155,7 @@ import { highlightBlocks } from './doc-system/highlight.js'
 import { examplePolicy } from './live-example/insert-examples.js'
 import { collectCodeTokens } from './doc-system/code-fences.js'
 import { copyClickedLink } from './doc-system/copy-link.js'
+import { quietTestFrame } from './doc-system/quiet-test-frame.js'
 import {
   isExampleView,
   isLiveFence,
@@ -2779,15 +2780,7 @@ export function createDocBrowser(options: DocBrowserOptions): HTMLElement {
   const searchParams = new URLSearchParams(window.location.search)
   const isTestFrame = !memoryRouting && searchParams.get('_testMode') === '1'
   const testFrameFilename = isTestFrame ? filenameFromLocation() : null
-  /*
-  A frame's history is part of the reader's Back button, so an example that pushes an entry (crud
-  opening a record) gave them a step that moves nothing they can see. In a test frame a push
-  replaces instead. A doc test there can't step back through its own pushes.
-  */
-  if (isTestFrame && window.parent !== window) {
-    window.history.pushState = (...entry) =>
-      window.history.replaceState(...entry)
-  }
+  if (isTestFrame && window.parent !== window) quietTestFrame(window)
 
   // Listen for test completion events
   container.addEventListener('testcomplete', ((event: CustomEvent) => {
