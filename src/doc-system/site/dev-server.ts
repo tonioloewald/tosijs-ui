@@ -2504,9 +2504,9 @@ export async function devServer(
       cookieMayWrite(auth, held)
     )
       return handle(request, srv)
-    const keyed = await sessionForKey(request, true, (held) =>
+    const keyed = await sessionForKey(request, true, (keyOpts) =>
       globalKeyRefresh(request, {
-        ...held,
+        ...keyOpts,
         viaTunnel: true,
         host: request.headers.get('host') ?? '',
       })
@@ -2736,8 +2736,8 @@ export async function devServer(
     none of them has to know about keys. A link in the URL is left to the link exchange.
     */
     if (!linkToken) {
-      const keyed = await sessionForKey(request, viaTunnel, (held) =>
-        globalKeyExchange(request, { ...held, viaTunnel })
+      const keyed = await sessionForKey(request, viaTunnel, (keyOpts) =>
+        globalKeyExchange(request, { ...keyOpts, viaTunnel })
       )
       if (keyed) {
         console.log(`🔓 ${keyed.grant} session issued for a key or link pass`)
