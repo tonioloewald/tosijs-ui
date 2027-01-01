@@ -328,3 +328,41 @@ test('the Docs link carries basePath (#4375)', () => {
   expect(text).toContain('- Docs: https://user.github.io/project/')
   expect(text).not.toContain('github.io//')
 })
+
+describe('a long page (#6358)', () => {
+  const long = [
+    ...corpus,
+    {
+      filename: 'manual.md',
+      title: 'Manual',
+      text: '# Manual\n\n' + '## Part\n\nwords words\n\n'.repeat(1200),
+      description: 'All of it.',
+    },
+  ]
+  const index = (meta: Record<string, unknown>, docs: any[] = long): string => {
+    const out = join(mkdtempSync(join(tmpdir(), 'llms-')), 'llms.txt')
+    generateLlmsTxt(out, { baseUrl: 'https://x.dev', ...meta }, docs)
+    return readFileSync(out, 'utf8')
+  }
+
+  test('links the list of its sections, and only a long one does', () => {
+    const text = index({})
+    expect(text).toContain(
+      '- [Manual](https://x.dev/manual/index.md) ([its sections](https://x.dev/manual/sections/index.md)): All of it.'
+    )
+    expect(text.match(/\[its sections\]/g)).toHaveLength(1)
+    expect(text).toContain('A long page also has a list of its sections')
+    expect(index({}, corpus)).not.toContain('sections')
+  })
+
+  test('has none when the site writes no markdown copies', () => {
+    expect(index({ markdownPages: false })).not.toContain('sections')
+  })
+
+  test('the index says how an id is made, and of an example only where there are some', () => {
+    expect(index({})).toContain('(`#row-height`)')
+    expect(index({})).not.toContain('`-example`')
+    const live = { ...corpus[1], text: '# b\n\n```js\nlet a\n```\n' }
+    expect(index({}, [live])).toContain('`-example`')
+  })
+})

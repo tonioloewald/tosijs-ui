@@ -43,6 +43,7 @@ import {
 } from '../render.js'
 import { accessibilityFindings, findingLine } from './a11y-report.js'
 import { pageDescription } from './page-metadata.js'
+import { pageSections, sectionFiles } from './page-sections.js'
 import { imageSize } from './image-size.js'
 import {
   bareNameLinks,
@@ -912,6 +913,16 @@ export async function generateSite(
     // The page's own source, for readers that want text rather than a page.
     if (hasMarkdownPage(doc, config)) {
       await Bun.write(`${dir}/index.md`, doc.text.trimEnd() + '\n')
+      const sections = pageSections(doc.text, {
+        policy: config.liveExamples ?? 'auto',
+        accessible: !!config.accessibility,
+        title: doc.title,
+      })
+      if (sections.length) {
+        const url = siteUrl(config, pathForSlug(slug))
+        for (const [name, text] of sectionFiles(sections, doc.title, url))
+          await Bun.write(`${dir}/sections/${name}`, text)
+      }
     }
     count += 1
   }

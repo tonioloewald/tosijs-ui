@@ -361,6 +361,41 @@ describe('bare-name links under strict', () => {
   })
 })
 
+test('a long page is written in sections too, beside its markdown (#6358)', async () => {
+  const text =
+    '# Manual\n\n## Water\n\n' +
+    'wet '.repeat(3000) +
+    '\n\n## Fire\n\n' +
+    'hot '.repeat(3000)
+  const docs = ['manual.md', 'quiet.md', 'short.md'].map((filename) => ({
+    filename,
+    title: filename,
+    path: filename,
+    text: filename === 'short.md' ? '# Short\n\n## A\n' : text,
+    noindex: filename === 'quiet.md',
+  }))
+  const dir = `${tmpdir()}/tosi-sections-${Math.floor(performance.now() * 1000)}`
+  try {
+    await generateSite({
+      docs,
+      outputDir: dir,
+      projectName: 'T',
+      baseUrl: 'https://x.dev',
+    } as any)
+    const list = await Bun.file(`${dir}/manual/sections/index.md`).text()
+    expect(list).toContain('- [Fire](fire.md) (12 kB)')
+    expect(await Bun.file(`${dir}/manual/sections/fire.md`).text()).toStartWith(
+      'From https://x.dev/manual/#fire\n\n## Fire\n\nhot hot'
+    )
+    for (const page of ['quiet', 'short'])
+      expect(await Bun.file(`${dir}/${page}/sections/index.md`).exists()).toBe(
+        false
+      )
+  } finally {
+    await Bun.$`rm -rf ${dir}`.nothrow().quiet()
+  }
+})
+
 // The way a repo's files link to each other for GitHub (#6232).
 describe('links between markdown files', () => {
   const doc = (path: string, text: string) => ({

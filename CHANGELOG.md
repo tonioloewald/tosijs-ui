@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.22.6 (unreleased)
+
+### New
+
+- **An agent can read one section of a long page.** A page over 20 kB also comes in pieces, one markdown file for each
+  heading, and `llms.txt` links the list of them. Agents whose tool cuts long files off answered 10 of 10 questions
+  about our longest pages with it, and 3 of 10 without (#6358).
+- **`llms.txt` says how a heading's or a live example's id is made,** so an agent can send a person to the right place
+  on a page (#6358).
+
 ## 1.22.5
 
 Three entries are marked **BREAKING**, and this is still a patch. Two can turn a build or a test run red, but only over
