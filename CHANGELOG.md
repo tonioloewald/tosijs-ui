@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.22.7 (unreleased)
+## 1.22.7
 
 - **On an iPhone, the tests running in the background no longer bring up the keyboard or move the page you are reading.**
   With a page's tests on, the hidden frame that runs the other pages' examples took the keyboard to half the screen and
@@ -12,6 +12,9 @@
   `button { touch-action: manipulation }`; a doc site's have it (#6291).
 - **On a phone, a control no longer stays lit after you tap it.** Hover styles are for a pointer that hovers, now. A menu
   item stays lit while its submenu is open (#6291).
+- **On a phone, a submenu stays on the screen.** It opened beside its item even where there was no room, and up to half of
+  it was over the edge. Now it goes under the item, as far across as it has to. So does any `popFloat()` with
+  `position: 'side'`; with room beside the target, nothing has moved (#6384).
 
 ## 1.22.6
 

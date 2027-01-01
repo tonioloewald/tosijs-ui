@@ -148,6 +148,9 @@ export type FloatPosition =
 | 'auto'
 ```
 
+`'side'` is beside the target, on whichever side is the wider. On a phone that can be too narrow, and
+the float then goes under the target, as far across as it has to.
+
 ## Draggable
 
 Sometimes it's nice to have popup palettes and modeless dialogs the user can drag away.
@@ -326,6 +329,7 @@ export const popFloat = (options: PopFloatOptions): TosiFloat => {
   const lang = scopedLocale(target)
   if (lang !== undefined && !float.hasAttribute('lang')) float.lang = lang
   mountOverlay(float, target)
+  if (position === 'side') keepBesideOnScreen(float, target)
   return float
 }
 
@@ -370,6 +374,7 @@ export const positionFloat = (
   const cy = top + height * 0.5
   const w = window.innerWidth
   const h = window.innerHeight
+  const beside = position === 'side'
   if (position === 'side') {
     position = ((cx < w * 0.5 ? 'e' : 'w') +
       (cy < h * 0.5 ? 's' : 'n')) as FloatPosition
@@ -442,6 +447,32 @@ export const positionFloat = (
   const { maxWidth, maxHeight } = roomOnScreen(element, w, h)
   element.style.setProperty('--max-height', `${maxHeight.toFixed(2)}px`)
   element.style.setProperty('--max-width', `${maxWidth.toFixed(2)}px`)
+  if (beside && element instanceof TosiFloat && element.isConnected)
+    keepBesideOnScreen(element, target)
+}
+
+const EDGE = 4
+
+/*
+A phone has no room beside a menu's item, on either side, and a submenu there ran off the edge with
+the ends of its captions (#6384). It slides back until it fits, and goes under the item, not over it,
+so what it belongs to stays in sight. It needs its size, so it comes once the float is in the page.
+*/
+function keepBesideOnScreen(float: TosiFloat, target: HTMLElement): void {
+  const { left, right, width } = float.getBoundingClientRect()
+  // The page's width and not the visible one: a float doesn't move as a zoomed page is panned.
+  const pageWidth = document.documentElement.clientWidth
+  if (!width || (left >= 0 && right <= pageWidth)) return
+  const from = target.getBoundingClientRect()
+  const { style } = float
+  const h = window.innerHeight
+  style.right = ''
+  style.left = `${Math.max(EDGE, Math.min(left, pageWidth - EDGE - width)).toFixed(2)}px`
+  if (style.top) style.top = `${from.bottom.toFixed(2)}px`
+  else style.bottom = `${(h - from.top).toFixed(2)}px`
+  const { maxWidth, maxHeight } = roomOnScreen(float, window.innerWidth, h)
+  style.setProperty('--max-height', `${maxHeight.toFixed(2)}px`)
+  style.setProperty('--max-width', `${maxWidth.toFixed(2)}px`)
 }
 
 /*
