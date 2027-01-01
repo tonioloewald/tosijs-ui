@@ -1655,3 +1655,20 @@ gap, recorded rather than hidden.
 - **The dev server switched itself off while the checklist waited** (#6272), after eight idle hours. The owner
   would have found a dead link.
 - Checklist 5 of 5. Dry run, tag, publish, and approval each worked the first time. `dist/` identical to the tag.
+
+## 1.22.3 (2027-01-01) — the carousel under a finger, and notifications in full screen
+
+- **Four rounds of a checklist, and the owner was right each time.** "It snaps back constantly" came after every test was
+  green. They saw one page load that worked well among bad ones, and asked if the event belonged to some other
+  container. It did: the dev site's own hidden test frame.
+- **The cause was written down wrong once.** "A frame with a scroller in it" fitted every run on the docs page. A bare
+  page with none of our code, and one thing changed at a time, showed it is anything composited with a negative
+  `z-index` (#6300, for WebKit). The notes were corrected before the release.
+- **A test page that works isn't the page the reader is on.** Eighteen good drags on a page of ours were reported as
+  proof. The docs page had the fault all along, and a film of it was misread.
+- **safaridriver's drags are false in the Simulator,** and a plain scroller snaps back under them too. An XCUITest drags
+  like a finger.
+- **CI failed once, on Linux only.** Chromium starts there with the mouse at 0,0, over the carousel the test had put in
+  that corner, and `auto` waits under a mouse. CI's own recording showed the hovered arrow.
+- **`tsconfig.tests.json` wasn't among the lanes run by hand.** release-doctor caught a type error in a test.
+- Dry run, tag, publish, and approval each worked the first time. `dist/` identical to the tag.
