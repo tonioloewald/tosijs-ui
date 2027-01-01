@@ -25,6 +25,7 @@ import {
   resolveParent,
   siteUrl,
   slugForPath,
+  relativeDocLink,
   wikilinkTargets,
 } from '../routing.js'
 import { buildNavTree, NavNode } from '../nav-tree.js'
@@ -1258,6 +1259,7 @@ export async function buildEpub(
           accessible: !!config.accessibility,
           title: doc.title,
           policy: livePolicy,
+          docLink: (href) => relativeDocLink(corpus, doc.path, href),
         }),
         'none'
       ),

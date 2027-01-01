@@ -207,6 +207,43 @@ test('buildEpub binds local images into the zip and the manifest', async () => {
   }
 })
 
+test('a link from one markdown file to another opens its chapter (#6232)', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'epub-mdlink-'))
+  try {
+    const corpus = path.join(dir, 'docs.json')
+    fs.writeFileSync(
+      corpus,
+      JSON.stringify([
+        {
+          filename: 'README.md',
+          title: 'Home',
+          text: '# Home\n\n[Soup](docs/recipes.md#soup)',
+          path: 'README.md',
+        },
+        {
+          filename: 'recipes.md',
+          title: 'Recipes',
+          text: '# Recipes\n\n## Soup\n\n[back](../README.md)',
+          path: 'docs/recipes.md',
+        },
+      ])
+    )
+    const out = path.join(dir, 'book.epub')
+    await buildEpub(
+      { name: 'Linked Book', outputDir: dir, docsJson: corpus } as any,
+      { output: out }
+    )
+    const unzipped = path.join(dir, 'unzipped')
+    Bun.spawnSync(['unzip', '-o', '-q', out, '-d', unzipped])
+    const chapter = (name: string) =>
+      fs.readFileSync(path.join(unzipped, 'OEBPS', name), 'utf8')
+    expect(chapter('index.xhtml')).toContain('href="recipes.xhtml#soup"')
+    expect(chapter('recipes.xhtml')).toContain('href="index.xhtml"')
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
 /*
 A book whose figure is missing is a broken book: under `strict` that fails the build, through the
 real child entry point the build uses (#3519). Without `strict` it warns and the book is still made.

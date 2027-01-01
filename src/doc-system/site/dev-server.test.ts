@@ -698,7 +698,18 @@ test('a UDP socket on our port number is no refusal', async () => {
     [
       process.execPath,
       '-e',
-      'const s = await Bun.udpSocket({}); console.log(s.port); setInterval(() => {}, 1000)',
+      // A number no program listens on: Firefox's updater once had the one UDP gave us.
+      `for (;;) {
+        const tcp = Bun.serve({ port: 0, fetch: () => new Response('') })
+        const { port } = tcp
+        await tcp.stop(true)
+        try {
+          await Bun.udpSocket({ port })
+          console.log(port)
+          break
+        } catch {}
+      }
+      setInterval(() => {}, 1000)`,
     ],
     { cwd: elsewhere, stdout: 'pipe' }
   )

@@ -17,6 +17,17 @@
   an id of your own on the fence still wins. CSS or a script of yours that selects `#example-3` needs the new id
   (#6338).
 
+### Fixed
+
+- **Links between your markdown files work on the site,** as they do on GitHub: `[Recipes](docs/recipes.md)` in a
+  README goes to that page, where it used to be a 404 that nothing reported. The build names one that leads to no page,
+  and `strict` fails on it (#6232).
+- **A `?file.md` link works on a page opened without its trailing slash** (`/menu`, not `/menu/`) and on an alias. In
+  the page's HTML it pointed inside the page itself (`/menu/data-table/`), for readers without JavaScript, crawlers,
+  and agents (#6232).
+- **An `@example` after a sentence runs as a test,** as in `/** Euros in cents. @example cents(1.5) // 150 */`. Editors
+  show it as an example, and nothing said it was never checked, so one that was wrong all along now fails (#6282).
+
 ## 1.22.4
 
 ### New

@@ -177,3 +177,41 @@ test('memory routing resolves links against its own corpus, whatever the host pa
   expect(result.shown).toBe('Inner table')
   expect(page.url()).toBe(before)
 })
+
+test('a link to another markdown file, as GitHub follows it, opens its page (#6232)', async ({
+  page,
+}) => {
+  await page.goto('/readme/')
+  await page.waitForFunction(() => (window as any).xinjsui?.createDocBrowser)
+  await page.evaluate(() => {
+    const browser = (window as any).xinjsui.createDocBrowser({
+      docs: [
+        {
+          filename: 'README.md',
+          title: 'Home',
+          path: 'README.md',
+          text: '# Home\n\n[Recipes](docs/recipes.md)',
+        },
+        {
+          filename: 'recipes.md',
+          title: 'Recipes',
+          path: 'docs/recipes.md',
+          text: '# Recipes\n\n[Back](../README.md)',
+        },
+      ],
+      projectName: 'probe',
+      routing: 'memory',
+    })
+    browser.id = 'embedded'
+    browser.style.cssText =
+      'position:fixed;inset:0;z-index:9999;background:#fff'
+    document.body.append(browser)
+  })
+  const url = page.url()
+  const content = page.locator('#embedded .doc-content')
+  await content.getByRole('link', { name: 'Recipes' }).click()
+  await expect(content.locator('h1')).toHaveText('Recipes')
+  await content.getByRole('link', { name: 'Back' }).click()
+  await expect(content.locator('h1')).toHaveText('Home')
+  expect(page.url()).toBe(url)
+})

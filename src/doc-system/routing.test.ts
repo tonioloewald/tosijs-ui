@@ -4,6 +4,7 @@ import {
   pathForSlug,
   legacyQueryPath,
   rewriteDocLinks,
+  relativeDocLink,
   filenameForPath,
 } from './routing.js'
 
@@ -114,4 +115,42 @@ test('filenameForPath: an alias opens its page, and never takes a page’s own p
   expect(filenameForPath('/readme/', slugMap)).toBe('')
   expect(filenameForPath('/guide/', slugMap, { guide: '' })).toBe('guide.md')
   expect(filenameForPath('/constructor/', slugMap, {})).toBe('')
+})
+
+test('rewriteDocLinks keeps the #heading of a link', () => {
+  expect(
+    rewriteDocLinks('<a href="?foo.ts#a-part">x</a>', (name) =>
+      slugMap[name] === undefined ? null : pathForSlug(slugMap[name])
+    )
+  ).toBe('<a href="/foo/#a-part">x</a>')
+})
+
+test('a link between markdown files is followed from the file it is in (#6232)', () => {
+  const files = [
+    { filename: 'README.md', path: 'README.md' },
+    { filename: 'recipes.md', path: './docs/recipes.md' },
+    { filename: 'my notes.md', path: 'docs/deep/my notes.md' },
+  ]
+  const from = (path: string | undefined, href: string) =>
+    relativeDocLink(files, path, href)
+  expect(from('README.md', 'docs/recipes.md')).toBe('?recipes.md')
+  expect(from('README.md', './docs/recipes.md#soup')).toBe('?recipes.md#soup')
+  expect(from('docs/recipes.md', '../README.md')).toBe('?README.md')
+  expect(from('docs/recipes.md', 'deep/my%20notes.md')).toBe('?my%20notes.md')
+  expect(from('docs/deep/my notes.md', '../recipes.md')).toBe('?recipes.md')
+  // Not a page here, though one has that file name.
+  expect(from('README.md', 'recipes.md')).toBe(null)
+  expect(from('README.md', '../../docs/recipes.md')).toBe(null)
+  // Other kinds of link.
+  for (const href of [
+    'https://example.test/docs/recipes.md',
+    '//example.test/docs/recipes.md',
+    '/docs/recipes.md',
+    '?recipes.md',
+    '#recipes.md',
+    'docs/recipes.txt',
+    'mailto:someone@example.test?body=docs/recipes.md',
+  ])
+    expect(from('README.md', href)).toBe(null)
+  expect(from(undefined, 'docs/recipes.md')).toBe(null)
 })

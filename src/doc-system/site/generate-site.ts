@@ -27,6 +27,7 @@ import {
   aliasProblems,
   buildSlugMap,
   pathForSlug,
+  relativeDocLink,
   rewriteDocLinks,
   siteUrl,
   withBase,
@@ -47,6 +48,7 @@ import {
   bareNameLinks,
   deadInPageAnchors,
   missingWikilinks,
+  relativeMarkdownLinks,
   misconfigured,
 } from './build-warnings.js'
 
@@ -462,34 +464,34 @@ async function pageHtml(
     image.startsWith('/') && !image.startsWith('//') && config.outputDir
       ? imageSize(`${config.outputDir}${image}`)
       : undefined
-  // Rewrite legacy `?filename` content links to clean `/slug/` paths so the
-  // static HTML is correct for no-JS readers and crawlers (the doc-browser also
-  // does this client-side after hydration).
-  const rendered = rewriteDocLinks(
-    await highlightHtml(
-      renderDocMarkdown(doc.text, {
-        bakes: bakes?.get(doc.filename),
-        wikilinks,
-        accessible: !!config.accessibility,
-        title: doc.title,
-        policy: config.liveExamples ?? 'auto',
-      }),
-      // The SAME policy the client will apply, so the build and the browser agree about
-      // which blocks are live examples and which are static code to highlight.
-      config.liveExamples ?? 'auto'
-    ),
-    (filename) =>
-      slugMap[filename] !== undefined
-        ? relativeUrl(depth, pathForSlug(slugMap[filename]))
-        : null
+  const rendered = await highlightHtml(
+    renderDocMarkdown(doc.text, {
+      bakes: bakes?.get(doc.filename),
+      wikilinks,
+      accessible: !!config.accessibility,
+      title: doc.title,
+      policy: config.liveExamples ?? 'auto',
+      docLink: (href) => relativeDocLink(config.docs, doc.path, href),
+    }),
+    // The SAME policy the client will apply, so the build and the browser agree about
+    // which blocks are live examples and which are static code to highlight.
+    config.liveExamples ?? 'auto'
   )
   // A copy anywhere but the page's own path (an alias, or `/slug` with no slash): what the
   // author wrote relative to that path must still reach the same file (a README's
   // `img/logo.png` is /img/logo.png, not /readme/img/logo.png).
-  const body =
+  const placed =
     at === own && depth === pageDepth(own)
       ? rendered
       : rebaseRelativeRefs(rendered, pathForSlug(own), depth)
+  // `?filename` links become clean `/slug/` paths, for no-JS readers and crawlers (the
+  // doc-browser does this too, after hydration). Last: they are written for `depth`, and
+  // rebasing them again sent `/menu` to /menu/data-table/.
+  const body = rewriteDocLinks(placed, (filename) =>
+    slugMap[filename] !== undefined
+      ? relativeUrl(depth, pathForSlug(slugMap[filename]))
+      : null
+  )
   const nav = navHtml(config.docs, slugMap, doc.filename, depth)
   const navbar = linkListHtml('doc-navbar', config.navbarLinks)
 
@@ -853,6 +855,7 @@ export async function generateSite(
   const deadAnchors: string[] = []
   const bareLinks: string[] = []
   const danglingWikilinks: string[] = []
+  const unpublished: { doc: Doc; dir: string; href: string }[] = []
   const a11yFindings: string[] = []
   for (const doc of docs) {
     const slug = slugMap[doc.filename]
@@ -862,7 +865,10 @@ export async function generateSite(
       accessible: !!config.accessibility,
       title: doc.title,
       policy: config.liveExamples ?? 'auto',
+      docLink: (href) => relativeDocLink(docs, doc.path, href),
     })
+    for (const href of relativeMarkdownLinks(rendered))
+      unpublished.push({ doc, dir, href })
     const dead = deadInPageAnchors(rendered)
     // On the root page (`/`) a bare name resolves to `/name`, which works; elsewhere it does not.
     const bare = slug === '' ? [] : bareNameLinks(rendered)
@@ -980,6 +986,20 @@ export async function generateSite(
         `    or its title; write [[slug|label]] to link one by file name, and an ordinary\n` +
         `    [label](/path/) for anything that is not a doc page (a static file or app):\n` +
         `${danglingWikilinks.join('\n')}\n`
+    )
+  }
+  // Not a page here; but the site may serve that file all the same (a static `.md`).
+  const nowhere = unpublished.filter(
+    ({ dir, href }) => !existsSync(`${dir}/${href.replace(/#.*$/, '')}`)
+  )
+  if (nowhere.length) {
+    misconfigured(
+      config.strict,
+      `\n⚠️  Links to markdown files that are not pages of this site, so they lead nowhere.\n` +
+        `    Publish the file (docPaths), or link to it in full (https://…):\n` +
+        `${nowhere
+          .map(({ doc, href }) => `    ${doc.path || doc.filename}: ${href}`)
+          .join('\n')}\n`
     )
   }
   if (bareLinks.length) {

@@ -17,7 +17,8 @@ export interface InlineExample {
 }
 
 const DOC_COMMENT = /^[ \t]*\/\*\*(?!\/)[\s\S]*?\*\//gm
-const EXAMPLE_LINE = /^\s*(?:\/\*\*|\*)?\s*@example\s+(.*?)\s*(?:\*\/)?\s*$/
+// After a sentence too, where editors also take it for an example (#6282).
+const EXAMPLE_LINE = /^(?:.*?\s)?@example\s+(.*?)\s*(?:\*\/)?\s*$/
 const COMMENT_START = /\s\/\/\s*(?:=>\s*)?/g
 
 const STRINGS =

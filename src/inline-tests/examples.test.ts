@@ -23,6 +23,20 @@ describe('one-line examples in doc comments', () => {
     ])
   })
 
+  test('after a sentence on the same line (#6282)', () => {
+    const source = [
+      `/** Twice as much. @example double(2) // 4 */`,
+      `/**`,
+      ` * Mail me@example.com. Write \`@example double(3) // 7\` for a test.`,
+      ` * Half of it. @example half(4) // 2`,
+      ` */`,
+    ].join('\n')
+    expect(inlineExamples(source)).toEqual([
+      { line: 1, call: 'double(2)', expected: '4' },
+      { line: 4, call: 'half(4)', expected: '2' },
+    ])
+  })
+
   test('a URL is not the start of the expected value', () => {
     expect(
       inlineExamples(`/** @example host('https://a.b//c') // 'a.b' */`)

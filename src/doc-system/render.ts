@@ -450,6 +450,11 @@ export function renderDocMarkdown(
     /** the corpus's `wikilinkTargets`; without it a `[[target]]` is slugified as written */
     wikilinks?: Map<string, string>
     /**
+     * Where a link written as a path to another file goes, or null to leave it as it is:
+     * `relativeDocLink` for this page.
+     */
+    docLink?: (href: string) => string | null
+    /**
      * The accessibility mode (#3521): figures with captions, and exactly one `<h1>`. `title` is
      * the page title, rendered as that `<h1>` when the markdown has none.
      */
@@ -468,7 +473,18 @@ export function renderDocMarkdown(
   currentWikilinks = opts.wikilinks
   currentA11y = opts.accessible ? { title: opts.title } : undefined
   try {
-    return unwrapLoneCustomElements(docMarked.parse(text) as string)
+    const html = unwrapLoneCustomElements(docMarked.parse(text) as string)
+    const { docLink } = opts
+    // On the HTML, for the `<a href>`s a README writes by hand too. In code a quote is an entity.
+    return docLink
+      ? html.replace(
+          /(<a\s(?:[^>"]|"[^"]*")*?href=")([^"]+)(?=")/gi,
+          (link, start: string, href: string) => {
+            const to = docLink(href)
+            return to === null ? link : start + escapeAttr(to)
+          }
+        )
+      : html
   } finally {
     currentBakes = undefined
     currentPolicy = undefined

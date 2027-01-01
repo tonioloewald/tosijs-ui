@@ -67,8 +67,8 @@ const cents = (euros: number): number => Math.round(euros * 100)
 ```
 
 It is compared as `toEqual` does, and a promise is awaited first. Editors show the example when you
-point at the function, so it documents the function and can't go out of date. Any other `@example`
-is left alone. A comment isn't something `tsc` checks, but [`buildSite`](/doc-site-system/#names-and-types)
+point at the function, so it documents the function and can't go out of date. It can follow a
+sentence: `/** Euros in cents. @example cents(1.5) // 150 */`. Any other `@example` is left alone. A comment isn't something `tsc` checks, but [`buildSite`](/doc-site-system/#names-and-types)
 does.
 
 ## Fixtures

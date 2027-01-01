@@ -361,6 +361,73 @@ describe('bare-name links under strict', () => {
   })
 })
 
+// The way a repo's files link to each other for GitHub (#6232).
+describe('links between markdown files', () => {
+  const doc = (path: string, text: string) => ({
+    filename: path.split('/').at(-1)!,
+    title: path,
+    path,
+    text,
+  })
+  const pages = (readme: string, guide = '# Guide') => [
+    doc('README.md', `# Home\n\n${readme}`),
+    doc('docs/guide.md', guide),
+    doc('docs/recipes.md', '# Recipes\n\n## Soup'),
+  ]
+  const build = async (
+    docs: any[],
+    put?: (dir: string) => Promise<unknown>
+  ) => {
+    const dir = `${tmpdir()}/tosi-mdlink-${Math.floor(performance.now() * 1000)}`
+    try {
+      await put?.(dir)
+      await generateSite({
+        docs,
+        outputDir: dir,
+        projectName: 'T',
+        strict: true,
+      } as any)
+      const read = (file: string) => Bun.file(`${dir}/${file}`).text()
+      return {
+        home: await read('index.html'),
+        guide: await read('guide/index.html'),
+        slashless: await read('guide.html'),
+      }
+    } finally {
+      await Bun.$`rm -rf ${dir}`.nothrow().quiet()
+    }
+  }
+
+  test('reach the page, from a page at any depth', async () => {
+    const { home, guide, slashless } = await build(
+      pages(
+        'See [Recipes](docs/recipes.md), <a class="x" href="./docs/guide.md">the guide</a>, and `<a href="docs/recipes.md">`.',
+        '# Guide\n\n[Soup](recipes.md#soup), [home](../README.md)'
+      )
+    )
+    expect(home).toContain('<a href="recipes/">Recipes</a>')
+    expect(home).toContain('<a class="x" href="guide/">the guide</a>')
+    expect(home).toContain('&lt;a href=&quot;docs/recipes.md&quot;&gt;')
+    expect(guide).toContain('<a href="../recipes/#soup">Soup</a>')
+    expect(guide).toContain('<a href="../">home</a>')
+    expect(slashless).toContain('<a href="recipes/#soup">Soup</a>')
+  })
+
+  test('one to a file that is no page here is named by the build', async () => {
+    await expect(
+      build(pages('See [the plan](docs/PLAN.md#next).'))
+    ).rejects.toThrow('README.md: docs/PLAN.md#next')
+  })
+
+  test('unless the site serves that file as it is', async () => {
+    const { home } = await build(
+      pages('See [the plan](files/plan.md).'),
+      (dir) => Bun.write(`${dir}/files/plan.md`, '# Plan')
+    )
+    expect(home).toContain('<a href="files/plan.md">the plan</a>')
+  })
+})
+
 // virta serves its README at /readme/ as well as at the root (board #3513). A host rewrite to
 // the root page 404'd the bundle, the stylesheet and docs.json, so the page never hydrated.
 describe('aliases', () => {

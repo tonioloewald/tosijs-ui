@@ -127,6 +127,7 @@ import {
   pathForSlug,
   filenameForPath,
   homeDoc,
+  relativeDocLink,
   wikilinkTargets,
 } from './doc-system/routing.js'
 import { buildNavTree, NavNode } from './doc-system/nav-tree.js'
@@ -1733,6 +1734,7 @@ export function createDocBrowser(options: DocBrowserOptions): HTMLElement {
         accessible: !!accessibility,
         title: doc.title,
         policy: examplePolicy(),
+        docLink: (href) => relativeDocLink(docs, doc.path, href),
       })
       // The same link the static page ends with (continue-link.ts, #255).
       const continueTo = continueTarget(
@@ -2060,12 +2062,19 @@ export function createDocBrowser(options: DocBrowserOptions): HTMLElement {
   // doc-content area; edit shows the CodeEditor.
   const setSourceView = (view: 'edit' | 'preview' | 'diff'): void => {
     if (!editUI) return
+    const { path } = editUI.doc
     editUI.view = view
     if (view !== 'edit') articleReplaced = true
     if (view === 'preview') {
       docContent.innerHTML = renderDocMarkdown(
         docMarkdownFromSource(editUI.editor.value, editUI.doc.path),
-        { wikilinks, accessible: !!accessibility, title: editUI.doc.title }
+        {
+          wikilinks,
+          accessible: !!accessibility,
+          title: editUI.doc.title,
+          policy: examplePolicy(),
+          docLink: (href) => relativeDocLink(docs, path, href),
+        }
       )
       mountContent(editUI.doc)
     } else if (view === 'diff') {
