@@ -1672,3 +1672,18 @@ gap, recorded rather than hidden.
   that corner, and `auto` waits under a mouse. CI's own recording showed the hovered arrow.
 - **`tsconfig.tests.json` wasn't among the lanes run by hand.** release-doctor caught a type error in a test.
 - Dry run, tag, publish, and approval each worked the first time. `dist/` identical to the tag.
+
+## 1.22.4 (2027-01-01)
+
+- **One thing, passed first time.** The test checklist shows one item at a time (#6285), which the owner had asked for
+  after using tosijs-3d's. Four of four, "Fantastic" on the dots.
+- **The publish stopped on a test that had passed twice on the same commit.** A tunnel test failed 0.76 ms in, before it
+  did anything: the test before it killed its programs, but not the `ssh` stand-in they had started, which was still
+  writing to the folder being cleared. It was there 6 times out of 6, for less than the 20 ms a first look took, so the
+  first look said "no leftovers".
+- **Repeating the test found a second fault.** Ports were picked at random, and two picks met once in 18 runs. Both are
+  fixed on main. The tag didn't move: the faults were in a test, which isn't in the package, so the same tag was
+  published again.
+- **release-doctor prints which test failed but not why.** Only the 0.76 ms pointed at the setup.
+- **The tarball tripwire tripped on ordinary growth** (3.997 MB to 4.005 MB). Raised to 4.25 MB, and #6341 is about
+  `iife.js.map`, 1.7 MB of it.
