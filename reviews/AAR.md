@@ -1687,3 +1687,18 @@ gap, recorded rather than hidden.
 - **release-doctor prints which test failed but not why.** Only the 0.76 ms pointed at the setup.
 - **The tarball tripwire tripped on ordinary growth** (3.997 MB to 4.005 MB). Raised to 4.25 MB, and #6341 is about
   `iife.js.map`, 1.7 MB of it.
+
+## 1.22.5 (2027-01-01)
+
+- **The owner's five items passed first time** (#6338: links to headings and live examples, and a search that goes
+  there).
+- **A test for one bug found another that was live.** Asserting the same link from every address a page has showed `/menu`
+  (no trailing slash) pointing to `/menu/data-table/`. Four links on our own site were dead. A 20-line script that
+  follows every link of the built site from both addresses said so in a second, and no lane does that.
+- **One red test in 1,999 was worth an hour.** The carousel seemed to flick back for a frame in WebKit, 2 runs in 40.
+  A bare page did it too, and a film of 100 slides in iPhone Safari showed it is a false reading by Playwright's
+  WebKit. First guess at the cause: wrong, and measured to be wrong before anything was changed for it.
+- **A test failed because Firefox was open.** It took a random UDP port, whose number Firefox's updater was listening
+  on. The refusal it got was correct.
+- **The booted simulator belonged to another project.** A screenshot before using it said so.
+- Dry run, tag, publish, and approval each worked the first time. `dist/` identical to the tag.
