@@ -9,6 +9,14 @@
   Safari, it can be read but not pressed: make the box around it full screen instead (#6240).
 - **The dev server switched itself off while a checklist waited for answers**, so the address someone had been
   given was dead by the morning. It stays for 24 idle hours then, not 8 (#6272).
+- **The carousel didn't work right to left.** Next did nothing, and a swipe stopped between two slides. Both work,
+  the first slide is on the right, and the buttons, their arrows, and the ← and → keys change sides with it (#5849).
+- **The carousel's arrow keys went round from the last slide to the first with `loop` off,** and so did its Back
+  button on the first slide, until something had moved. They stop at either end now (#5850).
+- **A key or button pressed just after the carousel stopped could be undone,** and narrowing it at that moment
+  could move it a slide along (#5849).
+- The carousel runs a timer only while `auto` is on and the page is showing. It ran ten times a second always
+  (#5850).
 - **The dependency audit said how to stop build-only packages blocking when nothing was blocking.** It says so
   only when one is, and names it (#5503).
 
