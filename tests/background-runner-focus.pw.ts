@@ -64,8 +64,10 @@ test.describe('on a touch screen', () => {
     const frame = page.locator('iframe[src*="_testMode"]')
     await expect(frame).toHaveCount(1)
     const cdp = await page.context().newCDPSession(page)
-    const touch = (type: 'touchStart' | 'touchEnd', points: object[] = []) =>
-      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points })
+    const touch = (
+      type: 'touchStart' | 'touchEnd',
+      points: { x: number; y: number }[] = []
+    ) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points })
     const waiting = await frame.getAttribute('src')
     await touch('touchStart', [{ x: 300, y: 400 }])
     await expect(frame).toHaveCount(0, { timeout: 1_000 })

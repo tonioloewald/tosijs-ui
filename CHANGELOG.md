@@ -37,10 +37,18 @@
   own layer and a negative `z-index` is added to the page, and a carousel springs back under the finger. The runner's
   hidden frame is one, new for every page it tests. It waits while a finger is on the screen now, as it does while
   someone is typing. Development only: a published site runs no other page's tests (#5849).
-- **The dev server could refuse to start because of a browser.** One with a UDP socket (it has dozens) whose number
+- **A browser could make the dev server refuse to start.** One with a UDP socket (it has dozens) whose number
   happened to be the port's was taken for a program listening there (#5460).
 - **The dependency audit said how to stop build-only packages blocking when nothing was blocking.** It says so
   only when one is, and names it (#5503).
+
+### What moved in the dev server's security
+
+- Opening a page with a global key or a link pass, and coming back to one left open while the server restarted,
+  each had their own copy of the steps to a session. They share one now. Who gets in, as what, and for how
+  long didn't change (#5460).
+- While a checklist waits for answers the server, and the tunnel it has open, stay up for 24 idle hours, not 8
+  (#6272).
 
 ## 1.22.2
 
