@@ -1702,3 +1702,14 @@ gap, recorded rather than hidden.
   on. The refusal it got was correct.
 - **The booted simulator belonged to another project.** A screenshot before using it said so.
 - Dry run, tag, publish, and approval each worked the first time. `dist/` identical to the tag.
+
+## 1.22.6 (2027-01-02)
+
+- **The owner's question ("would it help?") was answered with a measurement before anything was built** (#6358). Six
+  agents, ten questions: section files took one that gets cut-off pages from 3 of 10 to 10 of 10, and did nothing for
+  one that can search.
+- **The release was held for the link check (#6377), and the check was tried on 22 sites of ours first.** 15 had dead
+  links, nearly all README links to `LICENSE` or a source file. So the build sends those to GitHub, and a check that
+  would have been noise on most sites has little left to say.
+- **It warns and doesn't fail under `strict`,** because it can't know what only a host serves.
+- Dry run, tag, publish, and approval each worked the first time. `dist/` identical to the tag.
