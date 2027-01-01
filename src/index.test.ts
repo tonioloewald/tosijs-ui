@@ -153,6 +153,11 @@ test('#133/F9: no heavy source reaches a bundle built from the barrel', async ()
     Raised 121kB → 123kB for 1.22.0: popups and drags that work in a modal dialog (#4357) and
     shortcuts that go by the key (#4358): 120.4kB → 121.3kB measured, +0.9kB, past a ceiling
     1.21.1 had left 0.6kB under. ~1.4% headroom.
+
+    Raised 123kB → 125kB for 1.22.3: text and background from one theme (#6241), notifications in a
+    modal dialog and in full screen (#6091, #6240), and the carousel right to left, by touch and by
+    key (#5849, #5850): 121.3kB → 123.2kB measured over two releases, +1.9kB. The sourcemap lists
+    the same inputs as 1.22.2's. ~1.4% headroom.
     */
     const gzipped = Bun.gzipSync(
       await readFile(join(out, 'entry.js'))
@@ -161,7 +166,7 @@ test('#133/F9: no heavy source reaches a bundle built from the barrel', async ()
       gzipped,
       `the barrel bundle is ${gzipped} bytes gzipped. Something heavy joined the root barrel: ` +
         `find it in the sourcemap and move it behind a subpath.`
-    ).toBeLessThan(123_000)
+    ).toBeLessThan(125_000)
   } finally {
     await rm(dir, { recursive: true, force: true })
   }
