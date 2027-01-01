@@ -33,6 +33,10 @@
 - `auto` waits while a finger is on the carousel, as it does for a mouse (#5849).
 - The carousel runs a timer only while `auto` is on and the page is showing. It ran ten times a second always
   (#5850).
+- **On an iPhone, a doc site's own tests broke off a swipe.** When a frame with a scrolling area in it loads, Safari drops
+  any drag in progress, and a carousel springs back under the finger. The runner loads one for every page it tests. It
+  waits while a finger is on the screen now, as it does while someone is typing. Development only: a published site
+  runs no other page's tests (#5849).
 - **The dev server could refuse to start because of a browser.** One with a UDP socket (it has dozens) whose number
   happened to be the port's was taken for a program listening there (#5460).
 - **The dependency audit said how to stop build-only packages blocking when nothing was blocking.** It says so

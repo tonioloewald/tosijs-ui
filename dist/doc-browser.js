@@ -333,8 +333,16 @@ abandoned and run again once they have left it.
 Only a field the READER focused counts: one focused straight after a real tap or key press.
 A page's own examples focus fields in the page they are on, and the runner must not wait on
 those for ever.
+
+It stands aside for a finger too. When a frame with a scrolling area in it loads, Mobile Safari
+drops the drag in progress anywhere on the page, a plain scroller's included, and one that snaps
+springs back under the finger. A frame a second did that for as long as the tests ran (#5849).
 */
 const READER_QUIET_MS = 2_000;
+// A swipe coasts after the finger lifts, and the next one is soon after.
+const TOUCH_QUIET_MS = 1_000;
+// A `touchend` is never heard if what was touched has gone. Nobody holds still this long.
+const TOUCH_LOST_MS = 30_000;
 const NOT_TYPED_IN = new Set([
     'button',
     'checkbox',
@@ -349,6 +357,8 @@ const NOT_TYPED_IN = new Set([
 ]);
 let lastGesture = 0;
 let readerField = null;
+let fingers = 0;
+let lastTouch = -Infinity;
 let watchingReader = false;
 function watchReader() {
     if (watchingReader)
@@ -360,6 +370,14 @@ function watchReader() {
     };
     document.addEventListener('pointerdown', gesture, true);
     document.addEventListener('keydown', gesture, true);
+    for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) {
+        document.addEventListener(type, (event) => {
+            if (!event.isTrusted)
+                return;
+            fingers = event.touches.length;
+            lastTouch = Date.now();
+        }, { capture: true, passive: true });
+    }
     document.addEventListener('focusin', (event) => {
         readerField =
             Date.now() - lastGesture < 1_000 ? event.composedPath()[0] : null;
@@ -378,12 +396,16 @@ function readerIsTyping() {
     }
     return el instanceof HTMLElement && el.isContentEditable;
 }
-/** Resolves at once if the reader is not in a field, else once they have left it a while. */
+function readerIsTouching() {
+    return Date.now() - lastTouch < (fingers > 0 ? TOUCH_LOST_MS : TOUCH_QUIET_MS);
+}
+const readerIsBusy = () => readerIsTyping() || readerIsTouching();
+/** Resolves at once if the reader is not typing or touching, else once they have stopped a while. */
 async function readerIdle() {
-    let quiet = readerIsTyping() ? 0 : READER_QUIET_MS;
+    let quiet = readerIsBusy() ? 0 : READER_QUIET_MS;
     while (quiet < READER_QUIET_MS) {
         await new Promise((resolve) => setTimeout(resolve, 250));
-        quiet = readerIsTyping() ? 0 : quiet + 250;
+        quiet = readerIsBusy() ? 0 : quiet + 250;
     }
 }
 // `icons` is a Proxy that returns a factory for ANY string (unknown names get a
@@ -2401,7 +2423,8 @@ export function createDocBrowser(options) {
                 outcome = await new Promise((resolve) => {
                     const settle = (how) => {
                         window.removeEventListener('message', onDone);
-                        document.removeEventListener('focusin', onFocus, true);
+                        document.removeEventListener('focusin', onReader, true);
+                        document.removeEventListener('touchstart', onReader, true);
                         clearTimeout(timer);
                         resolve(how);
                     };
@@ -2412,17 +2435,21 @@ export function createDocBrowser(options) {
                             settle('done');
                         }
                     };
-                    const onFocus = () => {
-                        if (readerIsTyping())
-                            settle('interrupted');
+                    const onReader = () => {
+                        if (!readerIsBusy())
+                            return;
+                        // Now, and not when the promise is heard: a drag begins within a few frames.
+                        dropFrame();
+                        settle('interrupted');
                     };
                     const timer = setTimeout(() => settle('timeout'), PAGE_DEADLINE_MS);
                     window.addEventListener('message', onDone);
-                    document.addEventListener('focusin', onFocus, true);
+                    document.addEventListener('focusin', onReader, true);
+                    document.addEventListener('touchstart', onReader, {
+                        capture: true,
+                        passive: true,
+                    });
                 });
-                // Stop its scripts now, before one of them takes the reader's field.
-                if (outcome === 'interrupted')
-                    dropFrame();
             } while (outcome === 'interrupted');
             const timedOut = outcome === 'timeout';
             // A page that timed out fails even if some of its examples had reported (closePage).
