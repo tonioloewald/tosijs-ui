@@ -510,7 +510,8 @@ export function haltijaIsDrivable(stdout: string): boolean {
  * The root page, to be served at another path by the SPA fallback. Generated pages refer to
  * their assets relatively (`iife.js`, `docs.json`, `../iife.js`) so a site can live under a
  * subpath; the root page served at `/guide/` would ask for `/guide/iife.js`, get a 404 and
- * never hydrate (#3346). Its relative `src`, `href` and `docs` URLs are made root-relative.
+ * never hydrate (#3346). Its relative `src`, `href`, `docs` and `site-root` URLs are made
+ * root-relative.
  *
  * Not a `<base href="/">`, which was the first fix: that also sends the page's in-page links
  * (`#fn-1`, `#a-heading`) and `?query` links to the ROOT document (1.16.25 review). Those, and
@@ -518,7 +519,7 @@ export function haltijaIsDrivable(stdout: string): boolean {
  */
 export function rootRelativeUrls(html: string): string {
   return html.replace(
-    /(\s(?:src|href|docs)=")([^"]*)"/gi,
+    /(\s(?:src|href|docs|site-root)=")([^"]*)"/gi,
     (whole, attr: string, url: string) =>
       url === '' || /^(?:[#?/]|[a-z][a-z0-9+.-]*:)/i.test(url)
         ? whole
@@ -1684,6 +1685,8 @@ export async function devServer(
     console.error(`\n❌ Not starting: ${portRefusal}\n`)
     process.exit(1)
   }
+
+  const BASE = (config.basePath ?? '').replace(/\/+$/, '')
 
   function resolveUnder(directory: string, reqPath: string): string | null {
     const basePath = path.join(directory, reqPath)
@@ -3420,6 +3423,19 @@ export async function devServer(
 
     const buildFile = resolveFile({ directory: PUBLIC, path: reqPath })
     if (buildFile) return await respondFile(buildFile, request, viaTunnel)
+    /*
+    Under `basePath` too, where a host has the site: what the build makes root-absolute (the
+    header's logo, the tjs bundles, the example modules) is there, and was a 404 here (#5168).
+    After the folder's own files, so a page of that name is still that page.
+    */
+    if (reqPath === BASE) return Response.redirect(`${BASE}/`, 302)
+    if (BASE && reqPath.startsWith(`${BASE}/`)) {
+      const mounted = resolveFile({
+        directory: PUBLIC,
+        path: reqPath.slice(BASE.length),
+      })
+      if (mounted) return await respondFile(mounted, request, viaTunnel)
+    }
 
     /*
     The SPA shell answers unknown ROUTES, never unknown ASSETS.

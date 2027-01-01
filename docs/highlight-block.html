@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="doc-system.css?v=1640744573c1" data-tosi-doc-system />
+  <link rel="stylesheet" href="doc-system.css?v=d295a43ee064" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>highlight-block — tosijs-ui</title>
   <meta name="description" content="&lt;tosi-highlight&gt; syntax-highlights code that arrives at runtime, such as a fetched snippet or a chat message, without loading a code editor." />
@@ -49,11 +49,11 @@
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="docs.json?v=483634853a10" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
+  <tosi-doc-system docs="docs.json?v=29dfec077fbf" site-root="./" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
   <article class="doc-content" data-doc="highlight-block.ts">
 <h1 id="highlight-block">highlight-block</h1>
 <p><code>&lt;tosi-highlight&gt;</code> pretty-prints a static code sample. It is <strong>not</strong> an editor — for that
-use <a href="/code-editor/"><code>&lt;tosi-code&gt;</code></a>, which wraps CodeMirror and weighs accordingly.</p>
+use <a href="code-editor/"><code>&lt;tosi-code&gt;</code></a>, which wraps CodeMirror and weighs accordingly.</p>
 <p>Use this when code arrives at runtime: a fetched snippet, a generated example, an API
 response, a chat message. If the code is in your markdown, you do not need this at all —
 <code>tosijs-ui/site</code> highlights static fences <strong>at build time</strong>, so the tokens are already in the
@@ -74,7 +74,7 @@ and an unknown language renders as plain, readable code rather than failing.</p>
 <p><strong>Colours work out of the box, anywhere.</strong> The element injects its token palette on first use,
 so a <code>&lt;tosi-highlight&gt;</code> on an ordinary page is coloured without importing anything.</p>
 <p>There are <strong>two palettes</strong>, a light set (the default) and a dark set under <code>.darkmode</code>, each
-contrast-checked against the <code>--code-bg</code> it sits on (see <a href="/highlight-styles/">highlight-styles</a>).</p>
+contrast-checked against the <code>--code-bg</code> it sits on (see <a href="highlight-styles/">highlight-styles</a>).</p>
 <p>Every colour is a <code>varDefault</code>, so retheme one token type without touching the rest:</p>
 <pre data-example-mode="static"><code class="language-css" data-highlighted><span class="token selector">:root</span> <span class="token punctuation">{</span> <span class="token property">--token-keyword</span><span class="token punctuation">:</span> rebeccapurple<span class="token punctuation">;</span> <span class="token punctuation">}</span>
 </code></pre>
@@ -193,6 +193,6 @@ page stylesheet, and a shadow root would make every consumer re-declare the pale
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="hydrate-3fpewk2t.js"></script>
+  <script type="module" src="hydrate-vr4zdtkd.js"></script>
 </body>
 </html>

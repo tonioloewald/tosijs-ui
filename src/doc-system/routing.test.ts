@@ -4,6 +4,7 @@ import {
   pathForSlug,
   legacyQueryPath,
   rewriteDocLinks,
+  rewriteSlugLinks,
   relativeDocLink,
   filenameForPath,
 } from './routing.js'
@@ -153,4 +154,25 @@ test('a link between markdown files is followed from the file it is in (#6232)',
   ])
     expect(from('README.md', href)).toBe(null)
   expect(from(undefined, 'docs/recipes.md')).toBe(null)
+})
+
+test("rewriteSlugLinks: the site's own pages only, whatever follows the path (#6393)", () => {
+  const pages = new Set(['', 'foo', 'a/b'])
+  const rewrite = (html: string) =>
+    rewriteSlugLinks(html, (slug) => (pages.has(slug) ? `../${slug}` : null))
+  expect(rewrite('<a href="/foo/">x</a>')).toBe('<a href="../foo">x</a>')
+  expect(rewrite('<a class="wikilink" href="/foo#css">x</a>')).toBe(
+    '<a class="wikilink" href="../foo#css">x</a>'
+  )
+  expect(rewrite('<a href="/a/b/">x</a> <a href="/">y</a>')).toBe(
+    '<a href="../a/b">x</a> <a href="../">y</a>'
+  )
+  for (const kept of [
+    '<a href="/other/">x</a>',
+    '<a href="//foo/">x</a>',
+    '<a href="https://example.com/foo/">x</a>',
+    '<a href="/foo/?a=1">x</a>',
+    '<a data-href="/foo/">x</a>',
+  ])
+    expect(rewrite(kept)).toBe(kept)
 })

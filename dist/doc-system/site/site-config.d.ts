@@ -300,7 +300,7 @@ export interface SiteConfig {
      * URL prefix the site is served under, default '/'. Set to '/<repo>' for a
      * GitHub project page without a custom domain.
      *
-     * As of the mount-agnostic build (issue #25), `basePath` only affects
+     * As of the mount-agnostic build (issue #25), `basePath` is for
      * *metadata* URLs — `canonical`, `og:url`, `og:image`, and `sitemap.xml` —
      * which need the real absolute served path for SEO. *Functional* URLs (nav /
      * content links, `scriptUrl`, `stylesUrl`, favicon, `docsUrl`) are emitted

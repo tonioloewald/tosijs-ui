@@ -67,12 +67,19 @@ test.beforeAll(async ({ browserName }) => {
         ],
         outputDir: ${JSON.stringify(path.join(dir, 'docs'))},
         projectName: 'Project Test',
+        basePath: '/project',
+        logo: 'mark.svg',
       })
       `,
     ],
     { stdio: 'pipe' }
   )
   copyFileSync(path.join(REPO, 'dist/iife.js'), path.join(dir, 'docs/iife.js'))
+  writeFileSync(path.join(dir, 'docs/doc-system.css'), '')
+  copyFileSync(
+    path.join(REPO, 'demo/static/favicon.svg'),
+    path.join(dir, 'docs/mark.svg')
+  )
   // The guide has no file of its own now, so the SPA fallback answers for it.
   rmSync(path.join(dir, 'docs/guide'), { recursive: true })
   symlinkSync(path.join(REPO, 'tls'), path.join(dir, 'tls'))
@@ -97,6 +104,7 @@ test.beforeAll(async ({ browserName }) => {
   const config = {
     name: 'Project Test',
     outputDir: 'docs',
+    basePath: '/project',
     audit: false,
     editableData: { dirs: ['static/levels'], commit: true },
   }
@@ -183,6 +191,51 @@ test('home: a path with no file of its own hydrates into the doc it names', asyn
   await expect.poll(() => heading(page), { timeout: 15_000 }).toBe('The App')
   await page.goto(`${origin}/readme/`)
   await expect.poll(() => heading(page), { timeout: 15_000 }).toBe('Read me')
+})
+
+test('a site with a basePath is there too, as it is on its host (#5168)', async ({
+  page,
+}) => {
+  const missing: string[] = []
+  page.on('response', (response) => {
+    if (response.status() === 404) missing.push(response.url())
+  })
+  for (const at of ['/', '/project/', '/project/readme/']) {
+    await page.goto(`${origin}${at}`)
+    // The build makes the logo root-absolute, with the basePath.
+    const logo = page.locator('img[src="/project/mark.svg"]').first()
+    await expect
+      .poll(() => logo.evaluate((img: HTMLImageElement) => img.naturalWidth))
+      .toBeGreaterThan(0)
+  }
+  // ...and its pages are the address's, with links that stay under it (#6393).
+  await expect.poll(() => heading(page), { timeout: 15_000 }).toBe('Read me')
+  const brand = page.locator('a.site-brand')
+  expect(await brand.getAttribute('href')).toBe('/project/')
+  await page.locator('a.doc-link', { hasText: 'The App' }).click()
+  await expect.poll(() => heading(page)).toBe('The App')
+  expect(new URL(page.url()).pathname).toBe('/project/')
+  await page.goBack()
+  await expect.poll(() => heading(page)).toBe('Read me')
+  expect(new URL(page.url()).pathname).toBe('/project/readme/')
+  // A site's own code asks the element where the site is, on any page of it (GitHub #16).
+  expect(
+    await page
+      .locator('tosi-doc-system')
+      .evaluate((site: HTMLElement & { rootUrl: string }) => site.rootUrl)
+  ).toBe(`${origin}/project/`)
+  // An old `?file` link goes to the page under the path, not to the root of the host.
+  await page.goto(`${origin}/project/?README.md`)
+  await expect.poll(() => heading(page), { timeout: 15_000 }).toBe('Read me')
+  expect(new URL(page.url()).pathname).toBe('/project/readme/')
+  expect(missing).toEqual([])
+
+  const bare = await page.request.get(`${origin}/project`, { maxRedirects: 0 })
+  expect(bare.status()).toBe(302)
+  expect(bare.headers().location).toMatch(/\/project\/$/)
+  // Only what is there: no page for an asset that isn't, and nothing above the folder.
+  for (const gone of ['/project/no.png', '/projectile/mark.svg'])
+    expect((await page.request.get(`${origin}${gone}`)).status()).toBe(404)
 })
 
 test('home: query and memory routing start at the home doc too', async ({

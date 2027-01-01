@@ -28,6 +28,9 @@ language).
   corpus is the size of a JPEG, so the client fetches it once and renders any page
   instantly.
 - `config` — inline JSON `{ projectName, projectLinks }` baked in at build time.
+- `site-root` — where the site starts (default `/`). The build writes it relative to each
+  page, so the links and routes work where the site is, at `/` or under a path. Your own
+  code reads the element's `rootUrl`, the full URL: `new URL('data/skills.json', docSystem.rootUrl)`.
 - `localized` — URL of a tab-separated translation table; when set, it powers the
   settings menu's language picker.
 - `routing` — `''` (default) drives the page with clean `/slug/` URLs. Set

@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="doc-system.css?v=1640744573c1" data-tosi-doc-system />
+  <link rel="stylesheet" href="doc-system.css?v=d295a43ee064" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>Inline tests — tosijs-ui</title>
   <meta name="description" content="Tests and one-line examples beside the TypeScript they test, private functions included. bun test runs them, and none of it ships." />
@@ -49,7 +49,7 @@
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="docs.json?v=483634853a10" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
+  <tosi-doc-system docs="docs.json?v=29dfec077fbf" site-root="./" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
   <article class="doc-content" data-doc="inline-tests.md">
 <h1 id="inline-tests">Inline tests</h1>
 <!--{ "parent": "Helper Libraries", "description": "Tests and one-line examples beside the TypeScript they test, private functions included. bun test runs them, and none of it ships." }-->
@@ -102,7 +102,7 @@ literal: a string, a number, <code>true</code>, <code>null</code>, or an array o
 </code></pre>
 <p>It is compared as <code>toEqual</code> does, and a promise is awaited first. Editors show the example when you
 point at the function, so it documents the function and can&#39;t go out of date. It can follow a
-sentence: <code>/** Euros in cents. @example cents(1.5) // 150 */</code>. Any other <code>@example</code> is left alone. A comment isn&#39;t something <code>tsc</code> checks, but <a href="/doc-site-system/#names-and-types"><code>buildSite</code></a>
+sentence: <code>/** Euros in cents. @example cents(1.5) // 150 */</code>. Any other <code>@example</code> is left alone. A comment isn&#39;t something <code>tsc</code> checks, but <a href="doc-site-system/#names-and-types"><code>buildSite</code></a>
 does.</p>
 <h2 id="fixtures">Fixtures</h2>
 <p>What the tests of a file share is a <code>const</code> inside the guard. <code>beforeAll</code>, <code>beforeEach</code>,
@@ -119,7 +119,7 @@ another part of your app loads the module anyway, moving the import saves nothin
 <p>Keep <code>await</code> inside the tests, not directly in the guard: there it breaks a bundle that isn&#39;t an ES
 module.</p>
 <h2 id="keeping-them-out-of-what-you-ship">Keeping them out of what you ship</h2>
-<p>A site or library built with <a href="/doc-site-system/"><code>buildSite</code></a> needs nothing. If you call the
+<p>A site or library built with <a href="doc-site-system/"><code>buildSite</code></a> needs nothing. If you call the
 bundler yourself, it takes one line, with <code>minify</code> on:</p>
 <pre><code class="language-typescript" data-highlighted><span class="token keyword">await</span> Bun<span class="token punctuation">.</span><span class="token function">build</span><span class="token punctuation">(</span><span class="token punctuation">{</span>
   entrypoints<span class="token operator">:</span> <span class="token punctuation">[</span><span class="token string">'src/main.ts'</span><span class="token punctuation">]</span><span class="token punctuation">,</span>
@@ -161,7 +161,7 @@ set up:</p>
 <span class="token punctuation">}</span><span class="token punctuation">)</span>
 </code></pre>
 <p>It needs no server. The page starts empty, and the tests run one at a time. <code>expect</code> there is the
-one <a href="/component/">live examples</a> have, with fewer matchers than Bun&#39;s.</p>
+one <a href="component/">live examples</a> have, with fewer matchers than Bun&#39;s.</p>
 
   </article>
   <nav class="doc-nav" aria-label="Documentation">
@@ -273,6 +273,6 @@ one <a href="/component/">live examples</a> have, with fewer matchers than Bun&#
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="hydrate-3fpewk2t.js"></script>
+  <script type="module" src="hydrate-vr4zdtkd.js"></script>
 </body>
 </html>

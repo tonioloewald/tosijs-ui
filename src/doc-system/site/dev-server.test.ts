@@ -580,11 +580,11 @@ test('the SPA fallback resolves the root page as the root (#3346)', () => {
   expect(
     rootRelativeUrls(
       '<link href="doc-system.css?v=1"><script src="./iife.js"></script>' +
-        '<tosi-doc-system docs="docs.json?v=1"><a href="guide/">g</a>'
+        '<tosi-doc-system docs="docs.json?v=1" site-root="./"><a href="guide/">g</a>'
     )
   ).toBe(
     '<link href="/doc-system.css?v=1"><script src="/iife.js"></script>' +
-      '<tosi-doc-system docs="/docs.json?v=1"><a href="/guide/">g</a>'
+      '<tosi-doc-system docs="/docs.json?v=1" site-root="/"><a href="/guide/">g</a>'
   )
   // In-page and query links stay on this page; absolute URLs are left alone.
   for (const kept of [

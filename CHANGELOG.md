@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.22.8
+
+- **A doc site under a path works once its page is live: a GitHub project page at `/repo/`, with no domain of its own.**
+  Every page turned into the home page as its script ran, and every link in the menu left the site for the top of the
+  host. The page keeps to its path now: its links, its search, Back and Forward, and old `?file.md` links. Sites with a
+  domain of their own never showed this, and ours all have one (#6393, GitHub #16). Rebuild the site to get it.
+- **In the pre-rendered page too, a `[[page]]` link, or one written `/page/`, is relative to the page it is on**, so a
+  crawler, or a reader with no script, stays under the path (#6393).
+- **Your own code can ask where the site starts:** `document.querySelector('tosi-doc-system').rootUrl`. A component that
+  fetches a data file had to work it out from the names of the page's scripts (GitHub #16).
+- **The dev server answers under `basePath` as well as at `/`.** A header logo given as a relative path, and the files
+  that live examples load, were a 404 there (#5168).
+
 ## 1.22.7
 
 - **On an iPhone, the tests running in the background no longer bring up the keyboard or move the page you are reading.**

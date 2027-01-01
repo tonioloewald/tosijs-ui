@@ -594,7 +594,7 @@ export function createDocBrowser(options) {
     page's URL, while these docs pitched `createDocBrowser` as the API for embedding a browser
     in someone else's page. The doc site names its mode, so only a bare call moves.
     */
-    routing = 'memory', initialRoute, aliases = {}, onRouteChange, searchShortcut = 'mod+k', searchPlaceholder = 'Search', accessibility, fileLinks, navbarLinks, contentElement, } = options;
+    routing = 'memory', basePath = '', initialRoute, aliases = {}, onRouteChange, searchShortcut = 'mod+k', searchPlaceholder = 'Search', accessibility, fileLinks, navbarLinks, contentElement, } = options;
     // Memory routing is fully self-contained: it never reads or writes
     // window.history/location, so an embedded or nested browser can't hijack the
     // host page's URL (or recurse into it).
@@ -615,13 +615,20 @@ export function createDocBrowser(options) {
                 return d.filename;
         return '';
     };
-    const hrefFor = (filename) => routing === 'query' ? `?${filename}` : pathForSlug(slugFor(filename));
+    // A site under a path (`/repo`, a GitHub project page) keeps its links and routes there.
+    const mount = basePath.replace(/\/+$/, '');
+    const sitePath = (pathname) => mount && (pathname === mount || pathname.startsWith(`${mount}/`))
+        ? pathname.slice(mount.length)
+        : pathname;
+    const hrefFor = (filename) => routing === 'query'
+        ? `?${filename}`
+        : mount + pathForSlug(slugFor(filename));
     const filenameFromLocation = () => {
         // Memory routing ignores the page URL entirely — it starts at initialRoute.
         if (memoryRouting)
             return initialRoute ? filenameForSlug(initialRoute) : '';
         return routing === 'path'
-            ? filenameForPath(document.location.pathname, slugMap, aliases)
+            ? filenameForPath(sitePath(document.location.pathname), slugMap, aliases)
             : document.location.search !== ''
                 ? document.location.search.substring(1).split('&')[0]
                 : '';
@@ -659,7 +666,7 @@ export function createDocBrowser(options) {
         browser a full page load (tosijs-ui#243).
         */
         if (routing !== 'query') {
-            const filename = known(filenameForPath(url.pathname, slugMap, aliases));
+            const filename = known(filenameForPath(sitePath(url.pathname), slugMap, aliases));
             if (filename)
                 return filename;
         }
@@ -1153,7 +1160,7 @@ export function createDocBrowser(options) {
     if (projectName) {
         headerContent.push(a({
             class: 'site-brand',
-            href: '/',
+            href: `${mount}/`,
             style: {
                 display: 'flex',
                 alignItems: 'center',

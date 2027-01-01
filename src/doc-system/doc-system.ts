@@ -29,6 +29,9 @@ language).
   corpus is the size of a JPEG, so the client fetches it once and renders any page
   instantly.
 - `config` — inline JSON `{ projectName, projectLinks }` baked in at build time.
+- `site-root` — where the site starts (default `/`). The build writes it relative to each
+  page, so the links and routes work where the site is, at `/` or under a path. Your own
+  code reads the element's `rootUrl`, the full URL: `new URL('data/skills.json', docSystem.rootUrl)`.
 - `localized` — URL of a tab-separated translation table; when set, it powers the
   settings menu's language picker.
 - `routing` — `''` (default) drives the page with clean `/slug/` URLs. Set
@@ -252,6 +255,9 @@ export class TosiDocSystem extends withAttributes({
   docs: '/docs.json',
   config: '',
   localized: '',
+  // Where the site starts, as this page refers to it: the build writes `./` or `../` by the
+  // page's depth, so one build works at `/`, and under the path a GitHub project page has.
+  siteRoot: '/',
   // Routing mode. '' (default) → clean `/slug/` URLs that drive the page. Set
   // 'memory' (or 'internal') for a self-contained instance that never touches
   // the page URL — for embedding the docs in a panel, dialog, etc. A nested
@@ -283,6 +289,17 @@ export class TosiDocSystem extends withAttributes({
   // browser, so external `route` changes navigate but internal navigation (which
   // writes `route` back) doesn't re-navigate or loop.
   private appliedRoute = ''
+
+  /**
+   * Where the site starts, as a full URL ending in `/` (`https://me.github.io/repo/`), for a
+   * site's own code: `new URL('data/skills.json', docSystem.rootUrl)` is right on every page,
+   * and wherever the site is served. Set once the element is on the page.
+   */
+  rootUrl = ''
+
+  private get mount(): string {
+    return this.rootUrl && new URL(this.rootUrl).pathname.replace(/\/+$/, '')
+  }
   private suppressed = false
 
   // How many <tosi-doc-system> ancestors this element has, crossing shadow
@@ -733,14 +750,17 @@ export class TosiDocSystem extends withAttributes({
     if (hasChecklistEndpoint()) watchChecklist()
     // Async data source: fetch once, then let the normal render pipeline mount.
     if (this.corpus === undefined) {
+      // Before the first navigation can move what it is relative to.
+      this.rootUrl = new URL(this.siteRoot || '/', document.baseURI).href
       const url = this.docs || '/docs.json'
       fetchCorpus(url)
         .then((corpus: Doc[]) => {
           this.corpus = corpus
           // Redirect legacy ?filename query-param links (the old doc-browser's
           // routing) to the new /slug/ paths.
-          const legacy = legacyQueryPath(location.search, buildSlugMap(corpus))
-          if (legacy) {
+          const path = legacyQueryPath(location.search, buildSlugMap(corpus))
+          if (path) {
+            const legacy = this.mount + path
             if (legacy !== location.pathname) {
               // Different page — navigate to the real pre-rendered static page.
               location.replace(legacy + location.hash)
@@ -807,6 +827,7 @@ export class TosiDocSystem extends withAttributes({
     this.browser = createDocBrowser({
       docs: this.corpus,
       routing: memory ? 'memory' : 'path',
+      basePath: this.mount,
       aliases: memory ? undefined : this.configAliases(),
       initialRoute: memory ? this.route || undefined : undefined,
       onRouteChange: memory

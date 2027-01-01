@@ -25,6 +25,7 @@ declare const TosiDocSystem_base: tosijsModule.WithAttributes<{
     docs: string;
     config: string;
     localized: string;
+    siteRoot: string;
     routing: string;
     route: string;
     accent: string;
@@ -38,6 +39,13 @@ export declare class TosiDocSystem extends TosiDocSystem_base {
     private corpus?;
     private browser?;
     private appliedRoute;
+    /**
+     * Where the site starts, as a full URL ending in `/` (`https://me.github.io/repo/`), for a
+     * site's own code: `new URL('data/skills.json', docSystem.rootUrl)` is right on every page,
+     * and wherever the site is served. Set once the element is on the page.
+     */
+    rootUrl: string;
+    private get mount();
     private suppressed;
     private nestingDepth;
     private prefs;

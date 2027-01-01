@@ -527,6 +527,11 @@ export interface DocBrowserOptions {
   minSize?: number
   routing?: DocRoutingMode
   /**
+   * The path the site is served under (`/repo`), for its links and, with path routing, for
+   * reading the page's address. Default: the root. `<tosi-doc-system>` works it out.
+   */
+  basePath?: string
+  /**
    * Memory routing only: the slug to show first (instead of the page URL / first
    * doc). Lets a host mount the browser already pointed at a specific doc.
    */
@@ -833,6 +838,7 @@ export function createDocBrowser(options: DocBrowserOptions): HTMLElement {
     in someone else's page. The doc site names its mode, so only a bare call moves.
     */
     routing = 'memory',
+    basePath = '',
     initialRoute,
     aliases = {},
     onRouteChange,
@@ -864,13 +870,21 @@ export function createDocBrowser(options: DocBrowserOptions): HTMLElement {
     for (const d of docs) if (slugFor(d.filename) === slug) return d.filename
     return ''
   }
+  // A site under a path (`/repo`, a GitHub project page) keeps its links and routes there.
+  const mount = basePath.replace(/\/+$/, '')
+  const sitePath = (pathname: string): string =>
+    mount && (pathname === mount || pathname.startsWith(`${mount}/`))
+      ? pathname.slice(mount.length)
+      : pathname
   const hrefFor = (filename: string): string =>
-    routing === 'query' ? `?${filename}` : pathForSlug(slugFor(filename))
+    routing === 'query'
+      ? `?${filename}`
+      : mount + pathForSlug(slugFor(filename))
   const filenameFromLocation = (): string => {
     // Memory routing ignores the page URL entirely — it starts at initialRoute.
     if (memoryRouting) return initialRoute ? filenameForSlug(initialRoute) : ''
     return routing === 'path'
-      ? filenameForPath(document.location.pathname, slugMap, aliases)
+      ? filenameForPath(sitePath(document.location.pathname), slugMap, aliases)
       : document.location.search !== ''
         ? document.location.search.substring(1).split('&')[0]
         : ''
@@ -906,7 +920,9 @@ export function createDocBrowser(options: DocBrowserOptions): HTMLElement {
     browser a full page load (tosijs-ui#243).
     */
     if (routing !== 'query') {
-      const filename = known(filenameForPath(url.pathname, slugMap, aliases))
+      const filename = known(
+        filenameForPath(sitePath(url.pathname), slugMap, aliases)
+      )
       if (filename) return filename
     }
     return null
@@ -1448,7 +1464,7 @@ export function createDocBrowser(options: DocBrowserOptions): HTMLElement {
       a(
         {
           class: 'site-brand',
-          href: '/',
+          href: `${mount}/`,
           style: {
             display: 'flex',
             alignItems: 'center',

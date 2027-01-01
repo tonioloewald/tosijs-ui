@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="doc-system.css?v=1640744573c1" data-tosi-doc-system />
+  <link rel="stylesheet" href="doc-system.css?v=d295a43ee064" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>Migrating from older versions — tosijs-ui</title>
   <meta name="description" content="Breaking changes in tosijs-ui releases and what to change when you upgrade past them, from the xinjs-ui rename to the current release." />
@@ -49,13 +49,13 @@
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="docs.json?v=483634853a10" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
+  <tosi-doc-system docs="docs.json?v=29dfec077fbf" site-root="./" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
   <article class="doc-content" data-doc="migrating.md">
 <h1 id="migrating-from-older-versions">Migrating from older versions</h1>
 <!--{ "pin": "bottom", "parent": "Appendices", "order": 60, "description": "Breaking changes in tosijs-ui releases and what to change when you upgrade past them, from the xinjs-ui rename to the current release." }-->
 
 <p>Notices for releases you may be upgrading <em>past</em>. If you are starting fresh, none of
-this applies — go to the <a href="/">Quick Start</a> instead.</p>
+this applies — go to the <a href="./">Quick Start</a> instead.</p>
 <p>Current releases are described in <a href="https://github.com/tonioloewald/tosijs-ui/blob/main/CHANGELOG.md">CHANGELOG.md</a>.</p>
 <h2 id="1220">1.22.0</h2>
 <p>An app has little to check. A doc site has a little more, and one thing to do before 1.23.</p>
@@ -129,7 +129,7 @@ tosijs exports, such as <code>XinStyleSheet</code>, are tosijs&#39;s own and sti
 globals <code>xinjs</code> and <code>xinjsui</code>.</li>
 <li><strong><code>liveTheme</code>, <code>enableLiveTheme</code> and <code>disableLiveTheme</code> are gone.</strong> Build a theme from your
 colours and apply it, again whenever one changes: <code>applyTheme(createTheme(colors))</code>, or
-<code>createDarkTheme(colors)</code> in dark mode. See <a href="/theme/">theme</a>.</li>
+<code>createDarkTheme(colors)</code> in dark mode. See <a href="theme/">theme</a>.</li>
 <li><strong><code>&lt;tosi-crud&gt;</code> doesn&#39;t save a record that doesn&#39;t fit your <code>schema</code></strong>, from the button or from
 <code>save()</code>, which rejects. If your store fills in a key the schema lists as <code>required</code> (other than
 the id), take it out of <code>required</code>, or nobody can save a new record. With no <code>schema</code>, or no
@@ -139,7 +139,7 @@ record, and its Close button says Discard while there are some. If your app hide
 set <code>no-unsaved-prompt</code>. A reload, a closed tab or a link to another page doesn&#39;t ask.</li>
 <li><strong>With hash routing, a change to the hash&#39;s query alone doesn&#39;t rebuild the route.</strong> From
 <code>#/people?tab=a</code> to <code>#/people?tab=b</code> the component stays, as it always has for a change made by
-<a href="/hash-state/"><code>hashState</code></a> itself. A component that read the query once, when it was built, now has to
+<a href="hash-state/"><code>hashState</code></a> itself. A component that read the query once, when it was built, now has to
 observe it: <code>hashState().observe(…)</code>.</li>
 <li><strong>Bun macros are off in the site&#39;s bundles</strong> (<code>bundleEntry</code>, <code>libraryBundle</code>). An import
 <code>with { type: &#39;macro&#39; }</code> fails the build.</li>
@@ -286,7 +286,7 @@ this only matters across a restart mid-session.</p>
 <p>The token is case-insensitive and forgives the lookalikes — <code>I</code>/<code>L</code> read as <code>1</code>, <code>O</code> as <code>0</code>,
 hyphens ignored — because it is meant to be read off one screen and typed on another.</p>
 <p><strong>Changed again in 1.14.0:</strong> the token is now eight letters with no digits. See
-<a href="/doc-site-system/#the-token-is-eight-letters-and-you-can-type-it">the token is eight letters</a>.</p>
+<a href="doc-site-system/#the-token-is-eight-letters-and-you-can-type-it">the token is eight letters</a>.</p>
 <h2 id="cannot-find-module-under-node--fixed-in-191"><code>Cannot find module</code> under Node — fixed in 1.9.1</h2>
 <p>If an import of <code>tosijs-ui</code> (any entry point) fails under <strong>Node</strong> with something like:</p>
 <pre><code class="language-text" data-highlighted>Cannot find module '.../dist/doc-system/site/site-config'
@@ -467,6 +467,6 @@ fallbacks for backward compatibility, but new code should use <code>--tosi-*</co
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="hydrate-3fpewk2t.js"></script>
+  <script type="module" src="hydrate-vr4zdtkd.js"></script>
 </body>
 </html>

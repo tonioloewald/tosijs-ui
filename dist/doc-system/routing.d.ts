@@ -41,6 +41,12 @@ export declare function pathForSlug(slug: string): string;
  * or null to leave the link untouched (unknown filename / a real query string).
  */
 export declare function rewriteDocLinks(html: string, hrefFor: (filename: string) => string | null): string;
+/**
+ * Rewrite links to the site's pages from its root (`/button/`, which is what a `[[button]]`
+ * renders as, or `/button#css`) the same way: `hrefFor` has the slug, and null leaves the link.
+ * Under a path (`/repo`), only a link relative to the page reaches the page it names (#6393).
+ */
+export declare function rewriteSlugLinks(html: string, hrefFor: (slug: string) => string | null): string;
 /** Whether a link names a markdown file, relative to the file it is in: `docs/recipes.md#soup`. */
 export declare const isRelativeMarkdownLink: (href: string) => boolean;
 /** The file a relative link names, from the source file `from` it is written in. */

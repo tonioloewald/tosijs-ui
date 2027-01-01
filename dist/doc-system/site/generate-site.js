@@ -14,7 +14,7 @@ import { pageTitle, withoutProjectSuffix } from '../doc-title.js';
 import { highlightHtml } from '../highlight.js';
 import { DOC_SYSTEM_FONTS_URL } from '../doc-fonts.js';
 import { allowedFontUrl } from '../../theme-fonts.js';
-import { aliasProblems, buildSlugMap, pathForSlug, relativeDocLink, rewriteDocLinks, siteUrl, slugForPath, withBase, wikilinkTargets, } from '../routing.js';
+import { aliasProblems, buildSlugMap, pathForSlug, relativeDocLink, rewriteDocLinks, rewriteSlugLinks, siteUrl, slugForPath, withBase, wikilinkTargets, } from '../routing.js';
 import { buildNavTree, navOpenPath } from '../nav-tree.js';
 import { DOC_PRESET_NAMES, presetClass } from '../preset-names.js';
 import { continueLinkHtml, continueTarget } from '../continue-link.js';
@@ -154,7 +154,8 @@ export function pageDepth(slug) {
  * gets `../styles.css` → `/repo/styles.css`, the same page at `/x/` gets it at
  * `/styles.css`. External (`https://…`, `//…`) and already-relative refs pass
  * through untouched. (Metadata URLs still use `withBase` — they need the absolute
- * origin.) See issue #25; the runtime/SPA-navigation half is issue #16.
+ * origin.) See issue #25. The client keeps its links and routes there too, from the
+ * element's `site-root` (issue #16).
  */
 export function relativeUrl(depth, p) {
     if (!p || /^(https?:)?\/\//.test(p) || !p.startsWith('/'))
@@ -253,9 +254,9 @@ depth = pageDepth(at)) {
     // `?filename` links become clean `/slug/` paths, for no-JS readers and crawlers (the
     // doc-browser does this too, after hydration). Last: they are written for `depth`, and
     // rebasing them again sent `/menu` to /menu/data-table/.
-    const body = rewriteDocLinks(placed, (filename) => slugMap[filename] !== undefined
+    const body = rewriteSlugLinks(rewriteDocLinks(placed, (filename) => slugMap[filename] !== undefined
         ? relativeUrl(depth, pathForSlug(slugMap[filename]))
-        : null);
+        : null), (slug) => links.slugs.has(slug) ? relativeUrl(depth, pathForSlug(slug)) : null);
     const nav = navHtml(config.docs, slugMap, doc.filename, depth);
     const navbar = linkListHtml('doc-navbar', config.navbarLinks);
     // Reading order and the page's place in the nav, for breadcrumbs and prev/next.
@@ -460,7 +461,7 @@ ${head}
     // deploy's corpus against the current bundle, with nothing in the console to say so.
     // That cost a maintainer "a ton of time debugging" before it was traced to a Chrome
     // cache entry. The dev server already sends `no-store`; this is the built site.
-    withStamp(relativeUrl(depth, docsUrl), docsStamp ?? assetStamp))}" config="${configAttr}"${localizedAttr}${layoutAttr}>
+    withStamp(relativeUrl(depth, docsUrl), docsStamp ?? assetStamp))}" site-root="${relativeUrl(depth, '/')}" config="${configAttr}"${localizedAttr}${layoutAttr}>
   <article class="doc-content" data-doc="${escapeAttr(doc.filename)}">
 ${article}
   </article>
@@ -549,7 +550,11 @@ export async function generateSite(config) {
         return (slugs.has(slugForPath(new URL(href, `https://x${own}`).pathname)) ||
             existsSync(`${dirOf(doc)}/${href.replace(/#.*$/, '')}`));
     });
-    const links = { wikilinks, fileLinks };
+    const links = {
+        wikilinks,
+        fileLinks,
+        slugs: new Set([...Object.values(slugMap), ...Object.keys(aliases)]),
+    };
     const renderedPages = docs.map((doc) => renderDocMarkdown(doc.text, {
         wikilinks,
         accessible: !!config.accessibility,

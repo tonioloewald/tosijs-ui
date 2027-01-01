@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="../doc-system.css?v=1640744573c1" data-tosi-doc-system />
+  <link rel="stylesheet" href="../doc-system.css?v=d295a43ee064" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>&lt;tosi-crud&gt; list-and-edit screens — tosijs-ui</title>
   <meta name="description" content="&lt;tosi-crud&gt; pairs a searchable table with a schema-driven form over a store you supply (REST, IndexedDB or an array) for list-and-edit screens." />
@@ -49,13 +49,13 @@
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="../docs.json?v=483634853a10" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
+  <tosi-doc-system docs="../docs.json?v=29dfec077fbf" site-root="../" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
   <article class="doc-content" data-doc="crud.ts">
 <h1 id="crud">crud</h1>
 <!--{ "parent": "Components" }-->
 
-<p>Search, list, edit — <a href="/data-table/"><code>&lt;tosi-table&gt;</code></a> and
-<a href="/schema-form/"><code>&lt;tosi-schema-form&gt;</code></a> over a store you supply.</p>
+<p>Search, list, edit — <a href="../data-table/"><code>&lt;tosi-table&gt;</code></a> and
+<a href="../schema-form/"><code>&lt;tosi-schema-form&gt;</code></a> over a store you supply.</p>
 <pre id="crud-example"><code class="language-js">import { tosiCrud } from &#39;tosijs-ui&#39;
 
 // A store is three promise-returning methods. This one is an array in a closure; yours
@@ -191,7 +191,7 @@ layout wants something else — that is a supported thing to do, not a fallback.
 which is better than the table&#39;s own inference, because that reads <code>Object.keys(array[0])</code> and
 so loses the column for any property the first row happens not to have.</p>
 <p>Without one, the form infers a schema from the record it edits (see
-<a href="/schema-form/">schema-form</a>) and the table falls back to inferring its own columns. That
+<a href="../schema-form/">schema-form</a>) and the table falls back to inferring its own columns. That
 works <strong>provided a validator is registered</strong> — inference is its <code>inferSchema</code>, not a lazy
 import (the seam replaced that). With no validator and no schema the table still lists rows
 from its own inference while the form has nothing to render, which is the most confusing
@@ -244,7 +244,7 @@ test(&#39;columns come from the schema, titles and all&#39;, () =&gt; {
 </code></pre>
 <h2 id="the-url-remembers-where-you-were">The URL remembers where you were</h2>
 <p>The search term and the selected record&#39;s id live in the page hash via
-<a href="/hash-state/"><code>hashState</code></a>, so a filtered list with a record open is a link you can send
+<a href="../hash-state/"><code>hashState</code></a>, so a filtered list with a record open is a link you can send
 someone. Set <code>hashNamespace</code> to keep two of them from colliding, or <code>hashMode=&quot;memory&quot;</code> to
 keep the URL out of it entirely.</p>
 <p>Typing <strong>replaces</strong> the current history entry; selecting a record <strong>pushes</strong> one — so back
@@ -484,6 +484,6 @@ selected record, which is now <code>deleteRecord()</code>.</li>
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="../hydrate-3fpewk2t.js"></script>
+  <script type="module" src="../hydrate-vr4zdtkd.js"></script>
 </body>
 </html>

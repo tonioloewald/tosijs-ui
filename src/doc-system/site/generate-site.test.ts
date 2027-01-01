@@ -82,6 +82,52 @@ describe('mount-agnostic resolution', () => {
   }
 })
 
+test('a page says where its site starts, and its links to pages are relative (#6393)', async () => {
+  const dir = `${tmpdir()}/tosi-mount-${Math.floor(performance.now() * 1000)}`
+  const doc = (filename: string, text: string) => ({
+    filename,
+    title: filename,
+    path: filename,
+    text,
+  })
+  await generateSite({
+    docs: [
+      doc('README.md', '# Home\n\n[[guide]]'),
+      doc('guide.md', '# Guide\n\n[[README.md|home]] [it](/table/#a) [x](/x/)'),
+      doc('table.md', '# Table\n\ntext'),
+    ] as any,
+    outputDir: dir,
+    projectName: 'T',
+  })
+  const page = async (file: string) => {
+    const html = await Bun.file(`${dir}/${file}`).text()
+    const at = (attr: string) =>
+      new RegExp(`<tosi-doc-system[^>]* ${attr}="([^"]*)"`).exec(html)![1]
+    const article = html.slice(html.indexOf('<article'), html.indexOf('</art'))
+    return {
+      root: at('site-root'),
+      links: [...article.matchAll(/<a\b[^>]*?href="([^"]*)"/g)].map(
+        (m) => m[1]
+      ),
+    }
+  }
+  const home = await page('index.html')
+  expect(home.root).toBe('./')
+  expect(home.links).toContain('guide/')
+  for (const [file, root, table] of [
+    ['guide/index.html', '../', '../table/#a'],
+    // `/guide`, with no slash, is a level up.
+    ['guide.html', './', 'table/#a'],
+  ]) {
+    const guide = await page(file)
+    expect(guide.root).toBe(root)
+    expect(guide.links).toContain(root)
+    expect(guide.links).toContain(table)
+    // Not a page of this site: left as written.
+    expect(guide.links).toContain('/x/')
+  }
+})
+
 /*
 The corpus URL must be cache-busted like every other generated URL.
 

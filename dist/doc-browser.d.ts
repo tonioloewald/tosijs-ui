@@ -104,6 +104,11 @@ export interface DocBrowserOptions {
     minSize?: number;
     routing?: DocRoutingMode;
     /**
+     * The path the site is served under (`/repo`), for its links and, with path routing, for
+     * reading the page's address. Default: the root. `<tosi-doc-system>` works it out.
+     */
+    basePath?: string;
+    /**
      * Memory routing only: the slug to show first (instead of the page URL / first
      * doc). Lets a host mount the browser already pointed at a specific doc.
      */

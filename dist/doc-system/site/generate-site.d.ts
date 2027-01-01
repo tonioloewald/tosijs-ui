@@ -160,7 +160,8 @@ export declare function pageDepth(slug: string): number;
  * gets `../styles.css` → `/repo/styles.css`, the same page at `/x/` gets it at
  * `/styles.css`. External (`https://…`, `//…`) and already-relative refs pass
  * through untouched. (Metadata URLs still use `withBase` — they need the absolute
- * origin.) See issue #25; the runtime/SPA-navigation half is issue #16.
+ * origin.) See issue #25. The client keeps its links and routes there too, from the
+ * element's `site-root` (issue #16).
  */
 export declare function relativeUrl(depth: number, p: string): string;
 /**

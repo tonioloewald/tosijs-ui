@@ -54,7 +54,7 @@ The page, https://ui.tosijs.net/doc-site-system/, is 201 kB of markdown. Each se
       - [Strict builds (`strict`)](strict-builds-strict.md) (4 kB)
       - [Markdown copies of pages (`markdownPages`)](markdown-copies-of-pages-markdownpages.md) (2 kB)
       - [The book (ePub) & the `book` manifest](the-book-epub--the-book-manifest.md) (4 kB)
-  - [Host presets & custom domains](host-presets--custom-domains.md) (2 kB)
+  - [Host presets & custom domains](host-presets--custom-domains.md) (3 kB)
   - [Doc format](doc-format.md) (4 kB)
     - [Which fence languages EXECUTE](which-fence-languages-execute.md) (7 kB)
     - [How fences GROUP into examples](how-fences-group-into-examples.md) (under 1 kB)

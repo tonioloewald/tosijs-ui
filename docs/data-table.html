@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="doc-system.css?v=1640744573c1" data-tosi-doc-system />
+  <link rel="stylesheet" href="doc-system.css?v=d295a43ee064" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>&lt;tosi-table&gt; virtual data table — tosijs-ui</title>
   <meta name="description" content="A virtual data table for very large datasets: sortable, resizable, pinnable columns inferred from the data, keyboard navigation and row detail." />
@@ -49,7 +49,7 @@
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="docs.json?v=483634853a10" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
+  <tosi-doc-system docs="docs.json?v=29dfec077fbf" site-root="./" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
   <article class="doc-content" data-doc="data-table.ts">
 <h1 id="table">table</h1>
 <p>A virtual data-table, configurable via a <code>columns</code> array (which will automatically be generated if not provided),
@@ -244,7 +244,7 @@ and $(&#39;tosi-table&#39;).selectedRows`.</p>
 </code></pre>
 <h2 id="column-value-types">Column value types</h2>
 <p>Give a column a <code>type</code> and it&#39;s formatted (and aligned) automatically — no hand-rolled
-<code>dataCell</code>. The <code>type</code> is a <a href="/value-renderer/"><code>valueRenderer</code></a> string:</p>
+<code>dataCell</code>. The <code>type</code> is a <a href="value-renderer/"><code>valueRenderer</code></a> string:</p>
 <pre><code>[
   { prop: &#39;name&#39;,    width: 160 },
   { prop: &#39;price&#39;,   width: 100, type: &#39;currency(USD)&#39; }, // localized $, right-aligned
@@ -638,7 +638,7 @@ values the user never meant to enter.</p>
 builds and binds itself, and the table has no business reaching into it. <code>editable: false</code> on
 a column opts one out of an editable table; <code>editable: true</code> opts one in to a read-only one.</p>
 <p><strong>Validation needs a <code>schema</code> and a registered validator</strong> — see
-<a href="/schema-form/"><code>setSchemaValidator</code></a>. It is the same model <code>&lt;tosi-schema-form&gt;</code> uses, so a
+<a href="schema-form/"><code>setSchemaValidator</code></a>. It is the same model <code>&lt;tosi-schema-form&gt;</code> uses, so a
 cell and a field agree about what a property is. <code>&lt;tosi-table&gt;</code> itself imports no schema
 library: a table is the component people use <em>without</em> one, and it must never make anyone
 install something to build.</p>
@@ -647,7 +647,7 @@ described what right would be. An invalid edit is <strong>still written</strong>
 typed and the cell says it is wrong, rather than the table refusing input and leaving them
 guessing.</p>
 <p>The <code>change</code> event carries <code>{ item, field, oldValue, newValue, error }</code>. Persisting is yours
-to wire — see <a href="/crud/"><code>&lt;tosi-crud&gt;</code></a> for the same edits behind a <code>save()</code> store adapter.</p>
+to wire — see <a href="crud/"><code>&lt;tosi-crud&gt;</code></a> for the same edits behind a <code>save()</code> store adapter.</p>
 <h2 id="sorting">Sorting</h2>
 <p>By default, the user can sort the table by any column which doesn&#39;t have a <code>sort === false</code>.</p>
 <p>You can set the initial sort by setting the <code>sort</code> value of a specific column to <code>ascending</code>
@@ -1327,6 +1327,6 @@ happy with the untranslated headers.</p>
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="hydrate-3fpewk2t.js"></script>
+  <script type="module" src="hydrate-vr4zdtkd.js"></script>
 </body>
 </html>

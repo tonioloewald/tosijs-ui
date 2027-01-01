@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="doc-system.css?v=1640744573c1" data-tosi-doc-system />
+  <link rel="stylesheet" href="doc-system.css?v=d295a43ee064" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>theme editor — tosijs-ui</title>
   <meta name="description" content="&lt;tosi-theme-editor&gt; edits a theme as data: base colours, then each declared variable per mode (light, dark, high contrast), applied live and saved as JSON." />
@@ -49,10 +49,10 @@
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="docs.json?v=483634853a10" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
+  <tosi-doc-system docs="docs.json?v=29dfec077fbf" site-root="./" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
   <article class="doc-content" data-doc="theme-editor.ts">
 <h1 id="theme-editor">theme editor</h1>
-<p><code>&lt;tosi-theme-editor&gt;</code> edits a theme as data (see <a href="/theme-data/">theme data</a>): the base colours
+<p><code>&lt;tosi-theme-editor&gt;</code> edits a theme as data (see <a href="theme-data/">theme data</a>): the base colours
 at the top, then each variable you declare, for one mode at a time. What you change applies to
 the page as you change it, and <code>value</code> is the theme, ready to save as JSON.</p>
 <p>In an app, import it from <code>tosijs-ui/theme-editor</code>: as of 1.19.0 it is not in the root barrel,
@@ -154,7 +154,7 @@ test(&#39;editing a base colour or a variable applies it, and a tuned value can 
 dark are the menu, and high contrast goes with either, so the four default modes (light, dark,
 high contrast, dark high contrast) are two choices rather than four buttons. Each of the four
 keeps its own tuned values.</p>
-<p>Pass <code>modes</code> (a <code>ThemeModeSpec[]</code>, see <a href="/theme-data/">theme data</a>) for a theme&#39;s own, such as a
+<p>Pass <code>modes</code> (a <code>ThemeModeSpec[]</code>, see <a href="theme-data/">theme data</a>) for a theme&#39;s own, such as a
 tinted or monochrome mode: a mode joins the menu, unless its <code>variant</code> says it is a variation on
 another mode, which makes it a checkbox. With only <code>selectors</code>, the editor offers the modes those
 name. Every mode but the first starts out generated or derived; a value you change there is tuned for that
@@ -327,6 +327,6 @@ unreadable.</p>
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="hydrate-3fpewk2t.js"></script>
+  <script type="module" src="hydrate-vr4zdtkd.js"></script>
 </body>
 </html>

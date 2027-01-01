@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="doc-system.css?v=1640744573c1" data-tosi-doc-system />
+  <link rel="stylesheet" href="doc-system.css?v=d295a43ee064" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>Doc-Site System — tosijs-ui</title>
   <meta name="description" content="How tosijs-ui&#39;s static, pre-rendered, hydrating documentation-site system works — and how to adopt it (tosijs-ui/site) in your own project." />
@@ -43,13 +43,13 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://ui.tosijs.net/og/index.webp" />
   <meta name="twitter:image:alt" content="Doc-Site System — tosijs-ui" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Doc-Site System","description":"How tosijs-ui's static, pre-rendered, hydrating documentation-site system works — and how to adopt it (tosijs-ui/site) in your own project.","url":"https://ui.tosijs.net/doc-site-system/","inLanguage":"en","image":"https://ui.tosijs.net/og/index.webp","dateModified":"2027-01-01T22:35:59+02:00","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Doc-Site System","description":"How tosijs-ui's static, pre-rendered, hydrating documentation-site system works — and how to adopt it (tosijs-ui/site) in your own project.","url":"https://ui.tosijs.net/doc-site-system/","inLanguage":"en","image":"https://ui.tosijs.net/og/index.webp","dateModified":"2027-01-01T23:58:01.763Z","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Documentation System","item":"https://ui.tosijs.net/documentation-system/"},{"@type":"ListItem","position":2,"name":"Doc-Site System","item":"https://ui.tosijs.net/doc-site-system/"}]}</script>
   <link rel="icon" href="favicon.svg" />
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="docs.json?v=483634853a10" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
+  <tosi-doc-system docs="docs.json?v=29dfec077fbf" site-root="./" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
   <article class="doc-content" data-doc="doc-site-system.md">
 <!--{"order":30,"title":"Doc-Site System","description":"How tosijs-ui's static, pre-rendered, hydrating documentation-site system works — and how to adopt it (tosijs-ui/site) in your own project.","parent":"Documentation System"}-->
 
@@ -94,7 +94,7 @@ host preset                      →  .nojekyll / CNAME / firebase.json
 (<code>src/doc-system/routing</code> + <code>render</code>) so the page never reflows on hydration.</p>
 <h2 id="quick-start-adopting-in-your-project">Quick start (adopting in your project)</h2>
 <blockquote>
-<p><strong>First time?</strong> Read <strong><a href="/adopting-the-doc-system/">Adopting the doc system</a></strong> first. This
+<p><strong>First time?</strong> Read <strong><a href="adopting-the-doc-system/">Adopting the doc system</a></strong> first. This
 section is the configuration; that one is the narrow path plus the four things that fail
 silently while the site still serves 200s — most of which cost a real adopter an afternoon
 each (<a href="https://github.com/tonioloewald/tosijs-ui/issues/144">#144</a>,
@@ -412,13 +412,13 @@ build: <code>--tosi-logo-mark-size</code> (default 32px) and <code>--tosi-logo-m
 changes, and dark mode inverts only the roots and lifts the brand. The corner radii
 (<code>--button-radius</code>, <code>--input-radius</code>, <code>--quote-radius</code>, <code>--code-radius</code>) are plain lengths, not
 multiples of <code>--spacing</code>.</p>
-<p><strong><code>themeFile</code></strong> names a JSON file of <a href="/theme-data/">theme data</a>, such as <code>&#39;site-theme.json&#39;</code>.
+<p><strong><code>themeFile</code></strong> names a JSON file of <a href="theme-data/">theme data</a>, such as <code>&#39;site-theme.json&#39;</code>.
 It need not exist yet: an absent file is an unsaved theme. The build writes it into the site&#39;s
 stylesheet, so a saved theme paints on first load with no flash, and links its web fonts from
 every page. A file that does not parse fails the build.</p>
 <p>In an editing session (the same gate as save-to-source: this machine, an edit session over the
 tunnel, or the LAN under <code>trustLan</code>), the settings menu offers <strong>Theme Editor…</strong>, a floating
-<a href="/theme-editor/"><code>&lt;tosi-theme-editor&gt;</code></a> that previews as you edit and saves back to the file
+<a href="theme-editor/"><code>&lt;tosi-theme-editor&gt;</code></a> that previews as you edit and saves back to the file
 through <code>/__docstore/source</code>. Only a <code>.json</code> file inside the project can be the theme file, never
 a dot-path or a name tools read as configuration (<code>package.json</code>, <code>tsconfig.json</code>, …), and a
 save must be a JSON object. A <code>themeFile</code> that breaks those rules gets a warning at launch and no
@@ -427,7 +427,7 @@ editor. A deployed site has no source endpoint, so the item never appears there.
 apply) without changing what the build writes: the Playwright lane uses it to keep test saves
 out of the repository.</p>
 <p><strong><code>themePresets: true</code></strong> adds a <strong>Style</strong> submenu offering Original, Glass and Material (see
-<a href="/theme-presets/">theme presets</a>). Their CSS is in the stylesheet, scoped to a <code>tosi-style-*</code>
+<a href="theme-presets/">theme presets</a>). Their CSS is in the stylesheet, scoped to a <code>tosi-style-*</code>
 class that the head script sets before first paint. A reader&#39;s Style wins over the site&#39;s theme
 wherever they set the same variable; the theme editor&#39;s <strong>Load preset…</strong> copies a preset into
 the theme being edited, and takes the reader&#39;s Style off the page while it is open. Glass and
@@ -700,7 +700,7 @@ it is done, or takes more than 5 minutes.</p>
 <li><strong>A <code>ts</code> example is checked in full</strong>, as strictly as your <code>tsconfig.json</code> says.</li>
 <li><strong>A <code>js</code> example or a <code>test</code> is checked for names only</strong>: undeclared ones, and imports that
 aren&#39;t exported. JavaScript has no way to say what <code>querySelector</code> returned, so its types aren&#39;t.</li>
-<li><strong>A one-line <a href="/inline-tests/"><code>@example</code></a></strong> is checked in its own file, if your <code>tsconfig.json</code>
+<li><strong>A one-line <a href="inline-tests/"><code>@example</code></a></strong> is checked in its own file, if your <code>tsconfig.json</code>
 includes that.</li>
 <li><strong>One that is wrong on purpose</strong> says so as TypeScript does, with <code>// @ts-expect-error</code> on the
 line above.</li>
@@ -1098,7 +1098,7 @@ sustained growth is a leak, not a ceiling that is too low.</p>
 <li><p><strong><code>idleTimeoutHours</code></strong> — the dev server exits after 8 idle hours (no request, no
 rebuild). The ceiling bounds how bad <em>one</em> server gets; this bounds <em>how many there
 are</em>. An idle server has no value to weigh against being tomorrow&#39;s runaway. While a
-<a href="/checklist/">checklist</a> waits for answers it stays for 24 hours, since someone has been
+<a href="checklist/">checklist</a> waits for answers it stays for 24 hours, since someone has been
 given its address.</p>
 </li>
 <li><p><strong>Preflight</strong> — every build and every dev-server launch samples the process table
@@ -1224,7 +1224,7 @@ otherwise replace answers a person had just given, unread. <code>clear</code> re
 <code>tosijs-ui/site</code> exports <code>unreadChecklistAnswers(dir)</code> and <code>markChecklistRead(dir, results)</code>, with
 <code>checklistDirFor(root)</code> and <code>checklistResults(dir)</code>. The mark is the one <code>status</code> and <code>wait</code> keep,
 so an answer read by either is read for both.</p>
-<p>The panel is <a href="/checklist/"><code>&lt;tosi-checklist&gt;</code></a>, which you can use on its own: it shows a list and
+<p>The panel is <a href="checklist/"><code>&lt;tosi-checklist&gt;</code></a>, which you can use on its own: it shows a list and
 collects answers, and leaves saving them to you.</p>
 <p><strong>In your own app, without this dev server.</strong> The bin works from any project. Your server needs
 the two endpoints, and your pages need the badge:</p>
@@ -1427,7 +1427,7 @@ right — a layout applied by script would show the reading column and snap wide
 flicker pre-rendering exists to prevent. Client-side navigation keeps it in step in both
 directions.</p>
 <p><code>layout: &quot;full-screen&quot;</code> goes further: no measure <strong>and</strong> no nav, so the content is the whole
-viewport — for a demo, a canvas, an embedded app. See <a href="/full-screen-demo/">the demo page</a>.</p>
+viewport — for a demo, a canvas, an embedded app. See <a href="full-screen-demo/">the demo page</a>.</p>
 <p>It works by putting <code>&lt;tosi-sidenav&gt;</code> into <code>alwaysCompact</code> with the content showing. Compact mode
 already shows the nav <em>or</em> the content and takes turns between them, which is exactly what a
 full-screen page wants, so this reuses that behaviour rather than adding a second layout. Before
@@ -1436,7 +1436,7 @@ paint.</p>
 <p><code>&quot;header&quot;: false</code> removes the site&#39;s header bar on a page, before hydration and after, and
 gives its space to the page. With <code>layout: &quot;full-screen&quot;</code> the page has no site chrome at all,
 for an app page with its own toolbar or an installed PWA (#226). The ☰ button lives in the
-header, so such a page links back to the docs its own way. See <a href="/no-header-demo/">the demo page</a>.</p>
+header, so such a page links back to the docs its own way. See <a href="no-header-demo/">the demo page</a>.</p>
 <p><code>&quot;home&quot;: true</code> (or the site&#39;s <code>home</code> option) makes a page the site root, <code>/</code>. README then moves
 to <code>/readme/</code>, so <strong>README&#39;s URL and canonical link change</strong>: inbound links to <code>/</code> now reach
 the new home page, and anything that linked to README by its root URL needs <code>/readme/</code> (#225).</p>
@@ -2622,25 +2622,28 @@ metadata; a per-doc <code>order</code> still wins.</li>
 explicitly to override (apex vs <code>www</code>, or a domain that differs from the
 canonical origin). A custom domain always serves from root, so it forces
 <code>basePath: &#39;/&#39;</code>.</p>
-<h3 id="mount-agnostic-builds-basepath-only-affects-metadata">Mount-agnostic builds (<code>basePath</code> only affects metadata)</h3>
+<h3 id="one-build-wherever-it-is-served">One build, wherever it is served</h3>
 <p>The build emits every <strong>functional</strong> URL — nav / content links, <code>scriptUrl</code>,
 <code>stylesUrl</code>, favicon, <code>docsUrl</code> — <strong>relative to each page</strong>, so a single build
 works at a <code>/repo</code> project page, a custom-domain root, or a moved mount with <strong>no
-rebuild</strong>. <code>basePath</code> now affects only <strong>metadata</strong> URLs (<code>canonical</code>, <code>og:url</code>,
+rebuild</strong>. <code>basePath</code> is for <strong>metadata</strong> URLs (<code>canonical</code>, <code>og:url</code>,
 <code>og:image</code>, <code>sitemap.xml</code>), which need the real absolute served path for SEO.</p>
 <p>The practical payoff: adding a custom domain to a project page — GitHub flips the
 site to the domain root the instant you set it — no longer serves a broken,
 unstyled shell in the window before you rebuild with <code>basePath: &#39;/&#39;</code>. The assets
 resolve at whatever mount the page is served from. (Keep <code>basePath</code> correct anyway
-so crawlers see canonical URLs at the real path; a stale <code>basePath</code> now only
-mis-states metadata, it doesn&#39;t 404 the page.)</p>
-<p>Two runtime pieces are still mount-locked (tracked in issue #16): the hydrated
-SPA&#39;s own nav/<code>pushState</code> hrefs (they use a root-absolute <code>/slug/</code>, correct at a
-root mount, drifting under <code>/repo</code>) and the same-origin tjs-lang loader base
-(<code>__TJS_LOCAL_BASE</code>). Body-content <strong>wikilinks</strong> (<code>[[slug]]</code> → <code>/slug/</code>) are
-likewise absolute, since they come from the renderer shared with the client. None
-of these affect first paint or the no-JS asset load — the custom-domain-cutover
-case is fully covered.</p>
+so crawlers see canonical URLs at the real path; a stale <code>basePath</code> doesn&#39;t 404 the page.)</p>
+<p>The page keeps to its mount once it is live, too: each page says where the site starts
+(<code>site-root</code> on <code>&lt;tosi-doc-system&gt;</code>), so its links, its search, Back and Forward, and the old
+<code>?file.md</code> links stay under <code>/repo</code>. Code of your own, such as a component in your
+<code>bundleEntry</code> that fetches a data file, reads the same place from the element:</p>
+<pre><code class="language-typescript" data-highlighted><span class="token keyword">const</span> <span class="token punctuation">{</span> rootUrl <span class="token punctuation">}</span> <span class="token operator">=</span> document<span class="token punctuation">.</span><span class="token function">querySelector</span><span class="token punctuation">(</span><span class="token string">'tosi-doc-system'</span><span class="token punctuation">)</span>
+<span class="token keyword">const</span> skills <span class="token operator">=</span> <span class="token keyword">await</span> <span class="token function">fetch</span><span class="token punctuation">(</span><span class="token keyword">new</span> <span class="token class-name"><span class="token constant">URL</span></span><span class="token punctuation">(</span><span class="token string">'data/skills.json'</span><span class="token punctuation">,</span> rootUrl<span class="token punctuation">)</span><span class="token punctuation">)</span>
+</code></pre>
+<p>Four things are written with <code>basePath</code>, and need it to be right: the metadata above, a
+header <code>logo</code> that is a relative path, <code>404.html</code> (a host serves it at any depth), and the
+bundles and modules that live examples load (<code>/tjs/</code>, <code>/_examples/</code>). The dev server answers
+under <code>basePath</code> as well as at <code>/</code>, so all of them work there.</p>
 <h2 id="doc-format">Doc format</h2>
 <ul>
 <li><strong><code>.md</code> files</strong> are included whole.</li>
@@ -2898,7 +2901,7 @@ a bug we can fix from here. Load yours first, or use <code>registerGrammar</code
 ours instead of bringing a second copy.</p>
 <h3 id="highlighting-code-at-runtime">Highlighting code at runtime</h3>
 <p>If code arrives <em>after</em> the build — a fetched snippet, an API response, a chat message — use
-<a href="/highlight-block/"><code>&lt;tosi-highlight&gt;</code></a>, which is a separate subpath import and not in the root
+<a href="highlight-block/"><code>&lt;tosi-highlight&gt;</code></a>, which is a separate subpath import and not in the root
 barrel. If the code is in your markdown you do not need it.</p>
 <h2 id="notes--gotchas">Notes &amp; gotchas</h2>
 <ul>
@@ -3007,7 +3010,7 @@ exports.</p>
 <td><code>src/doc-system/</code> (ships in the bundle)</td>
 </tr>
 </tbody></table>
-<p>Icon data is generated by the <code>tosijs-make-icons</code> bin (see <a href="/make-icon-data/">make-icon-data</a>).</p>
+<p>Icon data is generated by the <code>tosijs-make-icons</code> bin (see <a href="make-icon-data/">make-icon-data</a>).</p>
 
   </article>
   <nav class="doc-nav" aria-label="Documentation">
@@ -3119,6 +3122,6 @@ exports.</p>
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="hydrate-3fpewk2t.js"></script>
+  <script type="module" src="hydrate-vr4zdtkd.js"></script>
 </body>
 </html>

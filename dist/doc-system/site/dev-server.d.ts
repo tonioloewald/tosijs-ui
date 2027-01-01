@@ -134,7 +134,8 @@ export declare function haltijaIsDrivable(stdout: string): boolean;
  * The root page, to be served at another path by the SPA fallback. Generated pages refer to
  * their assets relatively (`iife.js`, `docs.json`, `../iife.js`) so a site can live under a
  * subpath; the root page served at `/guide/` would ask for `/guide/iife.js`, get a 404 and
- * never hydrate (#3346). Its relative `src`, `href` and `docs` URLs are made root-relative.
+ * never hydrate (#3346). Its relative `src`, `href`, `docs` and `site-root` URLs are made
+ * root-relative.
  *
  * Not a `<base href="/">`, which was the first fix: that also sends the page's in-page links
  * (`#fn-1`, `#a-heading`) and `?query` links to the ROOT document (1.16.25 review). Those, and
