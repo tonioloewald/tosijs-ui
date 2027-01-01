@@ -37,7 +37,7 @@ import {
   type RelayUpstream,
 } from './haltija-relay.js'
 import { invitePageHtml } from './invite-page.js'
-import { checklistDirFor } from './checklist-store.js'
+import { checklistDirFor, checklistResults } from './checklist-store.js'
 import { checklistHandler } from './checklist-handler.js'
 import { CHECKLIST_ENDPOINT_SNIPPET } from '../checklist-client.js'
 import {
@@ -402,6 +402,18 @@ export function resolveIdleMs(
   const hours = Number.isFinite(raw) ? raw : DEFAULT_IDLE_HOURS
   return hours > 0 ? hours * 3600_000 : 0
 }
+
+const WAITING_HOURS = 24
+
+/**
+ * How long an idle server may stay: a day, if that is longer, while a checklist waits for someone's
+ * answers. They answer in their own time, at the address the server has, and it was gone by the
+ * morning (#6272). Still an end: a list nobody will answer doesn't keep a server for ever.
+ */
+export const idleLimitMs = (idleMs: number, unanswered: number): number =>
+  idleMs > 0 && unanswered > 0
+    ? Math.max(idleMs, WAITING_HOURS * 3600_000)
+    : idleMs
 
 const DEFAULT_LIMIT_MB = 4096
 
@@ -3749,6 +3761,8 @@ export async function devServer(
       }
     }, TICK_MS)
     const looks: Looks = new Map()
+    // The activity it last said it would outstay its limit after: once each time, not every minute.
+    let saidWaiting = 0
     const look = async (): Promise<void> => {
       if (!(await listenerAnswers())) {
         missedProbes += 1
@@ -3770,7 +3784,18 @@ export async function devServer(
       }
 
       const idleFor = Date.now() - lastActivity
-      if (idleMs > 0 && idleFor >= idleMs) {
+      // Read only when it is due to go: this is every minute of a server's life.
+      const due = idleMs > 0 && idleFor >= idleMs
+      const unanswered = due ? checklistResults(CHECKLIST_DIR).open : 0
+      const limit = idleLimitMs(idleMs, unanswered)
+      if (due && idleFor < limit && saidWaiting !== lastActivity) {
+        saidWaiting = lastActivity
+        console.log(
+          `\n💤 idle for ${Math.round(idleFor / 3600_000)}h, but a checklist waits for ` +
+            `${unanswered} answer(s): staying until ${limit / 3600_000}h.\n`
+        )
+      }
+      if (due && idleFor >= limit) {
         console.log(
           `\n💤 dev server exiting: idle for ${Math.round(
             idleFor / 3600_000

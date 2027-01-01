@@ -7,6 +7,8 @@
 - **A notification was hidden while an element was full screen**, a video or a 3D view, say. It shows above it
   now, and can be closed, whether it was posted before or during. Over a `<video>` itself, or a `<canvas>` in
   Safari, it can be read but not pressed: make the box around it full screen instead (#6240).
+- **The dev server switched itself off while a checklist waited for answers**, so the address someone had been
+  given was dead by the morning. It stays for 24 idle hours then, not 8 (#6272).
 
 ## 1.22.2
 

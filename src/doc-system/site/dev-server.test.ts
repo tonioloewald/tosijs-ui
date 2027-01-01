@@ -5,6 +5,7 @@ import {
   HALTIJA_BRIDGE_WS,
   HALTIJA_BRIDGE_COMPONENT,
   isLoopbackAddress,
+  idleLimitMs,
   resolveIdleMs,
   resolveLimitMb,
   nextBuildStep,
@@ -52,6 +53,14 @@ test('a garbage env value falls back to the default — never silently OFF', () 
   expect(resolveIdleMs(undefined, '8h')).toBe(8 * HOUR)
   expect(resolveIdleMs(undefined, 'off')).toBe(8 * HOUR)
   expect(resolveIdleMs(4, 'nonsense')).toBe(8 * HOUR)
+})
+
+test('a checklist that waits for answers gives an idle server a day, and no more (#6272)', () => {
+  expect(idleLimitMs(8 * HOUR, 0)).toBe(8 * HOUR)
+  expect(idleLimitMs(8 * HOUR, 3)).toBe(24 * HOUR)
+  // A longer limit someone chose is kept, and off stays off.
+  expect(idleLimitMs(48 * HOUR, 3)).toBe(48 * HOUR)
+  expect(idleLimitMs(0, 3)).toBe(0)
 })
 
 test('fractional hours work, for anyone who wants a short leash', () => {
