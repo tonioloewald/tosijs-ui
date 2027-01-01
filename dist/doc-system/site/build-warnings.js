@@ -9,6 +9,7 @@ project that never does them on purpose says so, and then the build fails.
 */
 import { isLiveFence, normalizeDialectNames, } from '../example-policy.js';
 import { collectCodeTokens } from '../code-fences.js';
+import { isRelativeMarkdownLink } from '../routing.js';
 /** Thrown by `misconfigured` under `strict`, so a caller can tell it from a crash. */
 export class SiteMisconfiguredError extends Error {
     name = 'SiteMisconfiguredError';
@@ -141,6 +142,26 @@ export function bareNameLinks(html) {
                 continue;
             const value = unescapeAttr(attr[2] ?? attr[3] ?? attr[4] ?? '');
             if (/^[A-Za-z0-9_-]+\/?$/.test(value))
+                found.add(value);
+        }
+    }
+    return [...found];
+}
+/**
+ * Links in a RENDERED page still written as a path to a markdown file (`docs/recipes.md`). The
+ * renderer turned the ones that name a page into links to it (`relativeDocLink`), so these name
+ * none (#6232).
+ */
+export function relativeMarkdownLinks(html) {
+    const found = new Set();
+    for (const tag of html.matchAll(START_TAG)) {
+        if (tag[1].toLowerCase() !== 'a')
+            continue;
+        for (const attr of tag[2].matchAll(ATTRIBUTE)) {
+            if (attr[1].toLowerCase() !== 'href')
+                continue;
+            const value = unescapeAttr(attr[2] ?? attr[3] ?? attr[4] ?? '');
+            if (isRelativeMarkdownLink(value))
                 found.add(value);
         }
     }

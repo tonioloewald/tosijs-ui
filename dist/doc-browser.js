@@ -112,7 +112,7 @@ or embeds more than one browser, passes `searchShortcut: ''` (or another key in
 */
 /*{ "parent": "Documentation System", "order": 50, "description": "createDocBrowser() renders a documentation corpus as a searchable browser with live, self-testing examples: a lighter alternative to Storybook." }*/
 import { elements, vars, varDefault, bindings, getListItem, tosi, StyleSheet, } from 'tosijs';
-import { buildSlugMap, pathForSlug, filenameForPath, homeDoc, wikilinkTargets, } from './doc-system/routing.js';
+import { buildSlugMap, pathForSlug, filenameForPath, homeDoc, relativeDocLink, wikilinkTargets, } from './doc-system/routing.js';
 import { buildNavTree } from './doc-system/nav-tree.js';
 import { continueLinkHtml, continueTarget } from './doc-system/continue-link.js';
 import { navSectionStyleSpec } from './doc-system/nav-styles.js';
@@ -1421,6 +1421,7 @@ export function createDocBrowser(options) {
                 accessible: !!accessibility,
                 title: doc.title,
                 policy: examplePolicy(),
+                docLink: (href) => relativeDocLink(docs, doc.path, href),
             });
             // The same link the static page ends with (continue-link.ts, #255).
             const continueTo = continueTarget(buildNavTree(docs, slugMap), doc.filename);
@@ -1718,11 +1719,18 @@ export function createDocBrowser(options) {
     const setSourceView = (view) => {
         if (!editUI)
             return;
+        const { path } = editUI.doc;
         editUI.view = view;
         if (view !== 'edit')
             articleReplaced = true;
         if (view === 'preview') {
-            docContent.innerHTML = renderDocMarkdown(docMarkdownFromSource(editUI.editor.value, editUI.doc.path), { wikilinks, accessible: !!accessibility, title: editUI.doc.title });
+            docContent.innerHTML = renderDocMarkdown(docMarkdownFromSource(editUI.editor.value, editUI.doc.path), {
+                wikilinks,
+                accessible: !!accessibility,
+                title: editUI.doc.title,
+                policy: examplePolicy(),
+                docLink: (href) => relativeDocLink(docs, path, href),
+            });
             mountContent(editUI.doc);
         }
         else if (view === 'diff') {

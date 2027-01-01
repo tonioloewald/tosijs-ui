@@ -41,6 +41,16 @@ export declare function pathForSlug(slug: string): string;
  * or null to leave the link untouched (unknown filename / a real query string).
  */
 export declare function rewriteDocLinks(html: string, hrefFor: (filename: string) => string | null): string;
+export declare const isRelativeMarkdownLink: (href: string) => boolean;
+/**
+ * Follows a link between markdown files the way GitHub does (#6232): `docs/recipes.md` in the
+ * README, `../README.md` in a page beside it. Gives the link as `?recipes.md`, the form every
+ * routing mode, the static build and the ePub resolve, or null when it isn't such a link or the
+ * file is no page here. `from` is the source file of the page the link is on.
+ */
+export declare function relativeDocLink(docs: (DocLike & {
+    path?: string;
+})[], from: string | undefined, href: string): string | null;
 /**
  * Map a legacy `?<filename>` query (the old doc-browser's query-param routing,
  * e.g. `?button.ts`, `?README.md`) to the new slug path (`/button/`, `/`).

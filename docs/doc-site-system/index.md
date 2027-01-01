@@ -2553,6 +2553,11 @@ case is fully covered.
   can be one of its sections (by its heading, or by its text) or a live example (by its code),
   and opens there. So "carousel arrows" offers the carousel page, its section on attributes, and
   the example that has arrows.
+- **Links between your files work as they do on GitHub.** `[Recipes](docs/recipes.md)` in the
+  README and `[home](../README.md#install)` in that page go to the pages made from those files,
+  on the site and in the ePub. One to a markdown file that isn't a page of the site is named by the
+  build (and fails it under `strict`): publish the file, or link to it in full, unless the site
+  serves the file itself.
 - **Wikilinks**: `[[target]]` links to another page, `[[target|label]]` with your own text.
   The target is a page's slug (its file name, `[[registry]]` → `/registry/`) or, when no page
   has that slug, its title (`[[The feature registry]]` → `/registry/`). A slug always wins, and

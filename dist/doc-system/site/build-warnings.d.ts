@@ -41,6 +41,12 @@ export declare function deadInPageAnchors(html: string): string[];
  */
 export declare function bareNameLinks(html: string): string[];
 /**
+ * Links in a RENDERED page still written as a path to a markdown file (`docs/recipes.md`). The
+ * renderer turned the ones that name a page into links to it (`relativeDocLink`), so these name
+ * none (#6232).
+ */
+export declare function relativeMarkdownLinks(html: string): string[];
+/**
  * The `[[wikilinks]]` in a RENDERED page that reach no page, as their authors wrote them.
  *
  * The renderer marks one `-missing` (with its target in `data-target`) when it was given the

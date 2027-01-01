@@ -7,7 +7,8 @@ An example is on the `@example` line itself, and what follows `//` is a literal.
 `@example` (several lines, prose after the `//`) is ordinary TSDoc and is left alone.
 */
 const DOC_COMMENT = /^[ \t]*\/\*\*(?!\/)[\s\S]*?\*\//gm;
-const EXAMPLE_LINE = /^\s*(?:\/\*\*|\*)?\s*@example\s+(.*?)\s*(?:\*\/)?\s*$/;
+// After a sentence too, where editors also take it for an example (#6282).
+const EXAMPLE_LINE = /^(?:.*?\s)?@example\s+(.*?)\s*(?:\*\/)?\s*$/;
 const COMMENT_START = /\s\/\/\s*(?:=>\s*)?/g;
 const STRINGS = /'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`(?:[^`\\$]|\\.|\$(?!\{))*`/g;
 const KEYS = /[A-Za-z_$][\w$]*\s*:/g;

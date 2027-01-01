@@ -385,7 +385,15 @@ export function renderDocMarkdown(text, opts = {}) {
     currentWikilinks = opts.wikilinks;
     currentA11y = opts.accessible ? { title: opts.title } : undefined;
     try {
-        return unwrapLoneCustomElements(docMarked.parse(text));
+        const html = unwrapLoneCustomElements(docMarked.parse(text));
+        const { docLink } = opts;
+        // On the HTML, for the `<a href>`s a README writes by hand too. In code a quote is an entity.
+        return docLink
+            ? html.replace(/(<a\s(?:[^>"]|"[^"]*")*?href=")([^"]+)(?=")/gi, (link, start, href) => {
+                const to = docLink(href);
+                return to === null ? link : start + escapeAttr(to);
+            })
+            : html;
     }
     finally {
         currentBakes = undefined;

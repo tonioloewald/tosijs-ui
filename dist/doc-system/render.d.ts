@@ -24,6 +24,11 @@ export declare function renderDocMarkdown(text: string, opts?: {
     /** the corpus's `wikilinkTargets`; without it a `[[target]]` is slugified as written */
     wikilinks?: Map<string, string>;
     /**
+     * Where a link written as a path to another file goes, or null to leave it as it is:
+     * `relativeDocLink` for this page.
+     */
+    docLink?: (href: string) => string | null;
+    /**
      * The accessibility mode (#3521): figures with captions, and exactly one `<h1>`. `title` is
      * the page title, rendered as that `<h1>` when the markdown has none.
      */

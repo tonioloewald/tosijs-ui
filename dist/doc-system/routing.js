@@ -98,10 +98,54 @@ export function pathForSlug(slug) {
  * or null to leave the link untouched (unknown filename / a real query string).
  */
 export function rewriteDocLinks(html, hrefFor) {
-    return html.replace(/href="\/?\?([^"&=]+)"/g, (match, query) => {
+    return html.replace(/href="\/?\?([^"&=#]+)(#[^"]*)?"/g, (match, query, hash = '') => {
         const href = hrefFor(decodeURIComponent(query));
-        return href === null ? match : `href="${href}"`;
+        return href === null ? match : `href="${href}${hash}"`;
     });
+}
+/** A link to a markdown file, relative to the file it is in: `docs/recipes.md#soup`. */
+const RELATIVE_MARKDOWN = /^(?![a-z][a-z\d+.-]*:|[/?#])([^?#]*\.(?:md|markdown))(#.*)?$/i;
+export const isRelativeMarkdownLink = (href) => RELATIVE_MARKDOWN.test(href);
+/** `a/./b/../c` is `a/c`. What climbs out of the top keeps its `..`. */
+function tidyPath(path) {
+    const out = [];
+    for (const part of path.replaceAll('\\', '/').split('/')) {
+        if (part === '' || part === '.')
+            continue;
+        if (part === '..' && out.length && out.at(-1) !== '..')
+            out.pop();
+        else
+            out.push(part);
+    }
+    return out.join('/');
+}
+const pathsOf = new WeakMap();
+/**
+ * Follows a link between markdown files the way GitHub does (#6232): `docs/recipes.md` in the
+ * README, `../README.md` in a page beside it. Gives the link as `?recipes.md`, the form every
+ * routing mode, the static build and the ePub resolve, or null when it isn't such a link or the
+ * file is no page here. `from` is the source file of the page the link is on.
+ */
+export function relativeDocLink(docs, from, href) {
+    const link = RELATIVE_MARKDOWN.exec(href);
+    if (!link || !from)
+        return null;
+    let files = pathsOf.get(docs);
+    if (!files) {
+        files = new Map(docs.flatMap(({ path, filename }) => path ? [[tidyPath(path), filename]] : []));
+        pathsOf.set(docs, files);
+    }
+    let target = link[1];
+    try {
+        target = decodeURIComponent(target);
+    }
+    catch {
+        // a stray % — look it up as written
+    }
+    const filename = files.get(tidyPath(`${from}/../${target}`));
+    return filename === undefined
+        ? null
+        : `?${encodeURIComponent(filename)}${link[2] ?? ''}`;
 }
 /**
  * Map a legacy `?<filename>` query (the old doc-browser's query-param routing,
