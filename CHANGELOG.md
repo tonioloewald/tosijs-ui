@@ -6,7 +6,8 @@
 
 - **An agent can read one section of a long page.** A page over 20 kB also comes in pieces, one markdown file for each
   heading, and `llms.txt` links the list of them. Agents whose tool cuts long files off answered 10 of 10 questions
-  about our longest pages with it, and 3 of 10 without (#6358).
+  about our longest pages with it, and 3 of 10 without. An agent that can search a file it has downloaded finds the
+  answers either way (#6358).
 - **`llms.txt` says how a heading's or a live example's id is made,** so an agent can send a person to the right place
   on a page (#6358).
 
