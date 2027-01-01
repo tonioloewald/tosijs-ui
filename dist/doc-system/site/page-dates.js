@@ -12,7 +12,7 @@ One `git log` for the whole corpus, limited to the docs' own paths. Build-time o
 */
 import { statSync } from 'fs';
 import * as path from 'path';
-const runGit = (args, cwd) => {
+export const runGit = (args, cwd) => {
     try {
         const result = Bun.spawnSync(['git', ...args], {
             cwd,

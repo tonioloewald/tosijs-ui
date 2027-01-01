@@ -30,6 +30,18 @@ export declare function tjsNotice(docs: Array<{
     text?: string;
 }>, policy?: ExamplePolicy, dialects?: readonly string[]): string | null;
 export declare function deadInPageAnchors(html: string): string[];
+/** What a rendered page can be linked at, and what it links to (its images included). */
+export declare function pageLinks(html: string): {
+    ids: Set<string>;
+    links: {
+        href: string;
+        image: boolean;
+    }[];
+};
+/** The id a link's `#…` names. */
+export declare function anchorOf(href: string): string;
+/** An anchor no element has and that works all the same: see `deadInPageAnchors`. */
+export declare const isScriptedAnchor: (target: string) => boolean;
 /**
  * Links in a RENDERED page written as a bare page name (`[valueRenderer](value-renderer)`).
  *

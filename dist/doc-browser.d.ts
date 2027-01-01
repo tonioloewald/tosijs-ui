@@ -135,6 +135,11 @@ export interface DocBrowserOptions {
      */
     accessibility?: AccessibilityMode;
     /**
+     * The address of each file that is no page but that a page links to by its path
+     * (`[licence](LICENSE)`), by path from the project's root. The site build finds them (#6377).
+     */
+    fileLinks?: Record<string, string>;
+    /**
      * Header-bar links. When provided, these replace the legacy `projectLinks` icon
      * set in the header (each renders as an icon if `icon` names a known icon, else
      * as its text label). `projectLinks` is still used for the logo and view-source.

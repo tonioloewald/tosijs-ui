@@ -47,6 +47,7 @@ import { configFingerprint, staleConfigMessage } from './config-fingerprint.js';
 import { generateLlmsTxt, generateLlmsFullTxt, rootLlmsTxtIsOurs, } from './make-llms-txt.js';
 import { lintMetadata, metadataReport } from './page-metadata.js';
 import { sourceDates } from './page-dates.js';
+import { deadLinksWarning, deadSiteLinks } from './site-links.js';
 import { DEFAULT_DOC_IGNORES } from './docs.js';
 import { importsFromOutside, NO_MACROS } from './bundle-safety.js';
 import { NO_INLINE_TESTS } from './strip-inline-tests.js';
@@ -90,6 +91,7 @@ export const EPUB_CONFIG_FIELDS = [
     'liveExamples',
     'name',
     'outputDir',
+    'projectLinks', // a link to a file of the repository goes to GitHub (#6377)
     'strict', // an image the book cannot bind fails a strict build (EPUB_IMAGE_EXIT)
 ];
 function epubConfig(config) {
@@ -2026,6 +2028,13 @@ export async function buildSite(config, opts = {}) {
                                 ? ` (${audit.unsettled.length} not fully checked, above)`
                                 : ''));
                 }
+            }
+            // The links of the finished site (#6377). Said, and not a failure under `strict` yet: a path
+            // that only the host serves is a dead link to this, and a patch doesn't break such a site.
+            if (isFullBuild(opts)) {
+                const links = deadLinksWarning(await deadSiteLinks(PUBLIC, config.basePath));
+                if (links)
+                    console.warn(links);
             }
             console.timeEnd('build');
             // A failed library typecheck (above) marks the whole build failed so a one-shot

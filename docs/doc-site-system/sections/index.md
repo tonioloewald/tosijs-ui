@@ -1,6 +1,6 @@
 # Doc-Site System: its sections
 
-The page, https://ui.tosijs.net/doc-site-system/, is 200 kB of markdown. Each section is a file of its own here.
+The page, https://ui.tosijs.net/doc-site-system/, is 201 kB of markdown. Each section is a file of its own here.
 
 - [`tosijs-ui/site` — static, pre-rendered, hydrating doc sites](tosijs-uisite--static-pre-rendered-hydrating-doc-sites.md) (under 1 kB)
   - [What you get](what-you-get.md) (1 kB)

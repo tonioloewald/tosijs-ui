@@ -714,6 +714,7 @@ export class TosiDocSystem extends withAttributes({
             navbarLinks: navbarLinks.length ? navbarLinks : undefined,
             searchPlaceholder: config.searchPlaceholder,
             accessibility: config.accessibility,
+            fileLinks: config.fileLinks,
             contentElement,
         });
         // Add the settings (theme + language) menu — except in a nested demo, where

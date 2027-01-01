@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="../doc-system.css?v=f25476059b23" data-tosi-doc-system />
+  <link rel="stylesheet" href="../doc-system.css?v=ada64687cd33" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>Doc-Site System — tosijs-ui</title>
   <meta name="description" content="How tosijs-ui&#39;s static, pre-rendered, hydrating documentation-site system works — and how to adopt it (tosijs-ui/site) in your own project." />
@@ -43,13 +43,13 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://ui.tosijs.net/og/index.webp" />
   <meta name="twitter:image:alt" content="Doc-Site System — tosijs-ui" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Doc-Site System","description":"How tosijs-ui's static, pre-rendered, hydrating documentation-site system works — and how to adopt it (tosijs-ui/site) in your own project.","url":"https://ui.tosijs.net/doc-site-system/","inLanguage":"en","image":"https://ui.tosijs.net/og/index.webp","dateModified":"2027-01-01T20:51:56+02:00","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Doc-Site System","description":"How tosijs-ui's static, pre-rendered, hydrating documentation-site system works — and how to adopt it (tosijs-ui/site) in your own project.","url":"https://ui.tosijs.net/doc-site-system/","inLanguage":"en","image":"https://ui.tosijs.net/og/index.webp","dateModified":"2027-01-01T22:35:59+02:00","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Documentation System","item":"https://ui.tosijs.net/documentation-system/"},{"@type":"ListItem","position":2,"name":"Doc-Site System","item":"https://ui.tosijs.net/doc-site-system/"}]}</script>
   <link rel="icon" href="../favicon.svg" />
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="../docs.json?v=4bac3f631866" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
+  <tosi-doc-system docs="../docs.json?v=0ed7ba4a7c0c" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
   <article class="doc-content" data-doc="doc-site-system.md">
 <!--{"order":30,"title":"Doc-Site System","description":"How tosijs-ui's static, pre-rendered, hydrating documentation-site system works — and how to adopt it (tosijs-ui/site) in your own project.","parent":"Documentation System"}-->
 
@@ -2682,9 +2682,13 @@ and opens there. So &quot;carousel arrows&quot; offers the carousel page, its se
 the example that has arrows.</li>
 <li><strong>Links between your files work as they do on GitHub.</strong> <code>[Recipes](docs/recipes.md)</code> in the
 README and <code>[home](../README.md#install)</code> in that page go to the pages made from those files,
-on the site and in the ePub. One to a markdown file that isn&#39;t a page of the site is named by the
-build (and fails it under <code>strict</code>): publish the file, or link to it in full, unless the site
-serves the file itself.</li>
+on the site and in the ePub. One to a file that isn&#39;t a page (<code>[licence](LICENSE)</code>,
+<code>docs/PLAN.md</code>, <code>src/</code>) goes to that file on GitHub, if <code>projectLinks.github</code> is your
+repository&#39;s address and git tracks the file. A link to a markdown file that is neither is named by
+the build, and fails it under <code>strict</code>: publish the file, or link to it in full.</li>
+<li><strong>The build follows every link of the finished site</strong>, images and <code>#anchors</code> included, and names
+the pages with one that reaches nothing. It doesn&#39;t know what only your host serves (an app
+at <code>/app/</code>): write such a link in full, <code>https://…</code>. A dev server&#39;s rebuilds skip it.</li>
 <li><strong>Wikilinks</strong>: <code>[[target]]</code> links to another page, <code>[[target|label]]</code> with your own text.
 The target is a page&#39;s slug (its file name, <code>[[registry]]</code> → <code>/registry/</code>) or, when no page
 has that slug, its title (<code>[[The feature registry]]</code> → <code>/registry/</code>). A slug always wins, and
@@ -2995,6 +2999,10 @@ exports.</p>
 <td><code>site/bundle-guard.ts</code>, <code>site/output-guard.ts</code>, <code>site/check-examples.ts</code></td>
 </tr>
 <tr>
+<td>links to the repository; dead links</td>
+<td><code>site/repo-files.ts</code>, <code>site/site-links.ts</code></td>
+</tr>
+<tr>
 <td>runtime component</td>
 <td><code>src/doc-system/</code> (ships in the bundle)</td>
 </tr>
@@ -3111,6 +3119,6 @@ exports.</p>
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="../hydrate-43vbwhnh.js"></script>
+  <script type="module" src="../hydrate-e05aa61y.js"></script>
 </body>
 </html>

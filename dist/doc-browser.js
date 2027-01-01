@@ -593,7 +593,7 @@ export function createDocBrowser(options) {
     page's URL, while these docs pitched `createDocBrowser` as the API for embedding a browser
     in someone else's page. The doc site names its mode, so only a bare call moves.
     */
-    routing = 'memory', initialRoute, aliases = {}, onRouteChange, searchShortcut = 'mod+k', searchPlaceholder = 'Search', accessibility, navbarLinks, contentElement, } = options;
+    routing = 'memory', initialRoute, aliases = {}, onRouteChange, searchShortcut = 'mod+k', searchPlaceholder = 'Search', accessibility, fileLinks, navbarLinks, contentElement, } = options;
     // Memory routing is fully self-contained: it never reads or writes
     // window.history/location, so an embedded or nested browser can't hijack the
     // host page's URL (or recurse into it).
@@ -1421,7 +1421,7 @@ export function createDocBrowser(options) {
                 accessible: !!accessibility,
                 title: doc.title,
                 policy: examplePolicy(),
-                docLink: (href) => relativeDocLink(docs, doc.path, href),
+                docLink: (href) => relativeDocLink(docs, doc.path, href, fileLinks),
             });
             // The same link the static page ends with (continue-link.ts, #255).
             const continueTo = continueTarget(buildNavTree(docs, slugMap), doc.filename);
@@ -1729,7 +1729,7 @@ export function createDocBrowser(options) {
                 accessible: !!accessibility,
                 title: editUI.doc.title,
                 policy: examplePolicy(),
-                docLink: (href) => relativeDocLink(docs, path, href),
+                docLink: (href) => relativeDocLink(docs, path, href, fileLinks),
             });
             mountContent(editUI.doc);
         }

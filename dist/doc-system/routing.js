@@ -103,9 +103,11 @@ export function rewriteDocLinks(html, hrefFor) {
         return href === null ? match : `href="${href}${hash}"`;
     });
 }
-/** A link to a markdown file, relative to the file it is in: `docs/recipes.md#soup`. */
-const RELATIVE_MARKDOWN = /^(?![a-z][a-z\d+.-]*:|[/?#])([^?#]*\.(?:md|markdown))(#.*)?$/i;
-export const isRelativeMarkdownLink = (href) => RELATIVE_MARKDOWN.test(href);
+/** A link relative to the file it is in, and its `#heading`. */
+const RELATIVE = /^(?![a-z][a-z\d+.-]*:|[/?#])([^?#]+)(#.*)?$/i;
+const MARKDOWN = /\.(?:md|markdown)$/i;
+/** Whether a link names a markdown file, relative to the file it is in: `docs/recipes.md#soup`. */
+export const isRelativeMarkdownLink = (href) => MARKDOWN.test(RELATIVE.exec(href)?.[1] ?? '');
 /** `a/./b/../c` is `a/c`. What climbs out of the top keeps its `..`. */
 function tidyPath(path) {
     const out = [];
@@ -120,21 +122,11 @@ function tidyPath(path) {
     return out.join('/');
 }
 const pathsOf = new WeakMap();
-/**
- * Follows a link between markdown files the way GitHub does (#6232): `docs/recipes.md` in the
- * README, `../README.md` in a page beside it. Gives the link as `?recipes.md`, the form every
- * routing mode, the static build and the ePub resolve, or null when it isn't such a link or the
- * file is no page here. `from` is the source file of the page the link is on.
- */
-export function relativeDocLink(docs, from, href) {
-    const link = RELATIVE_MARKDOWN.exec(href);
+/** The file a relative link names, from the source file `from` it is written in. */
+export function relativeLinkPath(from, href) {
+    const link = RELATIVE.exec(href);
     if (!link || !from)
         return null;
-    let files = pathsOf.get(docs);
-    if (!files) {
-        files = new Map(docs.flatMap(({ path, filename }) => path ? [[tidyPath(path), filename]] : []));
-        pathsOf.set(docs, files);
-    }
     let target = link[1];
     try {
         target = decodeURIComponent(target);
@@ -142,10 +134,31 @@ export function relativeDocLink(docs, from, href) {
     catch {
         // a stray % — look it up as written
     }
-    const filename = files.get(tidyPath(`${from}/../${target}`));
-    return filename === undefined
-        ? null
-        : `?${encodeURIComponent(filename)}${link[2] ?? ''}`;
+    return tidyPath(`${from}/../${target}`);
+}
+/**
+ * Follows a link between the project's files the way GitHub does (#6232): `docs/recipes.md` in
+ * the README, `../README.md` in a page beside it. Gives the link as `?recipes.md`, the form every
+ * routing mode, the static build and the ePub resolve, or null when it isn't such a link or the
+ * file is no page here. `from` is the source file of the page the link is on.
+ *
+ * `files` has the address of files that are no page, by path (`LICENSE`): what the build found in
+ * the repository (#6377).
+ */
+export function relativeDocLink(docs, from, href, files = {}) {
+    const path = relativeLinkPath(from, href);
+    if (path === null)
+        return null;
+    const hash = RELATIVE.exec(href)[2] ?? '';
+    let pages = pathsOf.get(docs);
+    if (!pages) {
+        pages = new Map(docs.flatMap(({ path: source, filename }) => source ? [[tidyPath(source), filename]] : []));
+        pathsOf.set(docs, pages);
+    }
+    const page = isRelativeMarkdownLink(href) ? pages.get(path) : undefined;
+    if (page !== undefined)
+        return `?${encodeURIComponent(page)}${hash}`;
+    return Object.hasOwn(files, path) ? files[path] + hash : null;
 }
 /**
  * Map a legacy `?<filename>` query (the old doc-browser's query-param routing,

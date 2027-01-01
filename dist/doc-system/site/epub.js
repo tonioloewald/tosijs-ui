@@ -18,8 +18,9 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { renderDocMarkdown } from '../render.js';
 import { highlightHtml } from '../highlight.js';
-import { buildSlugMap, pathForSlug, resolveParent, siteUrl, slugForPath, relativeDocLink, wikilinkTargets, } from '../routing.js';
+import { buildSlugMap, pathForSlug, resolveParent, siteUrl, slugForPath, wikilinkTargets, } from '../routing.js';
 import { buildNavTree } from '../nav-tree.js';
+import { buildDocLinks, repoFileUrl } from './repo-files.js';
 import { partitionByBook, placeInBook, bookTextOf, DEFAULT_BOOK, } from '../book-target.js';
 import { COVER_MEDIA_TYPES, EPUB_IMAGE_EXIT, coverStem, epubVolumeIdentity, } from './epub-volumes.js';
 import { isLiveFence, languageOfClass } from '../example-policy.js';
@@ -794,6 +795,7 @@ export async function buildEpub(config, opts = {}) {
     */
     const siteSlugs = buildSlugMap(corpus);
     const wikilinks = wikilinkTargets(corpus);
+    const { linkFrom } = buildDocLinks(corpus, repoFileUrl(config.projectLinks?.github));
     const volumes = partitionByBook(corpus, siteSlugs);
     const visible = volumes.get(opts.bookTarget ?? DEFAULT_BOOK) ?? [];
     /*
@@ -935,7 +937,7 @@ export async function buildEpub(config, opts = {}) {
             accessible: !!config.accessibility,
             title: doc.title,
             policy: livePolicy,
-            docLink: (href) => relativeDocLink(corpus, doc.path, href),
+            docLink: linkFrom(doc),
         }), 'none'), bookFiles, slugMap, config.basePath);
         hasImages ||= /<img\b/i.test(linked);
         const html = embedLocalImages(linked, outDir, config.basePath, images, unboundImages, pathForSlug(slugMap[doc.filename] ?? ''));
