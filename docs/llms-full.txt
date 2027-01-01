@@ -5774,6 +5774,9 @@ export type FloatPosition =
 | 'auto'
 ```
 
+`'side'` is beside the target, on whichever side is the wider. On a phone that can be too narrow, and
+the float then goes under the target, as far across as it has to.
+
 ## Draggable
 
 Sometimes it's nice to have popup palettes and modeless dialogs the user can drag away.
