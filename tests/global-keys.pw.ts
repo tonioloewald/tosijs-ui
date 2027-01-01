@@ -322,6 +322,29 @@ test('a revoked device keeps view access, with one redirect, not a loop', async 
   )
 })
 
+test('a session a device already has ends when the device is revoked', async () => {
+  const before = revokedList.body
+  const session = sessionFrom(await navigate(passFor('lostphone1')))
+  expect((await navigate(session)).status).toBe(200)
+  revokedList.body += 'lostphone1\n'
+  try {
+    // The server reads the list once a minute for each domain. This is a domain it hasn't seen.
+    const elsewhere = signPass(
+      {
+        device: 'activedev1',
+        domain: 'edit.dev.example.test',
+        label: '',
+        exp: Date.now() + 86400_000,
+      },
+      EDIT
+    )
+    await navigate(`tosi_pass=${elsewhere}`)
+    expect((await navigate(session)).status).toBe(401)
+  } finally {
+    revokedList.body = before
+  }
+})
+
 test('a wrong key, or a key in the wrong cookie, is no key', async () => {
   expect((await navigate(`${PASS}x`)).status).toBe(401)
   expect((await navigate(`tosi_preview=${EDIT}`)).status).toBe(401)
