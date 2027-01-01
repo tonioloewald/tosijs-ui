@@ -1674,6 +1674,7 @@ export class TosiTable extends withAttributes({
   // row reflows.
   static lightStyleSpec = {
     ':host': {
+      touchAction: 'manipulation',
       '--tosi-table-row-height': '32px',
       display: 'block',
       overflow: 'hidden',

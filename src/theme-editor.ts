@@ -403,6 +403,8 @@ export class TosiThemeEditor extends withAttributes({
 
   // Fixed colours: no theme being edited can make the editor itself unreadable.
   static shadowStyleSpec: XinStyleSheet = {
+    // Safari doesn't carry it from the host into the shadow DOM.
+    ':host, :host > *': { touchAction: 'manipulation' },
     ':host': {
       display: 'block',
       fontFamily: 'system-ui, -apple-system, sans-serif',
@@ -546,7 +548,9 @@ export class TosiThemeEditor extends withAttributes({
       font: 'inherit',
       cursor: 'pointer',
     },
-    ':host .reset:hover': { background: '#eee' },
+    '@media (hover: hover)': {
+      ':host .reset:hover': { background: '#eee' },
+    },
     ':host .field:not(.-tuned) .reset': { visibility: 'hidden' },
     ':host :focus-visible': {
       outline: '2px solid #0064d2',

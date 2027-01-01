@@ -6,6 +6,12 @@
   With a page's tests on, the hidden frame that runs the other pages' examples took the keyboard to half the screen and
   scrolled the page by hundreds of pixels (#5639). Safari on a Mac scrolled too. In that frame,
   `scrollIntoView()` is never smooth now, and a field has `inputmode="none"` while it is focused.
+- **On a phone, two quick taps are two taps.** Once a page has been zoomed (by a pinch, or by Safari itself when you
+  type in a small field), a second quick tap on a month's arrow, a star, a tab, a table, a menu, or a form's button
+  zoomed the page instead of counting. A pinch still zooms, over these controls too. For your own buttons, the cure is
+  `button { touch-action: manipulation }`; a doc site's have it (#6291).
+- **On a phone, a control no longer stays lit after you tap it.** Hover styles are for a pointer that hovers, now. A menu
+  item stays lit while its submenu is open (#6291).
 
 ## 1.22.6
 

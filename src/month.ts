@@ -225,6 +225,7 @@ export class TosiMonth extends withAttributes({
 
   static lightStyleSpec = {
     ':host': {
+      touchAction: 'manipulation',
       display: 'block',
     },
     ':host [part=header]': {

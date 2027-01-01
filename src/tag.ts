@@ -23,6 +23,7 @@ export class TosiTag extends withAttributes({
 
   static lightStyleSpec = {
     ':host': {
+      touchAction: 'manipulation',
       '--tag-close-button-color': '#000c',
       '--tag-close-button-bg': '#fffc',
       '--tag-button-opacity': '0.5',
@@ -61,9 +62,11 @@ export class TosiTag extends withAttributes({
       borderRadius: varDefault.tagCloseButtonRadius('99px'),
       opacity: vars.tagButtonOpacity,
     },
-    ':host [part="remove"]:hover': {
-      background: vars.tagCloseButtonBg,
-      opacity: vars.tagButtonHoverOpacity,
+    '@media (hover: hover)': {
+      ':host [part="remove"]:hover': {
+        background: vars.tagCloseButtonBg,
+        opacity: vars.tagButtonHoverOpacity,
+      },
     },
   }
 

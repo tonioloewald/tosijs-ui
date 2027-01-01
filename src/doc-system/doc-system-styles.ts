@@ -635,7 +635,10 @@ export function docSystemStyleSpec(
       opacity: '0.9',
       borderBottom: '1px solid var(--brand-color)',
     },
+    // Two quick taps are two taps, and not a zoom that takes the second one (#6291).
+    'label, summary, .doc-link': { touchAction: 'manipulation' },
     'button, select, .clickable': {
+      touchAction: 'manipulation',
       display: 'inline-flex',
       alignItems: 'center',
       justifyContent: 'center',
@@ -700,8 +703,20 @@ export function docSystemStyleSpec(
     img: {
       verticalAlign: 'middle',
     },
-    'button:hover, .clickable:hover': {
-      boxShadow: 'inset 0 0 0 2px var(--brand-color)',
+    // A phone's tap leaves what it touched under :hover until the next one (#6291).
+    '@media (hover: hover)': {
+      'button:hover, .clickable:hover': {
+        boxShadow: 'inset 0 0 0 2px var(--brand-color)',
+      },
+      '.transparent:hover, .iconic:hover': {
+        // The colour only: the shorthand would clear the press layer.
+        backgroundColor: vars.tosiHoverBg,
+        boxShadow: 'none',
+        color: vars.textColor,
+      },
+      '.doc-link:not(.current):hover': {
+        background: vars.background,
+      },
     },
     'button:active, .clickable:active': {
       background: vars.brandColor,
@@ -785,12 +800,6 @@ export function docSystemStyleSpec(
       width: 'calc(var(--line-height) + var(--spacing))',
       textAlign: 'center',
     },
-    '.transparent:hover, .iconic:hover': {
-      // The colour only: the shorthand would clear the press layer.
-      backgroundColor: vars.tosiHoverBg,
-      boxShadow: 'none',
-      color: vars.textColor,
-    },
     /*
     Over the hover colour, which a press on a touch screen gets too. It sets the background
     colour itself so the brand fill of `button:active` does not reach a borderless button.
@@ -810,9 +819,6 @@ export function docSystemStyleSpec(
       transition: `calc(${vars.tosiDuration} * 0.75) ${vars.tosiEasing}`,
       marginLeft: '10px',
       padding: 'calc(var(--spacing) * 0.5) calc(var(--spacing) * 1.5)',
-    },
-    '.doc-link:not(.current):hover': {
-      background: vars.background,
     },
     '.doc-link:not(.current)': {
       opacity: '0.8',

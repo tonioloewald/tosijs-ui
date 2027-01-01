@@ -170,6 +170,8 @@ export class TosiCssValue extends withAttributes({
   static preferredTagName = 'tosi-css-value'
 
   static shadowStyleSpec: XinStyleSheet = {
+    // Safari doesn't carry it from the host into the shadow DOM.
+    ':host, :host > *': { touchAction: 'manipulation' },
     ':host': {
       display: 'flex',
       flexWrap: 'wrap',

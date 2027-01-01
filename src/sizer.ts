@@ -48,8 +48,10 @@ export class TosiSizer extends XinComponent {
       opacity: 0.25,
       transition: chainTransition(['opacity'], 0.25),
     },
-    ':host(:hover)': {
-      opacity: 0.5,
+    '@media (hover: hover)': {
+      ':host(:hover)': {
+        opacity: 0.5,
+      },
     },
     ':host svg': {
       width: 16,

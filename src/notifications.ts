@@ -415,6 +415,8 @@ export class TosiNotification extends Component {
   private static singleton?: TosiNotification
 
   static shadowStyleSpec = {
+    // Safari doesn't carry it from the host into the shadow DOM.
+    ':host, :host > *': { touchAction: 'manipulation' },
     ':host': {
       _notificationSpacing: 8,
       _notificationWidth: 360,

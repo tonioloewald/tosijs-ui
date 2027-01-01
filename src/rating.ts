@@ -133,6 +133,8 @@ export class TosiRating extends withAttributes({
   }
 
   static shadowStyleSpec = {
+    // Safari doesn't carry it from the host into the shadow DOM.
+    ':host, :host > *': { touchAction: 'manipulation' },
     ':host': {
       display: 'inline-block',
       position: 'relative',
@@ -160,8 +162,10 @@ export class TosiRating extends withAttributes({
       pointerEvents: 'all !important',
       transition: `${chainDuration(0.25)} ease-in-out`,
     },
-    ':host svg:hover': {
-      transform: 'scale(1)',
+    '@media (hover: hover)': {
+      ':host svg:hover': {
+        transform: 'scale(1)',
+      },
     },
     ':host svg:active': {
       transform: 'scale(1.1)',

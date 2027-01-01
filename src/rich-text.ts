@@ -278,6 +278,7 @@ export class RichText extends withAttributes({
       height: '100%',
     },
     ':host [part="toolbar"]': {
+      touchAction: 'manipulation',
       padding: 4,
       display: 'flex',
       gap: '0px',

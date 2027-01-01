@@ -328,6 +328,7 @@ export class FilterPart extends withAttributes({
   */
   static lightStyleSpec: XinStyleSheet = {
     ':host': {
+      touchAction: 'manipulation',
       display: 'flex',
       flexWrap: 'wrap',
     },

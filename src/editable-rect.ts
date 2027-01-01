@@ -144,9 +144,11 @@ export class EditableRect extends withAttributes({
     ':host svg': {
       pointerEvents: 'none',
     },
-    ':host > *:hover': {
-      '--text-color': vars.handleHoverColor,
-      background: vars.handleHoverBg,
+    '@media (hover: hover)': {
+      ':host > *:hover': {
+        '--text-color': vars.handleHoverColor,
+        background: vars.handleHoverBg,
+      },
     },
   }
 

@@ -353,8 +353,10 @@ export class B3d extends withAttributes({
       outline: 'none',
       transition: 'transform 0.125s ease-out',
     },
-    ':host .babylonVRicon:hover': {
-      transform: 'scale(1.1)',
+    '@media (hover: hover)': {
+      ':host .babylonVRicon:hover': {
+        transform: 'scale(1.1)',
+      },
     },
   }
 

@@ -956,8 +956,10 @@ function ensureCompletionStyles(): void {
       color: varDefault.menuItemColor('#222'),
       cursor: 'default',
     },
-    '.tosi-example-completions [role="option"]:hover': {
-      background: varDefault.menuItemHoverBg('#eee'),
+    '@media (hover: hover)': {
+      '.tosi-example-completions [role="option"]:hover': {
+        background: varDefault.menuItemHoverBg('#eee'),
+      },
     },
     '.tosi-example-completions [role="option"][aria-selected="true"]': {
       background: varDefault.menuItemActiveBg('#aaa'),

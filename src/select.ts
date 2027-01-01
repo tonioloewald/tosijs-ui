@@ -389,6 +389,7 @@ export class TosiSelect extends withAttributes({
 
   static lightStyleSpec = {
     ':host': {
+      touchAction: 'manipulation',
       // Legacy aliases for backward compatibility
       '--gap': selectGap,
       '--touch-size': selectTouchSize,

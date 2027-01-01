@@ -247,6 +247,7 @@ export class TosiTagList extends withAttributes({
 
   static lightStyleSpec: XinStyleSheet = {
     ':host': {
+      touchAction: 'manipulation',
       '--touch-size': '44px',
       '--spacing': '16px',
       display: 'grid',
