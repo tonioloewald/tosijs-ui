@@ -530,6 +530,8 @@ test('the current dot can be told from the others, and from the page, in the dar
 
 test('auto waits while a finger is on it', async ({ page, baseURL }) => {
   await open(page, baseURL, 'ltr', 'auto="0.3" loop')
+  // On Linux the mouse starts in the page's corner, over the carousel, and that stops it too.
+  await page.mouse.move(600, 600)
   const touch = (type: string) =>
     page.evaluate((type) => {
       document
