@@ -15,11 +15,13 @@ export declare class TosiCarousel extends TosiCarousel_base {
     private interval?;
     private hovered;
     private focusedVisibly;
+    private touched;
     private resizeObserver?;
     get autoPaused(): boolean;
     private autoAdvance;
     private handlePointerEnter;
     private handlePointerLeave;
+    private handleTouch;
     private handleFocusIn;
     private handleFocusOut;
     private realign;
@@ -92,6 +94,20 @@ export declare class TosiCarousel extends TosiCarousel_base {
         ':host::part(scroller)': {
             overflow: string;
             position: string;
+            scrollSnapType: string;
+        };
+        ':host::part(stops)': {
+            position: string;
+            top: number;
+            insetInlineStart: number;
+            height: number;
+            display: string;
+            pointerEvents: string;
+        };
+        ':host .stop': {
+            flex: string;
+            scrollSnapAlign: string;
+            scrollSnapStop: string;
         };
         ':host::part(grid)': {
             display: string;
@@ -110,6 +126,9 @@ export declare class TosiCarousel extends TosiCarousel_base {
             height: string;
             margin: string;
             background: string;
+        };
+        ':host .dot, :host .dot:hover, :host .dot:active': {
+            color: string;
         };
         ':host .dot::before': {
             content: string;
@@ -148,11 +167,11 @@ export declare class TosiCarousel extends TosiCarousel_base {
     easing: (t: number) => number;
     indicateCurrent: () => void;
     snapPosition: () => void;
-    handleScrollerKey: (event: Event) => void;
+    private handleKey;
+    private keepKeys;
     back: () => void;
     forward: () => void;
     handleDotClick: (event: Event) => void;
-    private snapTimer;
     private animationFrame;
     private cancelAnimation;
     animateScroll(position: number, startingPosition?: number, timestamp?: number): void;

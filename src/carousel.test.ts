@@ -62,3 +62,13 @@ describe('auto-advance holds still while someone is looking (#204)', () => {
     expect(carousel.autoPaused).toBe(false)
   })
 })
+
+test('in a DOM with no layout, the page is the one that was set', async () => {
+  const carousel = await mount()
+  carousel.page = 2
+  for (let n = 0; n < 3; n++) {
+    await new Promise((r) => setTimeout(r, 100))
+    carousel.render()
+  }
+  expect(carousel.page).toBe(2)
+})

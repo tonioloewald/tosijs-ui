@@ -11,10 +11,19 @@
   given was dead by the morning. It stays for 24 idle hours then, not 8 (#6272).
 - **The carousel didn't work right to left.** Next did nothing, and a swipe stopped between two slides. Both work,
   the first slide is on the right, and the buttons, their arrows, and the ← and → keys change sides with it (#5849).
-- **The carousel's arrow keys went round from the last slide to the first with `loop` off,** and so did its Back
-  button on the first slide, until something had moved. They stop at either end now (#5850).
+- **A swipe of the carousel is the browser's own now.** A script used to finish it, a moment after the last movement:
+  a slide held halfway slid out from under the finger, and one let go before halfway stayed there. `snap-delay`, the
+  length of that moment, no longer does anything. `snap-duration` is still the time a button, a dot, a key, or `auto`
+  takes (#5849).
+- **The carousel's ← and → keys did nothing after a click on a dot or an arrow,** only with the slides themselves in
+  focus. They work from any of its controls (#5850).
+- **The keys went round from the last slide to the first with `loop` off,** and so did Back on the first slide, until
+  something had moved. They stop at either end now (#5850).
+- **The carousel's dots and arrows can be seen in the dark.** They were black at any time of day; they take the
+  text's colour (#5849).
 - **A key or button pressed just after the carousel stopped could be undone,** and narrowing it at that moment
   could move it a slide along (#5849).
+- `auto` waits while a finger is on the carousel, as it does for a mouse (#5849).
 - The carousel runs a timer only while `auto` is on and the page is showing. It ran ten times a second always
   (#5850).
 - **The dependency audit said how to stop build-only packages blocking when nothing was blocking.** It says so

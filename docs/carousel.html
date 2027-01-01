@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="doc-system.css?v=14d020de68e1" data-tosi-doc-system />
+  <link rel="stylesheet" href="doc-system.css?v=fed13b1eb1d3" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>carousel — tosijs-ui</title>
   <meta name="description" content="A minimal carousel with optional arrows and dots, several items per page, looping, and auto-advance that holds still while someone is looking." />
@@ -43,16 +43,16 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://ui.tosijs.net/og/carousel.webp" />
   <meta name="twitter:image:alt" content="carousel — tosijs-ui" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"carousel","description":"A minimal carousel with optional arrows and dots, several items per page, looping, and auto-advance that holds still while someone is looking.","url":"https://ui.tosijs.net/carousel/","inLanguage":"en","image":"https://ui.tosijs.net/og/carousel.webp","dateModified":"2027-01-01T09:46:30.841Z","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"carousel","description":"A minimal carousel with optional arrows and dots, several items per page, looping, and auto-advance that holds still while someone is looking.","url":"https://ui.tosijs.net/carousel/","inLanguage":"en","image":"https://ui.tosijs.net/og/carousel.webp","dateModified":"2027-01-01T11:48:46.375Z","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Components","item":"https://ui.tosijs.net/components/"},{"@type":"ListItem","position":2,"name":"carousel","item":"https://ui.tosijs.net/carousel/"}]}</script>
   <link rel="icon" href="favicon.svg" />
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="docs.json?v=ddf3c3eddac7" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
+  <tosi-doc-system docs="docs.json?v=1112ea083bd1" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
   <article class="doc-content" data-doc="carousel.ts">
 <h1 id="carousel">carousel</h1>
-<pre><code class="language-html">&lt;tosi-carousel arrows dots max-visible-items=2 auto=2 snap-delay=4 snap-duration=0.5 loop&gt;
+<pre><code class="language-html">&lt;tosi-carousel arrows dots max-visible-items=2 auto=2 snap-duration=0.5 loop&gt;
   &lt;tosi-icon icon=&quot;tosiFavicon&quot; class=&quot;thing&quot;&gt;&lt;/tosi-icon&gt;
   &lt;tosi-icon icon=&quot;tosi&quot; class=&quot;thing&quot;&gt;&lt;/tosi-icon&gt;
   &lt;tosi-icon icon=&quot;tosiUi&quot; class=&quot;thing&quot;&gt;&lt;/tosi-icon&gt;
@@ -95,8 +95,9 @@
 <li><code>arrows</code> (boolean, false by default) shows/hides the arrow paging controls</li>
 <li><code>dots</code> (boolean, false by default) shows/hides the dot progress indicators</li>
 <li><code>max-visible-items</code> (number, 1 by default) determines how many items are shown at once.</li>
-<li><code>snap-duration</code> (number, 0.25 [seconds] by default) determines the time taken to scroll / snap scroll.</li>
-<li><code>snap-delay</code> (number, 0.1 [seconds] by default)</li>
+<li><code>snap-duration</code> (number, 0.25 [seconds] by default) determines the time taken to move to a slide that was
+chosen with a button, a dot, or a key, or by <code>auto</code>.</li>
+<li><code>snap-delay</code> has no effect since 1.22.3: the browser settles a swipe, as part of it.</li>
 <li><code>loop</code> (boolean, false by default) causes next/previous buttons to loop</li>
 <li><code>auto</code> (number, 0 [seconds] by default) if &gt; 0, automatically advances after that many seconds (always loops!)</li>
 </ul>
@@ -104,33 +105,33 @@
 <ul>
 <li><strong>Name it, and its slides:</strong> <code>aria-label</code> on the carousel, and on each slide. A slide without
 one is read as &quot;1 out of 8&quot;.</li>
-<li><strong><code>auto</code> holds still while someone is looking:</strong> while a mouse hovers over it, while keyboard
-focus is inside it, and always when the reader asks for reduced motion
+<li><strong><code>auto</code> holds still while someone is looking:</strong> while a mouse hovers over it or a finger is
+on it, while keyboard focus is inside it, and always when the reader asks for reduced motion
 (<code>prefers-reduced-motion: reduce</code>, which also makes paging jump instead of animating). A swipe
-or a chosen slide restarts the countdown. A touch is never treated as a hover, since nothing
-would ever end it.</li>
+or a chosen slide restarts the countdown. A touch is not a hover: it ends when the finger lifts.</li>
 <li><strong>The dots are tappable:</strong> each draws a <code>--carousel-dot-size</code> dot (8px) but answers taps across
 its whole slot and <code>--carousel-dot-hit-size</code> (44px) tall, so a tap that just misses a dot
 doesn&#39;t open the slide underneath. Dots sit 24px apart (<code>--carousel-dot-spacing</code>, 16px), the
 spacing WCAG 2.5.8 asks of a target smaller than 24px.</li>
-<li><strong>The keyboard reaches the slides:</strong> the slide strip takes focus, and ← and → page it, as the
-arrow buttons do: they stop at either end unless it loops.</li>
+<li><strong>A swipe is the browser&#39;s own,</strong> and stops at the next page.</li>
+<li><strong>The keyboard:</strong> ← and → do what the arrow buttons do, from any of the carousel&#39;s controls or from
+the slides, which take focus. They stop at either end unless it loops.</li>
 <li><strong>Right to left,</strong> the first slide is on the right, and the buttons and keys change sides with it.</li>
 <li><strong>Resizing keeps the current slide in place</strong> (rotation, a window resize) instead of leaving
 it partway into the next one.</li>
 </ul>
 <p>In Arabic, Hebrew, and other languages that run from right to left, nothing needs setting: it
-follows the page&#39;s direction, or that of anything around it. This one stops at either end.</p>
-<pre><code class="language-html">&lt;tosi-carousel dir=&quot;rtl&quot; arrows dots&gt;
+follows the page&#39;s direction, or that of anything around it.</p>
+<pre><code class="language-html">&lt;tosi-carousel dir=&quot;rtl&quot; arrows dots auto=&quot;3&quot; loop&gt;
   &lt;div class=&quot;rtl-slide&quot; style=&quot;background: #2a6&quot;&gt;واحد&lt;/div&gt;
   &lt;div class=&quot;rtl-slide&quot; style=&quot;background: #26a&quot;&gt;اثنان&lt;/div&gt;
   &lt;div class=&quot;rtl-slide&quot; style=&quot;background: #a26&quot;&gt;ثلاثة&lt;/div&gt;
   &lt;div class=&quot;rtl-slide&quot; style=&quot;background: #62a&quot;&gt;أربعة&lt;/div&gt;
 &lt;/tosi-carousel&gt;
 </code></pre>
-<pre><code class="language-css">tosi-carousel[dir=&#39;rtl&#39;] {
-  --carousel-button-color: #fffc;
-  --carousel-button-hover-color: white;
+<pre><code class="language-css">tosi-carousel[dir=&#39;rtl&#39;]::part(back),
+tosi-carousel[dir=&#39;rtl&#39;]::part(forward) {
+  color: white;
 }
 
 .rtl-slide {
@@ -254,6 +255,6 @@ follows the page&#39;s direction, or that of anything around it. This one stops 
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="hydrate-feqbtjcy.js"></script>
+  <script type="module" src="hydrate-6t6p8m9v.js"></script>
 </body>
 </html>

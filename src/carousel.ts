@@ -2,7 +2,7 @@
 # carousel
 
 ```html
-<tosi-carousel arrows dots max-visible-items=2 auto=2 snap-delay=4 snap-duration=0.5 loop>
+<tosi-carousel arrows dots max-visible-items=2 auto=2 snap-duration=0.5 loop>
   <tosi-icon icon="tosiFavicon" class="thing"></tosi-icon>
   <tosi-icon icon="tosi" class="thing"></tosi-icon>
   <tosi-icon icon="tosiUi" class="thing"></tosi-icon>
@@ -48,8 +48,9 @@ This is a minimalist carousel component that supports the usual stuff.
 - `arrows` (boolean, false by default) shows/hides the arrow paging controls
 - `dots` (boolean, false by default) shows/hides the dot progress indicators
 - `max-visible-items` (number, 1 by default) determines how many items are shown at once.
-- `snap-duration` (number, 0.25 [seconds] by default) determines the time taken to scroll / snap scroll.
-- `snap-delay` (number, 0.1 [seconds] by default)
+- `snap-duration` (number, 0.25 [seconds] by default) determines the time taken to move to a slide that was
+  chosen with a button, a dot, or a key, or by `auto`.
+- `snap-delay` has no effect since 1.22.3: the browser settles a swipe, as part of it.
 - `loop` (boolean, false by default) causes next/previous buttons to loop
 - `auto` (number, 0 [seconds] by default) if > 0, automatically advances after that many seconds (always loops!)
 
@@ -57,26 +58,26 @@ This is a minimalist carousel component that supports the usual stuff.
 
 - **Name it, and its slides:** `aria-label` on the carousel, and on each slide. A slide without
   one is read as "1 out of 8".
-- **`auto` holds still while someone is looking:** while a mouse hovers over it, while keyboard
-  focus is inside it, and always when the reader asks for reduced motion
+- **`auto` holds still while someone is looking:** while a mouse hovers over it or a finger is
+  on it, while keyboard focus is inside it, and always when the reader asks for reduced motion
   (`prefers-reduced-motion: reduce`, which also makes paging jump instead of animating). A swipe
-  or a chosen slide restarts the countdown. A touch is never treated as a hover, since nothing
-  would ever end it.
+  or a chosen slide restarts the countdown. A touch is not a hover: it ends when the finger lifts.
 - **The dots are tappable:** each draws a `--carousel-dot-size` dot (8px) but answers taps across
   its whole slot and `--carousel-dot-hit-size` (44px) tall, so a tap that just misses a dot
   doesn't open the slide underneath. Dots sit 24px apart (`--carousel-dot-spacing`, 16px), the
   spacing WCAG 2.5.8 asks of a target smaller than 24px.
-- **The keyboard reaches the slides:** the slide strip takes focus, and ← and → page it, as the
-  arrow buttons do: they stop at either end unless it loops.
+- **A swipe is the browser's own,** and stops at the next page.
+- **The keyboard:** ← and → do what the arrow buttons do, from any of the carousel's controls or from
+  the slides, which take focus. They stop at either end unless it loops.
 - **Right to left,** the first slide is on the right, and the buttons and keys change sides with it.
 - **Resizing keeps the current slide in place** (rotation, a window resize) instead of leaving
   it partway into the next one.
 
 In Arabic, Hebrew, and other languages that run from right to left, nothing needs setting: it
-follows the page's direction, or that of anything around it. This one stops at either end.
+follows the page's direction, or that of anything around it.
 
 ```html
-<tosi-carousel dir="rtl" arrows dots>
+<tosi-carousel dir="rtl" arrows dots auto="3" loop>
   <div class="rtl-slide" style="background: #2a6">واحد</div>
   <div class="rtl-slide" style="background: #26a">اثنان</div>
   <div class="rtl-slide" style="background: #a26">ثلاثة</div>
@@ -84,9 +85,9 @@ follows the page's direction, or that of anything around it. This one stops at e
 </tosi-carousel>
 ```
 ```css
-tosi-carousel[dir='rtl'] {
-  --carousel-button-color: #fffc;
-  --carousel-button-hover-color: white;
+tosi-carousel[dir='rtl']::part(back),
+tosi-carousel[dir='rtl']::part(forward) {
+  color: white;
 }
 
 .rtl-slide {
@@ -116,6 +117,7 @@ import { chevronRight as chevronRightIcon } from './icons/chevronRight.js'
 import { prefersReducedMotion } from './reduced-motion.js'
 import { keepNamed, nameIfUnnamed, setAttr } from './a11y.js'
 import { localizeAt } from './locale-scope.js'
+import { textWash } from './theme-chain.js'
 
 const { button, slot, div } = elements
 
@@ -140,6 +142,7 @@ export class TosiCarousel extends withAttributes({
   private interval?: Timer
   private hovered = false
   private focusedVisibly = false
+  private touched = false
   private resizeObserver?: ResizeObserver
 
   /*
@@ -149,7 +152,12 @@ export class TosiCarousel extends withAttributes({
   stays up for a full `auto` interval.
   */
   get autoPaused(): boolean {
-    return this.hovered || this.focusedVisibly || prefersReducedMotion()
+    return (
+      this.hovered ||
+      this.touched ||
+      this.focusedVisibly ||
+      prefersReducedMotion()
+    )
   }
 
   private autoAdvance = () => {
@@ -171,6 +179,18 @@ export class TosiCarousel extends withAttributes({
 
   private handlePointerLeave = (event: PointerEvent) => {
     if (event.pointerType === 'mouse') this.hovered = false
+  }
+
+  // A finger on it is looking, until it lifts. On what was touched, which hears of it even if the
+  // slide is gone by then.
+  private handleTouch = (event: Event) => {
+    this.touched = true
+    const lifted = () => {
+      this.touched = false
+      this.lastAutoAdvance = Date.now()
+    }
+    for (const type of ['touchend', 'touchcancel'])
+      event.target!.addEventListener(type, lifted, { once: true })
   }
 
   // Keyboard focus only (`:focus-visible`), for the same reason: a tap focuses too.
@@ -231,8 +251,11 @@ export class TosiCarousel extends withAttributes({
   #stopAtEnds(): void {
     const { back, forward } = this.parts as CarouselParts
     const only = this.lastPage <= 0
+    const held = this.shadowRoot?.activeElement as HTMLButtonElement | null
     back.disabled = only || (this.page <= 0 && !this.loop)
     forward.disabled = only || (this.page >= this.lastPage && !this.loop)
+    // Pressed until there was no further to go: a disabled button hears no keys.
+    if (held?.disabled) this.#focusStrip()
   }
 
   get visibleItems(): HTMLElement[] {
@@ -251,12 +274,12 @@ export class TosiCarousel extends withAttributes({
   static shadowStyleSpec = {
     ':host': {
       _carouselIconSize: 24,
-      _carouselButtonColor: '#0004',
-      _carouselButtonHoverColor: '#0006',
-      _carouselButtonActiveColor: '#000c',
+      _carouselButtonColor: textWash(27),
+      _carouselButtonHoverColor: textWash(40),
+      _carouselButtonActiveColor: textWash(80),
       // `--carouse-button-width`, as it was spelled until 1.22.3, still sets it.
       _carouselButtonWidth: varDefault.carouseButtonWidth('48px'),
-      _carouselDotCurrentColor: '#0008',
+      _carouselDotCurrentColor: textWash(53),
       _carouselDotSize: 8,
       /*
       16px of spacing puts the dots 24px apart: WCAG 2.5.8 takes a target under 24px as long
@@ -320,6 +343,21 @@ export class TosiCarousel extends withAttributes({
     ':host::part(scroller)': {
       overflow: 'auto hidden',
       position: 'relative',
+      scrollSnapType: 'x mandatory',
+    },
+    // One for each page, for the browser to settle a swipe on; a slide may be half a page.
+    ':host::part(stops)': {
+      position: 'absolute',
+      top: 0,
+      insetInlineStart: 0,
+      height: 1,
+      display: 'flex',
+      pointerEvents: 'none',
+    },
+    ':host .stop': {
+      flex: '1 1 0',
+      scrollSnapAlign: 'start',
+      scrollSnapStop: 'always',
     },
     ':host::part(grid)': {
       display: 'grid',
@@ -349,6 +387,10 @@ export class TosiCarousel extends withAttributes({
       height: vars.carouselDotHitSize,
       margin: `calc((${vars.carouselDotSize} - ${vars.carouselDotHitSize}) / 2) 0`,
       background: 'transparent',
+    },
+    // What is drawn in a dot is a wash of the text's colour, not of a button's, which is one already.
+    ':host .dot, :host .dot:hover, :host .dot:active': {
+      color: 'inherit',
     },
     ':host .dot::before': {
       content: '""',
@@ -390,42 +432,60 @@ export class TosiCarousel extends withAttributes({
     return Math.sin(t * Math.PI * 0.5)
   }
 
+  // Called as it scrolls, whoever is scrolling it.
   indicateCurrent = () => {
-    const { scroller, progress } = this.parts as CarouselParts
-    const page = this.#scrolled / scroller.offsetWidth
-    ;[...progress.children].forEach((dot, index) => {
-      const current = Math.floor(index / this.maxVisibleItems - page) === 0
+    this.snapPosition()
+    const page = this.#nearest
+    ;[...this.parts.progress.children].forEach((dot, index) => {
+      const current = Math.floor(index / this.maxVisibleItems) === page
       dot.classList.toggle('current', current)
       setAttr(dot, 'aria-current', current ? 'true' : null)
     })
     this.lastAutoAdvance = Date.now()
-    clearTimeout(this.snapTimer)
-    this.snapTimer = setTimeout(this.snapPosition, this.snapDelay * 1000)
   }
 
+  // The page is the one nearest, unless it is on its way to another.
   snapPosition = () => {
-    // Between two slides because it is on its way to one.
-    if (this.animationFrame !== null) return
     const { scroller } = this.parts as CarouselParts
+    // On its way to one; or not shown, and so nowhere.
+    if (this.animationFrame !== null || !scroller.offsetWidth) return
     // Resized since, and not seated again yet: where it is says nothing about the page.
     if (scroller.offsetWidth !== this.#width) {
       this.realign()
       return
     }
-    this.page = Math.round(this.#scrolled / scroller.offsetWidth)
-    this.lastAutoAdvance = Date.now()
+    this._page = this.#nearest
+    this.#stopAtEnds()
   }
 
-  handleScrollerKey = (event: Event) => {
-    if (event.target !== event.currentTarget) return
-    const { key } = event as KeyboardEvent
+  // Rounded: a page is rarely a whole number of pixels wide.
+  get #nearest(): number {
+    const { offsetWidth } = this.parts.scroller as HTMLElement
+    if (!offsetWidth) return this.page
+    return Math.min(Math.round(this.#scrolled / offsetWidth), this.lastPage)
+  }
+
+  // From any of the carousel's own controls. A slide's may have a use for the arrows themselves.
+  private handleKey = (event: Event) => {
+    const { key, altKey, ctrlKey, metaKey, shiftKey } = event as KeyboardEvent
     if (key !== 'ArrowLeft' && key !== 'ArrowRight') return
+    if (altKey || ctrlKey || metaKey || shiftKey) return
+    if ((event.target as Node).getRootNode() !== this.shadowRoot) return
     event.preventDefault()
     const { back, forward } = this.parts as CarouselParts
     // What the arrow button on that side does, which at an end may be nothing (#5850).
     const onward = (key === 'ArrowRight') !== this.#rightToLeft
     if (onward && !forward.disabled) this.forward()
     else if (!onward && !back.disabled) this.back()
+  }
+
+  // Safari gives a button that is clicked no focus, and the keys would go nowhere.
+  private keepKeys = () => {
+    if (!this.shadowRoot?.activeElement) this.#focusStrip()
+  }
+
+  #focusStrip(): void {
+    ;(this.parts as CarouselParts).scroller.focus({ preventScroll: true })
   }
 
   back = () => {
@@ -458,40 +518,37 @@ export class TosiCarousel extends withAttributes({
     )
   }
 
-  private snapTimer: ReturnType<typeof setTimeout> | undefined
   private animationFrame: number | null = null
   private cancelAnimation(): void {
     if (this.animationFrame !== null) cancelAnimationFrame(this.animationFrame)
     this.animationFrame = null
+    ;(this.parts as CarouselParts).scroller.style.scrollSnapType = ''
   }
   animateScroll(position: number, startingPosition = -1, timestamp = 0) {
-    this.cancelAnimation()
     if (startingPosition === -1) {
-      // The last movement's: it would settle on the slide being left, and undo this.
-      clearTimeout(this.snapTimer)
+      this.cancelAnimation()
+      // The browser would put it back on a page at every step.
+      ;(this.parts as CarouselParts).scroller.style.scrollSnapType = 'none'
       startingPosition = this.#scrolled
       timestamp = Date.now()
-      this.animationFrame = requestAnimationFrame(() => {
-        this.animateScroll(position, startingPosition, timestamp)
-      })
-      return
-    }
-    const elapsed = (Date.now() - timestamp) / 1000
-    if (
-      prefersReducedMotion() ||
-      elapsed >= this.snapDuration ||
-      Math.abs(this.#scrolled - position) < 2
-    ) {
-      this.#scrolled = position
-      this.animationFrame = null
     } else {
+      const elapsed = (Date.now() - timestamp) / 1000
+      if (
+        prefersReducedMotion() ||
+        elapsed >= this.snapDuration ||
+        Math.abs(this.#scrolled - position) < 2
+      ) {
+        this.#scrolled = position
+        this.cancelAnimation()
+        return
+      }
       this.#scrolled =
         startingPosition +
         this.easing(elapsed / this.snapDuration) * (position - startingPosition)
-      this.animationFrame = requestAnimationFrame(() => {
-        this.animateScroll(position, startingPosition, timestamp)
-      })
     }
+    this.animationFrame = requestAnimationFrame(() => {
+      this.animateScroll(position, startingPosition, timestamp)
+    })
   }
 
   content = () => [
@@ -501,9 +558,10 @@ export class TosiCarousel extends withAttributes({
       div(
         /*
         Focusable, so the strip can be scrolled from the keyboard (#3573); ← and → page it,
-        like the arrow buttons.
+        like the arrow buttons (see handleKey).
         */
         { title: 'slides', role: 'group', part: 'scroller', tabindex: 0 },
+        div({ part: 'stops' }),
         div({ part: 'grid' }, slot())
       ),
       button({ title: 'next slide', part: 'forward' }, chevronRightIcon())
@@ -522,8 +580,11 @@ export class TosiCarousel extends withAttributes({
     back.addEventListener('click', this.back)
     forward.addEventListener('click', this.forward)
     scroller.addEventListener('scroll', this.indicateCurrent)
-    scroller.addEventListener('keydown', this.handleScrollerKey)
     progress.addEventListener('click', this.handleDotClick)
+    for (const part of [back, forward, progress])
+      part.addEventListener('click', this.keepKeys)
+    this.shadowRoot?.addEventListener('keydown', this.handleKey)
+    scroller.addEventListener('touchstart', this.handleTouch, { passive: true })
     this.addEventListener('pointerenter', this.handlePointerEnter)
     this.addEventListener('pointerleave', this.handlePointerLeave)
     this.addEventListener('focusin', this.handleFocusIn)
@@ -554,14 +615,14 @@ export class TosiCarousel extends withAttributes({
     document.removeEventListener('visibilitychange', this.#keepTime)
     this.#keepTime()
     this.resizeObserver?.disconnect()
-    this.hovered = this.focusedVisibly = false
+    this.hovered = this.touched = this.focusedVisibly = false
   }
 
   render() {
     super.render()
 
     const { dots, arrows, visibleItems, lastPage } = this
-    const { progress, back, forward, grid } = this.parts as CarouselParts
+    const { progress, back, forward, grid, stops } = this.parts as CarouselParts
 
     visibleItems.forEach((item) => {
       item.role = 'group'
@@ -573,7 +634,10 @@ export class TosiCarousel extends withAttributes({
     }% `
       .repeat(visibleItems.length)
       .trim()
-    grid.style.width = (1 + this.lastPage) * 100 + '%'
+    grid.style.width = stops.style.width = (1 + this.lastPage) * 100 + '%'
+    stops.replaceChildren(
+      ...Array.from({ length: 1 + lastPage }, () => div({ class: 'stop' }))
+    )
     progress.textContent = ''
     progress.append(
       ...visibleItems.map((_, index) =>

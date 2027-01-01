@@ -26,7 +26,7 @@ const open = async (
   )
   await page.goto(`${baseURL}/carousel-test`)
   await expect(page.locator('tosi-carousel .dot')).toHaveCount(4)
-  await expect.poll(() => seen(page)).toEqual(FIRST)
+  await expect.poll(async () => (await seen(page)).slide).toBe(0)
 }
 
 /** The slide that is exactly in view, if one is, and the dots that say so. */
@@ -115,20 +115,39 @@ for (const dir of ['ltr', 'rtl'] as const) {
     })
   })
 
-  test(`${dir}: a swipe that stops between two slides settles on the nearer`, async ({
-    page,
-    baseURL,
-  }) => {
-    await open(page, baseURL, dir)
-    await page.evaluate(
-      (sign) => {
-        const root = document.querySelector('tosi-carousel')!.shadowRoot!
-        root.querySelector('[part="scroller"]')!.scrollLeft = 250 * sign
-      },
-      dir === 'ltr' ? 1 : -1
-    )
-    await expect.poll(() => seen(page)).toEqual(at(1))
-  })
+  for (const far of [250, 120]) {
+    test(`${dir}: a swipe of ${far} of 390 settles on a slide`, async ({
+      page,
+      baseURL,
+    }) => {
+      await open(page, baseURL, dir)
+      await page.evaluate(() => {
+        const w = window as any
+        w.carousel = document.querySelector('tosi-carousel')
+        // The browser settles it. Nothing here may move it too.
+        w.moves = 0
+        const { animateScroll } = w.carousel
+        w.carousel.animateScroll = function (...rest: any[]) {
+          w.moves++
+          return animateScroll.apply(this, rest)
+        }
+      })
+      const box = (await page.locator('tosi-carousel').boundingBox())!
+      await page.mouse.move(box.x + 100, box.y + 60)
+      await page.mouse.wheel(dir === 'ltr' ? far : -far, 0)
+      await page.waitForTimeout(1200)
+      // Past half, the next. Before half, each browser has its own idea of what was meant.
+      const { slide } = await seen(page)
+      expect(far > 195 ? [1] : [0, 1]).toContain(slide)
+      expect(await seen(page)).toEqual(at(slide))
+      expect(
+        await page.evaluate(() => {
+          const w = window as any
+          return { page: w.carousel.page, moves: w.moves }
+        })
+      ).toEqual({ page: slide, moves: 0 })
+    })
+  }
 
   test(`${dir}: a resize keeps the slide`, async ({ page, baseURL }) => {
     await open(page, baseURL, dir)
@@ -168,6 +187,191 @@ for (const dir of ['ltr', 'rtl'] as const) {
     })
   }
 }
+
+test('a finger that stops halfway holds the slide there, and it settles when let go', async ({
+  page,
+  baseURL,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'only Chromium takes real touches here')
+  await open(page, baseURL, 'ltr')
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true })
+  const { x, y } = (await page.locator('tosi-carousel').boundingBox())!
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', at?: number) =>
+    cdp.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: at === undefined ? [] : [{ x: x + at, y: y + 60 }],
+    })
+  const scrolled = () =>
+    page.evaluate(
+      () =>
+        document
+          .querySelector('tosi-carousel')!
+          .shadowRoot!.querySelector('[part="scroller"]')!.scrollLeft
+    )
+  // Through 1.22.2, held past half the slide left by itself, and let go before half it stayed there.
+  for (const [to, rests] of [
+    [90, 1],
+    [220, 1],
+  ]) {
+    await touch('touchStart', 340)
+    for (let at = 340; at >= to; at -= 10) await touch('touchMove', at)
+    await page.waitForTimeout(100)
+    const held = await scrolled()
+    expect(held % 390).toBeGreaterThan(50)
+    await page.waitForTimeout(500)
+    expect(await scrolled()).toBe(held)
+    await touch('touchEnd')
+    await expect.poll(() => seen(page)).toEqual(at(rests))
+  }
+})
+
+for (const from of ['a dot', 'an arrow', 'the slide']) {
+  test(`the arrow keys work after ${from} is clicked`, async ({
+    page,
+    baseURL,
+  }) => {
+    await open(page, baseURL, 'ltr')
+    const carousel = page.locator('tosi-carousel')
+    if (from === 'a dot') await carousel.locator('.dot').nth(1).click()
+    if (from === 'an arrow') await carousel.locator('[part="forward"]').click()
+    if (from === 'the slide')
+      await carousel.click({ position: { x: 200, y: 90 } })
+    const start = from === 'the slide' ? 0 : 1
+    await expect.poll(() => seen(page)).toEqual(at(start))
+    // Nobody waits for the slide to settle.
+    for (let n = start; n < 3; n++) await page.keyboard.press('ArrowRight')
+    await expect.poll(() => seen(page)).toEqual(at(3))
+    await page.keyboard.press('ArrowLeft')
+    await expect.poll(() => seen(page)).toEqual(at(2))
+  })
+}
+
+test('the keys still work once Next has nowhere to go', async ({
+  page,
+  baseURL,
+}) => {
+  await open(page, baseURL, 'ltr')
+  const next = page.locator('tosi-carousel [part="forward"]')
+  for (const index of [1, 2, 3]) {
+    await next.click()
+    await expect.poll(() => seen(page)).toEqual(at(index))
+  }
+  await expect(next).toBeDisabled()
+  await page.keyboard.press('ArrowLeft')
+  await expect.poll(() => seen(page)).toEqual(at(2))
+})
+
+test('a field in a slide keeps its arrow keys', async ({ page, baseURL }) => {
+  await open(page, baseURL, 'ltr')
+  await page.evaluate(() => {
+    const field = document.createElement('input')
+    field.value = 'abc'
+    document.querySelector('tosi-carousel > div')!.append(field)
+  })
+  await page.locator('tosi-carousel input').click()
+  await page.keyboard.press('End')
+  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.press('ArrowRight')
+  await page.waitForTimeout(400)
+  expect(await seen(page)).toEqual(FIRST)
+})
+
+test('the current dot can be told from the others, and from the page, in the dark', async ({
+  page,
+  baseURL,
+}) => {
+  await open(page, baseURL, 'ltr')
+  const looks = await page.evaluate(async () => {
+    const carousel = document.querySelector('tosi-carousel')!
+    const ink = () =>
+      [...carousel.shadowRoot!.querySelectorAll('.dot')]
+        .slice(0, 2)
+        .map((dot) => {
+          const canvas = document.createElement('canvas')
+          const context = canvas.getContext('2d')!
+          context.fillStyle = getComputedStyle(document.body).backgroundColor
+          context.fillRect(0, 0, 1, 1)
+          context.fillStyle = getComputedStyle(dot, '::before').backgroundColor
+          context.fillRect(0, 0, 1, 1)
+          return context.getImageData(0, 0, 1, 1).data[0]
+        })
+    const settled = () => new Promise((r) => setTimeout(r, 300))
+    document.body.style.cssText += ';background: #fff; color: #000'
+    await settled()
+    const light = ink()
+    document.body.style.cssText += ';background: #000; color: #fff'
+    await settled()
+    return { light, dark: ink() }
+  })
+  // As it was on white; the same distances from black.
+  expect(looks.light[0]).toBeCloseTo(0.47 * 255, -1)
+  expect(looks.light[1]).toBeCloseTo(0.73 * 255, -1)
+  expect(looks.dark[0]).toBeCloseTo(0.53 * 255, -1)
+  expect(looks.dark[1]).toBeCloseTo(0.27 * 255, -1)
+})
+
+test('auto waits while a finger is on it', async ({ page, baseURL }) => {
+  await open(page, baseURL, 'ltr', 'auto="0.3" loop')
+  const touch = (type: string) =>
+    page.evaluate((type) => {
+      document
+        .querySelector('tosi-carousel > div')!
+        .dispatchEvent(new Event(type, { bubbles: true, composed: true }))
+      return (document.querySelector('tosi-carousel') as any).page
+    }, type)
+  const start = await touch('touchstart')
+  await page.waitForTimeout(900)
+  expect(await touch('touchend')).toBe(start)
+  await expect
+    .poll(() =>
+      page.evaluate(() => (document.querySelector('tosi-carousel') as any).page)
+    )
+    .not.toBe(start)
+})
+
+test('two slides to a page: a swipe and a button each move a page', async ({
+  page,
+  baseURL,
+}) => {
+  await open(page, baseURL, 'ltr', 'max-visible-items="2"')
+  const two = async (index: number) =>
+    expect
+      .poll(() => seen(page))
+      .toEqual({ slide: index, dots: [index, index + 1] })
+  await two(0)
+  const box = (await page.locator('tosi-carousel').boundingBox())!
+  await page.mouse.move(box.x + 100, box.y + 60)
+  await page.mouse.wheel(250, 0)
+  await two(2)
+  await page.locator('tosi-carousel [part="back"]').click()
+  await two(0)
+})
+
+test('hidden and shown again, it is on the slide it was on', async ({
+  page,
+  baseURL,
+}) => {
+  await open(page, baseURL, 'ltr')
+  await page.locator('tosi-carousel .dot').nth(2).click()
+  await expect.poll(() => seen(page)).toEqual(at(2))
+  const display = (value: string) =>
+    page.evaluate(async (value) => {
+      const carousel = document.querySelector('tosi-carousel') as any
+      carousel.style.display = value
+      // Something about it changes while it can't be seen.
+      for (let n = 0; n < 3; n++) {
+        await new Promise((r) => setTimeout(r, 100))
+        carousel.queueRender()
+      }
+      await new Promise((r) => setTimeout(r, 100))
+      return carousel.page
+    }, value)
+  expect(await display('none')).toBe(2)
+  expect(await display('')).toBe(2)
+  await expect.poll(() => seen(page)).toEqual(at(2))
+})
 
 test('one dot is current when the width is not a whole number', async ({
   page,
