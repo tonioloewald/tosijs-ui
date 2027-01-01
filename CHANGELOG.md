@@ -3,15 +3,16 @@
 ## 1.22.7
 
 - **On an iPhone, the tests running in the background no longer bring up the keyboard or move the page you are reading.**
-  With a page's tests on, the hidden frame that runs the other pages' examples took the keyboard to half the screen and
-  scrolled the page by hundreds of pixels (#5639). Safari on a Mac scrolled too. In that frame,
-  `scrollIntoView()` is never smooth now, and a field has `inputmode="none"` while it is focused.
+  With a page's tests on, an example in the hidden test frame brought up the keyboard over half the page being read, and
+  WebKit scrolled that page along with the frame, by hundreds of pixels (#5639). Safari on a Mac scrolled too. In that
+  frame, `scrollIntoView()` is never smooth now, and a field has `inputmode="none"` while it is focused.
 - **On a phone, two quick taps are two taps.** Once a page has been zoomed (by a pinch, or by Safari itself when you
   type in a small field), a second quick tap on a month's arrow, a star, a tab, a table, a menu, or a form's button
   zoomed the page instead of counting. A pinch still zooms, over these controls too. For your own buttons, the cure is
   `button { touch-action: manipulation }`; a doc site's have it (#6291).
-- **On a phone, a control no longer stays lit after you tap it.** Hover styles are for a pointer that hovers, now. A menu
-  item stays lit while its submenu is open (#6291).
+- **On a phone, a control no longer stays lit after you tap it.** A phone's tap left the control under `:hover` until the
+  next one. Hover styles are in `@media (hover: hover)` now, for a pointer that does. A menu item stays lit while its
+  submenu is open (#6291).
 - **On a phone, a submenu stays on the screen.** It opened beside its item even where there was no room, and up to half of
   it was over the edge. Now it goes under the item, as far across as it has to. So does any `popFloat()` with
   `position: 'side'`; with room beside the target, nothing has moved (#6384).
