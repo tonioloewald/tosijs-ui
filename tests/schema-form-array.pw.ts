@@ -273,6 +273,7 @@ test('keystroke cost grows with field count linearly, not quadratically', async 
 
       isolated, n=9:     3.20 - 4.57   (all three engines)
       under full load:   2.64 - 4.14   (all three engines)
+      six at once, n=30: 3.80 - 4.75   (as measured since 1.22.3, at a load of 34)
 
   Linear predicts 4.0 for 4x the fields; quadratic predicts 16. The threshold is 8, the
   geometric midpoint — 1.75x above the worst measurement seen and 2x below quadratic.
@@ -294,8 +295,9 @@ test('keystroke cost grows with field count linearly, not quadratically', async 
   */
   const measure = await page.evaluate(async () => {
     const { tosiSchemaForm } = (window as any).xinjsui
-    const KEYSTROKES = 40
-    const totalFor = async (fields: number) => {
+    const KEYSTROKES = 120
+    const SAMPLES = 15
+    const formOf = async (fields: number) => {
       const props: Record<string, unknown> = {}
       for (let i = 0; i < fields; i++) props['f' + i] = { type: 'string' }
       const form = tosiSchemaForm({
@@ -305,27 +307,32 @@ test('keystroke cost grows with field count linearly, not quadratically', async 
       document.body.append(form)
       await new Promise((r) => requestAnimationFrame(r))
       await new Promise((r) => requestAnimationFrame(r))
+      return form
+    }
+    const timeOf = (form: HTMLElement) => {
       const el = form.querySelector('[data-path="f0"]') as HTMLInputElement
       const started = performance.now()
       for (let k = 0; k < KEYSTROKES; k++) {
         el.value = 'x'.repeat((k % 8) + 1)
         el.dispatchEvent(new Event('input', { bubbles: true }))
       }
-      const total = performance.now() - started
-      form.remove()
-      return total
+      return performance.now() - started
     }
-    // Best of three. Contention can only ADD time, so the minimum is the least contaminated
-    // measurement available — and 40 keystrokes keeps both totals clear of firefox's clamped
-    // `performance.now()`, which quantised the 10-keystroke version onto 0.5ms and 1.0ms.
-    const best = async (fields: number) =>
-      Math.min(
-        await totalFor(fields),
-        await totalFor(fields),
-        await totalFor(fields)
-      )
-    const small = await best(400)
-    const large = await best(1600)
+    /*
+    The best of many, the two sizes in turn. Contention can only ADD time, so the minimum is the
+    least contaminated measurement there is; best of three was not enough on a machine with a load
+    of 38, where firefox read 3ms against 50ms (1.22.3). 120 keystrokes because firefox's
+    `performance.now()` ticks once a millisecond, and 40 had come down to 3 of those.
+    */
+    const [few, many] = [await formOf(400), await formOf(1600)]
+    let [small, large] = [Infinity, Infinity]
+    for (let n = 0; n < SAMPLES; n++) {
+      small = Math.min(small, timeOf(few))
+      large = Math.min(large, timeOf(many))
+      await new Promise((r) => setTimeout(r))
+    }
+    few.remove()
+    many.remove()
     return { small, large }
   })
 
