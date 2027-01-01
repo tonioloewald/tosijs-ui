@@ -543,9 +543,10 @@ Only a field the READER focused counts: one focused straight after a real tap or
 A page's own examples focus fields in the page they are on, and the runner must not wait on
 those for ever.
 
-It stands aside for a finger too. When a frame with a scrolling area in it loads, Mobile Safari
-drops the drag in progress anywhere on the page, a plain scroller's included, and one that snaps
-springs back under the finger. A frame a second did that for as long as the tests ran (#5849).
+It stands aside for a finger too. Mobile Safari drops the drag in progress, a plain scroller's
+included, when something composited with a negative `z-index` is added to the page, and a scroller
+that snaps springs back under the finger. Our frame is that once the page in it has a scroller or
+something fixed: one a second did it for as long as the tests ran (#5849).
 */
 const READER_QUIET_MS = 2_000
 // A swipe coasts after the finger lifts, and the next one is soon after.

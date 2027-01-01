@@ -41,9 +41,9 @@ test('the background runner leaves a field the reader is typing in alone', async
 })
 
 /*
-Mobile Safari drops a drag when a frame with a scroller in it loads, and the runner loads one a
-second: on a phone every swipe of a carousel sprang back for as long as the tests ran (1.22.3's
-checklist: "It snaps back constantly").
+Mobile Safari drops a drag when a composited element with a negative z-index is added, and the
+runner's frame is one, new every second or so: on a phone every swipe of a carousel sprang back
+for as long as the tests ran (1.22.3's checklist: "It snaps back constantly").
 */
 test.describe('on a touch screen', () => {
   test.use({ hasTouch: true })
