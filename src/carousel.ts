@@ -72,6 +72,28 @@ This is a minimalist carousel component that supports the usual stuff.
 - **Resizing keeps the current slide in place** (rotation, a window resize) instead of leaving
   it partway into the next one.
 
+In Arabic, Hebrew, and other languages that run from right to left, nothing needs setting: it
+follows the page's direction, or that of anything around it. This one stops at either end.
+
+```html
+<tosi-carousel dir="rtl" arrows dots>
+  <div class="rtl-slide" style="background: #2a6">واحد</div>
+  <div class="rtl-slide" style="background: #26a">اثنان</div>
+  <div class="rtl-slide" style="background: #a26">ثلاثة</div>
+  <div class="rtl-slide" style="background: #62a">أربعة</div>
+</tosi-carousel>
+```
+```css
+.rtl-slide {
+  display: grid;
+  place-content: center;
+  width: 100%;
+  height: 140px;
+  color: white;
+  font-size: 40px;
+}
+```
+
 <tosi-css-var-editor element-selector="tosi-carousel"></tosi-css-var-editor>
 */
 

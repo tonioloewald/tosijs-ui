@@ -232,6 +232,53 @@ shows nothing that is put in it, and nor does a `<canvas>` in Safari. Over one o
 notification can be read but not pressed, so make the box around it full screen, and not the video
 or the canvas itself.
 
+```js
+import { postNotification } from 'tosijs-ui'
+import { elements } from 'tosijs'
+
+const { button, div, p } = elements
+
+const post = () =>
+  postNotification({
+    message: 'You have been playing for an hour.',
+    type: 'info',
+  })
+
+const view = div(
+  { class: 'full-screen-view' },
+  p('A game, a map, a film.'),
+  button({ onClick: post }, 'Notify'),
+  button({ onClick: () => document.exitFullscreen() }, 'Leave full screen')
+)
+// Safari on an iPhone has no full screen for anything but a video.
+const open = button(
+  {
+    disabled: !document.fullscreenEnabled,
+    async onClick() {
+      await view.requestFullscreen()
+      post()
+    },
+  },
+  'Full screen'
+)
+
+preview.append(open, view)
+```
+```css
+.full-screen-view {
+  display: none;
+}
+
+.full-screen-view:fullscreen {
+  display: grid;
+  place-content: center;
+  gap: 10px;
+  background: #246;
+  color: white;
+  text-align: center;
+}
+```
+
 ## On a phone
 
 Notifications keep clear of what the system covers (the home indicator, Android's navigation

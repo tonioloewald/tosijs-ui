@@ -74,6 +74,12 @@ export declare function resolveHaltijaChannel(cwd?: string, env?: Record<string,
  */
 export declare function resolveIdleMs(configHours: number | undefined, envHours: string | undefined): number;
 /**
+ * How long an idle server may stay: a day, if that is longer, while a checklist waits for someone's
+ * answers. They answer in their own time, at the address the server has, and it was gone by the
+ * morning (#6272). Still an end: a list nobody will answer doesn't keep a server for ever.
+ */
+export declare const idleLimitMs: (idleMs: number, unanswered: number) => number;
+/**
  * Resolve the RSS ceiling in MB (0 = disabled).
  *
  * Same rule as `resolveIdleMs`, and it was NOT being applied: the ceiling was read as

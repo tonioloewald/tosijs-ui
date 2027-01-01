@@ -209,6 +209,7 @@ export declare class TosiNotification extends Component {
     private place;
     private modals;
     private focused;
+    private fullScreen;
     private follow;
     disconnectedCallback(): void;
     /**

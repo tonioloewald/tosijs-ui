@@ -225,6 +225,60 @@ preview.append(
 )
 ```
 
+## In full screen
+
+It is the same for an element that is full screen: `<tosi-notification>` moves into it. A `<video>`
+shows nothing that is put in it, and nor does a `<canvas>` in Safari. Over one of those a
+notification can be read but not pressed, so make the box around it full screen, and not the video
+or the canvas itself.
+
+```js
+import { postNotification } from 'tosijs-ui'
+import { elements } from 'tosijs'
+
+const { button, div, p } = elements
+
+const post = () =>
+  postNotification({
+    message: 'You have been playing for an hour.',
+    type: 'info',
+  })
+
+const view = div(
+  { class: 'full-screen-view' },
+  p('A game, a map, a film.'),
+  button({ onClick: post }, 'Notify'),
+  button({ onClick: () => document.exitFullscreen() }, 'Leave full screen')
+)
+// Safari on an iPhone has no full screen for anything but a video.
+const open = button(
+  {
+    disabled: !document.fullscreenEnabled,
+    async onClick() {
+      await view.requestFullscreen()
+      post()
+    },
+  },
+  'Full screen'
+)
+
+preview.append(open, view)
+```
+```css
+.full-screen-view {
+  display: none;
+}
+
+.full-screen-view:fullscreen {
+  display: grid;
+  place-content: center;
+  gap: 10px;
+  background: #246;
+  color: white;
+  text-align: center;
+}
+```
+
 ## On a phone
 
 Notifications keep clear of what the system covers (the home indicator, Android's navigation
@@ -263,7 +317,7 @@ import { checkCircle } from './icons/checkCircle.js';
 import { messageSquare } from './icons/messageSquare.js';
 import { x as xIcon } from './icons/x.js';
 import { findHighestZ } from './track-drag.js';
-import { mountInModal, topModal } from './top-layer.js';
+import { inFront, mountInFront } from './top-layer.js';
 import { chainDuration, chainEasing, chainElevation, chainRadius, chainPressable, chainPressed, chainSafeArea, chainSurface, chainSurfaceFilter, enablePressFeedback, chainText, } from './theme-chain.js';
 const { div, button } = elements;
 /*
@@ -582,7 +636,8 @@ export class TosiNotification extends Component {
     A modal dialog is drawn above everything in the page, and makes everything outside itself dead to
     the pointer and the keyboard, so "Couldn't save" was behind the dialog that couldn't save (#6091).
     While one is open the notes are in it, or in the one on top; when it closes, they go to the one
-    below it, or back to the page. One that opens or closes without a post moves them too.
+    below it, or back to the page. One that opens or closes without a post moves them too. An element
+    that is full screen is the same (#6240).
     */
     over = null;
     following = false;
@@ -595,17 +650,17 @@ export class TosiNotification extends Component {
         // Taken off the page by hand, the notes stay off it until the next one is posted.
         if (!posting && !this.isConnected && !this.over)
             return;
-        const modal = wanted ? topModal() : null;
-        if (this.parentNode === (modal ?? document.body) && !(modal && reopened))
+        const front = wanted ? inFront() : null;
+        if (this.isConnected && this.over === front && !(front && reopened))
             return;
         // An element that is moved starts its CSS animations again, and only an arriving note fades in.
         for (const note of notes)
             note.style.animation = 'none';
-        this.over = modal;
-        mountInModal(this, modal);
+        this.over = front;
+        mountInFront(this, front);
         // This one may be in a shadow root, which the document's observer doesn't see into.
-        if (modal)
-            this.modals?.observe(modal, OPENED_OR_CLOSED);
+        if (front)
+            this.modals?.observe(front, OPENED_OR_CLOSED);
     }
     modals = observer((changes) => {
         const dialogs = changes.map(({ target }) => target).filter(isDialog);
@@ -621,6 +676,7 @@ export class TosiNotification extends Component {
         if (inAnother)
             this.place();
     };
+    fullScreen = () => this.place({ reopened: true });
     follow(on) {
         if (on === this.following)
             return;
@@ -628,10 +684,12 @@ export class TosiNotification extends Component {
         if (on) {
             this.modals?.observe(document, { ...OPENED_OR_CLOSED, subtree: true });
             document.addEventListener('focusin', this.focused);
+            document.addEventListener('fullscreenchange', this.fullScreen);
         }
         else {
             this.modals?.disconnect();
             document.removeEventListener('focusin', this.focused);
+            document.removeEventListener('fullscreenchange', this.fullScreen);
         }
     }
     // The dialog was taken out of the page with the notes in it, or was emptied.

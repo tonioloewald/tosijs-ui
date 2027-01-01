@@ -27,7 +27,7 @@ import { reachAnswer } from './tunnel-listener.js';
 import { sinkPathFor, appendToSink, MAX_BODY_BYTES as MAX_SINK_BODY_BYTES, } from './debug-sink.js';
 import { haltijaRelayHandlers, haltijaWanted, } from './haltija-relay.js';
 import { invitePageHtml } from './invite-page.js';
-import { checklistDirFor } from './checklist-store.js';
+import { checklistDirFor, checklistResults } from './checklist-store.js';
 import { checklistHandler } from './checklist-handler.js';
 import { CHECKLIST_ENDPOINT_SNIPPET } from '../checklist-client.js';
 import { TUNNEL_LINK_CMD, resolveLinkArrival, linkRejection, isLockedDown, hasTunnel, isLoopbackAddressForAuth as isLoopbackAddress, mayReadSite, shouldInterceptLinkToken, createAuthState, issueLink, globalKeyCookie, grantCookies, readPass, revokeDeviceSessions, mintDeviceId, cleanDeviceLabel, grantDomainFor, takeSessionGrant, outstandingGrants, MAX_OUTSTANDING_GRANTS, resolveShareTtlMs, resolveGrantTtlMs, readCookie, LINK_PASS_COOKIE, redeemThroughGate, createRedemptionGate, resolveLinkSettings, sessionCookie, urlWithoutToken, sameOriginPath, isSameOriginRequest, validSessionCookie, sessionRejection, haltijaBridgeAdmission, isProxiedRequest, sourceRequestAdmission, trustLanRefusalHint, trustLanWriteRecord, resolveLanTrust, describeLanTrust, resolveGlobalKeys, globalKeyAccess, globalKeyExchange, globalKeyRefresh, liveProbeOrigin, issueSession, cookieMayWrite, keyedSessionTtlMs, isNavigation, linkPassCookie, LINK_PASS_TTL_MS, passHost, readLinkPass, visitorMayAnswer, SESSION_COOKIE, } from './dev-auth.js';
@@ -264,11 +264,23 @@ export function resolveHaltijaChannel(cwd = process.cwd(), env = process.env) {
  * Only an explicit non-positive number disables it.
  */
 export function resolveIdleMs(configHours, envHours) {
-    const env = envHours?.trim();
-    const raw = env ? Number(env) : (configHours ?? DEFAULT_IDLE_HOURS);
-    const hours = Number.isFinite(raw) ? raw : DEFAULT_IDLE_HOURS;
-    return hours > 0 ? hours * 3600_000 : 0;
+    return resolveLimit(configHours, envHours, DEFAULT_IDLE_HOURS) * 3600_000;
 }
+/** A limit from the environment, the config or the default, in that order; 0 is off. */
+function resolveLimit(config, env, fallback) {
+    const set = env?.trim();
+    const raw = set ? Number(set) : (config ?? fallback);
+    return Math.max(0, Number.isFinite(raw) ? raw : fallback);
+}
+const WAITING_HOURS = 24;
+/**
+ * How long an idle server may stay: a day, if that is longer, while a checklist waits for someone's
+ * answers. They answer in their own time, at the address the server has, and it was gone by the
+ * morning (#6272). Still an end: a list nobody will answer doesn't keep a server for ever.
+ */
+export const idleLimitMs = (idleMs, unanswered) => idleMs > 0 && unanswered > 0
+    ? Math.max(idleMs, WAITING_HOURS * 3600_000)
+    : idleMs;
 const DEFAULT_LIMIT_MB = 4096;
 /**
  * Resolve the RSS ceiling in MB (0 = disabled).
@@ -287,10 +299,7 @@ const DEFAULT_LIMIT_MB = 4096;
  * off. Only an explicit non-positive number disables the ceiling.
  */
 export function resolveLimitMb(configMb, envMb) {
-    const env = envMb?.trim();
-    const raw = env ? Number(env) : (configMb ?? DEFAULT_LIMIT_MB);
-    const mb = Number.isFinite(raw) ? raw : DEFAULT_LIMIT_MB;
-    return mb > 0 ? mb : 0;
+    return resolveLimit(configMb, envMb, DEFAULT_LIMIT_MB);
 }
 /**
  * The localhost-gated haltija dev-channel loader injected into served HTML at
@@ -2028,6 +2037,34 @@ export async function devServer(config, opts = {}) {
     */
     const csrfOk = (request, viaTunnel) => viaTunnel || isSameOriginRequest(request);
     /*
+    The session that a global key or a link pass is worth, if `grantOf` says this request may have
+    one: issued, tied to the device that holds it, and as the cookie to send. The one place for it:
+    there were two, and a limit added to one would have been missing from the other (#5460).
+    */
+    const sessionForKey = async (request, viaTunnel, grantOf) => {
+        const cookies = request.headers.get('cookie');
+        const { device, revoked } = viaTunnel
+            ? await passCheck(cookies)
+            : { device: null, revoked: null };
+        const held = {
+            auth,
+            keys: globalKeys.keys,
+            now: Date.now(),
+            revoked,
+            // A link pass is a key of its kind here (dev-auth.ts, LINK PASSES).
+            linkPass: viaTunnel ? linkPassOf(request) : null,
+        };
+        const grant = grantOf(held);
+        if (!grant)
+            return null;
+        const ttlMs = keyedSessionTtlMs(grant, cookies, held);
+        const session = issueSession(auth, held.now, ttlMs, grant === 'view');
+        if (device)
+            auth.sessionDevices.set(session, device);
+        keepChecklists(session, held.linkPass);
+        return { grant, setCookie: sessionCookie(session, ttlMs) };
+    };
+    /*
     A request from this workspace's own page that holds a global key but a dead session (the
     server restarted under it) is served with a fresh session, which its response hands back.
     See `globalKeyRefresh`. The session goes into the request's cookie header, so every gate in
@@ -2042,27 +2079,14 @@ export async function devServer(config, opts = {}) {
         if (validSessionCookie(auth, held, Date.now()) &&
             cookieMayWrite(auth, held))
             return handle(request, srv);
-        const { device, revoked } = await passCheck(request.headers.get('cookie'));
-        const keyOpts = {
-            auth,
-            keys: globalKeys.keys,
-            now: Date.now(),
-            revoked,
-            linkPass: linkPassOf(request),
-        };
-        const grant = globalKeyRefresh(request, {
+        const keyed = await sessionForKey(request, true, (keyOpts) => globalKeyRefresh(request, {
             ...keyOpts,
             viaTunnel: true,
             host: request.headers.get('host') ?? '',
-        });
-        if (!grant)
+        }));
+        if (!keyed)
             return handle(request, srv);
-        const ttlMs = keyedSessionTtlMs(grant, request.headers.get('cookie'), keyOpts);
-        const session = issueSession(auth, keyOpts.now, ttlMs, grant === 'view');
-        if (device)
-            auth.sessionDevices.set(session, device);
-        keepChecklists(session, keyOpts.linkPass);
-        const setCookie = sessionCookie(session, ttlMs);
+        const { grant, setCookie } = keyed;
         const headers = new Headers(request.headers);
         const others = (headers.get('cookie') ?? '')
             .split(';')
@@ -2243,30 +2267,14 @@ export async function devServer(config, opts = {}) {
         none of them has to know about keys. A link in the URL is left to the link exchange.
         */
         if (!linkToken) {
-            const { device, revoked } = viaTunnel
-                ? await passCheck(request.headers.get('cookie'))
-                : { device: null, revoked: null };
-            // A link pass is a key of its kind here (dev-auth.ts, LINK PASSES).
-            const keyOpts = {
-                auth,
-                keys: globalKeys.keys,
-                now: Date.now(),
-                revoked,
-                linkPass: viaTunnel ? linkPassOf(request) : null,
-            };
-            const grant = globalKeyExchange(request, { ...keyOpts, viaTunnel });
-            if (grant) {
-                const ttlMs = keyedSessionTtlMs(grant, request.headers.get('cookie'), keyOpts);
-                const session = issueSession(auth, keyOpts.now, ttlMs, grant === 'view');
-                if (device)
-                    auth.sessionDevices.set(session, device);
-                keepChecklists(session, keyOpts.linkPass);
-                console.log(`🔓 ${grant} session issued for a key or link pass`);
+            const keyed = await sessionForKey(request, viaTunnel, (keyOpts) => globalKeyExchange(request, { ...keyOpts, viaTunnel }));
+            if (keyed) {
+                console.log(`🔓 ${keyed.grant} session issued for a key or link pass`);
                 return new Response(null, {
                     status: 302,
                     headers: {
                         Location: sameOriginPath(request.url),
-                        'Set-Cookie': sessionCookie(session, ttlMs),
+                        'Set-Cookie': keyed.setCookie,
                         'Referrer-Policy': 'no-referrer',
                         'Cache-Control': 'no-store',
                     },
@@ -3160,6 +3168,8 @@ export async function devServer(config, opts = {}) {
             }
         }, TICK_MS);
         const looks = new Map();
+        // The activity it last said it would outstay its limit after: once each time, not every minute.
+        let saidWaiting = 0;
         const look = async () => {
             if (!(await listenerAnswers())) {
                 missedProbes += 1;
@@ -3179,7 +3189,16 @@ export async function devServer(config, opts = {}) {
                 missedProbes = 0;
             }
             const idleFor = Date.now() - lastActivity;
-            if (idleMs > 0 && idleFor >= idleMs) {
+            // Read only when it is due to go: this is every minute of a server's life.
+            const due = idleMs > 0 && idleFor >= idleMs;
+            const unanswered = due ? checklistResults(CHECKLIST_DIR).open : 0;
+            const limit = idleLimitMs(idleMs, unanswered);
+            if (due && idleFor < limit && saidWaiting !== lastActivity) {
+                saidWaiting = lastActivity;
+                console.log(`\n💤 idle for ${Math.round(idleFor / 3600_000)}h, but a checklist waits for ` +
+                    `${unanswered} answer(s): staying until ${limit / 3600_000}h.\n`);
+            }
+            if (due && idleFor >= limit) {
                 console.log(`\n💤 dev server exiting: idle for ${Math.round(idleFor / 3600_000)}h — no requests, no rebuilds.\n\n` +
                     `   Restart it when you need it; a fresh one also picks up any dependency\n` +
                     `   updates, which a long-running process never does. Disable with\n` +

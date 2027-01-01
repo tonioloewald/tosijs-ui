@@ -34,7 +34,7 @@ export declare class TosiCarousel extends TosiCarousel_base {
             _carouselButtonColor: string;
             _carouselButtonHoverColor: string;
             _carouselButtonActiveColor: string;
-            _carouseButtonWidth: number;
+            _carouselButtonWidth: string;
             _carouselDotCurrentColor: string;
             _carouselDotSize: number;
             _carouselDotSpacing: number;
@@ -68,10 +68,13 @@ export declare class TosiCarousel extends TosiCarousel_base {
             zIndex: number;
         };
         ':host::part(back)': {
-            left: number;
+            insetInlineStart: number;
         };
         ':host::part(forward)': {
-            right: number;
+            insetInlineEnd: number;
+        };
+        ':host button:dir(rtl) svg': {
+            scale: string;
         };
         ':host button:disabled': {
             opacity: number;

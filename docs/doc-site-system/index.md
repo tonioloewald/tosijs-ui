@@ -820,7 +820,9 @@ thrash for twenty minutes until it was power-cycled.
   sustained growth is a leak, not a ceiling that is too low.
 - **`idleTimeoutHours`** — the dev server exits after 8 idle hours (no request, no
   rebuild). The ceiling bounds how bad _one_ server gets; this bounds _how many there
-  are_. An idle server has no value to weigh against being tomorrow's runaway.
+  are_. An idle server has no value to weigh against being tomorrow's runaway. While a
+  [checklist](/checklist/) waits for answers it stays for 24 hours, since someone has been
+  given its address.
 - **Preflight** — every build and every dev-server launch samples the process table
   first and **refuses to start** if the machine is already in trouble: any process over
   half of physical RAM, or a `bun` dev process over the RSS ceiling that has been alive

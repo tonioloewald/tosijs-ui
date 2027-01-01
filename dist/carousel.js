@@ -66,14 +66,38 @@ This is a minimalist carousel component that supports the usual stuff.
   its whole slot and `--carousel-dot-hit-size` (44px) tall, so a tap that just misses a dot
   doesn't open the slide underneath. Dots sit 24px apart (`--carousel-dot-spacing`, 16px), the
   spacing WCAG 2.5.8 asks of a target smaller than 24px.
-- **The keyboard reaches the slides:** the slide strip takes focus, and ← and → page it.
+- **The keyboard reaches the slides:** the slide strip takes focus, and ← and → page it, as the
+  arrow buttons do: they stop at either end unless it loops.
+- **Right to left,** the first slide is on the right, and the buttons and keys change sides with it.
 - **Resizing keeps the current slide in place** (rotation, a window resize) instead of leaving
   it partway into the next one.
+
+In Arabic, Hebrew, and other languages that run from right to left, nothing needs setting: it
+follows the page's direction, or that of anything around it. This one stops at either end.
+
+```html
+<tosi-carousel dir="rtl" arrows dots>
+  <div class="rtl-slide" style="background: #2a6">واحد</div>
+  <div class="rtl-slide" style="background: #26a">اثنان</div>
+  <div class="rtl-slide" style="background: #a26">ثلاثة</div>
+  <div class="rtl-slide" style="background: #62a">أربعة</div>
+</tosi-carousel>
+```
+```css
+.rtl-slide {
+  display: grid;
+  place-content: center;
+  width: 100%;
+  height: 140px;
+  color: white;
+  font-size: 40px;
+}
+```
 
 <tosi-css-var-editor element-selector="tosi-carousel"></tosi-css-var-editor>
 */
 /*{ "parent": "Components", "description": "A minimal carousel with optional arrows and dots, several items per page, looping, and auto-advance that holds still while someone is looking." }*/
-import { elements, vars, withAttributes } from 'tosijs';
+import { elements, varDefault, vars, withAttributes, } from 'tosijs';
 import { chevronLeft as chevronLeftIcon } from './icons/chevronLeft.js';
 import { chevronRight as chevronRightIcon } from './icons/chevronRight.js';
 import { prefersReducedMotion } from './reduced-motion.js';
@@ -142,16 +166,28 @@ export class TosiCarousel extends withAttributes({
             return;
         const { scroller } = this.parts;
         this.cancelAnimation();
-        scroller.scrollLeft = this.page * scroller.offsetWidth;
+        this.#width = scroller.offsetWidth;
+        this.#scrolled = this.page * this.#width;
     };
+    // The width it was last seated at.
+    #width;
+    // How far the strip is from its first slide. Right to left, `scrollLeft` runs from 0 down (#5849).
+    get #rightToLeft() {
+        return getComputedStyle(this.parts.scroller).direction === 'rtl';
+    }
+    get #scrolled() {
+        return Math.abs(this.parts.scroller.scrollLeft);
+    }
+    set #scrolled(distance) {
+        this.parts.scroller.scrollLeft = this.#rightToLeft ? -distance : distance;
+    }
     _page = 0;
     get page() {
         return this._page;
     }
     set page(p) {
-        const { scroller, back, forward } = this.parts;
+        const { scroller } = this.parts;
         if (this.lastPage <= 0) {
-            forward.disabled = back.disabled = true;
             p = 0;
         }
         else {
@@ -161,9 +197,14 @@ export class TosiCarousel extends withAttributes({
         if (this._page !== p) {
             this._page = isNaN(p) ? 0 : p;
             this.animateScroll(this._page * scroller.offsetWidth);
-            back.disabled = this.page <= 0 && !this.loop;
-            forward.disabled = this.page >= this.lastPage && !this.loop;
         }
+        this.#stopAtEnds();
+    }
+    #stopAtEnds() {
+        const { back, forward } = this.parts;
+        const only = this.lastPage <= 0;
+        back.disabled = only || (this.page <= 0 && !this.loop);
+        forward.disabled = only || (this.page >= this.lastPage && !this.loop);
     }
     get visibleItems() {
         return [...this.children].filter((element) => getComputedStyle(element).display !== 'none');
@@ -177,7 +218,8 @@ export class TosiCarousel extends withAttributes({
             _carouselButtonColor: '#0004',
             _carouselButtonHoverColor: '#0006',
             _carouselButtonActiveColor: '#000c',
-            _carouseButtonWidth: 48,
+            // `--carouse-button-width`, as it was spelled until 1.22.3, still sets it.
+            _carouselButtonWidth: varDefault.carouseButtonWidth('48px'),
             _carouselDotCurrentColor: '#0008',
             _carouselDotSize: 8,
             /*
@@ -213,14 +255,18 @@ export class TosiCarousel extends withAttributes({
             position: 'absolute',
             top: 0,
             bottom: 0,
-            width: vars.carouseButtonWidth,
+            width: vars.carouselButtonWidth,
             zIndex: 2,
         },
         ':host::part(back)': {
-            left: 0,
+            insetInlineStart: 0,
         },
         ':host::part(forward)': {
-            right: 0,
+            insetInlineEnd: 0,
+        },
+        // Each arrow points the way it goes. Not `transform`: an icon may have one of its own.
+        ':host button:dir(rtl) svg': {
+            scale: '-1 1',
         },
         ':host button:disabled': {
             opacity: 0.5,
@@ -308,7 +354,7 @@ export class TosiCarousel extends withAttributes({
     };
     indicateCurrent = () => {
         const { scroller, progress } = this.parts;
-        const page = scroller.scrollLeft / scroller.offsetWidth;
+        const page = this.#scrolled / scroller.offsetWidth;
         [...progress.children].forEach((dot, index) => {
             const current = Math.floor(index / this.maxVisibleItems - page) === 0;
             dot.classList.toggle('current', current);
@@ -319,27 +365,32 @@ export class TosiCarousel extends withAttributes({
         this.snapTimer = setTimeout(this.snapPosition, this.snapDelay * 1000);
     };
     snapPosition = () => {
+        // Between two slides because it is on its way to one.
+        if (this.animationFrame !== null)
+            return;
         const { scroller } = this.parts;
-        const currentPosition = Math.round(scroller.scrollLeft / scroller.offsetWidth);
-        if (currentPosition !== this.page) {
-            this.page =
-                currentPosition > this.page
-                    ? Math.ceil(currentPosition)
-                    : Math.floor(currentPosition);
+        // Resized since, and not seated again yet: where it is says nothing about the page.
+        if (scroller.offsetWidth !== this.#width) {
+            this.realign();
+            return;
         }
+        this.page = Math.round(this.#scrolled / scroller.offsetWidth);
         this.lastAutoAdvance = Date.now();
     };
     handleScrollerKey = (event) => {
         if (event.target !== event.currentTarget)
             return;
         const { key } = event;
-        if (key === 'ArrowLeft')
-            this.back();
-        else if (key === 'ArrowRight')
-            this.forward();
-        else
+        if (key !== 'ArrowLeft' && key !== 'ArrowRight')
             return;
         event.preventDefault();
+        const { back, forward } = this.parts;
+        // What the arrow button on that side does, which at an end may be nothing (#5850).
+        const onward = (key === 'ArrowRight') !== this.#rightToLeft;
+        if (onward && !forward.disabled)
+            this.forward();
+        else if (!onward && !back.disabled)
+            this.back();
     };
     back = () => {
         this.page = this.page > 0 ? this.page - 1 : this.lastPage;
@@ -371,9 +422,10 @@ export class TosiCarousel extends withAttributes({
     }
     animateScroll(position, startingPosition = -1, timestamp = 0) {
         this.cancelAnimation();
-        const { scroller } = this.parts;
         if (startingPosition === -1) {
-            startingPosition = scroller.scrollLeft;
+            // The last movement's: it would settle on the slide being left, and undo this.
+            clearTimeout(this.snapTimer);
+            startingPosition = this.#scrolled;
             timestamp = Date.now();
             this.animationFrame = requestAnimationFrame(() => {
                 this.animateScroll(position, startingPosition, timestamp);
@@ -383,12 +435,12 @@ export class TosiCarousel extends withAttributes({
         const elapsed = (Date.now() - timestamp) / 1000;
         if (prefersReducedMotion() ||
             elapsed >= this.snapDuration ||
-            Math.abs(scroller.scrollLeft - position) < 2) {
-            scroller.scrollLeft = position;
+            Math.abs(this.#scrolled - position) < 2) {
+            this.#scrolled = position;
             this.animationFrame = null;
         }
         else {
-            scroller.scrollLeft =
+            this.#scrolled =
                 startingPosition +
                     this.easing(elapsed / this.snapDuration) * (position - startingPosition);
             this.animationFrame = requestAnimationFrame(() => {
@@ -426,13 +478,22 @@ export class TosiCarousel extends withAttributes({
             this.resizeObserver.observe(scroller);
         }
         keepNamed(this, this.#numberSlides);
-        this.lastAutoAdvance = Date.now();
-        clearInterval(this.interval);
-        this.interval = setInterval(this.autoAdvance, 100);
+        document.addEventListener('visibilitychange', this.#keepTime);
+        this.#keepTime();
     }
+    // A timer only while it has something to do: on a phone, ten wake-ups a second are not free (#5850).
+    #keepTime = () => {
+        const wanted = this.auto > 0 && this.isConnected && !document.hidden;
+        if (wanted === (this.interval !== undefined))
+            return;
+        clearInterval(this.interval);
+        this.lastAutoAdvance = Date.now();
+        this.interval = wanted ? setInterval(this.autoAdvance, 100) : undefined;
+    };
     disconnectedCallback() {
         super.disconnectedCallback();
-        clearInterval(this.interval);
+        document.removeEventListener('visibilitychange', this.#keepTime);
+        this.#keepTime();
         this.resizeObserver?.disconnect();
         this.hovered = this.focusedVisibly = false;
     }
@@ -452,6 +513,8 @@ export class TosiCarousel extends withAttributes({
         progress.textContent = '';
         progress.append(...visibleItems.map((_, index) => button({ title: `item ${index + 1}`, class: 'dot' })));
         this.indicateCurrent();
+        this.#stopAtEnds();
+        this.#keepTime();
         progress.style.display = dots && lastPage > 0 ? '' : 'none';
         back.hidden = forward.hidden = !(arrows && lastPage > 0);
     }

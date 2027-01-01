@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="../doc-system.css?v=c46515823d29" data-tosi-doc-system />
+  <link rel="stylesheet" href="../doc-system.css?v=46029c037c5b" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>carousel — tosijs-ui</title>
   <meta name="description" content="A minimal carousel with optional arrows and dots, several items per page, looping, and auto-advance that holds still while someone is looking." />
@@ -43,13 +43,13 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://ui.tosijs.net/og/carousel.webp" />
   <meta name="twitter:image:alt" content="carousel — tosijs-ui" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"carousel","description":"A minimal carousel with optional arrows and dots, several items per page, looping, and auto-advance that holds still while someone is looking.","url":"https://ui.tosijs.net/carousel/","inLanguage":"en","image":"https://ui.tosijs.net/og/carousel.webp","dateModified":"2026-12-24T23:37:50+02:00","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"carousel","description":"A minimal carousel with optional arrows and dots, several items per page, looping, and auto-advance that holds still while someone is looking.","url":"https://ui.tosijs.net/carousel/","inLanguage":"en","image":"https://ui.tosijs.net/og/carousel.webp","dateModified":"2027-01-01T09:35:08.500Z","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Components","item":"https://ui.tosijs.net/components/"},{"@type":"ListItem","position":2,"name":"carousel","item":"https://ui.tosijs.net/carousel/"}]}</script>
   <link rel="icon" href="../favicon.svg" />
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="../docs.json?v=d1745423257c" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
+  <tosi-doc-system docs="../docs.json?v=6c13d243903e" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
   <article class="doc-content" data-doc="carousel.ts">
 <h1 id="carousel">carousel</h1>
 <pre><code class="language-html">&lt;tosi-carousel arrows dots max-visible-items=2 auto=2 snap-delay=4 snap-duration=0.5 loop&gt;
@@ -113,10 +113,30 @@ would ever end it.</li>
 its whole slot and <code>--carousel-dot-hit-size</code> (44px) tall, so a tap that just misses a dot
 doesn&#39;t open the slide underneath. Dots sit 24px apart (<code>--carousel-dot-spacing</code>, 16px), the
 spacing WCAG 2.5.8 asks of a target smaller than 24px.</li>
-<li><strong>The keyboard reaches the slides:</strong> the slide strip takes focus, and ← and → page it.</li>
+<li><strong>The keyboard reaches the slides:</strong> the slide strip takes focus, and ← and → page it, as the
+arrow buttons do: they stop at either end unless it loops.</li>
+<li><strong>Right to left,</strong> the first slide is on the right, and the buttons and keys change sides with it.</li>
 <li><strong>Resizing keeps the current slide in place</strong> (rotation, a window resize) instead of leaving
 it partway into the next one.</li>
 </ul>
+<p>In Arabic, Hebrew, and other languages that run from right to left, nothing needs setting: it
+follows the page&#39;s direction, or that of anything around it. This one stops at either end.</p>
+<pre><code class="language-html">&lt;tosi-carousel dir=&quot;rtl&quot; arrows dots&gt;
+  &lt;div class=&quot;rtl-slide&quot; style=&quot;background: #2a6&quot;&gt;واحد&lt;/div&gt;
+  &lt;div class=&quot;rtl-slide&quot; style=&quot;background: #26a&quot;&gt;اثنان&lt;/div&gt;
+  &lt;div class=&quot;rtl-slide&quot; style=&quot;background: #a26&quot;&gt;ثلاثة&lt;/div&gt;
+  &lt;div class=&quot;rtl-slide&quot; style=&quot;background: #62a&quot;&gt;أربعة&lt;/div&gt;
+&lt;/tosi-carousel&gt;
+</code></pre>
+<pre><code class="language-css">.rtl-slide {
+  display: grid;
+  place-content: center;
+  width: 100%;
+  height: 140px;
+  color: white;
+  font-size: 40px;
+}
+</code></pre>
 <tosi-css-var-editor element-selector="tosi-carousel"></tosi-css-var-editor>
 
   </article>
@@ -229,6 +249,6 @@ it partway into the next one.</li>
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="../hydrate-7sg9yt2c.js"></script>
+  <script type="module" src="../hydrate-rmezxgdf.js"></script>
 </body>
 </html>

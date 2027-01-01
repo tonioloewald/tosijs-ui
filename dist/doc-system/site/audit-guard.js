@@ -561,20 +561,18 @@ export function reportAudit(result, label = 'Build') {
             `advisory — remove them:\n` +
             result.stale.map((g) => `   ${g.advisory} — ${g.reason}`).join('\n'));
     }
-    // Everything below the blocking threshold, one line each, severity-sorted. These
-    // used to be collected and never printed — invisible until the day one is
-    // re-scored upward. Shown whether or not the build is failing.
     /*
-    Reach labelling (#56). Printed next to the count so a consumer can see at a glance whether a
-    red build is proportionate — which was the reporter's "cheaper middle ground", and the half
-    that needs no policy decision.
+    Is a red build proportionate (#56)? Only for what is blocking: advice on how to stop blocking,
+    where nothing was, taught readers to skip this report (#5503).
     */
     // Defensive: `reportAudit` is exported, and a caller holding an older result shape must
     // not crash the reporter over a labelling nicety.
     const reachMap = result.reach ?? {};
-    const buildOnly = Object.values(reachMap).filter((r) => r === 'build-only').length;
-    if (buildOnly > 0) {
-        console.warn(`\nℹ️  ${label}: ${buildOnly} of ${Object.keys(reachMap).length} advisory package(s) are BUILD-ONLY — not reachable from a runtime dependency. ` +
+    const blockers = [...new Set(result.blocking.map((adv) => adv.package))];
+    const buildOnly = blockers.filter((name) => reachMap[name] === 'build-only');
+    if (buildOnly.length) {
+        console.warn(`\nℹ️  ${label}: ${buildOnly.length} of ${blockers.length} blocking package(s) are ` +
+            `BUILD-ONLY — not reachable from a runtime dependency: ${buildOnly.join(', ')}. ` +
             `Set \`audit: { blockOn: 'runtime' }\` to stop those blocking.`);
     }
     if (excused.length) {
@@ -583,6 +581,9 @@ export function reportAudit(result, label = 'Build') {
             `because they are build-only (\`blockOn: 'runtime'\`):\n` +
             groups.map(compactLine).join('\n'));
     }
+    // Everything below the blocking threshold, one line each, severity-sorted. These
+    // used to be collected and never printed — invisible until the day one is
+    // re-scored upward. Shown whether or not the build is failing.
     if (result.belowThreshold.length) {
         const groups = groupAdvisories(result.belowThreshold).sort((a, b) => bySeverityThenNature(a.advisory, b.advisory));
         console.warn(`\nℹ️  ${label}: ${groups.length} advisory(ies) below the ${result.level} ` +
