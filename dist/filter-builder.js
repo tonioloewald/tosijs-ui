@@ -280,6 +280,7 @@ export class FilterPart extends withAttributes({
     */
     static lightStyleSpec = {
         ':host': {
+            touchAction: 'manipulation',
             display: 'flex',
             flexWrap: 'wrap',
         },

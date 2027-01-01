@@ -59,9 +59,11 @@ export declare class EditableRect extends EditableRect_base {
         ':host svg': {
             pointerEvents: string;
         };
-        ':host > *:hover': {
-            '--text-color': string;
-            background: string;
+        '@media (hover: hover)': {
+            ':host > *:hover': {
+                '--text-color': string;
+                background: string;
+            };
         };
     };
     static snappedCoords(event: PointerEvent, coords: number[]): number[];

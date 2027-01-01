@@ -109,6 +109,7 @@ export declare class TosiTable extends TosiTable_base {
     static preferredTagName: string;
     static lightStyleSpec: {
         ':host': {
+            touchAction: string;
             '--tosi-table-row-height': string;
             display: string;
             overflow: string;

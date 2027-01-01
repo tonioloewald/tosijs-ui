@@ -31,6 +31,7 @@ export declare class TosiMonth extends TosiMonth_base<MonthParts> {
     static preferredTagName: string;
     static lightStyleSpec: {
         ':host': {
+            touchAction: string;
             display: string;
         };
         ':host [part=header]': {

@@ -56,6 +56,9 @@ export declare class TosiCrud extends TosiCrud_base<CrudParts> {
         ':host button[hidden]': {
             display: string;
         };
+        ':host button': {
+            touchAction: string;
+        };
         ':host .crud-toolbar': {
             display: string;
             gap: string;
@@ -93,8 +96,13 @@ export declare class TosiCrud extends TosiCrud_base<CrudParts> {
             color: string;
             opacity: string;
         };
-        ':host .crud-clear-search:hover, :host .crud-clear-search:focus-visible': {
+        ':host .crud-clear-search:focus-visible': {
             opacity: string;
+        };
+        '@media (hover: hover)': {
+            ':host .crud-clear-search:hover': {
+                opacity: string;
+            };
         };
         ':host .crud-body': {
             display: string;

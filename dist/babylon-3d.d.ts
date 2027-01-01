@@ -50,8 +50,10 @@ export declare class B3d extends B3d_base {
             outline: string;
             transition: string;
         };
-        ':host .babylonVRicon:hover': {
-            transform: string;
+        '@media (hover: hover)': {
+            ':host .babylonVRicon:hover': {
+                transform: string;
+            };
         };
     };
     content: HTMLCanvasElement;

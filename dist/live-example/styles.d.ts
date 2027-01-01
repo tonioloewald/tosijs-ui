@@ -275,6 +275,7 @@ export declare const liveExampleStyleSpec: {
         position: string;
     };
     ':host [part="exampleWidgets"]': {
+        touchAction: string;
         display: string;
         color: string;
     };
@@ -296,8 +297,10 @@ export declare const liveExampleStyleSpec: {
         color: string;
         cursor: string;
     };
-    ':host [part="exampleWidgets"] :is(button, a, label):hover': {
-        background: string;
+    '@media (hover: hover)': {
+        ':host [part="exampleWidgets"] :is(button, a, label):hover': {
+            background: string;
+        };
     };
     ':host [part="exampleWidgets"] button': {
         '--text-color': string;

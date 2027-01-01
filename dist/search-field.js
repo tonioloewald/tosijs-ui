@@ -321,8 +321,10 @@ function ensureHintStyles() {
             cursor: 'default',
         },
         '.tosi-search-hints [role="option"] > span': chainRowWords,
-        '.tosi-search-hints [role="option"]:hover': {
-            background: chainMenu.hoverBackground,
+        '@media (hover: hover)': {
+            '.tosi-search-hints [role="option"]:hover': {
+                background: chainMenu.hoverBackground,
+            },
         },
         '.tosi-search-hints [role="option"][aria-selected="true"]': {
             background: chainMenu.chosenBackground,
@@ -339,6 +341,7 @@ export class TosiSearchField extends withAttributes({
     static preferredTagName = 'tosi-search-field';
     static lightStyleSpec = {
         ':host': {
+            touchAction: 'manipulation',
             display: 'flex',
             flexWrap: 'wrap',
             alignItems: 'center',
@@ -388,8 +391,9 @@ export class TosiSearchField extends withAttributes({
             opacity: varDefault.searchFieldClearOpacity('0.5'),
             cursor: 'default',
         },
-        ':host [part="clear"]:hover, :host [part="clear"]:focus-visible': {
-            opacity: 1,
+        ':host [part="clear"]:focus-visible': { opacity: 1 },
+        '@media (hover: hover)': {
+            ':host [part="clear"]:hover': { opacity: 1 },
         },
         ':host [part="clear"][hidden]': {
             display: 'none',

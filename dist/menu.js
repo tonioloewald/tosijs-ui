@@ -995,7 +995,7 @@ const dragTargetHoverStyles = {
     boxShadow: `inset 0 0 0 2px color-mix(in srgb, ${varDefault.menuDropOverBg('#2196F3')} 50%, transparent) !important`,
 };
 const menuHelperStyleSpec = {
-    '.xin-menu, .tosi-menu': menuStyles,
+    '.xin-menu, .tosi-menu': { ...menuStyles, touchAction: 'manipulation' },
     '.xin-menu > div, .tosi-menu > div': {
         width: varDefault.menuWidth('auto'),
     },
@@ -1043,7 +1043,13 @@ const menuHelperStyleSpec = {
         ...chainRowWords,
         textAlign: 'left',
     },
-    '.xin-menu-item:hover, .tosi-menu-item:hover': menuItemHoverStyles,
+    '@media (hover: hover)': {
+        '.xin-menu-item:hover, .tosi-menu-item:hover': menuItemHoverStyles,
+    },
+    // Without a hover to show it, the item whose menu is open.
+    '@media (hover: none)': {
+        '.tosi-menu-item[aria-expanded="true"]': menuItemHoverStyles,
+    },
     // The item a keyboard has reached is lit as a hovered one is, as a native menu's is.
     '.tosi-menu-item:focus-visible': { ...menuItemHoverStyles, outline: 'none' },
     // As is the one a field is on, which keeps the focus (steerMenu).
@@ -1766,6 +1772,7 @@ export class TosiMenu extends withAttributes({
     static preferredTagName = 'tosi-menu';
     static lightStyleSpec = {
         ':host': {
+            touchAction: 'manipulation',
             display: 'inline-flex',
             minWidth: vars.touchSize,
             minHeight: vars.touchSize,

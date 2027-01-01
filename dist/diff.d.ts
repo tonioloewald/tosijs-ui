@@ -154,9 +154,12 @@ export declare class TosiDiff extends TosiDiff_base<DiffParts> {
         };
         '.diff-line[data-choice]': {
             cursor: string;
+            touchAction: string;
         };
-        '.diff-line[data-choice]:hover': {
-            filter: string;
+        '@media (hover: hover)': {
+            '.diff-line[data-choice]:hover': {
+                filter: string;
+            };
         };
         '.diff-line.not-chosen': {
             opacity: string;

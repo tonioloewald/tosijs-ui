@@ -36,6 +36,9 @@ export declare class TosiSchemaForm extends TosiSchemaForm_base {
         ':host': {
             display: string;
         };
+        ':host :is(button, input, select, label, summary)': {
+            touchAction: string;
+        };
         ':host .schema-form': {
             display: string;
             gap: string;

@@ -15,8 +15,10 @@ export declare class TosiSizer extends XinComponent {
             opacity: number;
             transition: string;
         };
-        ':host(:hover)': {
-            opacity: number;
+        '@media (hover: hover)': {
+            ':host(:hover)': {
+                opacity: number;
+            };
         };
         ':host svg': {
             width: number;

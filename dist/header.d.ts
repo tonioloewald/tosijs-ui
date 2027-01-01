@@ -2,6 +2,9 @@ import { Component, ElementCreator, elements } from 'tosijs';
 export declare class TosiHeader extends Component {
     static preferredTagName: string;
     static shadowStyleSpec: {
+        ':host, :host > *': {
+            touchAction: string;
+        };
         ':host': {
             display: string;
             alignItems: string;
@@ -43,8 +46,10 @@ export declare class TosiHeaderLinks extends Component {
             opacity: string;
             cursor: string;
         };
-        ':host a:hover': {
-            opacity: string;
+        '@media (hover: hover)': {
+            ':host a:hover': {
+                opacity: string;
+            };
         };
     };
     links: HeaderLinks;

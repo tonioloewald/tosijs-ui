@@ -1400,6 +1400,9 @@ export class TosiSchemaForm extends withAttributes({
     static preferredTagName = 'tosi-schema-form';
     static lightStyleSpec = {
         ':host': { display: 'block' },
+        ':host :is(button, input, select, label, summary)': {
+            touchAction: 'manipulation',
+        },
         ':host .schema-form': { display: 'grid', gap: 'var(--tosi-spacing, 10px)' },
         ':host .schema-field': { display: 'grid', gap: '2px' },
         ':host .schema-field > label': { fontSize: '0.9em', opacity: '0.8' },

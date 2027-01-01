@@ -218,6 +218,7 @@ export class TosiTagList extends withAttributes({
     static preferredTagName = 'tosi-tag-list';
     static lightStyleSpec = {
         ':host': {
+            touchAction: 'manipulation',
             '--touch-size': '44px',
             '--spacing': '16px',
             display: 'grid',

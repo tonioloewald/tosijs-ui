@@ -13,6 +13,9 @@ export declare class TosiNotification extends Component {
     static preferredTagName: string;
     private static singleton?;
     static shadowStyleSpec: {
+        ':host, :host > *': {
+            touchAction: string;
+        };
         ':host': {
             _notificationSpacing: number;
             _notificationWidth: number;

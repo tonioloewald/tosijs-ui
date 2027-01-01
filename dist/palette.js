@@ -290,6 +290,7 @@ export class TosiPalette extends withAttributes({
     static preferredTagName = 'tosi-palette';
     static lightStyleSpec = {
         ':host': {
+            touchAction: 'manipulation',
             display: 'inline-flex',
         },
         ':host > .palette-trigger': {
@@ -523,8 +524,10 @@ export class TosiPalette extends withAttributes({
             cursor: 'pointer',
             lineHeight: 'inherit',
         },
-        ':host > dialog .palette-close:hover': {
-            background: vars.paletteActiveBg,
+        '@media (hover: hover)': {
+            ':host > dialog .palette-close:hover': {
+                background: vars.paletteActiveBg,
+            },
         },
         // A touch screen has no arrow keys or Escape to hint at.
         '@media (hover: none) and (pointer: coarse)': {

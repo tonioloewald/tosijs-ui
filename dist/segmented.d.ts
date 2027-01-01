@@ -28,6 +28,9 @@ export declare class TosiSegmented extends TosiSegmented_base {
     get values(): string[];
     content: () => (HTMLDivElement | HTMLSlotElement)[];
     static shadowStyleSpec: {
+        ':host, :host > *': {
+            touchAction: string;
+        };
         ':host': {
             display: string;
             gap: string;

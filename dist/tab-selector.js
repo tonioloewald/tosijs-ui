@@ -224,6 +224,7 @@ export class TosiTabs extends withAttributes({
         },
         // The tab names scroll when there are more than fit; the after-tabs controls stay put.
         ':host .tabs': {
+            touchAction: 'manipulation',
             display: 'flex',
             userSelect: 'none',
             whiteSpace: 'nowrap',

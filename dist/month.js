@@ -201,6 +201,7 @@ export class TosiMonth extends withAttributes({
     static preferredTagName = 'tosi-month';
     static lightStyleSpec = {
         ':host': {
+            touchAction: 'manipulation',
             display: 'block',
         },
         ':host [part=header]': {

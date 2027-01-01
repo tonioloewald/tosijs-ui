@@ -351,6 +351,7 @@ export const liveExampleStyleSpec = {
     are the column's items. Controls are neutral; only the tests check carries status.
     */
     ':host [part="exampleWidgets"]': {
+        touchAction: 'manipulation',
         display: 'contents',
         color: 'var(--text-color)',
     },
@@ -372,8 +373,10 @@ export const liveExampleStyleSpec = {
         color: 'inherit',
         cursor: 'pointer',
     },
-    ':host [part="exampleWidgets"] :is(button, a, label):hover': {
-        background: 'color-mix(in srgb, currentColor 15%, transparent)',
+    '@media (hover: hover)': {
+        ':host [part="exampleWidgets"] :is(button, a, label):hover': {
+            background: 'color-mix(in srgb, currentColor 15%, transparent)',
+        },
     },
     // The doc site brand-colours bare <button>s by overriding --text-color ON the
     // button (a link affordance). Revert it here so the toolbar's icon buttons are

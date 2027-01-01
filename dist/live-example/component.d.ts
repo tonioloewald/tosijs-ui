@@ -310,6 +310,7 @@ export declare class LiveExample extends LiveExample_base<ExampleParts> {
             position: string;
         };
         ':host [part="exampleWidgets"]': {
+            touchAction: string;
             display: string;
             color: string;
         };
@@ -331,8 +332,10 @@ export declare class LiveExample extends LiveExample_base<ExampleParts> {
             color: string;
             cursor: string;
         };
-        ':host [part="exampleWidgets"] :is(button, a, label):hover': {
-            background: string;
+        '@media (hover: hover)': {
+            ':host [part="exampleWidgets"] :is(button, a, label):hover': {
+                background: string;
+            };
         };
         ':host [part="exampleWidgets"] button': {
             '--text-color': string;

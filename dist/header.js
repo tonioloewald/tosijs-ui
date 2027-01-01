@@ -101,6 +101,8 @@ const { a } = elements;
 export class TosiHeader extends Component {
     static preferredTagName = 'tosi-header';
     static shadowStyleSpec = {
+        // Safari doesn't carry it from the host into the shadow DOM.
+        ':host, :host > *': { touchAction: 'manipulation' },
         ':host': {
             display: 'flex',
             alignItems: 'center',
@@ -141,8 +143,10 @@ export class TosiHeaderLinks extends Component {
             opacity: '0.8',
             cursor: 'pointer',
         },
-        ':host a:hover': {
-            opacity: '1',
+        '@media (hover: hover)': {
+            ':host a:hover': {
+                opacity: '1',
+            },
         },
     };
     links = {};

@@ -7,6 +7,7 @@ export declare class TosiTag extends TosiTag_base {
     static preferredTagName: string;
     static lightStyleSpec: {
         ':host': {
+            touchAction: string;
             '--tag-close-button-color': string;
             '--tag-close-button-bg': string;
             '--tag-button-opacity': string;
@@ -45,9 +46,11 @@ export declare class TosiTag extends TosiTag_base {
             borderRadius: string;
             opacity: string;
         };
-        ':host [part="remove"]:hover': {
-            background: string;
-            opacity: string;
+        '@media (hover: hover)': {
+            ':host [part="remove"]:hover': {
+                background: string;
+                opacity: string;
+            };
         };
     };
     removeCallback: (event: Event) => void;

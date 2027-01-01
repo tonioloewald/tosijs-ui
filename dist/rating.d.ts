@@ -24,6 +24,9 @@ export declare class TosiRating extends TosiRating_base {
     formDisabledCallback(): void;
     formResetCallback(): void;
     static shadowStyleSpec: {
+        ':host, :host > *': {
+            touchAction: string;
+        };
         ':host': {
             display: string;
             position: string;
@@ -51,8 +54,10 @@ export declare class TosiRating extends TosiRating_base {
             pointerEvents: string;
             transition: string;
         };
-        ':host svg:hover': {
-            transform: string;
+        '@media (hover: hover)': {
+            ':host svg:hover': {
+                transform: string;
+            };
         };
         ':host svg:active': {
             transform: string;

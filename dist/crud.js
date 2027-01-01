@@ -488,6 +488,7 @@ export class TosiCrud extends withAttributes({
         // A page's own `button { display: … }` must not resurrect a button this component hid:
         // the list-only store's Save and Delete showed on the doc site.
         ':host button[hidden]': { display: 'none' },
+        ':host button': { touchAction: 'manipulation' },
         ':host .crud-toolbar': {
             display: 'flex',
             gap: 'var(--tosi-spacing-sm, 8px)',
@@ -524,8 +525,9 @@ export class TosiCrud extends withAttributes({
             color: 'inherit',
             opacity: '0.5',
         },
-        ':host .crud-clear-search:hover, :host .crud-clear-search:focus-visible': {
-            opacity: '1',
+        ':host .crud-clear-search:focus-visible': { opacity: '1' },
+        '@media (hover: hover)': {
+            ':host .crud-clear-search:hover': { opacity: '1' },
         },
         ':host .crud-body': {
             display: 'grid',

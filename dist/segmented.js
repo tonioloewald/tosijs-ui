@@ -213,6 +213,8 @@ export class TosiSegmented extends withAttributes({
         div({ part: 'options' }, input({ part: 'custom', hidden: true })),
     ];
     static shadowStyleSpec = {
+        // Safari doesn't carry it from the host into the shadow DOM.
+        ':host, :host > *': { touchAction: 'manipulation' },
         ':host': {
             display: 'inline-flex',
             gap: varDefault.segmentedOptionGap('8px'),

@@ -156,6 +156,7 @@ export declare class TosiMenu extends TosiMenu_base<TosiMenuParts> {
     static preferredTagName: string;
     static lightStyleSpec: {
         ':host': {
+            touchAction: string;
             display: string;
             minWidth: string;
             minHeight: string;

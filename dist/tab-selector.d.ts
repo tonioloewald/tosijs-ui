@@ -38,6 +38,7 @@ export declare class TosiTabs extends TosiTabs_base {
             display: string;
         };
         ':host .tabs': {
+            touchAction: string;
             display: string;
             userSelect: string;
             whiteSpace: string;

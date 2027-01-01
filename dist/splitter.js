@@ -161,7 +161,12 @@ export class TosiSplitter extends withAttributes({
             top: 'calc(50% - 1px)',
             height: 2,
         },
-        ':host:hover::after, :host:focus-visible::after, :host.-dragging::after': {
+        '@media (hover: hover)': {
+            ':host:hover::after': {
+                background: varDefault.tosiSplitterActiveColor(varDefault.tosiAccent('#d92270')),
+            },
+        },
+        ':host:focus-visible::after, :host.-dragging::after': {
             background: varDefault.tosiSplitterActiveColor(varDefault.tosiAccent('#d92270')),
         },
         ':host:focus-visible': {

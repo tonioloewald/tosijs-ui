@@ -42,6 +42,7 @@ export declare class TosiSelect extends TosiSelect_base<SelectParts> {
     static formAssociated: boolean;
     static lightStyleSpec: {
         ':host': {
+            touchAction: string;
             '--gap': string;
             '--touch-size': string;
             '--padding': string;

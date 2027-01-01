@@ -231,6 +231,8 @@ export class TosiPocketBar extends withAttributes({
         }, slot()),
     ];
     static shadowStyleSpec = {
+        // Safari doesn't carry it from the host into the shadow DOM.
+        ':host, :host > *': { touchAction: 'manipulation' },
         ':host': {
             display: 'inline-flex',
             position: 'relative',
@@ -315,8 +317,10 @@ export class TosiPocketBar extends withAttributes({
             borderRadius: vars.spacing25,
             transition: chainTransition(['background', 'opacity', 'filter'], 0.15),
         },
-        '::slotted(button:hover), ::slotted(label:hover)': {
-            background: 'color-mix(in srgb, currentColor 15%, transparent)',
+        '@media (hover: hover)': {
+            '::slotted(button:hover), ::slotted(label:hover)': {
+                background: 'color-mix(in srgb, currentColor 15%, transparent)',
+            },
         },
         '::slotted(label:has(input[type="checkbox"]:not(:checked)))': {
             opacity: '0.45',

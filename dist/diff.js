@@ -480,9 +480,12 @@ export class TosiDiff extends withAttributes({
         // The coloured lines pick a side, so say so on hover.
         '.diff-line[data-choice]': {
             cursor: 'pointer',
+            touchAction: 'manipulation',
         },
-        '.diff-line[data-choice]:hover': {
-            filter: 'brightness(1.06)',
+        '@media (hover: hover)': {
+            '.diff-line[data-choice]:hover': {
+                filter: 'brightness(1.06)',
+            },
         },
         '.diff-line.not-chosen': {
             opacity: '0.4',

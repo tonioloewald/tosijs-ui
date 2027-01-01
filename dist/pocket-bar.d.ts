@@ -40,6 +40,9 @@ export declare class TosiPocketBar extends TosiPocketBar_base<PocketBarParts> {
     private handleScrollResize;
     content: () => (HTMLButtonElement | HTMLDivElement)[];
     static shadowStyleSpec: {
+        ':host, :host > *': {
+            touchAction: string;
+        };
         ':host': {
             display: string;
             position: string;
@@ -98,8 +101,10 @@ export declare class TosiPocketBar extends TosiPocketBar_base<PocketBarParts> {
             borderRadius: string;
             transition: string;
         };
-        '::slotted(button:hover), ::slotted(label:hover)': {
-            background: string;
+        '@media (hover: hover)': {
+            '::slotted(button:hover), ::slotted(label:hover)': {
+                background: string;
+            };
         };
         '::slotted(label:has(input[type="checkbox"]:not(:checked)))': {
             opacity: string;
