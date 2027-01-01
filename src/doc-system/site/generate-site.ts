@@ -30,6 +30,7 @@ import {
   relativeDocLink,
   rewriteDocLinks,
   siteUrl,
+  slugForPath,
   withBase,
   wikilinkTargets,
 } from '../routing.js'
@@ -44,6 +45,7 @@ import {
 import { accessibilityFindings, findingLine } from './a11y-report.js'
 import { pageDescription } from './page-metadata.js'
 import { pageSections, sectionFiles } from './page-sections.js'
+import { buildDocLinks, repoFileUrl } from './repo-files.js'
 import { imageSize } from './image-size.js'
 import {
   bareNameLinks,
@@ -395,7 +397,11 @@ async function pageHtml(
   config: GenerateSiteConfig,
   slugMap: Record<string, string>,
   configAttr: string,
-  wikilinks: Map<string, string>,
+  links: {
+    wikilinks: Map<string, string>
+    /** the address of each file of the repository that a page links to (#6377) */
+    fileLinks: Record<string, string>
+  },
   /** the slug this copy is written at: the doc's own, or an alias of it */
   at = slugMap[doc.filename] ?? '',
   /** the directory depth its references resolve from: 0 for the `/slug` copy (`slug.html`) */
@@ -468,11 +474,12 @@ async function pageHtml(
   const rendered = await highlightHtml(
     renderDocMarkdown(doc.text, {
       bakes: bakes?.get(doc.filename),
-      wikilinks,
+      wikilinks: links.wikilinks,
       accessible: !!config.accessibility,
       title: doc.title,
       policy: config.liveExamples ?? 'auto',
-      docLink: (href) => relativeDocLink(config.docs, doc.path, href),
+      docLink: (href) =>
+        relativeDocLink(config.docs, doc.path, href, links.fileLinks),
     }),
     // The SAME policy the client will apply, so the build and the browser agree about
     // which blocks are live examples and which are static code to highlight.
@@ -830,9 +837,43 @@ export async function generateSite(
     )
   }
 
+  /*
+  Every page is rendered once here, before the settings are written: the links that go to the
+  repository are found by rendering, and the browser needs them all to render any page (#6377).
+  */
+  const slugs = new Set([...Object.values(slugMap), ...Object.keys(aliases)])
+  const dirOf = (doc: Doc): string => {
+    const slug = slugMap[doc.filename]
+    return slug === '' ? outputDir : `${outputDir}/${slug}`
+  }
+  const { found: fileLinks, linkFrom } = buildDocLinks(
+    docs,
+    repoFileUrl(config.projectLinks?.github),
+    // A page (`[icons](icons/)` in the README, beside a folder of that name), or a file the site
+    // has where the link points.
+    (doc, href) => {
+      const own = pathForSlug(slugMap[doc.filename])
+      return (
+        slugs.has(slugForPath(new URL(href, `https://x${own}`).pathname)) ||
+        existsSync(`${dirOf(doc)}/${href.replace(/#.*$/, '')}`)
+      )
+    }
+  )
+  const links = { wikilinks, fileLinks }
+  const renderedPages = docs.map((doc) =>
+    renderDocMarkdown(doc.text, {
+      wikilinks,
+      accessible: !!config.accessibility,
+      title: doc.title,
+      policy: config.liveExamples ?? 'auto',
+      docLink: linkFrom(doc),
+    })
+  )
+
   const configAttr = escapeAttr(
     JSON.stringify({
       projectName: config.projectName,
+      ...(Object.keys(fileLinks).length ? { fileLinks } : {}),
       // The browser needs them too, or an alias page hydrates as whichever doc comes first.
       ...(Object.keys(aliases).length ? { aliases } : {}),
       // Only the menu's theme editor reads these, and only in an editing session.
@@ -858,16 +899,10 @@ export async function generateSite(
   const danglingWikilinks: string[] = []
   const unpublished: { doc: Doc; dir: string; href: string }[] = []
   const a11yFindings: string[] = []
-  for (const doc of docs) {
+  for (const [index, doc] of docs.entries()) {
     const slug = slugMap[doc.filename]
-    const dir = slug === '' ? outputDir : `${outputDir}/${slug}`
-    const rendered = renderDocMarkdown(doc.text, {
-      wikilinks,
-      accessible: !!config.accessibility,
-      title: doc.title,
-      policy: config.liveExamples ?? 'auto',
-      docLink: (href) => relativeDocLink(docs, doc.path, href),
-    })
+    const dir = dirOf(doc)
+    const rendered = renderedPages[index]
     for (const href of relativeMarkdownLinks(rendered))
       unpublished.push({ doc, dir, href })
     const dead = deadInPageAnchors(rendered)
@@ -908,7 +943,7 @@ export async function generateSite(
       )
     await Bun.write(
       `${dir}/index.html`,
-      await pageHtml(doc, config, slugMap, configAttr, wikilinks)
+      await pageHtml(doc, config, slugMap, configAttr, links)
     )
     // The page's own source, for readers that want text rather than a page.
     if (hasMarkdownPage(doc, config)) {
@@ -945,7 +980,7 @@ export async function generateSite(
     }
     await Bun.write(
       `${dir}/index.html`,
-      await pageHtml(doc, config, slugMap, configAttr, wikilinks, alias)
+      await pageHtml(doc, config, slugMap, configAttr, links, alias)
     )
     if (hasMarkdownPage(doc, config)) {
       await Bun.write(`${dir}/index.md`, doc.text.trimEnd() + '\n')
@@ -980,7 +1015,7 @@ export async function generateSite(
     }
     await Bun.write(
       file,
-      await pageHtml(doc, config, slugMap, configAttr, wikilinks, at, 0)
+      await pageHtml(doc, config, slugMap, configAttr, links, at, 0)
     )
   }
   if (occupied.length) {
@@ -1007,7 +1042,8 @@ export async function generateSite(
     misconfigured(
       config.strict,
       `\n⚠️  Links to markdown files that are not pages of this site, so they lead nowhere.\n` +
-        `    Publish the file (docPaths), or link to it in full (https://…):\n` +
+        `    Publish the file (docPaths), or link to it in full (https://…). With your GitHub address\n` +
+        `    in projectLinks.github, one to a file git tracks goes to it there:\n` +
         `${nowhere
           .map(({ doc, href }) => `    ${doc.path || doc.filename}: ${href}`)
           .join('\n')}\n`
@@ -1106,7 +1142,7 @@ export async function generateSite(
     await Bun.write(
       `${outputDir}/404.html`,
       notFoundHtml(
-        await pageHtml(home, config, slugMap, configAttr, wikilinks, '', 0),
+        await pageHtml(home, config, slugMap, configAttr, links, '', 0),
         slugMap,
         config
       )

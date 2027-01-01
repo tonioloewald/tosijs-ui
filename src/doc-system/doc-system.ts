@@ -117,6 +117,8 @@ interface DocSystemConfig {
   searchPlaceholder?: string
   /** `SiteConfig.accessibility` (#3521) */
   accessibility?: AccessibilityMode
+  /** the address of each file of the repository that a page links to (`relativeDocLink`) */
+  fileLinks?: Record<string, string>
 }
 
 export interface Ebook {
@@ -835,6 +837,7 @@ export class TosiDocSystem extends withAttributes({
       navbarLinks: navbarLinks.length ? navbarLinks : undefined,
       searchPlaceholder: config.searchPlaceholder,
       accessibility: config.accessibility,
+      fileLinks: config.fileLinks,
       contentElement,
     })
 

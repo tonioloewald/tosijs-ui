@@ -557,6 +557,11 @@ export interface DocBrowserOptions {
    */
   accessibility?: AccessibilityMode
   /**
+   * The address of each file that is no page but that a page links to by its path
+   * (`[licence](LICENSE)`), by path from the project's root. The site build finds them (#6377).
+   */
+  fileLinks?: Record<string, string>
+  /**
    * Header-bar links. When provided, these replace the legacy `projectLinks` icon
    * set in the header (each renders as an icon if `icon` names a known icon, else
    * as its text label). `projectLinks` is still used for the logo and view-source.
@@ -833,6 +838,7 @@ export function createDocBrowser(options: DocBrowserOptions): HTMLElement {
     searchShortcut = 'mod+k',
     searchPlaceholder = 'Search',
     accessibility,
+    fileLinks,
     navbarLinks,
     contentElement,
   } = options
@@ -1734,7 +1740,7 @@ export function createDocBrowser(options: DocBrowserOptions): HTMLElement {
         accessible: !!accessibility,
         title: doc.title,
         policy: examplePolicy(),
-        docLink: (href) => relativeDocLink(docs, doc.path, href),
+        docLink: (href) => relativeDocLink(docs, doc.path, href, fileLinks),
       })
       // The same link the static page ends with (continue-link.ts, #255).
       const continueTo = continueTarget(
@@ -2073,7 +2079,7 @@ export function createDocBrowser(options: DocBrowserOptions): HTMLElement {
           accessible: !!accessibility,
           title: editUI.doc.title,
           policy: examplePolicy(),
-          docLink: (href) => relativeDocLink(docs, path, href),
+          docLink: (href) => relativeDocLink(docs, path, href, fileLinks),
         }
       )
       mountContent(editUI.doc)

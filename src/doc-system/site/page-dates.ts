@@ -15,9 +15,9 @@ import { statSync } from 'fs'
 import * as path from 'path'
 
 /** Run a git command in `cwd`; '' when git is missing or the command fails. */
-type Git = (args: string[], cwd: string) => string
+export type Git = (args: string[], cwd: string) => string
 
-const runGit: Git = (args, cwd) => {
+export const runGit: Git = (args, cwd) => {
   try {
     const result = Bun.spawnSync(['git', ...args], {
       cwd,

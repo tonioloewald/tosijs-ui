@@ -190,15 +190,16 @@ test('a link to another markdown file, as GitHub follows it, opens its page (#62
           filename: 'README.md',
           title: 'Home',
           path: 'README.md',
-          text: '# Home\n\n[Recipes](docs/recipes.md)',
+          text: '# Home\n\n[Recipes](docs/recipes.md) [Licence](LICENSE)',
         },
         {
           filename: 'recipes.md',
           title: 'Recipes',
           path: 'docs/recipes.md',
-          text: '# Recipes\n\n[Back](../README.md)',
+          text: '# Recipes\n\n[Back](../README.md) [Licence](../LICENSE)',
         },
       ],
+      fileLinks: { LICENSE: 'https://example.test/LICENSE' },
       projectName: 'probe',
       routing: 'memory',
     })
@@ -211,6 +212,11 @@ test('a link to another markdown file, as GitHub follows it, opens its page (#62
   const content = page.locator('#embedded .doc-content')
   await content.getByRole('link', { name: 'Recipes' }).click()
   await expect(content.locator('h1')).toHaveText('Recipes')
+  // A file that is no page goes where the build found it (#6377).
+  await expect(content.getByRole('link', { name: 'Licence' })).toHaveAttribute(
+    'href',
+    'https://example.test/LICENSE'
+  )
   await content.getByRole('link', { name: 'Back' }).click()
   await expect(content.locator('h1')).toHaveText('Home')
   expect(page.url()).toBe(url)

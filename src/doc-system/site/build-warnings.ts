@@ -114,8 +114,23 @@ const ATTRIBUTE =
   /([^\s"'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g
 
 export function deadInPageAnchors(html: string): string[] {
+  const { ids, links } = pageLinks(html)
+  const dead = new Set<string>()
+  for (const { href } of links) {
+    if (!href.startsWith('#')) continue
+    const target = anchorOf(href)
+    if (!isScriptedAnchor(target) && !ids.has(target)) dead.add(target)
+  }
+  return [...dead]
+}
+
+/** What a rendered page can be linked at, and what it links to (its images included). */
+export function pageLinks(html: string): {
+  ids: Set<string>
+  links: { href: string; image: boolean }[]
+} {
   const ids = new Set<string>()
-  const links: string[] = []
+  const links: { href: string; image: boolean }[] = []
   for (const tag of html.matchAll(START_TAG)) {
     const name = tag[1].toLowerCase()
     for (const attr of tag[2].matchAll(ATTRIBUTE)) {
@@ -124,29 +139,31 @@ export function deadInPageAnchors(html: string): string[] {
       if (key === 'id' || key === 'data-example-id') ids.add(value)
       // `name` is an anchor target on <a> only; on a form field it is a field name.
       else if (key === 'name' && name === 'a') ids.add(value)
-      else if (key === 'href' && name === 'a' && value.startsWith('#'))
-        links.push(value.slice(1))
+      else if (key === 'href' && name === 'a')
+        links.push({ href: value, image: false })
+      else if (key === 'src' && name === 'img')
+        links.push({ href: value, image: true })
     }
   }
-  const dead = new Set<string>()
-  for (let target of links) {
-    try {
-      target = decodeURIComponent(target)
-    } catch {
-      // a stray % — compare it as written
-    }
-    if (
-      !target ||
-      target === 'top' ||
-      /^[/!]/.test(target) ||
-      /^example-\d+$/.test(target) ||
-      ids.has(target)
-    )
-      continue
-    dead.add(target)
-  }
-  return [...dead]
+  return { ids, links }
 }
+
+/** The id a link's `#…` names. */
+export function anchorOf(href: string): string {
+  const target = href.replace(/^[^#]*#?/, '')
+  try {
+    return decodeURIComponent(target)
+  } catch {
+    return target // a stray % — compare it as written
+  }
+}
+
+/** An anchor no element has and that works all the same: see `deadInPageAnchors`. */
+export const isScriptedAnchor = (target: string): boolean =>
+  !target ||
+  target === 'top' ||
+  /^[/!]/.test(target) ||
+  /^example-\d+$/.test(target)
 
 /**
  * Links in a RENDERED page written as a bare page name (`[valueRenderer](value-renderer)`).

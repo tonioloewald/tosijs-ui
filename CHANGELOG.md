@@ -10,6 +10,11 @@
   answers either way (#6358).
 - **`llms.txt` says how a heading's or a live example's id is made,** so an agent can send a person to the right place
   on a page (#6358).
+- **A link to a file of your repository that is no page goes to it on GitHub.** A README's `[licence](LICENSE)`,
+  `docs/PLAN.md`, or `src/` was a 404 on the site. It needs `projectLinks.github`, and git to track the file. With it,
+  most of the links that 1.22.5 began to fail a `strict` build for work, and nothing has to be rewritten (#6377).
+- **The build follows every link of the finished site** and names the pages with one that reaches nothing, images and
+  `#anchors` included. It is a warning, under `strict` too (#6377).
 
 ## 1.22.5
 

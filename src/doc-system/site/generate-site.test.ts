@@ -454,6 +454,42 @@ describe('links between markdown files', () => {
     ).rejects.toThrow('README.md: docs/PLAN.md#next')
   })
 
+  test('one to a file of the repository goes to GitHub, here and in the browser (#6377)', async () => {
+    const dir = `${tmpdir()}/tosi-repolink-${Math.floor(performance.now() * 1000)}`
+    try {
+      await generateSite({
+        // These are files of this repository, where the tests run.
+        docs: pages(
+          'The [licence](LICENSE), [icons](icons/), [guide](guide/).',
+          '# Guide\n\n[plan](../TODO.md)'
+        ),
+        outputDir: dir,
+        projectName: 'T',
+        strict: true,
+        projectLinks: { github: 'https://github.com/owner/repo' },
+      } as any)
+      const at = 'https://github.com/owner/repo'
+      const home = await Bun.file(`${dir}/index.html`).text()
+      expect(home).toContain(`<a href="${at}/blob/HEAD/LICENSE">licence</a>`)
+      expect(home).toContain(`<a href="${at}/tree/HEAD/icons">icons</a>`)
+      expect(home).toContain('<a href="guide/">guide</a>')
+      const config = JSON.parse(
+        home.match(/ config="([^"]*)"/)![1].replaceAll('&quot;', '"')
+      )
+      expect(config.fileLinks).toEqual({
+        LICENSE: `${at}/blob/HEAD/LICENSE`,
+        icons: `${at}/tree/HEAD/icons`,
+        'TODO.md': `${at}/blob/HEAD/TODO.md`,
+      })
+      for (const file of ['guide/index.html', 'guide.html'])
+        expect(await Bun.file(`${dir}/${file}`).text()).toContain(
+          `<a href="${at}/blob/HEAD/TODO.md">plan</a>`
+        )
+    } finally {
+      await Bun.$`rm -rf ${dir}`.nothrow().quiet()
+    }
+  })
+
   test('unless the site serves that file as it is', async () => {
     const { home } = await build(
       pages('See [the plan](files/plan.md).'),

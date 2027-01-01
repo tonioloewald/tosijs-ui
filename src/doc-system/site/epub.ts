@@ -25,10 +25,10 @@ import {
   resolveParent,
   siteUrl,
   slugForPath,
-  relativeDocLink,
   wikilinkTargets,
 } from '../routing.js'
 import { buildNavTree, NavNode } from '../nav-tree.js'
+import { buildDocLinks, repoFileUrl } from './repo-files.js'
 import type { Doc } from './docs.js'
 import {
   partitionByBook,
@@ -1091,6 +1091,10 @@ export async function buildEpub(
   */
   const siteSlugs = buildSlugMap(corpus)
   const wikilinks = wikilinkTargets(corpus)
+  const { linkFrom } = buildDocLinks(
+    corpus,
+    repoFileUrl(config.projectLinks?.github)
+  )
   const volumes = partitionByBook(corpus, siteSlugs)
   const visible: Doc[] = volumes.get(opts.bookTarget ?? DEFAULT_BOOK) ?? []
   /*
@@ -1259,7 +1263,7 @@ export async function buildEpub(
           accessible: !!config.accessibility,
           title: doc.title,
           policy: livePolicy,
-          docLink: (href) => relativeDocLink(corpus, doc.path, href),
+          docLink: linkFrom(doc),
         }),
         'none'
       ),
