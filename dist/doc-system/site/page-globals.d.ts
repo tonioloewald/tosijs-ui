@@ -17,5 +17,8 @@ export declare function siteSwitchProblem(config: {
     liveExamples?: string;
     kind?: string;
     exampleView?: string;
+    importResolver?: boolean | {
+        defaultCdn?: string;
+    };
 }): string | null;
 export declare function pageGlobalsHead(config: PageGlobalsConfig): string;

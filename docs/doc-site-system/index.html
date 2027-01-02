@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="../doc-system.css?v=439339389abc" data-tosi-doc-system />
+  <link rel="stylesheet" href="../doc-system.css?v=7fd03fbfae2d" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>Doc-Site System — tosijs-ui</title>
   <meta name="description" content="How tosijs-ui&#39;s static, pre-rendered, hydrating documentation-site system works — and how to adopt it (tosijs-ui/site) in your own project." />
@@ -43,13 +43,13 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://ui.tosijs.net/og/index.webp" />
   <meta name="twitter:image:alt" content="Doc-Site System — tosijs-ui" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Doc-Site System","description":"How tosijs-ui's static, pre-rendered, hydrating documentation-site system works — and how to adopt it (tosijs-ui/site) in your own project.","url":"https://ui.tosijs.net/doc-site-system/","inLanguage":"en","image":"https://ui.tosijs.net/og/index.webp","dateModified":"2027-01-02T13:48:44+02:00","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Doc-Site System","description":"How tosijs-ui's static, pre-rendered, hydrating documentation-site system works — and how to adopt it (tosijs-ui/site) in your own project.","url":"https://ui.tosijs.net/doc-site-system/","inLanguage":"en","image":"https://ui.tosijs.net/og/index.webp","dateModified":"2027-01-02T14:16:13+02:00","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Documentation System","item":"https://ui.tosijs.net/documentation-system/"},{"@type":"ListItem","position":2,"name":"Doc-Site System","item":"https://ui.tosijs.net/doc-site-system/"}]}</script>
   <link rel="icon" href="../favicon.svg" />
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TOSI_IMPORT_RESOLVER={}</script>
 </head>
 <body>
-  <tosi-doc-system docs="../docs.json?v=8620ee8fea46" site-root="../" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
+  <tosi-doc-system docs="../docs.json?v=7746c3e678ef" site-root="../" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
   <article class="doc-content" data-doc="doc-site-system.md">
 <!--{"order":30,"title":"Doc-Site System","description":"How tosijs-ui's static, pre-rendered, hydrating documentation-site system works — and how to adopt it (tosijs-ui/site) in your own project.","parent":"Documentation System"}-->
 
@@ -1463,6 +1463,40 @@ and the ePub has none, because a book turns its own pages (#255).</p>
 return each page to where the reader left it. The doc browser keeps that position per history
 entry itself, because the content pane scrolls rather than the page, so the browser&#39;s own scroll
 restoration has nothing to restore (#256).</p>
+<h4 id="a-landing-page-that-moves-as-you-scroll">A landing page that moves as you scroll</h4>
+<p><a href="https://product.tosijs.net">tosijs-product</a>&#39;s components work in a page of your site, so the home
+page can be a product story while the rest stays documentation. Its own home page is a README. Add
+<code>import &#39;tosijs-product&#39;</code> to your <code>bundleEntry</code>, and write the scenes as HTML in the markdown:</p>
+<pre><code class="language-markdown" data-highlighted><span class="token title important"><span class="token punctuation">#</span> Our product</span>
+
+<span class="token comment">&lt;!--{ "layout": "full-screen" }--></span>
+
+<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>style</span><span class="token punctuation">></span></span><span class="token style"><span class="token language-css">
+<span class="token selector">tosi-doc-system[data-layout="full-screen"] .doc-content:has(tosi-product)</span> <span class="token punctuation">{</span>
+  <span class="token property">--doc-content-padding</span><span class="token punctuation">:</span> 0<span class="token punctuation">;</span>
+  <span class="token property">--doc-content-overflow</span><span class="token punctuation">:</span> visible<span class="token punctuation">;</span>
+<span class="token punctuation">}</span>
+<span class="token selector">.scene</span> <span class="token punctuation">{</span> <span class="token property">height</span><span class="token punctuation">:</span> <span class="token function">var</span><span class="token punctuation">(</span>--tosi-view-size<span class="token punctuation">,</span> 100vh<span class="token punctuation">)</span><span class="token punctuation">;</span> <span class="token property">display</span><span class="token punctuation">:</span> grid<span class="token punctuation">;</span> <span class="token property">place-items</span><span class="token punctuation">:</span> center<span class="token punctuation">;</span> <span class="token punctuation">}</span>
+</span></span><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>style</span><span class="token punctuation">></span></span>
+<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>tosi-product</span><span class="token punctuation">></span></span>
+<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>tosi-product-section</span> <span class="token attr-name">scroll</span><span class="token attr-value"><span class="token punctuation attr-equals">=</span><span class="token punctuation">"</span>100<span class="token punctuation">"</span></span><span class="token punctuation">></span></span>
+<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>div</span> <span class="token attr-name">class</span><span class="token attr-value"><span class="token punctuation attr-equals">=</span><span class="token punctuation">"</span>scene<span class="token punctuation">"</span></span><span class="token punctuation">></span></span>
+<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>tosi-interpolator</span> <span class="token attr-name">data-scroll-animate</span><span class="token punctuation">></span></span>
+<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>tosi-waypoint</span> <span class="token attr-name">progress</span><span class="token attr-value"><span class="token punctuation attr-equals">=</span><span class="token punctuation">"</span>0<span class="token punctuation">"</span></span> <span class="token special-attr"><span class="token attr-name">style</span><span class="token attr-value"><span class="token punctuation attr-equals">=</span><span class="token punctuation">"</span><span class="token value css language-css"><span class="token property">transform</span><span class="token punctuation">:</span> <span class="token function">scale</span><span class="token punctuation">(</span>1<span class="token punctuation">)</span></span><span class="token punctuation">"</span></span></span><span class="token punctuation">></span></span><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>tosi-waypoint</span><span class="token punctuation">></span></span>
+<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>tosi-waypoint</span> <span class="token attr-name">progress</span><span class="token attr-value"><span class="token punctuation attr-equals">=</span><span class="token punctuation">"</span>1<span class="token punctuation">"</span></span> <span class="token special-attr"><span class="token attr-name">style</span><span class="token attr-value"><span class="token punctuation attr-equals">=</span><span class="token punctuation">"</span><span class="token value css language-css"><span class="token property">transform</span><span class="token punctuation">:</span> <span class="token function">scale</span><span class="token punctuation">(</span>2<span class="token punctuation">)</span></span><span class="token punctuation">"</span></span></span><span class="token punctuation">></span></span><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>tosi-waypoint</span><span class="token punctuation">></span></span>
+<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>h2</span><span class="token punctuation">></span></span>It does one thing well<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>h2</span><span class="token punctuation">></span></span>
+<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>tosi-interpolator</span><span class="token punctuation">></span></span>
+<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>div</span><span class="token punctuation">></span></span>
+<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>tosi-product-section</span><span class="token punctuation">></span></span>
+<span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>tosi-product</span><span class="token punctuation">></span></span>
+</code></pre>
+<ul>
+<li><strong><code>--doc-content-overflow: visible</code> is what lets a scene stay put</strong> while the page scrolls past it. A
+full-screen page scrolls its own content, and a pinned scene needs the pane outside to do it.</li>
+<li><strong>No blank lines inside the HTML.</strong> Markdown ends a block of HTML at the first one.</li>
+<li><strong>A scene is <code>--tosi-view-size</code> high</strong>, which is the height of the pane it scrolls in. <code>100vh</code> counts the
+site&#39;s header too.</li>
+</ul>
 <h4 id="serving-a-page-at-a-second-path">Serving a page at a second path</h4>
 <p>To serve a page at another path as well as its own, name the path in <code>aliases</code>. An app at the
 root that still wants its README at <code>/readme/</code> writes <code>aliases: { readme: &#39;&#39; }</code>; a site that keeps
@@ -2923,10 +2957,9 @@ to the page (and is tree-shaken away for consumers that don&#39;t use it).</li>
 this to build <em>its</em> docs, that&#39;s a <strong>build-time-only</strong> dependency on
 tosijs-ui — the published <code>tosijs</code> library still depends on nothing upstream.
 It is not circular, but CI must build/resolve tosijs-ui first.</li>
-<li><strong>Not every site fits.</strong> This is for reference/doc sites built from markdown.
-A bespoke scroll-driven marketing page (e.g. <code>tosijs-product</code>) wants a
-different page model — use tosijs-ui&#39;s <em>components</em> there, not this doc
-system (or host its API docs as a separate site).</li>
+<li><strong>Not every site fits.</strong> This is for reference/doc sites built from markdown. One page of it can be
+<a href="#a-landing-page-that-moves-as-you-scroll">a landing page that moves as you scroll</a>; a site that is
+nothing else may be better off with tosijs-ui&#39;s <em>components</em> and a page of its own.</li>
 <li><strong>Relative asset URLs break (migration gotcha).</strong> Each doc is served at its
 own path (<code>/{slug}/</code>), so a <code>./asset</code> reference inside a <code>/*# … */</code> block now
 resolves under that slug, not the site root. Use <strong>root-absolute</strong> URLs
@@ -2938,7 +2971,8 @@ output dir, which the build resets immediately after.</li>
 <code>libraryTsconfig</code> means the build produces <code>dist/</code>, so it clears it first. A
 <code>libraryBuild</code> function owns the directory and may deliberately emit a subset, so it is
 never cleared — and with no library configured, the doc build writes nothing into <code>dist/</code>
-and does not touch it. <strong>If you supply <code>libraryBuild</code>, cleaning <code>dist/</code> is yours.</strong></li>
+and does not touch it. <strong>If you supply <code>libraryBuild</code>, cleaning <code>dist/</code> is yours.</strong> When the
+library fails to build, the <code>dist/</code> this build owns is put back as it was.</li>
 <li><strong>Anything <code>prebuild</code> writes into a watched path is an infinite rebuild loop.</strong> The
 file it writes triggers the watcher, which rebuilds, which writes it again. The dev
 server&#39;s storm detector will stop you (and name the file), but the fix is on your side:
@@ -3133,6 +3167,6 @@ exports.</p>
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="../hydrate-zwdb6qar.js"></script>
+  <script type="module" src="../hydrate-wcn5aw2r.js"></script>
 </body>
 </html>

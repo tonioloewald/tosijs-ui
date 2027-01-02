@@ -1265,6 +1265,43 @@ return each page to where the reader left it. The doc browser keeps that positio
 entry itself, because the content pane scrolls rather than the page, so the browser's own scroll
 restoration has nothing to restore (#256).
 
+#### A landing page that moves as you scroll
+
+[tosijs-product](https://product.tosijs.net)'s components work in a page of your site, so the home
+page can be a product story while the rest stays documentation. Its own home page is a README. Add
+`import 'tosijs-product'` to your `bundleEntry`, and write the scenes as HTML in the markdown:
+
+```markdown
+# Our product
+
+<!--{ "layout": "full-screen" }-->
+
+<style>
+tosi-doc-system[data-layout="full-screen"] .doc-content:has(tosi-product) {
+  --doc-content-padding: 0;
+  --doc-content-overflow: visible;
+}
+.scene { height: var(--tosi-view-size, 100vh); display: grid; place-items: center; }
+</style>
+<tosi-product>
+<tosi-product-section scroll="100">
+<div class="scene">
+<tosi-interpolator data-scroll-animate>
+<tosi-waypoint progress="0" style="transform: scale(1)"></tosi-waypoint>
+<tosi-waypoint progress="1" style="transform: scale(2)"></tosi-waypoint>
+<h2>It does one thing well</h2>
+</tosi-interpolator>
+</div>
+</tosi-product-section>
+</tosi-product>
+```
+
+- **`--doc-content-overflow: visible` is what lets a scene stay put** while the page scrolls past it. A
+  full-screen page scrolls its own content, and a pinned scene needs the pane outside to do it.
+- **No blank lines inside the HTML.** Markdown ends a block of HTML at the first one.
+- **A scene is `--tosi-view-size` high**, which is the height of the pane it scrolls in. `100vh` counts the
+  site's header too.
+
 #### Serving a page at a second path
 
 To serve a page at another path as well as its own, name the path in `aliases`. An app at the
@@ -2832,10 +2869,9 @@ barrel. If the code is in your markdown you do not need it.
   this to build _its_ docs, that's a **build-time-only** dependency on
   tosijs-ui — the published `tosijs` library still depends on nothing upstream.
   It is not circular, but CI must build/resolve tosijs-ui first.
-- **Not every site fits.** This is for reference/doc sites built from markdown.
-  A bespoke scroll-driven marketing page (e.g. `tosijs-product`) wants a
-  different page model — use tosijs-ui's _components_ there, not this doc
-  system (or host its API docs as a separate site).
+- **Not every site fits.** This is for reference/doc sites built from markdown. One page of it can be
+  [a landing page that moves as you scroll](#a-landing-page-that-moves-as-you-scroll); a site that is
+  nothing else may be better off with tosijs-ui's _components_ and a page of its own.
 - **Relative asset URLs break (migration gotcha).** Each doc is served at its
   own path (`/{slug}/`), so a `./asset` reference inside a `/*# … */` block now
   resolves under that slug, not the site root. Use **root-absolute** URLs
@@ -2847,7 +2883,8 @@ barrel. If the code is in your markdown you do not need it.
   `libraryTsconfig` means the build produces `dist/`, so it clears it first. A
   `libraryBuild` function owns the directory and may deliberately emit a subset, so it is
   never cleared — and with no library configured, the doc build writes nothing into `dist/`
-  and does not touch it. **If you supply `libraryBuild`, cleaning `dist/` is yours.**
+  and does not touch it. **If you supply `libraryBuild`, cleaning `dist/` is yours.** When the
+  library fails to build, the `dist/` this build owns is put back as it was.
 - **Anything `prebuild` writes into a watched path is an infinite rebuild loop.** The
   file it writes triggers the watcher, which rebuilds, which writes it again. The dev
   server's storm detector will stop you (and name the file), but the fix is on your side:

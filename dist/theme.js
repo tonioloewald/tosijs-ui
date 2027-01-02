@@ -52,6 +52,7 @@ says `color-scheme: dark`, so that scrollbars, date pickers, and fields that not
 <div class="theme-sample">
   <span>Sample text</span>
   <button>Button</button>
+  <input type="date" aria-label="A date" />
 </div>
 ```
 ```css
@@ -73,6 +74,9 @@ says `color-scheme: dark`, so that scrollbars, date pickers, and fields that not
   border-radius: 4px;
   cursor: pointer;
 }
+.preview .theme-sample input {
+  all: revert;
+}
 ```
 ```js
 import { Color } from 'tosijs'
@@ -91,6 +95,7 @@ function applyToPreview(theme) {
   sample.style.setProperty('--sample-text', String(vars._tosiText))
   sample.style.setProperty('--sample-accent', String(vars._tosiAccent))
   sample.style.setProperty('--sample-accent-text', String(vars._tosiAccentText))
+  sample.style.colorScheme = vars.colorScheme ?? 'light'
 }
 
 applyToPreview(createTheme(colors))
@@ -263,18 +268,9 @@ export function contrastRatio(a, b) {
     const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
     return (hi + 0.05) / (lo + 0.05);
 }
-/**
- * Black or white, whichever has the higher WCAG contrast against `color`.
- *
- * tosijs's `Color.contrasting()` decides by BT.601 luma, which is not what contrast is measured
- * in: it put white on `#009688` at 3.67:1, where black gives 5.72:1 (#4367). `tag-colors.ts`
- * had already switched its chips to this rule for the same reason.
- */
+/** Black or white, whichever has the higher WCAG contrast against `color` (tosijs's rule since 1.10.14). */
 export function contrastingText(color) {
-    const c = color.opaque;
-    return contrastRatio(c, Color.black) >= contrastRatio(c, Color.white)
-        ? Color.black
-        : Color.white;
+    return color.opaque.contrasting();
 }
 /**
  * `color`, darkened (on a light `bg`) or brightened (on a dark one) just far enough to reach

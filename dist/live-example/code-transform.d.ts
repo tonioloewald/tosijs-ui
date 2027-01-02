@@ -66,8 +66,8 @@ export declare const TEST_GLOBALS: readonly ["expect", "test", "describe", "wait
 export declare function assertContextProvided(code: string, context: Record<string, unknown>): void;
 /**
  * `rewriteImports` for code that is about to RUN against a context: checks first that every
- * module it imports was actually supplied (`assertContextProvided`). Tests, a dialect's
- * inline tests and `executeCode` go through this. The example itself pairs the two calls by hand in
+ * module it imports was actually supplied (`assertContextProvided`). Tests and
+ * `executeCode` go through this. The example itself pairs the two calls by hand in
  * execution.ts, because a pre-compiled example skips the rewrite but still needs the check.
  * The REPL deliberately uses plain `rewriteImports`: a REPL line is not a module.
  */

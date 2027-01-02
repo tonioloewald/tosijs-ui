@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="doc-system.css?v=439339389abc" data-tosi-doc-system />
+  <link rel="stylesheet" href="doc-system.css?v=7fd03fbfae2d" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>Migrating from older versions — tosijs-ui</title>
   <meta name="description" content="Breaking changes in tosijs-ui releases and what to change when you upgrade past them, from the xinjs-ui rename to the current release." />
@@ -43,13 +43,13 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://ui.tosijs.net/og/index.webp" />
   <meta name="twitter:image:alt" content="Migrating from older versions — tosijs-ui" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Migrating from older versions","description":"Breaking changes in tosijs-ui releases and what to change when you upgrade past them, from the xinjs-ui rename to the current release.","url":"https://ui.tosijs.net/migrating/","inLanguage":"en","image":"https://ui.tosijs.net/og/index.webp","dateModified":"2027-01-02T13:51:49+02:00","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Migrating from older versions","description":"Breaking changes in tosijs-ui releases and what to change when you upgrade past them, from the xinjs-ui rename to the current release.","url":"https://ui.tosijs.net/migrating/","inLanguage":"en","image":"https://ui.tosijs.net/og/index.webp","dateModified":"2027-01-02T14:25:30+02:00","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Appendices","item":"https://ui.tosijs.net/appendices/"},{"@type":"ListItem","position":2,"name":"Migrating from older versions","item":"https://ui.tosijs.net/migrating/"}]}</script>
   <link rel="icon" href="favicon.svg" />
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TOSI_IMPORT_RESOLVER={}</script>
 </head>
 <body>
-  <tosi-doc-system docs="docs.json?v=8620ee8fea46" site-root="./" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
+  <tosi-doc-system docs="docs.json?v=7746c3e678ef" site-root="./" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
   <article class="doc-content" data-doc="migrating.md">
 <h1 id="migrating-from-older-versions">Migrating from older versions</h1>
 <!--{ "pin": "bottom", "parent": "Appendices", "order": 60, "description": "Breaking changes in tosijs-ui releases and what to change when you upgrade past them, from the xinjs-ui rename to the current release." }-->
@@ -62,15 +62,22 @@ this applies — go to the <a href="./">Quick Start</a> instead.</p>
 <ul>
 <li><strong><code>createDarkTheme()</code> makes the browser&#39;s own controls dark too</strong>: scrollbars, date pickers, and
 any field you haven&#39;t styled. It sets <code>color-scheme: dark</code>. If you had set that yourself, you can
-take it out; to keep them light, set <code>color-scheme: light</code> after you apply the theme.</li>
-<li><strong>It needs tosijs <code>^1.10.12</code></strong>, from November 2026: upgrade it alongside.</li>
+take it out; to keep them light, set <code>color-scheme: light</code> after you apply the theme. A page in an
+<code>&lt;iframe&gt;</code> that relied on a transparent background turns white: set <code>color-scheme: light</code> on the iframe.</li>
+<li><strong>It needs tosijs <code>^1.10.14</code></strong>, from December 2026: upgrade it alongside.</li>
 </ul>
 <p><strong>The built-in support for tjs is gone.</strong> That was live <code>tjs</code> examples, the <code>tjs</code> and <code>ajs</code> modes of
 <code>&lt;tosi-code&gt;</code> with <code>tjsAutocomplete</code>, and the copy of tjs-lang that a site build put in <code>/tjs/</code>. A
-<code>tjs</code> block that nothing registers is shown as code, and doesn&#39;t run. tosijs-ui no longer asks for
-<code>tjs-lang</code>, so take it out of your <code>package.json</code> if nothing else uses it.</p>
-<p>Most examples can be <code>ts</code>, which needs nothing installed: it is ordinary TypeScript. To keep <code>tjs</code>, bring
-it yourself:</p>
+<code>tjs</code> block that nothing registers is shown as code, and doesn&#39;t run. The build names the pages that have
+one, and a <code>strict</code> build fails until there are none; write <code>tjs:static</code> for one that is only to be read.
+tosijs-ui no longer asks for <code>tjs-lang</code>, so take it out of your <code>package.json</code> if nothing else uses it.</p>
+<p>Most examples can be <code>ts</code>, which needs nothing installed: it is ordinary TypeScript.</p>
+<p><strong>Tests in an example&#39;s comments</strong> (<code>/*test &#39;adds up&#39; { … }*/</code>) no longer run in <code>ts</code>. Put them in a
+<code>test</code> block after the example. That has a scope of its own: it can check what the example shows, in
+<code>preview</code>, but it can&#39;t call the example&#39;s functions.</p>
+<p>To keep <code>tjs</code>, bring it yourself. Each page that has such an example then loads tjs-lang&#39;s compiler, about
+200 kB gzipped; the build doesn&#39;t check the examples; and they can&#39;t run where your
+Content-Security-Policy forbids <code>eval</code>. If you did this in 1.22, do step 2 again: <code>testRunner</code> has changed.</p>
 <ol>
 <li><p>Install it: <code>bun add -d tjs-lang</code>.</p>
 </li>
@@ -115,11 +122,14 @@ Object<span class="token punctuation">.</span><span class="token function">assig
 <p>Your examples then have what the root of tosijs-ui has. If one imports a part that the root leaves out,
 such as <code>tosijs-ui/qr</code>, add it: <code>{ xinjsui: { ...tosijsUi, ...qr } }</code>, with <code>import * as qr from &#39;tosijs-ui/qr&#39;</code> above. An example says so if its part is missing.</p>
 <p><strong><code>importResolver</code> has no service worker now.</strong> An example&#39;s import is fetched from the CDN itself, so it
-works on a first visit too, and on a site under a path. Take out <code>prefix</code>, and whatever put
+works on a first visit too, and on a site under a path. The old worker is taken out of a reader&#39;s browser
+the next time they open a page. Take out <code>prefix</code>, and whatever put
 <code>import-resolver-worker.js</code> in your build. If your site has a Content-Security-Policy, allow
 <code>https://cdn.jsdelivr.net</code> and <code>https://esm.sh</code> in <code>script-src</code>.</p>
 <p><strong>If you wrote a dialect, or test your site&#39;s examples:</strong></p>
 <ul>
+<li>These went with tjs: <code>TJS_VERSION</code>, <code>loadTjsDocs</code>, <code>loadTjsTestApi</code>, <code>loadTjsExtension</code>, <code>shapeTjsOutput</code>,
+<code>transformAvailable</code>, and <code>withScopeCapture</code>.</li>
 <li><code>testRunner</code> brings its own helpers, apart from <code>expect</code>, as in step 2. It used to be given tjs-lang&#39;s.</li>
 <li>The tab with a source&#39;s own tests is called <strong>inline tests</strong>, and its classes are
 <code>inline-test-results</code>, <code>inline-test-summary</code>, and <code>inline-test-error</code> (they began <code>tjs-test-</code>).</li>
@@ -495,6 +505,6 @@ fallbacks for backward compatibility, but new code should use <code>--tosi-*</co
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="hydrate-zwdb6qar.js"></script>
+  <script type="module" src="hydrate-wcn5aw2r.js"></script>
 </body>
 </html>

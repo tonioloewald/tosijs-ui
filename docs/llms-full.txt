@@ -20,8 +20,8 @@
 
 Copyright ©2023-2026 Tonio Loewald
 
-> **Upgrading from an older version?** 1.23.0 takes out the built-in `tjs` examples, and 1.22.0 checks
-> the examples in your docs. 1.21.0 removed the `xin*` names (write `tosi` for `xin`),
+> **Upgrading from an older version?** 1.23.0 needs tosijs 1.10.14, makes the browser's own controls dark
+> in a dark theme, and takes out the built-in `tjs` examples. 1.22.0 checks the examples in your docs. 1.21.0 removed the `xin*` names (write `tosi` for `xin`),
 > and a `<tosi-crud>` given a `schema` no longer saves a record that doesn't fit it. 1.20.0 renamed
 > its `remove()` to `deleteRecord()` and made `createDocBrowser()` default to
 > `routing: 'memory'`. `<tosi-code>` changed editors in 1.7.0, and 1.3.0 renamed everything from `xinjs-ui`. All are covered in
@@ -2224,8 +2224,10 @@ preview.append(nanoid())
 confetti()
 ```
 
-- A name can have a version or a path: `three@0.170`, `date-fns/format`.
-- They come from jsDelivr, and React from esm.sh, so that the packages made for it share one copy.
+- A name can have a version or a path: `three@0.170`, `date-fns/format`. With no version you get the newest
+  on the day somebody reads the page, and it runs in your page, so name one.
+- They come from jsDelivr, and `react` and `react-dom` from esm.sh, which gives them one copy of React. A
+  package that uses React brings a copy of its own unless you import it from there too: `esmsh/…`.
   Say otherwise for a site (`importResolver: { defaultCdn: 'esmsh' }`), or for one
   import, by putting the CDN's name first: `esmsh/preact`, `jsdelivr/…`, `unpkg/…`, `github/…`.
 - The build checks that an example parses, and doesn't fetch what it imports.
@@ -13195,6 +13197,7 @@ says `color-scheme: dark`, so that scrollbars, date pickers, and fields that not
 <div class="theme-sample">
   <span>Sample text</span>
   <button>Button</button>
+  <input type="date" aria-label="A date" />
 </div>
 ```
 ```css
@@ -13216,6 +13219,9 @@ says `color-scheme: dark`, so that scrollbars, date pickers, and fields that not
   border-radius: 4px;
   cursor: pointer;
 }
+.preview .theme-sample input {
+  all: revert;
+}
 ```
 ```js
 import { Color } from 'tosijs'
@@ -13234,6 +13240,7 @@ function applyToPreview(theme) {
   sample.style.setProperty('--sample-text', String(vars._tosiText))
   sample.style.setProperty('--sample-accent', String(vars._tosiAccent))
   sample.style.setProperty('--sample-accent-text', String(vars._tosiAccentText))
+  sample.style.colorScheme = vars.colorScheme ?? 'light'
 }
 
 applyToPreview(createTheme(colors))
@@ -14617,15 +14624,13 @@ and it runs.
 **They transpile TypeScript in the browser — with no backend.** This is the
 keystone, because "run my TypeScript examples" is exactly where a doc site
 normally sprouts infrastructure: a sandbox service, a compile endpoint, a
-container to keep alive and pay for. Instead the transpiler ships as a
-self-contained browser bundle, and the TypeScript compiler loads as a _static
-asset_ — lazily, cached same-origin, only when a `ts` example actually needs it.
-Nothing computes on a server. Splitting the compiler out is a _payload
-optimization, not a dependency_: inline it and you have a fully offline build at
-ordinary single-page-app weight. A stock front-end app ships several hundred
+container to keep alive and pay for. Instead the build takes the types off, and a
+page carries the JavaScript: a reader's page loads no compiler at all. Edit an example
+and TypeScript's own compiler arrives, lazily, from a CDN, because only then does
+anything need it. Nothing computes on a server. A stock front-end app ships several hundred
 kilobytes of framework and tooling exhaust _to render a page_; this ships
-comparable weight, and the payload **is** a TypeScript compiler, a test runner, a
-live-example engine, and a literate-programming environment.
+comparable weight, and the payload **is** a test runner, a live-example engine, and a
+literate-programming environment.
 
 **You can edit the examples and save them.** In dev, the running page can write an
 edited example back to its source file; the build rebuilds and the page refreshes.
@@ -15949,6 +15954,41 @@ A page opens at its top, and a link to `/page/#heading` opens at that heading. B
 return each page to where the reader left it. The doc browser keeps that position per history
 entry itself, because the content pane scrolls rather than the page, so the browser's own scroll
 restoration has nothing to restore (#256).
+
+#### A landing page that moves as you scroll
+
+[tosijs-product](https://product.tosijs.net)'s components work in a page of your site, so the home
+page can be a product story while the rest stays documentation. Its own home page is a README. Add
+`import 'tosijs-product'` to your `bundleEntry`, and write the scenes as HTML in the markdown:
+
+```markdown
+# Our product
+
+<style>
+tosi-doc-system[data-layout="full-screen"] .doc-content:has(tosi-product) {
+  --doc-content-padding: 0;
+  --doc-content-overflow: visible;
+}
+.scene { height: var(--tosi-view-size, 100vh); display: grid; place-items: center; }
+</style>
+<tosi-product>
+<tosi-product-section scroll="100">
+<div class="scene">
+<tosi-interpolator data-scroll-animate>
+<tosi-waypoint progress="0" style="transform: scale(1)"></tosi-waypoint>
+<tosi-waypoint progress="1" style="transform: scale(2)"></tosi-waypoint>
+<h2>It does one thing well</h2>
+</tosi-interpolator>
+</div>
+</tosi-product-section>
+</tosi-product>
+```
+
+- **`--doc-content-overflow: visible` is what lets a scene stay put** while the page scrolls past it. A
+  full-screen page scrolls its own content, and a pinned scene needs the pane outside to do it.
+- **No blank lines inside the HTML.** Markdown ends a block of HTML at the first one.
+- **A scene is `--tosi-view-size` high**, which is the height of the pane it scrolls in. `100vh` counts the
+  site's header too.
 
 #### Serving a page at a second path
 
@@ -17513,10 +17553,9 @@ barrel. If the code is in your markdown you do not need it.
   this to build _its_ docs, that's a **build-time-only** dependency on
   tosijs-ui — the published `tosijs` library still depends on nothing upstream.
   It is not circular, but CI must build/resolve tosijs-ui first.
-- **Not every site fits.** This is for reference/doc sites built from markdown.
-  A bespoke scroll-driven marketing page (e.g. `tosijs-product`) wants a
-  different page model — use tosijs-ui's _components_ there, not this doc
-  system (or host its API docs as a separate site).
+- **Not every site fits.** This is for reference/doc sites built from markdown. One page of it can be
+  [a landing page that moves as you scroll](#a-landing-page-that-moves-as-you-scroll); a site that is
+  nothing else may be better off with tosijs-ui's _components_ and a page of its own.
 - **Relative asset URLs break (migration gotcha).** Each doc is served at its
   own path (`/{slug}/`), so a `./asset` reference inside a `/*# … */` block now
   resolves under that slug, not the site root. Use **root-absolute** URLs
@@ -17528,7 +17567,8 @@ barrel. If the code is in your markdown you do not need it.
   `libraryTsconfig` means the build produces `dist/`, so it clears it first. A
   `libraryBuild` function owns the directory and may deliberately emit a subset, so it is
   never cleared — and with no library configured, the doc build writes nothing into `dist/`
-  and does not touch it. **If you supply `libraryBuild`, cleaning `dist/` is yours.**
+  and does not touch it. **If you supply `libraryBuild`, cleaning `dist/` is yours.** When the
+  library fails to build, the `dist/` this build owns is put back as it was.
 - **Anything `prebuild` writes into a watched path is an infinite rebuild loop.** The
   file it writes triggers the watcher, which rebuilds, which writes it again. The dev
   server's storm detector will stop you (and name the file), but the fix is on your side:
@@ -18002,16 +18042,25 @@ For an app, two lines. For a doc site, two things to look for as well: `tjs`, an
 
 - **`createDarkTheme()` makes the browser's own controls dark too**: scrollbars, date pickers, and
   any field you haven't styled. It sets `color-scheme: dark`. If you had set that yourself, you can
-  take it out; to keep them light, set `color-scheme: light` after you apply the theme.
-- **It needs tosijs `^1.10.12`**, from November 2026: upgrade it alongside.
+  take it out; to keep them light, set `color-scheme: light` after you apply the theme. A page in an
+  `<iframe>` that relied on a transparent background turns white: set `color-scheme: light` on the iframe.
+- **It needs tosijs `^1.10.14`**, from December 2026: upgrade it alongside.
 
 **The built-in support for tjs is gone.** That was live `tjs` examples, the `tjs` and `ajs` modes of
 `<tosi-code>` with `tjsAutocomplete`, and the copy of tjs-lang that a site build put in `/tjs/`. A
-`tjs` block that nothing registers is shown as code, and doesn't run. tosijs-ui no longer asks for
-`tjs-lang`, so take it out of your `package.json` if nothing else uses it.
+`tjs` block that nothing registers is shown as code, and doesn't run. The build names the pages that have
+one, and a `strict` build fails until there are none; write `tjs:static` for one that is only to be read.
+tosijs-ui no longer asks for `tjs-lang`, so take it out of your `package.json` if nothing else uses it.
 
-Most examples can be `ts`, which needs nothing installed: it is ordinary TypeScript. To keep `tjs`, bring
-it yourself:
+Most examples can be `ts`, which needs nothing installed: it is ordinary TypeScript.
+
+**Tests in an example's comments** (`/*test 'adds up' { … }*/`) no longer run in `ts`. Put them in a
+`test` block after the example. That has a scope of its own: it can check what the example shows, in
+`preview`, but it can't call the example's functions.
+
+To keep `tjs`, bring it yourself. Each page that has such an example then loads tjs-lang's compiler, about
+200 kB gzipped; the build doesn't check the examples; and they can't run where your
+Content-Security-Policy forbids `eval`. If you did this in 1.22, do step 2 again: `testRunner` has changed.
 
 1. Install it: `bun add -d tjs-lang`.
 2. Register it in your site's own bundle:
@@ -18062,12 +18111,15 @@ such as `tosijs-ui/qr`, add it: `{ xinjsui: { ...tosijsUi, ...qr } }`, with `imp
 'tosijs-ui/qr'` above. An example says so if its part is missing.
 
 **`importResolver` has no service worker now.** An example's import is fetched from the CDN itself, so it
-works on a first visit too, and on a site under a path. Take out `prefix`, and whatever put
+works on a first visit too, and on a site under a path. The old worker is taken out of a reader's browser
+the next time they open a page. Take out `prefix`, and whatever put
 `import-resolver-worker.js` in your build. If your site has a Content-Security-Policy, allow
 `https://cdn.jsdelivr.net` and `https://esm.sh` in `script-src`.
 
 **If you wrote a dialect, or test your site's examples:**
 
+- These went with tjs: `TJS_VERSION`, `loadTjsDocs`, `loadTjsTestApi`, `loadTjsExtension`, `shapeTjsOutput`,
+  `transformAvailable`, and `withScopeCapture`.
 - `testRunner` brings its own helpers, apart from `expect`, as in step 2. It used to be given tjs-lang's.
 - The tab with a source's own tests is called **inline tests**, and its classes are
   `inline-test-results`, `inline-test-summary`, and `inline-test-error` (they began `tjs-test-`).

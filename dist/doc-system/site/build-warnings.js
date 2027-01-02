@@ -7,7 +7,7 @@ wrong tjs-lang for weeks without anyone being told (#210). Warning stays the def
 each of these is a legitimate thing to do on purpose. `strict: true` in the site config is how a
 project that never does them on purpose says so, and then the build fails.
 */
-import { isLiveFence } from '../example-policy.js';
+import { isLiveFence, normalizeDialectNames, } from '../example-policy.js';
 import { collectCodeTokens } from '../code-fences.js';
 import { isRelativeMarkdownLink } from '../routing.js';
 /** Thrown by `misconfigured` under `strict`, so a caller can tell it from a crash. */
@@ -43,6 +43,25 @@ export function liveFenceLanguages(docs, policy = 'auto') {
         }
     }
     return langs;
+}
+/**
+ * What to say to a site whose `tjs` examples stopped running in 1.23 (#5972): they are shown as
+ * code, and a `test` after one runs alone, and fails. Null for a site that has none, or that
+ * declares `tjs` in `dialects`.
+ */
+export function undeclaredTjs(docs, policy = 'auto', dialects = []) {
+    if (normalizeDialectNames(dialects).includes('tjs'))
+        return null;
+    const pages = docs
+        .filter((doc) => 
+    // Would it run if it were `ts`?
+    collectCodeTokens(doc.text ?? '').some(({ lang, mode }) => lang === 'tjs' && isLiveFence('ts', mode, policy)))
+        .map((doc) => doc.filename ?? '?');
+    return pages.length
+        ? `\n⚠️  ${pages.length} page(s) have \`tjs\` examples, which don't run: ${pages.join(', ')}\n` +
+            `   Write them as \`ts\`, or register the language and list it in \`dialects\`; write \`tjs:static\`\n` +
+            `   for one that is only to be read: https://ui.tosijs.net/migrating/#1230\n`
+        : null;
 }
 const unescapeAttr = (s) => s
     .replace(/&quot;/g, '"')

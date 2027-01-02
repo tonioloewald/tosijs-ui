@@ -19,9 +19,12 @@ export function siteSwitchProblem(config) {
     const wrong = (name, value, allowed) => value !== undefined && !allowed.includes(value)
         ? `SiteConfig.${name} is ${JSON.stringify(value)}; it must be one of ${allowed.map((a) => `'${a}'`).join(', ')}`
         : null;
+    const { importResolver } = config;
+    const cdn = typeof importResolver === 'object' ? importResolver.defaultCdn : undefined;
     return (wrong('liveExamples', config.liveExamples, LIVE_EXAMPLE_POLICIES) ??
         wrong('kind', config.kind, SITE_KINDS) ??
-        wrong('exampleView', config.exampleView, [...EXAMPLE_VIEWS]));
+        wrong('exampleView', config.exampleView, [...EXAMPLE_VIEWS]) ??
+        wrong('importResolver.defaultCdn', cdn, ['jsdelivr', 'esmsh']));
 }
 export function pageGlobalsHead(config) {
     // A misspelt tab would hide a tab on every example with nothing to say why.

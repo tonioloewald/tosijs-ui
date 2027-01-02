@@ -1,6 +1,6 @@
 # Doc-Site System: its sections
 
-The page, https://ui.tosijs.net/doc-site-system/, is 202 kB of markdown. Each section is a file of its own here.
+The page, https://ui.tosijs.net/doc-site-system/, is 203 kB of markdown. Each section is a file of its own here.
 
 - [`tosijs-ui/site` — static, pre-rendered, hydrating doc sites](tosijs-uisite--static-pre-rendered-hydrating-doc-sites.md) (under 1 kB)
   - [What you get](what-you-get.md) (1 kB)
@@ -28,6 +28,7 @@ The page, https://ui.tosijs.net/doc-site-system/, is 202 kB of markdown. Each se
       - [`POST /__build` — let a build delegate to a running dev server](post-__build--let-a-build-delegate-to-a-running-dev-server.md) (3 kB)
       - [`haltijaDev` — Claude eyes on your running dev page](haltijadev--claude-eyes-on-your-running-dev-page.md) (7 kB)
       - [`layout` — let a page opt out of the reading column](layout--let-a-page-opt-out-of-the-reading-column.md) (3 kB)
+      - [A landing page that moves as you scroll](a-landing-page-that-moves-as-you-scroll.md) (1 kB)
       - [Serving a page at a second path](serving-a-page-at-a-second-path.md) (1 kB)
       - [The trailing slash is optional](the-trailing-slash-is-optional.md) (under 1 kB)
       - [The 404 page](the-404-page.md) (under 1 kB)

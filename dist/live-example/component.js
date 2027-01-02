@@ -388,8 +388,10 @@ preview.append(nanoid())
 confetti()
 ```
 
-- A name can have a version or a path: `three@0.170`, `date-fns/format`.
-- They come from jsDelivr, and React from esm.sh, so that the packages made for it share one copy.
+- A name can have a version or a path: `three@0.170`, `date-fns/format`. With no version you get the newest
+  on the day somebody reads the page, and it runs in your page, so name one.
+- They come from jsDelivr, and `react` and `react-dom` from esm.sh, which gives them one copy of React. A
+  package that uses React brings a copy of its own unless you import it from there too: `esmsh/…`.
   Say otherwise for a site (`importResolver: { defaultCdn: 'esmsh' }`), or for one
   import, by putting the CDN's name first: `esmsh/preact`, `jsdelivr/…`, `unpkg/…`, `github/…`.
 - The build checks that an example parses, and doesn't fetch what it imports.
@@ -1589,19 +1591,20 @@ export class LiveExample extends withAttributes({
     // (`TransformResult.testRunner`). Not the `test` block, which tests what the example shows.
     inlineTestsView;
     inlineTests;
-    async runInlineTests(compiled) {
+    async runInlineTests(compiled, aborted) {
         this.inlineTests = undefined;
         if (compiled?.testRunner !== undefined) {
+            let results;
             try {
                 // The source runs again, to declare what is tested, and may show something: not in the
                 // example's own preview.
                 const scope = { preview: div(), expect, ...this.context };
                 // @ts-expect-error AsyncFunction constructor typing
                 const run = new AsyncFunction(...contextParamNames(Object.keys(scope)), `${compiled.code}\nreturn ${compiled.testRunner}`);
-                this.inlineTests = await run(...Object.values(scope));
+                results = await run(...Object.values(scope));
             }
             catch (error) {
-                this.inlineTests = {
+                results = {
                     passed: 0,
                     failed: 1,
                     results: [
@@ -1613,6 +1616,9 @@ export class LiveExample extends withAttributes({
                     ],
                 };
             }
+            if (aborted())
+                return;
+            this.inlineTests = results;
         }
         this.renderInlineTests();
     }
@@ -2796,6 +2802,7 @@ export class LiveExample extends withAttributes({
         const runner = getDialect(this.dialect)?.run;
         this.runAbort?.abort();
         const runAbort = (this.runAbort = new AbortController());
+        const aborted = () => runAbort.signal.aborted;
         if (this.hydrated)
             this.parts.running.hidden = true;
         this.runSettled = false;
@@ -2840,9 +2847,14 @@ export class LiveExample extends withAttributes({
                     bake === undefined
                         ? await transform(rewriteImports(js, Object.keys(this.context)))
                         : { code: bake };
+                // A newer run has the preview now, and this one's code is not what it shows.
+                if (aborted())
+                    return;
                 this.lastGeneratedJs = compiled.code;
             }
             catch (error) {
+                if (aborted())
+                    return;
                 // The run below meets it too, and reports it.
                 this.lastGeneratedJs = `// transpile error:\n// ${error.message}`;
             }
@@ -2854,7 +2866,9 @@ export class LiveExample extends withAttributes({
                 this.compiledJs = compiled.code;
                 this.compiledJsSource = js;
             }
-            await this.runInlineTests(compiled);
+            await this.runInlineTests(compiled, aborted);
+            if (aborted())
+                return;
         }
         const compiledJs = runner ? '' : (compiled?.code ?? bake);
         let preview;

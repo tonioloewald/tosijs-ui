@@ -21,6 +21,15 @@ export declare function misconfigured(strict: boolean | undefined, message: stri
 export declare function liveFenceLanguages(docs: Array<{
     text?: string;
 }>, policy?: ExamplePolicy): Set<string>;
+/**
+ * What to say to a site whose `tjs` examples stopped running in 1.23 (#5972): they are shown as
+ * code, and a `test` after one runs alone, and fails. Null for a site that has none, or that
+ * declares `tjs` in `dialects`.
+ */
+export declare function undeclaredTjs(docs: Array<{
+    filename?: string;
+    text?: string;
+}>, policy?: ExamplePolicy, dialects?: readonly string[]): string | null;
 export declare function deadInPageAnchors(html: string): string[];
 /** What a rendered page can be linked at, and what it links to (its images included). */
 export declare function pageLinks(html: string): {

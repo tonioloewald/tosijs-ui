@@ -1,9 +1,9 @@
 # Migrating from older versions: its sections
 
-The page, https://ui.tosijs.net/migrating/, is 21 kB of markdown. Each section is a file of its own here.
+The page, https://ui.tosijs.net/migrating/, is 22 kB of markdown. Each section is a file of its own here.
 
 - [Migrating from older versions](migrating-from-older-versions.md) (under 1 kB)
-  - [1.23.0](1230.md) (4 kB)
+  - [1.23.0](1230.md) (5 kB)
   - [1.22.0](1220.md) (1 kB)
   - [1.21.0](1210.md) (2 kB)
   - [1.20.0](1200.md) (2 kB)

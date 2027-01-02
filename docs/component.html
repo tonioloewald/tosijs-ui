@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="doc-system.css?v=439339389abc" data-tosi-doc-system />
+  <link rel="stylesheet" href="doc-system.css?v=7fd03fbfae2d" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>&lt;tosi-example&gt; live code examples — tosijs-ui</title>
   <meta name="description" content="&lt;tosi-example&gt; turns code blocks into live, editable examples with a preview, a console and inline tests, in JavaScript, TypeScript, HTML or CSS." />
@@ -43,13 +43,13 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://ui.tosijs.net/og/component.webp" />
   <meta name="twitter:image:alt" content="&lt;tosi-example&gt; live code examples — tosijs-ui" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"\u003ctosi-example> live code examples","description":"\u003ctosi-example> turns code blocks into live, editable examples with a preview, a console and inline tests, in JavaScript, TypeScript, HTML or CSS.","url":"https://ui.tosijs.net/component/","inLanguage":"en","image":"https://ui.tosijs.net/og/component.webp","dateModified":"2027-01-02T14:04:04+02:00","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"\u003ctosi-example> live code examples","description":"\u003ctosi-example> turns code blocks into live, editable examples with a preview, a console and inline tests, in JavaScript, TypeScript, HTML or CSS.","url":"https://ui.tosijs.net/component/","inLanguage":"en","image":"https://ui.tosijs.net/og/component.webp","dateModified":"2027-01-02T14:25:30+02:00","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Components","item":"https://ui.tosijs.net/components/"},{"@type":"ListItem","position":2,"name":"example","item":"https://ui.tosijs.net/component/"}]}</script>
   <link rel="icon" href="favicon.svg" />
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TOSI_IMPORT_RESOLVER={}</script>
 </head>
 <body>
-  <tosi-doc-system docs="docs.json?v=8620ee8fea46" site-root="./" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
+  <tosi-doc-system docs="docs.json?v=7746c3e678ef" site-root="./" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
   <article class="doc-content" data-doc="component.ts">
 <h1 id="example">example</h1>
 <p><code>&lt;tosi-example&gt;</code> makes it easy to insert interactive code examples in a web page. It
@@ -391,8 +391,10 @@ preview<span class="token punctuation">.</span><span class="token function">appe
 <span class="token function">confetti</span><span class="token punctuation">(</span><span class="token punctuation">)</span>
 </code></pre>
 <ul>
-<li>A name can have a version or a path: <code>three@0.170</code>, <code>date-fns/format</code>.</li>
-<li>They come from jsDelivr, and React from esm.sh, so that the packages made for it share one copy.
+<li>A name can have a version or a path: <code>three@0.170</code>, <code>date-fns/format</code>. With no version you get the newest
+on the day somebody reads the page, and it runs in your page, so name one.</li>
+<li>They come from jsDelivr, and <code>react</code> and <code>react-dom</code> from esm.sh, which gives them one copy of React. A
+package that uses React brings a copy of its own unless you import it from there too: <code>esmsh/…</code>.
 Say otherwise for a site (<code>importResolver: { defaultCdn: &#39;esmsh&#39; }</code>), or for one
 import, by putting the CDN&#39;s name first: <code>esmsh/preact</code>, <code>jsdelivr/…</code>, <code>unpkg/…</code>, <code>github/…</code>.</li>
 <li>The build checks that an example parses, and doesn&#39;t fetch what it imports.</li>
@@ -639,6 +641,6 @@ context = {
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="hydrate-zwdb6qar.js"></script>
+  <script type="module" src="hydrate-wcn5aw2r.js"></script>
 </body>
 </html>

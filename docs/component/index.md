@@ -387,8 +387,10 @@ preview.append(nanoid())
 confetti()
 ```
 
-- A name can have a version or a path: `three@0.170`, `date-fns/format`.
-- They come from jsDelivr, and React from esm.sh, so that the packages made for it share one copy.
+- A name can have a version or a path: `three@0.170`, `date-fns/format`. With no version you get the newest
+  on the day somebody reads the page, and it runs in your page, so name one.
+- They come from jsDelivr, and `react` and `react-dom` from esm.sh, which gives them one copy of React. A
+  package that uses React brings a copy of its own unless you import it from there too: `esmsh/…`.
   Say otherwise for a site (`importResolver: { defaultCdn: 'esmsh' }`), or for one
   import, by putting the CDN's name first: `esmsh/preact`, `jsdelivr/…`, `unpkg/…`, `github/…`.
 - The build checks that an example parses, and doesn't fetch what it imports.
