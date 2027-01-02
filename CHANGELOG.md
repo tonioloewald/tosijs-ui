@@ -4,6 +4,9 @@
 
 - **`loopbackHost` for `checklistHandler`'s `admit`**, on a server of your own that only this machine uses, over plain http. With
   `() => true`, a page of another site could read the checklist and answer it, if that site's name led to your machine (#4756).
+- **A full build warns where your code uses a tosijs box as if it were its value.** `if (app.flag)` is always true, because a
+  box is an object, and `tsc` doesn't say so. It looks in your code and in the examples, and needs tosijs 1.12;
+  `checkBoxes: false` turns it off (#6019).
 - **When the dev server stops itself because of a rebuild loop, it names the files of that loop**, and not ones you had saved
   before it (#6365).
 - **The CDN bundle has tosijs-schema 1.17.0.**

@@ -37,6 +37,7 @@ import { findFencedBlocks } from '../../live-example/save-to-source.js'
 import { inlineExamples } from '../../inline-tests/examples.js'
 import { isValid } from '../../inline-tests/files.js'
 import { runBounded } from './bounded-child.js'
+import type { BoxCheck } from './box-check.js'
 import type { Doc } from './docs.js'
 
 export interface ExampleTypeProblem {
@@ -53,6 +54,8 @@ export interface ExampleTypeProblem {
 
 export interface ExampleTypeCheck {
   problems: ExampleTypeProblem[]
+  /** Where one uses a tosijs box as if it were its value, with `boxes`. */
+  boxes: ExampleTypeProblem[]
   /** What wasn't checked, and why: "nobody looked" must not read as "nothing is wrong". */
   unchecked: string[]
   /** Why `tsc` never got to the end, if it didn't: then nothing here says that all is well. */
@@ -64,6 +67,9 @@ const NAMES = new Set([
   2304, 2552, 2580, 2581, 2582, 2583, 2584, 2591, 2592, 2593, 2867, 2868, 18004,
   2305, 2459, 2460, 2613, 2614, 2724,
 ])
+
+/** What a fence can call a script, to be run or to be read. */
+const SCRIPTS = ['js', 'ts', 'test', 'javascript', 'typescript']
 
 /** `Cannot find module`, with and without advice, and one that has no types. */
 const NO_MODULE = new Set([2307, 2792, 7016])
@@ -241,6 +247,7 @@ export async function typeCheckExamples(
     liveExamples = 'auto',
     overriddenDialects = [],
     limitMs = LIMIT_MS,
+    boxes: checkBoxes,
   }: {
     /** The project: imports resolve from here, and its tsconfig.json has the options. */
     root: string
@@ -252,6 +259,8 @@ export async function typeCheckExamples(
     overriddenDialects?: string[]
     /** How long each run of `tsc` may take. */
     limitMs?: number
+    /** Looks for misused boxes, in the files of a tsconfig: in the examples that are only shown, too. */
+    boxes?: (root: string, tsconfig: string) => Promise<BoxCheck>
   }
 ): Promise<ExampleTypeCheck> {
   const root = realpathSync(project)
@@ -264,6 +273,7 @@ export async function typeCheckExamples(
   }
   const provided = [...new Set(['tosijs', 'tosijs-ui', ...contextKeys])]
   const problems: ExampleTypeProblem[] = []
+  const boxes: ExampleTypeProblem[] = []
   const unchecked: string[] = []
 
   // As `tsc` reads it: `extends` followed, and `include` made a list of files.
@@ -294,24 +304,32 @@ export async function typeCheckExamples(
 
   /** The live `js`, `ts` and `test` blocks of the pages. */
   const checkPages = async (dir: string): Promise<void> => {
-    const blocks = new Map<
-      string,
-      { file: string; lang: string; text: string; start?: number }
-    >()
+    interface Block {
+      file: string
+      lang: string
+      text: string
+      start?: number
+    }
+    const blocks = new Map<string, Block>()
+    // Code that is only to be read: an excerpt, often, so nobody says that its types are right.
+    const shown = new Map<string, Block>()
     for (const doc of docs) {
       const tokens = collectCodeTokens(doc.text)
       let lines: Array<number | undefined> | undefined
       tokens.forEach(({ lang, mode, text }, index) => {
-        if (lang !== 'js' && lang !== 'ts' && lang !== 'test') return
-        if (overriddenDialects.includes(lang)) return
-        if (!isLiveFence(lang, mode, liveExamples)) return
+        if (!SCRIPTS.includes(lang) || overriddenDialects.includes(lang)) return
+        const live =
+          (lang === 'js' || lang === 'ts' || lang === 'test') &&
+          isLiveFence(lang, mode, liveExamples)
+        if (!live && !checkBoxes) return
         lines ??= blockLines(root, doc, tokens.length)
-        const name = `example-${blocks.size}.ts`
+        const into = live ? blocks : shown
+        const name = `${live ? 'example' : 'shown'}-${into.size}.ts`
         writeFileSync(
           path.join(dir, name),
           asModule(text, provided, lang === 'test')
         )
-        blocks.set(name, {
+        into.set(name, {
           file: path.relative(root, path.resolve(root, doc.path)),
           lang,
           text,
@@ -319,7 +337,13 @@ export async function typeCheckExamples(
         })
       })
     }
-    if (!blocks.size) return
+    if (!blocks.size && !shown.size) return
+    const place = ({ file, lang, text, start }: Block, line: number) => ({
+      file,
+      line: start && start + line - 1,
+      lang,
+      code: text.split('\n')[line - 1]?.trim() ?? '',
+    })
 
     writeFileSync(
       path.join(dir, 'page.d.ts'),
@@ -330,6 +354,11 @@ export async function typeCheckExamples(
       path.join(dir, 'provided.ts'),
       provided.map((from, i) => `export * as _${i} from '${from}'`).join('\n')
     )
+    // A global the site's pages have is one the project's own declarations can tell us about.
+    const globals = [
+      'page.d.ts',
+      ...own.filter((name) => /\.d\.[cm]?ts$/.test(name)),
+    ]
     const { compilerOptions = {} } = config
     const { complaints, other } = await complaintsAbout(
       run,
@@ -368,8 +397,7 @@ export async function typeCheckExamples(
           types: [],
         },
       },
-      // A global the site's pages have is one the project's own declarations can tell us about.
-      ['page.d.ts', ...own.filter((name) => /\.d\.[cm]?ts$/.test(name))]
+      globals
     )
     reportOther(other)
 
@@ -394,13 +422,7 @@ export async function typeCheckExamples(
         )
         if (!whole || unknown.has(whole)) continue
       } else if (block.lang !== 'ts' ? !NAMES.has(code) : code < 2000) continue
-      report(file, {
-        file: block.file,
-        line: block.start && block.start + line - 1,
-        lang: block.lang,
-        message,
-        code: block.text.split('\n')[line - 1]?.trim() ?? '',
-      })
+      report(file, { ...place(block, line), message })
     }
     for (const from of unknown)
       if (
@@ -411,6 +433,22 @@ export async function typeCheckExamples(
         unchecked.push(
           `TypeScript can't find '${from}' from this project, so what the examples use from it wasn't checked.`
         )
+
+    if (!checkBoxes) return
+    const withShown = path.join(dir, 'boxes.json')
+    writeFileSync(
+      withShown,
+      JSON.stringify({
+        extends: './tsconfig.json',
+        files: [...globals, ...blocks.keys(), ...shown.keys()],
+      })
+    )
+    for (const { file, line, message } of (await checkBoxes(root, withShown))
+      .mistakes) {
+      const name = path.basename(file)
+      const block = blocks.get(name) ?? shown.get(name)
+      if (block) boxes.push({ ...place(block, line), message })
+    }
   }
 
   /** The one-line `@example`s, at the end of a copy of their file, where they can reach all of it. */
@@ -482,7 +520,7 @@ export async function typeCheckExamples(
   } finally {
     rmSync(work, { recursive: true })
   }
-  return { problems, unchecked, stopped }
+  return { problems, boxes, unchecked, stopped }
 }
 
 export const formatTypeProblems = (problems: ExampleTypeProblem[]): string =>
