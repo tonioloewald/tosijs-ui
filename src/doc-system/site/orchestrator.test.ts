@@ -1,5 +1,7 @@
 import { test, expect, describe } from 'bun:test'
 import {
+  chmodSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -76,8 +78,9 @@ describe('shouldCleanDist (#130)', () => {
 function build(
   config: Partial<SiteConfig>,
   text = 'A page.\n',
-  tsc?: string
-): { said: string; page: string } {
+  tsc?: string,
+  dist?: Record<string, string>
+): { said: string; page: string; dist: string[] } {
   const dir = mkdtempSync(path.join(tmpdir(), 'tosi-build-'))
   try {
     mkdirSync(path.join(dir, 'src'))
@@ -96,7 +99,13 @@ function build(
         '{ "name": "typescript", "bin": { "tsc": "tsc.js" } }'
       )
       writeFileSync(path.join(theirs, 'typescript/tsc.js'), tsc)
+      mkdirSync(path.join(theirs, '.bin'))
+      symlinkSync('../typescript/tsc.js', path.join(theirs, '.bin/tsc'))
+      chmodSync(path.join(theirs, 'typescript/tsc.js'), 0o755)
     }
+    if (dist) mkdirSync(path.join(dir, 'dist'))
+    for (const [name, source] of Object.entries(dist ?? {}))
+      writeFileSync(path.join(dir, 'dist', name), source)
     const script = `
       const { buildSite } = await import(${JSON.stringify(
         path.join(import.meta.dir, 'orchestrator.ts')
@@ -116,6 +125,9 @@ function build(
     return {
       said,
       page: readFileSync(path.join(dir, 'docs/index.html'), 'utf8'),
+      dist: existsSync(path.join(dir, 'dist'))
+        ? readdirSync(path.join(dir, 'dist'))
+        : [],
     }
   } finally {
     rmSync(dir, { recursive: true, force: true })
@@ -146,6 +158,23 @@ test('a path in both baseUrl and basePath is said on any host (#4375)', () => {
   }
   const { said } = build({ ...twice, baseUrl: 'https://someone.github.io' })
   expect(said).not.toContain('both carry a path')
+}, 60000)
+
+test('a library that fails to build leaves dist/ as it was (#4045)', () => {
+  // It kept what tsc wrote before it failed, without the bundles, and that was committed.
+  const tsc = (code: number) => `#!/usr/bin/env bun
+    if (process.argv.includes('--declaration'))
+      require('fs').writeFileSync('dist/half.js', '')
+    process.exit(${code})`
+  const before = { 'bundle.js': '' }
+  const library = { emitLibrary: true }
+
+  const failed = build(library, undefined, tsc(1), before)
+  expect(failed.said).toContain('Build marked failed')
+  expect(failed.said).toContain('dist/ is as it was before this build')
+  expect(failed.dist).toEqual(['bundle.js'])
+  expect(build(library, undefined, tsc(1)).dist).toEqual([])
+  expect(build(library, undefined, tsc(0), before).dist).toEqual(['half.js'])
 }, 60000)
 
 test('a strict build fails when its tsc never got to the end (1.22.0 re-review)', () => {

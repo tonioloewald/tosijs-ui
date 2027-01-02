@@ -2883,7 +2883,8 @@ barrel. If the code is in your markdown you do not need it.
   `libraryTsconfig` means the build produces `dist/`, so it clears it first. A
   `libraryBuild` function owns the directory and may deliberately emit a subset, so it is
   never cleared — and with no library configured, the doc build writes nothing into `dist/`
-  and does not touch it. **If you supply `libraryBuild`, cleaning `dist/` is yours.**
+  and does not touch it. **If you supply `libraryBuild`, cleaning `dist/` is yours.** When the
+  library fails to build, the `dist/` this build owns is put back as it was.
 - **Anything `prebuild` writes into a watched path is an infinite rebuild loop.** The
   file it writes triggers the watcher, which rebuilds, which writes it again. The dev
   server's storm detector will stop you (and name the file), but the fix is on your side:

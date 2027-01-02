@@ -76,6 +76,8 @@ import {
   bundleDeclarationArgs,
   extensionlessImports,
 } from './library-bundle.js'
+import { keepLastGood } from './last-good.js'
+import type { LastGood } from './last-good.js'
 import {
   checkExamples,
   formatExampleProblems,
@@ -417,7 +419,7 @@ function isFullBuild(opts: { skipAudit?: boolean }): boolean {
 Write `/version.json`, preserving the previous stamp when nothing else changed (#122).
 
 The filesystem half of `stampToWrite` — the decision itself is pure and unit-tested. The
-previous stamp is read from LAST_GOOD (the build moves the old output aside rather than
+previous stamp is read from the last good copy (the build moves the old output aside rather than
 deleting it) rather than from the live output, which this build has already repopulated.
 
 Never fatal: a stamp is diagnostic, and failing a completed build over one would be a worse
@@ -972,39 +974,10 @@ export async function buildSite(
   serve a wiped directory with buildStatus still reporting ok: the exact silent failure
   the feature advertises fixing.
 
-  Moving it here covers every caller. Rename rather than copy: atomic, instant, and the
-  output is a few MB anyway.
-
-  Exit codes are CHECKED. The previous version was all `.nothrow().quiet()`, so a failed
-  restore left the site gone while the log still said "still serving the last good
-  build" — a fail-soft lie in a project whose rule is fail-hard. A stale spare is also
-  removed first, or the `mv` NESTS (docs.last-good/docs) and a later restore resurrects
-  a broken tree.
+  Moving it here covers every caller. `dist/` gets the same below, when this build makes it.
   */
-    const LAST_GOOD = `${PUBLIC}.last-good`
-    const hadPrevious = existsSync(PUBLIC)
-    if (hadPrevious) {
-      const clear = await $`rm -rf ${LAST_GOOD}`.nothrow().quiet()
-      if (clear.exitCode !== 0) {
-        throw new Error(
-          `could not clear ${LAST_GOOD} — refusing to continue, because moving the ` +
-            `current build aside would nest inside it and corrupt the spare.`
-        )
-      }
-      const stash = await $`mv ${PUBLIC} ${LAST_GOOD}`.nothrow().quiet()
-      if (stash.exitCode !== 0) {
-        throw new Error(
-          `could not move ${PUBLIC} aside (exit ${stash.exitCode})`
-        )
-      }
-    }
-    /** Put the previous build back. Returns false if it could NOT be restored. */
-    const restoreLastGood = async (): Promise<boolean> => {
-      if (!hadPrevious) return false
-      await $`rm -rf ${PUBLIC}`.nothrow().quiet()
-      const back = await $`mv ${LAST_GOOD} ${PUBLIC}`.nothrow().quiet()
-      return back.exitCode === 0
-    }
+    const site = keepLastGood(PUBLIC)
+    let library: LastGood | undefined
     await $`mkdir -p ${PUBLIC}`.text()
 
     /*
@@ -1220,9 +1193,7 @@ export async function buildSite(
       it every run meant incremental compilation never once did anything. It no longer runs
       incrementally at all — see the tsc call below for why moving the cache is not the fix.
       */
-      if (shouldCleanDist(config)) {
-        await $`rm -rf ${DIST}`.text()
-      }
+      if (shouldCleanDist(config)) library = keepLastGood(DIST)
       await $`mkdir -p ${DIST}`.text()
       console.timeEnd('prebuild')
 
@@ -1269,7 +1240,7 @@ export async function buildSite(
           if ((await child.exited) !== 0) {
             console.error(output)
             console.error(
-              `❌ libraryBundle: ${what} FAILED — dist/ is incomplete. Build marked failed.` +
+              `❌ libraryBundle: ${what} FAILED. Build marked failed.` +
                 (/Script not found "tsc"/.test(output)
                   ? ' TypeScript is not installed in this project: `bun add -d typescript`.'
                   : '')
@@ -1295,8 +1266,7 @@ export async function buildSite(
         const r = await $`bun tsc -p ${config.libraryTsconfig}`.nothrow()
         if (r.exitCode !== 0) {
           console.error(
-            `❌ tsc -p ${config.libraryTsconfig} FAILED (exit ${r.exitCode}) — ` +
-              `published declarations may be stale or contain type errors. Build marked failed.`
+            `❌ tsc -p ${config.libraryTsconfig} FAILED (exit ${r.exitCode}). Build marked failed.`
           )
           libraryBuildFailed = true
         }
@@ -1312,8 +1282,7 @@ export async function buildSite(
         const r = await $`bun tsc --declaration --outDir dist`.nothrow()
         if (r.exitCode !== 0) {
           console.error(
-            `❌ tsc --declaration FAILED (exit ${r.exitCode}) — emitted dist/*.d.ts may ` +
-              `be stale or contain type errors. Build marked failed.`
+            `❌ tsc --declaration FAILED (exit ${r.exitCode}). Build marked failed.`
           )
           libraryBuildFailed = true
         }
@@ -1370,6 +1339,15 @@ export async function buildSite(
                 : `use \`libraryTsconfig\` with "emitDeclarationOnly": true so tsc emits only the .d.ts files.`)
           )
         }
+      }
+
+      // Settled here, so that a site which then fails doesn't undo a library that built.
+      if (library) {
+        if (libraryBuildFailed) {
+          library.restore()
+          console.error('   dist/ is as it was before this build.')
+        } else library.drop()
+        library = undefined
       }
 
       // After the library, whose declarations its own examples are checked against.
@@ -2308,10 +2286,10 @@ export async function buildSite(
       changed, the previous stamp is preserved verbatim so a committed `docs/` stops going
       dirty on every build (tosijs-ui#122 — see build-stamp.ts for the loop it broke).
 
-      The previous build is still on disk as LAST_GOOD (moved aside, not deleted, and
+      The previous build is still on disk at `site.path` (moved aside, not deleted, and
       dropped only once this build succeeds), so the comparison costs no extra bookkeeping.
       */
-      await finalizeStamp(PUBLIC, hadPrevious ? LAST_GOOD : null, buildStamp)
+      await finalizeStamp(PUBLIC, site.path, buildStamp)
 
       // Reaching here means the site generated. The typecheck only gates the exit code.
       siteOk = true
@@ -2324,17 +2302,20 @@ export async function buildSite(
     `return false` — because buildSite reports some failures each way and a caller
     that only handled one would still be left with a wiped output directory.
     */
-      if (siteOk) {
-        if (hadPrevious) await $`rm -rf ${LAST_GOOD}`.nothrow().quiet()
-      } else if (hadPrevious) {
-        const restored = await restoreLastGood()
-        console.error(
-          restored
-            ? `\n🛑 Build failed — restored the previous build at ${PUBLIC}.\n`
-            : `\n🛑 Build failed AND the previous build could not be restored.\n` +
-                `   Look for it at ${LAST_GOOD}.\n`
-        )
-      }
+      library?.restore() // thrown out of the library's own build
+      if (siteOk) site.drop()
+      else if (site.path)
+        try {
+          site.restore()
+          console.error(
+            `\n🛑 Build failed — restored the previous build at ${PUBLIC}.\n`
+          )
+        } catch (error) {
+          console.error(
+            `\n🛑 Build failed AND the previous build could not be restored (${error}).\n` +
+              `   Look for it at ${site.path}.\n`
+          )
+        }
     }
   } finally {
     // Release even on a thrown/early exit — a lock outliving its build would refuse the
