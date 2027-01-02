@@ -15,6 +15,7 @@
   `bindValue`, start a film when its slide arrives, or turn Next into Done on the last one (#5851). `change` comes once
   for each page: a swipe's when it has settled, a button's, a key's, or `auto`'s as it sets off. It doesn't bubble, and
   `event.target` tells it from the `change` of a field in a slide.
+- **A carousel that is moved, or taken out and put back, is on the page it was on.** It went back to the first (#5851).
 - **`inert-others` on a carousel leaves only the page on show in reach.** Tab and a screen reader went on through every
   slide. Off by default (#5851).
 - **The carousel's own words can be translated**, if you have a localization table: `previous slide`, `next slide`,

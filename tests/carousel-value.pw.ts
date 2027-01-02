@@ -143,6 +143,113 @@ test('a value asked for before its slide is there is kept until it is', async ({
     ).toBe(is)
 })
 
+/*
+The 1.22.9 review: a page the app had asked for came back at the next render, after the reader had
+turned from it. In range or past the end, and bound.
+*/
+const at = (page: Page) =>
+  page.evaluate(() => {
+    const { carousel, log, state } = window as any
+    const slide = [...carousel.children].findIndex(
+      (child) => Math.abs(child.getBoundingClientRect().left) < 1.5
+    )
+    return { slide, value: carousel.value, log, state: state?.app.page.value }
+  })
+const bound =
+  'const { app } = window.state = tosi({ app: { page: 0 } }); show({ bindValue: app.page, snapDuration: 0.05 })'
+
+for (const [what, start, ask, turn, is] of [
+  ['in range', 'show({ snapDuration: 0.05 })', 3, 'previous slide', 2],
+  ['past the end', 'show({ snapDuration: 0.05 }, 3)', 5, 'item 1', 0],
+] as const)
+  test(`a page asked for, ${what}, does not come back once the reader has turned it`, async ({
+    page,
+    baseURL,
+  }) => {
+    await open(page, baseURL, start)
+    await page.waitForTimeout(300)
+    await page.evaluate((ask) => ((window as any).carousel.value = ask), ask)
+    await page.waitForTimeout(300)
+    await page.getByTitle(turn).click()
+    await page.waitForTimeout(300)
+    await page.evaluate(() => ((window as any).carousel.loop = true))
+    await page.waitForTimeout(300)
+    expect(await at(page)).toMatchObject({ slide: is, value: is })
+  })
+
+test('bound, the state follows when there are fewer pages', async ({
+  page,
+  baseURL,
+}) => {
+  await open(page, baseURL, bound)
+  await page.waitForTimeout(300)
+  await page.evaluate(() => ((window as any).state.app.page = 3))
+  await page.waitForTimeout(300)
+  await page.evaluate(() => ((window as any).carousel.maxVisibleItems = 2))
+  await expect.poll(async () => (await at(page)).state).toBe(1)
+  expect(await at(page)).toMatchObject({ value: 1, log: [3, 1] })
+})
+
+for (const [what, start] of [
+  ['bound', bound],
+  ['not bound', 'show({ snapDuration: 0.05 })'],
+])
+  test(`moved and put back, it is on the page it was on (${what})`, async ({
+    page,
+    baseURL,
+  }) => {
+    await open(page, baseURL, start)
+    await page.waitForTimeout(300)
+    await page.getByTitle('item 3').click()
+    await page.waitForTimeout(300)
+    const before = await at(page)
+    expect(before).toMatchObject({ slide: 2, value: 2, log: [2] })
+    await page.evaluate(() => document.body.append((window as any).carousel))
+    await page.waitForTimeout(400)
+    expect(await at(page)).toEqual(before)
+    await page.evaluate(() => {
+      const { carousel } = window as any
+      carousel.remove()
+      setTimeout(() => document.body.append(carousel), 100)
+    })
+    await page.waitForTimeout(500)
+    expect(await at(page)).toEqual(before)
+  })
+
+test('an app that turns to another page as it changes has the last word', async ({
+  page,
+  baseURL,
+}) => {
+  await open(page, baseURL, 'show({ snapDuration: 0.05 })')
+  await page.waitForTimeout(300)
+  await page.evaluate(() => {
+    const { carousel } = window as any
+    carousel.addEventListener('change', () => {
+      if (carousel.value === 3) carousel.value = 1
+    })
+    carousel.value = 99
+  })
+  await page.waitForTimeout(300)
+  await page.evaluate(() => ((window as any).carousel.loop = true))
+  await page.waitForTimeout(300)
+  expect(await at(page)).toMatchObject({ slide: 1, value: 1 })
+})
+
+test('a title that the app gave a button is left alone', async ({
+  page,
+  baseURL,
+}) => {
+  await open(page, baseURL, 'show({})')
+  await expect(page.getByTitle('next slide')).toBeVisible()
+  await page.evaluate(() => {
+    const { carousel } = window as any
+    carousel.parts.forward.title = 'Weiter'
+    carousel.queueRender()
+  })
+  await page.waitForTimeout(200)
+  await expect(page.getByTitle('Weiter')).toBeVisible()
+})
+
 test('inert-others: only the page on show is in reach', async ({
   page,
   baseURL,

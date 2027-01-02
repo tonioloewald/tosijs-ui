@@ -136,7 +136,9 @@ test.beforeAll(async ({ browserName }) => {
     res.writeHead(revokedList.status, { 'content-type': 'text/plain' })
     res.end(revokedList.body)
   })
-  await new Promise<void>((resolve) => revokedServer!.listen(0, resolve))
+  await new Promise<void>((resolve) =>
+    revokedServer!.listen(0, '127.0.0.1', resolve)
+  )
   revokedPort = (revokedServer.address() as { port: number }).port
   await startServer()
 })
