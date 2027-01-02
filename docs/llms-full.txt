@@ -808,21 +808,13 @@ preview.append(
 ```test
 const carousel = preview.querySelector('tosi-carousel')
 const next = preview.querySelector('.next')
-const settled = () => new Promise((resolve) => setTimeout(resolve, 100))
 
-test('Next follows the page, and the page follows Next', async () => {
+test('it starts on its first page, and only that is in reach', async () => {
   await carousel.whenHydrated
-  await settled()
+  await new Promise((resolve) => setTimeout(resolve, 100))
+  expect(carousel.value).toBe(0)
   expect(next.textContent).toBe('Next')
   expect([...carousel.children].map((slide) => slide.inert)).toEqual([false, true, true])
-  next.click()
-  await settled()
-  expect(carousel.value).toBe(1)
-  expect([...carousel.children].map((slide) => slide.inert)).toEqual([true, false, true])
-  carousel.value = 2
-  await settled()
-  expect(next.textContent).toBe('Done')
-  carousel.value = 0
 })
 ```
 

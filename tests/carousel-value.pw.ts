@@ -205,3 +205,49 @@ test('its titles are in the language of the app, and change with it', async ({
     .poll(titles)
     .toEqual(['diapositive suivante', 'diapositives', 'élément 1'])
 })
+
+// A doc author has the page's own tests running, and one of them turned the tour's pages as it
+// loaded (the owner's checklist, 2027-01-02).
+test('the docs page’s tour does not move as it loads', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('tosijs-ui-tests-enabled', 'true')
+    const seen: number[] = ((window as any).seen = [])
+    const look = () => {
+      const tour = document.querySelector('.tour tosi-carousel')
+      if (tour?.children[0]) {
+        seen.push(
+          tour.children[0].getBoundingClientRect().left -
+            tour.getBoundingClientRect().left
+        )
+      }
+      requestAnimationFrame(look)
+    }
+    look()
+  })
+  await page.goto('/carousel/')
+  await page.locator('.tour .next').waitFor()
+  await page.waitForTimeout(2500)
+  const seen: number[] = await page.evaluate(() => (window as any).seen)
+  expect(seen.length).toBeGreaterThan(20)
+  // A few pixels are the page's font arriving.
+  expect(Math.max(...seen) - Math.min(...seen)).toBeLessThan(10)
+})
+
+test('the docs page’s tour: Next, Next, Done, and it is gone', async ({
+  page,
+}) => {
+  await page.goto('/carousel/')
+  const next = page.locator('.tour .next')
+  const inReach = () =>
+    page
+      .locator('.tour tosi-carousel')
+      .evaluate((tour) =>
+        [...tour.children].map((slide) => !(slide as HTMLElement).inert)
+      )
+  for (const [i, label] of ['Next', 'Next', 'Done'].entries()) {
+    await expect(next).toHaveText(label)
+    await expect.poll(inReach).toEqual([0, 1, 2].map((n) => n === i))
+    await next.click()
+  }
+  await expect(page.locator('.tour')).toBeHidden()
+})
