@@ -4,7 +4,7 @@ The page, https://ui.tosijs.net/component/, is 25 kB of markdown. Each section i
 
 - [example](example.md) (under 1 kB)
   - [How examples run: one shared page (read this)](how-examples-run-one-shared-page-read-this.md) (2 kB)
-  - [Source dialects: `js` and `ts`](source-dialects-js-and-ts.md) (under 1 kB)
+  - [Source dialects: `js` and `ts`](source-dialects-js-and-ts.md) (1 kB)
   - [The console](the-console.md) (5 kB)
   - [Opening with the code showing](opening-with-the-code-showing.md) (4 kB)
   - [Adding a dialect](adding-a-dialect.md) (6 kB)

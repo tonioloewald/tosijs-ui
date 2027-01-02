@@ -515,6 +515,7 @@ it at each release, so the change reads release over release rather than since w
 | field           | default | purpose                                                                                                   |
 | --------------- | ------- | --------------------------------------------------------------------------------------------------------- |
 | `checkExamples` | `true`  | transpile every executable example at build time, and check its names and types; `{ contextKeys: [...] }` extends the resolvable imports, `{ types: false }` leaves the names and types out |
+| `checkBoxes`    | `true`  | on a full build, warn where code or an example uses a tosijs box as if it were its value (`if (app.flag)`); examples only while their types are checked |
 
 Every ` ```js ` / ` ```ts ` / ` ```test ` block is compiled during the build, on
 every page, so a syntax error or a bad import is caught once rather than when a reader opens
@@ -565,6 +566,21 @@ it is done, or takes more than 5 minutes.
   `.d.ts` file your `tsconfig.json` includes.
 - `checkExamples: { types: false }` turns it off. Without `typescript` in the project the build
   says that nothing was checked.
+
+**A tosijs box used as if it were its value** is a mistake `tsc` can't see: `if (app.flag)` is always
+true, because a box is an object. If your project has tosijs 1.12 or newer, a full build looks for
+them in the code your `tsconfig.json` includes, and in the examples, those you only show among
+them. It says what to write instead:
+
+```
+⚠️  1 tosijs box(es) used as if they were values:
+
+  src/app.ts:12 `app.flag` is a box, and a box is always truthy. Test its value: `app.flag.value`
+```
+
+It is a warning, under `strict` too, and `checkBoxes: false` turns it off. It can't look with
+`typescript` 7, which has no API for it, and says so. [tosijs has the same check for
+ESLint](https://tosijs.net/eslint/).
 
 What the root of tosijs-ui leaves out is imported from its part, as in an app:
 `import { tosiQr } from 'tosijs-ui/qr'`. On the page that is the copy the page already has: every
@@ -1020,7 +1036,10 @@ watchChecklist()
 `checklistHandler` answers `GET /__checklist` and `POST /__checklist/answer`, and returns `null`
 for any other path. `endpoint` moves both, and `watchChecklist({ endpoint })` must name the same
 path. `admit` returns `true`, `false` (a 403) or a `Response` to send instead. There is no
-default: the list is shown to everyone it admits, and what they send is written to disk. Answers
+default: the list is shown to everyone it admits, and what they send is written to disk. For a
+server that only you use, on this machine and over plain `http:`, give it `loopbackHost`, from the same
+import. `() => true` is not safe there, even on 127.0.0.1: another site can have its name lead to your
+machine, and its pages could then read the list and answer it. Answers
 must be `application/json`, which a cross-site form cannot send without a preflight. For Vite,
 wrap the handler in a dev-server middleware that converts Node's request to a `Request`.
 

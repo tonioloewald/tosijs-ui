@@ -62,6 +62,7 @@ says `color-scheme: dark`, so that scrollbars, date pickers, and fields that not
   color: var(--sample-text);
   border-radius: 8px;
   display: flex;
+  flex-wrap: wrap;
   gap: 12px;
   align-items: center;
   transition: all 0.3s;
@@ -76,6 +77,9 @@ says `color-scheme: dark`, so that scrollbars, date pickers, and fields that not
 }
 .preview .theme-sample input {
   all: revert;
+  flex: none;
+  font: inherit;
+  padding: 10px;
 }
 ```
 ```js

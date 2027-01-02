@@ -93,6 +93,8 @@ export declare function rewriteImports(code: string, contextKeys: string[], reso
 export declare function executeCode(code: string, context: ExampleContext, transform: TransformFn): Promise<void>;
 export declare const TYPESCRIPT_VERSION = "5.9.3";
 export declare const TYPESCRIPT_URL = "https://esm.sh/typescript@5.9.3";
+export declare const SUCRASE_VERSION = "3.35.1";
+export declare const SUCRASE_URL = "https://esm.sh/sucrase@3.35.1?bundle";
 /** The part of TypeScript this uses. */
 interface TypeScript {
     transpileModule(code: string, options: {
@@ -114,11 +116,25 @@ interface TypeScript {
         ESNext: number;
     };
 }
-/** @internal For TESTS: a compiler in place of the one from the CDN. */
-export declare function setTypeScriptForTests(stand?: TypeScript): void;
+/** And of sucrase. */
+interface Sucrase {
+    transform(code: string, options: {
+        transforms: ['typescript'];
+        disableESTransforms: true;
+    }): {
+        code: string;
+    };
+}
+/** @internal For TESTS: compilers in place of the ones from the CDN. */
+export declare function setCompilersForTests(stand?: {
+    typescript: TypeScript;
+    sucrase: Sucrase;
+}): void;
+/** An edit is coming: fetch what will compile it. If that fails, the compile will say so. */
+export declare function prepareTransform(dialect: Dialect): void;
 /**
  * What turns a built-in dialect's source into JavaScript: `js` is it already, and `ts` has its
- * types taken off by TypeScript, which is loaded when the first one is compiled.
+ * types taken off by a compiler that is loaded when the first one is compiled.
  */
 export declare function loadTransform(dialect?: Dialect): Promise<TransformFn>;
 export {};

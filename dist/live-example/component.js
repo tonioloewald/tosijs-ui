@@ -73,7 +73,8 @@ runs:
 
 - **`js`** — plain JavaScript, run as-is.
 - **`ts`** — TypeScript. The build compiles it, so a reader's page runs JavaScript and loads no
-  compiler. TypeScript itself is loaded when somebody edits the example or uses its console.
+  compiler. One is loaded when somebody starts to edit the example or uses its console: a small one, and
+  TypeScript itself for code that it can't take.
 
 Any other language is one that the site brings itself: [Adding a dialect](#adding-a-dialect).
 
@@ -571,7 +572,7 @@ import { prefersReducedMotion } from '../reduced-motion.js';
 import { popFloat } from '../pop-float.js';
 import { createExampleConsole, exampleConsoleEnabled, formatConsoleArgs, formatConsoleValue, } from './example-console.js';
 import { dialectDocs, dialectTransform, getDialect, isBuiltInDialect, showDialectResult, } from './dialects.js';
-import { loadTransform, rewriteImports, contextVarName, contextParamNames, AsyncFunction, } from './code-transform.js';
+import { loadTransform, prepareTransform, rewriteImports, contextVarName, contextParamNames, AsyncFunction, } from './code-transform.js';
 import { STORAGE_KEY, createRemoteKey, RemoteSyncManager, openEditorWindow, randomId, } from './remote-sync.js';
 import { executeInline, executeInIframe } from './execution.js';
 import { insertExamples, examplePolicy, siteExampleTabs, siteExampleView, } from './insert-examples.js';
@@ -879,10 +880,35 @@ export class LiveExample extends withAttributes({
     // Stops a `run` dialect's previous run when the example re-runs or leaves the page.
     runAbort;
     /**
-     * How long a `run` dialect's run must take before its spinner appears, in ms. A faster run
-     * never shows one, so a quick example doesn't flash.
+     * How long a compile, or a `run` dialect's run, must take before the spinner appears, in ms. A
+     * faster one never shows it, so a quick example doesn't flash.
      */
     static runningDelayMs = 250;
+    /*
+    A slow run (a network call, an LLM) is an empty box until it resolves, which reads as broken
+    (tjs-lang, #184), and an edit that waits for its compiler looked as if nothing had happened
+    (#6466). So show a spinner, until what this returns is called or a newer run takes over.
+    */
+    showRunningSoon(run) {
+        const soon = setTimeout(() => {
+            if (run.signal.aborted || !this.hydrated)
+                return;
+            const running = this.parts.running;
+            running.classList.toggle('still', prefersReducedMotion());
+            running.hidden = false;
+        }, LiveExample.runningDelayMs);
+        return () => {
+            clearTimeout(soon);
+            // only if no newer run has taken over the spinner
+            if (this.runAbort === run && this.hydrated)
+                this.parts.running.hidden = true;
+        };
+    }
+    // Somebody is in the code or the console, so what they write will want compiling.
+    prepareToCompile = () => {
+        if (isBuiltInDialect(this.dialect))
+            prepareTransform(this.dialect.toLowerCase());
+    };
     // ── The Console tab ─────────────────────────────────────────────────────────
     // What the current run logged, kept whether or not the code panel is open (the tab renders
     // it when built), and a REPL evaluated in the example's scope. Lines are capped: an example
@@ -2113,7 +2139,7 @@ export class LiveExample extends withAttributes({
             part: 'testsCheckbox',
             onChange: this.handleTestsToggle,
         }), icons.check())), 
-        // Shown while a `run` dialect's run is pending (see refresh()).
+        // Shown while a compile or a `run` dialect's run is pending (showRunningSoon).
         div({
             part: 'running',
             role: 'status',
@@ -2138,6 +2164,7 @@ export class LiveExample extends withAttributes({
             class: 'code-editors',
             part: 'codeEditors',
             onKeydown: this.handleShortcuts,
+            onFocusin: this.prepareToCompile,
             hidden: true,
         }),
         tosiSlot({ part: 'sources', hidden: true }),
@@ -2838,13 +2865,24 @@ export class LiveExample extends withAttributes({
             this.compiledJsSource === this.js
             ? this.compiledJs
             : undefined;
-        const transform = bake === undefined && !runner && !module
-            ? await dialectTransform(this.dialect, this.options)
+        const compiles = this.dialect !== 'js' && !runner && (bake !== undefined || !module);
+        const compiledNow = compiles && bake === undefined
+            ? this.showRunningSoon(runAbort)
             : undefined;
+        let transform;
+        if (bake === undefined && !runner && !module) {
+            try {
+                transform = await dialectTransform(this.dialect, this.options);
+            }
+            catch (error) {
+                compiledNow?.();
+                throw error;
+            }
+        }
         const { example, style: styleEl, exampleWidgets } = this.parts;
         // Compile it, for the read-only JS tab, the source's own tests, and the run below.
         let compiled;
-        if (this.dialect !== 'js' && !runner && (bake !== undefined || !module)) {
+        if (compiles) {
             const { js } = this;
             try {
                 compiled =
@@ -2861,6 +2899,9 @@ export class LiveExample extends withAttributes({
                     return;
                 // The run below meets it too, and reports it.
                 this.lastGeneratedJs = `// transpile error:\n// ${error.message}`;
+            }
+            finally {
+                compiledNow?.();
             }
             if (this.jsOutEditor)
                 this.jsOutEditor.value = this.lastGeneratedJs;
@@ -2936,18 +2977,7 @@ export class LiveExample extends withAttributes({
         }
         if (runner && preview) {
             const target = preview;
-            /*
-            A slow run (a network call, an LLM) is an empty box until it resolves, which reads as
-            broken (tjs-lang, #184). So show a spinner — after a beat, so a fast run never flashes
-            it — until it resolves or a re-run supersedes it.
-            */
-            const running = this.parts.running;
-            const showRunning = setTimeout(() => {
-                if (runAbort.signal.aborted)
-                    return;
-                running.classList.toggle('still', prefersReducedMotion());
-                running.hidden = false;
-            }, LiveExample.runningDelayMs);
+            const ran = this.showRunningSoon(runAbort);
             try {
                 const result = await runner(this.js, {
                     preview: target,
@@ -2966,10 +2996,7 @@ export class LiveExample extends withAttributes({
                     onError(error);
             }
             finally {
-                clearTimeout(showRunning);
-                // only if no newer run has taken over the spinner
-                if (this.runAbort === runAbort)
-                    running.hidden = true;
+                ran();
             }
         }
         /*

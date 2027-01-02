@@ -9,6 +9,17 @@ send to disk, so there is no default that could leave them open by accident.
 import { checklistResults, MAX_ANSWER_BYTES, parseAnswerBody, saveChecklistAnswer, } from './checklist-store.js';
 import { isSameOriginRequest } from './dev-auth.js';
 import { readBodyCapped } from './read-body.js';
+/**
+ * For `admit`, on a server for this machine only: was it asked for by this machine's own name?
+ *
+ * Listening on 127.0.0.1 is not enough over plain http. Another site can have its name lead to your
+ * machine, and its pages are then your server's own origin, as far as the browser can tell. Over
+ * https the certificate doesn't have that name, and the browser refuses.
+ */
+export function loopbackHost(request) {
+    const host = request.headers.get('host') ?? new URL(request.url).host;
+    return /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(host);
+}
 const NO_STORE = { 'Cache-Control': 'no-store' };
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
     status,

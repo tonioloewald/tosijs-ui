@@ -73,7 +73,8 @@ runs:
 
 - **`js`** — plain JavaScript, run as-is.
 - **`ts`** — TypeScript. The build compiles it, so a reader's page runs JavaScript and loads no
-  compiler. TypeScript itself is loaded when somebody edits the example or uses its console.
+  compiler. One is loaded when somebody starts to edit the example or uses its console: a small one, and
+  TypeScript itself for code that it can't take.
 
 Any other language is one that the site brings itself: [Adding a dialect](#adding-a-dialect).
 
@@ -582,9 +583,11 @@ import { popFloat } from '../pop-float.js'
 import type { TosiFloat } from '../float.js'
 
 import {
+  Dialect,
   ExampleContext,
   ExampleParts,
   InlineTestResults,
+  TransformFn,
   TransformResult,
 } from './types.js'
 import {
@@ -602,6 +605,7 @@ import {
 } from './dialects.js'
 import {
   loadTransform,
+  prepareTransform,
   rewriteImports,
   contextVarName,
   contextParamNames,
@@ -1010,10 +1014,36 @@ export class LiveExample extends withAttributes({
   private runAbort?: AbortController
 
   /**
-   * How long a `run` dialect's run must take before its spinner appears, in ms. A faster run
-   * never shows one, so a quick example doesn't flash.
+   * How long a compile, or a `run` dialect's run, must take before the spinner appears, in ms. A
+   * faster one never shows it, so a quick example doesn't flash.
    */
   static runningDelayMs = 250
+
+  /*
+  A slow run (a network call, an LLM) is an empty box until it resolves, which reads as broken
+  (tjs-lang, #184), and an edit that waits for its compiler looked as if nothing had happened
+  (#6466). So show a spinner, until what this returns is called or a newer run takes over.
+  */
+  private showRunningSoon(run: AbortController): () => void {
+    const soon = setTimeout(() => {
+      if (run.signal.aborted || !this.hydrated) return
+      const running = this.parts.running as HTMLElement
+      running.classList.toggle('still', prefersReducedMotion())
+      running.hidden = false
+    }, LiveExample.runningDelayMs)
+    return () => {
+      clearTimeout(soon)
+      // only if no newer run has taken over the spinner
+      if (this.runAbort === run && this.hydrated)
+        (this.parts.running as HTMLElement).hidden = true
+    }
+  }
+
+  // Somebody is in the code or the console, so what they write will want compiling.
+  private prepareToCompile = (): void => {
+    if (isBuiltInDialect(this.dialect))
+      prepareTransform(this.dialect.toLowerCase() as Dialect)
+  }
 
   // ── The Console tab ─────────────────────────────────────────────────────────
   // What the current run logged, kept whether or not the code panel is open (the tab renders
@@ -2432,7 +2462,7 @@ export class LiveExample extends withAttributes({
           icons.check()
         )
       ),
-      // Shown while a `run` dialect's run is pending (see refresh()).
+      // Shown while a compile or a `run` dialect's run is pending (showRunningSoon).
       div({
         part: 'running',
         role: 'status',
@@ -2458,6 +2488,7 @@ export class LiveExample extends withAttributes({
       class: 'code-editors',
       part: 'codeEditors',
       onKeydown: this.handleShortcuts,
+      onFocusin: this.prepareToCompile,
       hidden: true,
     }),
     tosiSlot({ part: 'sources', hidden: true }),
@@ -3243,15 +3274,26 @@ export class LiveExample extends withAttributes({
       this.compiledJsSource === this.js
         ? this.compiledJs
         : undefined
-    const transform =
-      bake === undefined && !runner && !module
-        ? await dialectTransform(this.dialect, this.options)
+    const compiles =
+      this.dialect !== 'js' && !runner && (bake !== undefined || !module)
+    const compiledNow =
+      compiles && bake === undefined
+        ? this.showRunningSoon(runAbort)
         : undefined
+    let transform: TransformFn | undefined
+    if (bake === undefined && !runner && !module) {
+      try {
+        transform = await dialectTransform(this.dialect, this.options)
+      } catch (error) {
+        compiledNow?.()
+        throw error
+      }
+    }
     const { example, style: styleEl, exampleWidgets } = this.parts
 
     // Compile it, for the read-only JS tab, the source's own tests, and the run below.
     let compiled: TransformResult | undefined
-    if (this.dialect !== 'js' && !runner && (bake !== undefined || !module)) {
+    if (compiles) {
       const { js } = this
       try {
         compiled =
@@ -3265,6 +3307,8 @@ export class LiveExample extends withAttributes({
         if (aborted()) return
         // The run below meets it too, and reports it.
         this.lastGeneratedJs = `// transpile error:\n// ${(error as Error).message}`
+      } finally {
+        compiledNow?.()
       }
       if (this.jsOutEditor) this.jsOutEditor.value = this.lastGeneratedJs
       if (compiled && bake === undefined) {
@@ -3341,17 +3385,7 @@ export class LiveExample extends withAttributes({
 
     if (runner && preview) {
       const target = preview
-      /*
-      A slow run (a network call, an LLM) is an empty box until it resolves, which reads as
-      broken (tjs-lang, #184). So show a spinner — after a beat, so a fast run never flashes
-      it — until it resolves or a re-run supersedes it.
-      */
-      const running = this.parts.running as HTMLElement
-      const showRunning = setTimeout(() => {
-        if (runAbort.signal.aborted) return
-        running.classList.toggle('still', prefersReducedMotion())
-        running.hidden = false
-      }, LiveExample.runningDelayMs)
+      const ran = this.showRunningSoon(runAbort)
       try {
         const result = await runner(this.js, {
           preview: target,
@@ -3367,9 +3401,7 @@ export class LiveExample extends withAttributes({
         // A run superseded by a newer one is not a failure of the newer one.
         if (!runAbort.signal.aborted) onError(error as Error)
       } finally {
-        clearTimeout(showRunning)
-        // only if no newer run has taken over the spinner
-        if (this.runAbort === runAbort) running.hidden = true
+        ran()
       }
     }
 

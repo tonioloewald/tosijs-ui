@@ -459,17 +459,24 @@ export async function executeCode(
 }
 
 /*
-The TypeScript compiler a `ts` example is compiled with in the browser. The build has compiled the
-one the author wrote (check-examples.ts), so this is for one a reader has edited, and for the
-console.
+What compiles a `ts` example in the browser. The build has compiled the one the author wrote
+(check-examples.ts), so this is for one a reader has edited, and for the console.
 
-An exact version, the one this repo type-checks with (`typescript` devDep), so that "which compiler
-ran in a reader's browser" has an answer. **Bump the two together** (within TypeScript 5 or 6: from
-7 the package has no compiler to import). From esm.sh, which tjs-lang measured as the only CDN that
-reliably serves typescript as a module: jsDelivr's `+esm` times out on its 10 MB of CommonJS.
+There are two. sucrase is 56 kB gzipped and takes nearly everything. TypeScript is 1 MB, which on a
+phone was a long wait with nothing to see (#6466), so it is asked only where sucrase won't do: code
+it refuses, which makes the error TypeScript's own; a `namespace`, which it drops in silence; an
+`enum`, whose strings it may take for numbers; and where a type was all that kept two lines apart.
+
+Exact versions, so that "which compiler ran in a reader's browser" has an answer, and the ones this
+repo has (dev deps), so that the tests are about them. **Bump each with its dev dep** (TypeScript
+within 5 or 6: from 7 the package has no compiler to import). From esm.sh, which tjs-lang measured
+as the only CDN that reliably serves typescript as a module: jsDelivr's `+esm` times out on its
+10 MB of CommonJS.
 */
 export const TYPESCRIPT_VERSION = '5.9.3'
 export const TYPESCRIPT_URL = `https://esm.sh/typescript@${TYPESCRIPT_VERSION}`
+export const SUCRASE_VERSION = '3.35.1'
+export const SUCRASE_URL = `https://esm.sh/sucrase@${SUCRASE_VERSION}?bundle`
 
 /** The part of TypeScript this uses. */
 interface TypeScript {
@@ -487,30 +494,112 @@ interface TypeScript {
   ScriptTarget: { ESNext: number }
 }
 
-let typeScriptOnce: Promise<TypeScript> | undefined
-/** @internal For TESTS: a compiler in place of the one from the CDN. */
-export function setTypeScriptForTests(stand?: TypeScript): void {
-  typeScriptOnce = stand && Promise.resolve(stand)
+/** And of sucrase. */
+interface Sucrase {
+  transform(
+    code: string,
+    options: { transforms: ['typescript']; disableESTransforms: true }
+  ): { code: string }
 }
-const loadTypeScript = (): Promise<TypeScript> =>
-  (typeScriptOnce ??= import(
-    // a variable, so that a bundler leaves it to the browser
-    /* webpackIgnore: true */ /* @vite-ignore */ TYPESCRIPT_URL
-  ).then(
-    (m) => (m.transpileModule ? m : m.default) as TypeScript,
-    (cause) => {
-      // Not remembered: the next edit may find the network back.
-      typeScriptOnce = undefined
-      throw new Error(
-        `TypeScript could not be loaded from ${TYPESCRIPT_URL}, so this example can't be compiled here.`,
-        { cause }
-      )
-    }
-  ))
 
-/** TypeScript's own answer: the types go, and nothing else changes. */
-async function compileTypeScript(code: string): Promise<TransformResult> {
-  const ts = await loadTypeScript()
+/** A compiler that is fetched once, by the first who asks. */
+class Fetched<T extends object> {
+  private once?: Promise<T>
+
+  constructor(
+    private readonly url: string,
+    private readonly has: keyof T
+  ) {}
+
+  /** For TESTS: `stand` in place of the one from the CDN. */
+  set(stand?: T): void {
+    this.once = stand && Promise.resolve(stand)
+  }
+
+  get(): Promise<T> {
+    return (this.once ??= import(
+      // not a literal, so that a bundler leaves it to the browser
+      /* webpackIgnore: true */ /* @vite-ignore */ this.url
+    ).then(
+      (m) => (this.has in m ? m : m.default) as T,
+      (cause) => {
+        // Not remembered: the next edit may find the network back.
+        this.once = undefined
+        throw new Error(
+          `The TypeScript compiler could not be loaded from ${this.url}, so this example can't be compiled here.`,
+          { cause }
+        )
+      }
+    ))
+  }
+}
+const typeScript = new Fetched<TypeScript>(TYPESCRIPT_URL, 'transpileModule')
+const sucrase = new Fetched<Sucrase>(SUCRASE_URL, 'transform')
+
+/** @internal For TESTS: compilers in place of the ones from the CDN. */
+export function setCompilersForTests(stand?: {
+  typescript: TypeScript
+  sucrase: Sucrase
+}): void {
+  typeScript.set(stand?.typescript)
+  sucrase.set(stand?.sucrase)
+}
+
+/*
+Whether `js`, which is `source` with the types cut out of it, may have a statement that runs on into
+the next line. `type A = B` between `const a = f` and `(g)()` ends the first of them, and once it is
+gone they are a call. TypeScript puts in the semicolon, and sucrase doesn't.
+
+It answers yes too often, and that only costs time: TypeScript is asked.
+*/
+function mayRunOn(source: string, js: string): boolean {
+  const before = source.split('\n').map((line) => line.trim())
+  const after = js.split('\n').map((line) => line.trim())
+  if (before.length !== after.length) return true
+  let last = -1
+  for (const [i, line] of after.entries()) {
+    // Nothing, or a comment.
+    if (/^(?:$|\/[/*]|\*(?:$|[\s/]))/.test(line)) continue
+    if (last >= 0) {
+      const end = after[last].match(/[\w$]+$|.$/)![0]
+      const cutBetween =
+        before[i][0] !== line[0] ||
+        before
+          .slice(last + 1, i)
+          .some((gone, n) => gone !== after[last + 1 + n]) ||
+        !before[last].endsWith(end) ||
+        // `x as x` ends as it did
+        (before[last] !== after[last] &&
+          /\b(?:as|satisfies)\b/.test(before[last]))
+      if (
+        cutBetween &&
+        (/^[([`/+*-]/.test(line) || /^(?:return|throw|yield)$/.test(end))
+      )
+        return true
+    }
+    last = i
+  }
+  return false
+}
+
+/** What sucrase makes of it, or undefined where it won't do. */
+async function compileQuickly(code: string): Promise<string | undefined> {
+  // One in a comment or a string only means that TypeScript is asked.
+  if (/\b(?:enum|namespace|module)\s[^=;'"`()]*\{/.test(code)) return undefined
+  const { transform } = await sucrase.get()
+  try {
+    const js = transform(code, {
+      transforms: ['typescript'],
+      disableESTransforms: true,
+    }).code
+    return mayRunOn(code, js) ? undefined : js
+  } catch {
+    return undefined
+  }
+}
+
+async function compileFully(code: string): Promise<string> {
+  const ts = await typeScript.get()
   const { outputText, diagnostics = [] } = ts.transpileModule(code, {
     compilerOptions: {
       module: ts.ModuleKind.ESNext,
@@ -526,13 +615,25 @@ async function compileTypeScript(code: string): Promise<TransformResult> {
         `(line ${code.slice(0, start).split('\n').length})`
     )
   }
-  const js = await withoutExports(outputText)
+  return outputText
+}
+
+/** The types go, and nothing else changes. */
+async function compileTypeScript(code: string): Promise<TransformResult> {
+  const js = await withoutExports(
+    (await compileQuickly(code)) ?? (await compileFully(code))
+  )
   return { code: js, prelude: '', body: js }
+}
+
+/** An edit is coming: fetch what will compile it. If that fails, the compile will say so. */
+export function prepareTransform(dialect: Dialect): void {
+  if (dialect === 'ts') sucrase.get().catch(() => {})
 }
 
 /**
  * What turns a built-in dialect's source into JavaScript: `js` is it already, and `ts` has its
- * types taken off by TypeScript, which is loaded when the first one is compiled.
+ * types taken off by a compiler that is loaded when the first one is compiled.
  */
 export async function loadTransform(
   dialect: Dialect = 'js'

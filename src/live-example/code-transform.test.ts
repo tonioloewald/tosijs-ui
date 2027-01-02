@@ -1,4 +1,5 @@
 import typescript from 'typescript'
+import * as sucrase from 'sucrase'
 import { test, expect, describe } from 'bun:test'
 import * as path from 'path'
 import {
@@ -8,9 +9,11 @@ import {
   executeCode,
   AsyncFunction,
   loadTransform,
-  setTypeScriptForTests,
+  setCompilersForTests,
   TYPESCRIPT_VERSION,
   TYPESCRIPT_URL,
+  SUCRASE_VERSION,
+  SUCRASE_URL,
 } from './code-transform.js'
 import { importUrl } from './import-url.js'
 
@@ -259,58 +262,187 @@ describe('rewriteImports → import-resolver (non-context imports)', () => {
 })
 
 /*
-What an edited `ts` example is compiled with must be what this repo type-checks with (the 1.14.0
-review's F10a), and exact.
+What an edited `ts` example is compiled with must be what this repo has, and so what the tests below
+are about (the 1.14.0 review's F10a), and exact.
 
-`typescript` is a CARET dev dep here, so the assertion is against the
-INSTALLED version — a `bun update` moving 5.9.3 → 5.9.4 must fail this, not slip past a range
-check that would call `^5.9.3` satisfied.
+`typescript` is a CARET dev dep here, so the assertion is against the INSTALLED version: a
+`bun update` moving 5.9.3 → 5.9.4 must fail this, not slip past a range check that would call
+`^5.9.3` satisfied.
 */
-test('F10a: the TypeScript pin matches the installed compiler, and is exact', async () => {
-  const installed = (
-    await Bun.file(
-      `${import.meta.dir}/../../node_modules/typescript/package.json`
-    ).json()
-  ).version
-  expect(
-    TYPESCRIPT_VERSION,
-    `live \`ts\` examples load typescript@${TYPESCRIPT_VERSION}; this repo type-checks with ${installed}`
-  ).toBe(installed)
-  expect(TYPESCRIPT_URL).toBe(`https://esm.sh/typescript@${installed}`)
-  expect(
-    TYPESCRIPT_URL,
-    'a range or tag here defeats the point of pinning'
-  ).toMatch(/@\d+\.\d+\.\d+$/)
-})
+test.each([
+  ['typescript', TYPESCRIPT_VERSION, TYPESCRIPT_URL, ''],
+  ['sucrase', SUCRASE_VERSION, SUCRASE_URL, '?bundle'],
+])(
+  'F10a: the %s pin matches the installed one, and is exact',
+  async (name, version, url, rest) => {
+    const installed = (
+      await Bun.file(
+        `${import.meta.dir}/../../node_modules/${name}/package.json`
+      ).json()
+    ).version
+    expect(
+      version,
+      `live \`ts\` examples load ${name}@${version}; this repo has ${installed}`
+    ).toBe(installed)
+    expect(url).toBe(`https://esm.sh/${name}@${installed}${rest}`)
+    expect(version, 'a range or tag defeats the point of pinning').toMatch(
+      /^\d+\.\d+\.\d+$/
+    )
+  }
+)
 
-// #5972: TypeScript alone, and not by way of tjs-lang.
+// #5972: TypeScript alone, and not by way of tjs-lang. #6466: the small compiler first.
 describe("loadTransform('ts')", () => {
+  /** What it became, and which compilers were asked. */
   const compile = async (code: string) => {
-    setTypeScriptForTests(typescript as any)
+    const asked: string[] = []
+    setCompilersForTests({
+      typescript: {
+        ...(typescript as any),
+        transpileModule: (...args: [any, any]) => {
+          asked.push('typescript')
+          return typescript.transpileModule(...args)
+        },
+      },
+      sucrase: {
+        transform: (...args) => {
+          asked.push('sucrase')
+          return sucrase.transform(...args)
+        },
+      },
+    })
     try {
-      return await (
-        await loadTransform('ts')
-      )(code)
+      return { ...(await (await loadTransform('ts'))(code)), asked }
     } finally {
-      setTypeScriptForTests()
+      setCompilersForTests()
     }
   }
 
   test('the types go, and nothing else changes', async () => {
-    const { code, body, prelude } = await compile(
-      `enum Size { small, large }\ninterface A { x: number }\nexport const a = ({ x }: A): boolean => x == ('1' as any)\nnew Map<string, Size>()`
+    const { code, body, prelude, asked } = await compile(
+      `interface A { x: number }\ninterface Size {}\nexport const a = ({ x }: A): boolean => x == ('1' as any)\nnew Map<string, Size>()`
     )
     expect(code).toContain('const a = ({ x }) => x == ')
     expect(code).toContain('new Map()')
     expect(code).not.toContain('export')
     // The console evaluates and shows this as what a line became.
     expect([prelude, body]).toEqual(['', code])
+    expect(asked, 'TypeScript is 1 MB: not for this').toEqual(['sucrase'])
+  })
+
+  test('an error stays on its line', async () => {
+    const source = `interface A {\n  x: number\n}\n\nconst a: A = { x: 1 }\nthrow a`
+    const { code } = await compile(source)
+    expect(code.split('\n').findIndex((l) => l.includes('throw'))).toBe(5)
   })
 
   test('what isn’t TypeScript says so, with its line', async () => {
     await expect(compile(`const a = 1\nconst b: = 2`)).rejects.toThrow(
       'Type expected. (line 2)'
     )
+  })
+
+  test('TypeScript is asked where the small one won’t do', async () => {
+    const run = (code: string) => new Function(`${code}\nreturn a`)()
+    for (const [source, value] of [
+      // Left out without a word, and then N isn't defined.
+      ['namespace N { export const b: number = 2 }\nconst a = N.b', 2],
+      ['namespace Größe { export const b = 3 }\nconst a = Größe.b', 3],
+      ['namespace N /* x */ {\n  export const b = 4\n}\nconst a = N.b', 4],
+      // Some of its strings taken for numbers, which are listed twice.
+      [`enum E { x = 'a', y = x }\nconst a = Object.keys(E).join()`, 'x,y'],
+      // Refused, though it is right.
+      ['const c: number = 1\nconst a = true ? (c) : d => d', 1],
+    ] as const) {
+      const { code, asked } = await compile(source)
+      expect(run(code), source).toBe(value)
+      expect(asked.at(-1), source).toBe('typescript')
+    }
+  })
+
+  test('a type that kept two statements apart still does', async () => {
+    // Without semicolons, as Prettier can write it. Joined, each of these is a call or an index.
+    const before = `const f = Object.assign(() => [0], { 0: 'joined' }), out: any = [1]\n`
+    for (const between of [
+      'let a = f\ntype R = { id: number }\n;(out as any).push(1)',
+      'let a = f\ntype R = { id: number }\n(out as any).push(1)',
+      'let a = f\ninterface X {}\n[1].forEach(() => {})',
+      'let a = f\ndeclare const z: number\n;[1].forEach(() => {})',
+      'let a = f as any\n;(out as any).push(1)',
+      'let a = f as any\n(out as any).push(1)',
+      'let a = f!\n\n// a remark\n;[1].forEach(() => {})',
+      'let a = f satisfies object\n[1].forEach(() => {})',
+      'let a = f as any // that one\n// a remark\n(out as any).push(1)',
+      'class A { x = 1\ndeclare y: number\n*z() {} }\nlet a = new A().x',
+    ]) {
+      const source = before + between
+      const { code } = await compile(source)
+      const { outputText } = typescript.transpileModule(source, {
+        compilerOptions: { module: 99, target: 99 },
+      })
+      const run = (js: string) => {
+        try {
+          return typeof new Function(`${js}\nreturn a`)()
+        } catch (error) {
+          return String(error)
+        }
+      }
+      expect(run(code), source).toBe(run(outputText))
+    }
+    const { code } = await compile(
+      `interface P { a: number }\nfunction g() {\n  return <\n    P\n  >{ a: 1 }\n}\nconst a = g()`
+    )
+    expect(new Function(`${code}\nreturn a`)()).toEqual({ a: 1 })
+  })
+
+  test('and it isn’t asked for the sake of a line that only begins like that', async () => {
+    for (const source of [
+      `const a: number[][] = [\n  [1, 2],\n  [3, 4],\n]`,
+      `interface A { x: number }\nconst a = f(\n  (x: A): number => x.x,\n  [1]\n)`,
+      `type T = string\nconst a: T = b\n  ? 'c'\n  : 'd'\n;(a)`,
+      `const t: string =\n  \`a \${b}\`\nfoo(t as string)\nbar()`,
+    ])
+      expect((await compile(source)).asked, source).toEqual(['sucrase'])
+  })
+
+  test('a constructor’s parameters are still properties', async () => {
+    const { code } = await compile(
+      `class C { constructor(private readonly p: number, public q = 'x') {} }`
+    )
+    expect(new Function(`${code}\nreturn { ...new C(1) }`)()).toEqual({
+      p: 1,
+      q: 'x',
+    })
+  })
+
+  test('and both agree on what people write', async () => {
+    const plain = (code: string) =>
+      typescript
+        .transpileModule(code, {
+          compilerOptions: { module: 99, target: 99, removeComments: true },
+        })
+        .outputText.replace('export {};', '')
+        .replace(/\s+/g, ' ')
+        .replace(/\{ ;/g, '{') // where a declaration was
+        .trim()
+    for (const source of [
+      `import { Foo, bar } from 'x'\nconst a: Foo = bar`,
+      `import type { Foo } from 'x'\nexport type { Bar } from 'y'`,
+      `class A<T extends B = C> extends D<T> implements E { static #p?: T; [k: string]: any; override m<U>(): void {} }`,
+      `abstract class D { abstract z(): void; declare w: string; x?: string = 'x' }`,
+      `const f = async <T,>(a: T, ...r: string[]): Promise<T> => a`,
+      `function over(a: string): void\nfunction over(a: any) { return a }`,
+      `const is = (a: unknown): a is string => typeof a === 'string'`,
+      `const r = a < b && c > (d); const s = { n: 1 } satisfies P`,
+      `a?.b!.c![0]!(); let x!: number; for (const y of z as number[]) {}`,
+      `function g(this: Window) { return this }\ndeclare global { interface Window { a: 1 } }`,
+      `const t = /<T>/.test(\`a \${b as string} <T>\`); const type = 2; const u = <number>b`,
+      `class A { @log x = 1; accessor y: number = 1; get z(): number { return 1 } }`,
+    ]) {
+      const { code, asked } = await compile(source)
+      expect(asked, source).toEqual(['sucrase'])
+      expect(plain(code), source).toBe(plain(source))
+    }
   })
 })
 

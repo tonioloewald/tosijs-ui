@@ -57,8 +57,9 @@ export const liveExampleStyleSpec = {
         right: '0',
         margin: '0 !important',
     },
+    // Under 100, where canvas-confetti draws: what an example adds to the page belongs in front of it.
     '.-maximize': {
-        zIndex: 101,
+        zIndex: 99,
     },
     ':host.-vertical': {
         flexDirection: 'column',
@@ -112,7 +113,7 @@ export const liveExampleStyleSpec = {
         display: 'none',
     },
     // `view: console`: the console sits where the preview would be, beside the code. Under the
-    // toolbar (z-index 100), over the preview, which is still there for the code to write to.
+    // toolbar, over the preview, which is still there for the code to write to.
     ':host.-console-docked > [part="example"] > .example-console': {
         position: 'absolute',
         inset: '0',
@@ -462,7 +463,8 @@ export const liveExampleStyleSpec = {
         maxWidth: '400px',
         maxHeight: '200px',
         overflow: 'auto',
-        zIndex: '100',
+        // Over its own example, under one that is maximized.
+        zIndex: '90',
     },
     ':host [part="testResults"][hidden]': {
         display: 'none',

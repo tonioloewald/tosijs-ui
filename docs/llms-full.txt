@@ -195,6 +195,16 @@ for an `<input>` or `<textarea>` (while mitigating the historical pathologies of
 race-condition between having its value set and being given an `<option>` with the intended value
 and you can differentiate between the user picking a value (`action`) and the value changing (`change`).
 
+## Licence
+
+The code, the icons, and the code samples in the docs are
+[Apache-2.0](https://github.com/tonioloewald/tosijs-ui/blob/main/LICENSE), so an app that uses an icon doesn't have to show
+a credit for it. The documentation and its pictures are
+[CC BY 4.0](https://github.com/tonioloewald/tosijs-ui/blob/main/LICENSE-CONTENT), and so are
+[the logos](https://github.com/tonioloewald/tosijs-ui/blob/main/LICENSE-LOGOS): use them freely, but credit them.
+Third-party material keeps its own licence, [Feather's icons](https://ui.tosijs.net/icons/) among it
+(see [NOTICE](https://github.com/tonioloewald/tosijs-ui/blob/main/NOTICE)). What you make with it is yours.
+
 ## Credits
 
 `tosijs-ui` is being developed using [bun](https://bun.sh/).
@@ -1909,7 +1919,8 @@ runs:
 
 - **`js`** — plain JavaScript, run as-is.
 - **`ts`** — TypeScript. The build compiles it, so a reader's page runs JavaScript and loads no
-  compiler. TypeScript itself is loaded when somebody edits the example or uses its console.
+  compiler. One is loaded when somebody starts to edit the example or uses its console: a small one, and
+  TypeScript itself for code that it can't take.
 
 Any other language is one that the site brings itself: [Adding a dialect](#adding-a-dialect).
 
@@ -13207,6 +13218,7 @@ says `color-scheme: dark`, so that scrollbars, date pickers, and fields that not
   color: var(--sample-text);
   border-radius: 8px;
   display: flex;
+  flex-wrap: wrap;
   gap: 12px;
   align-items: center;
   transition: all 0.3s;
@@ -13221,6 +13233,9 @@ says `color-scheme: dark`, so that scrollbars, date pickers, and fields that not
 }
 .preview .theme-sample input {
   all: revert;
+  flex: none;
+  font: inherit;
+  padding: 10px;
 }
 ```
 ```js
@@ -14626,7 +14641,7 @@ keystone, because "run my TypeScript examples" is exactly where a doc site
 normally sprouts infrastructure: a sandbox service, a compile endpoint, a
 container to keep alive and pay for. Instead the build takes the types off, and a
 page carries the JavaScript: a reader's page loads no compiler at all. Edit an example
-and TypeScript's own compiler arrives, lazily, from a CDN, because only then does
+and a small compiler arrives, lazily, from a CDN, because only then does
 anything need it. Nothing computes on a server. A stock front-end app ships several hundred
 kilobytes of framework and tooling exhaust _to render a page_; this ships
 comparable weight, and the payload **is** a test runner, a live-example engine, and a
@@ -15206,6 +15221,7 @@ it at each release, so the change reads release over release rather than since w
 | field           | default | purpose                                                                                                   |
 | --------------- | ------- | --------------------------------------------------------------------------------------------------------- |
 | `checkExamples` | `true`  | transpile every executable example at build time, and check its names and types; `{ contextKeys: [...] }` extends the resolvable imports, `{ types: false }` leaves the names and types out |
+| `checkBoxes`    | `true`  | on a full build, warn where code or an example uses a tosijs box as if it were its value (`if (app.flag)`); examples only while their types are checked |
 
 Every ` ```js ` / ` ```ts ` / ` ```test ` block is compiled during the build, on
 every page, so a syntax error or a bad import is caught once rather than when a reader opens
@@ -15256,6 +15272,21 @@ it is done, or takes more than 5 minutes.
   `.d.ts` file your `tsconfig.json` includes.
 - `checkExamples: { types: false }` turns it off. Without `typescript` in the project the build
   says that nothing was checked.
+
+**A tosijs box used as if it were its value** is a mistake `tsc` can't see: `if (app.flag)` is always
+true, because a box is an object. If your project has tosijs 1.12 or newer, a full build looks for
+them in the code your `tsconfig.json` includes, and in the examples, those you only show among
+them. It says what to write instead:
+
+```
+⚠️  1 tosijs box(es) used as if they were values:
+
+  src/app.ts:12 `app.flag` is a box, and a box is always truthy. Test its value: `app.flag.value`
+```
+
+It is a warning, under `strict` too, and `checkBoxes: false` turns it off. It can't look with
+`typescript` 7, which has no API for it, and says so. [tosijs has the same check for
+ESLint](https://tosijs.net/eslint/).
 
 What the root of tosijs-ui leaves out is imported from its part, as in an app:
 `import { tosiQr } from 'tosijs-ui/qr'`. On the page that is the copy the page already has: every
@@ -15711,7 +15742,10 @@ watchChecklist()
 `checklistHandler` answers `GET /__checklist` and `POST /__checklist/answer`, and returns `null`
 for any other path. `endpoint` moves both, and `watchChecklist({ endpoint })` must name the same
 path. `admit` returns `true`, `false` (a 403) or a `Response` to send instead. There is no
-default: the list is shown to everyone it admits, and what they send is written to disk. Answers
+default: the list is shown to everyone it admits, and what they send is written to disk. For a
+server that only you use, on this machine and over plain `http:`, give it `loopbackHost`, from the same
+import. `() => true` is not safe there, even on 127.0.0.1: another site can have its name lead to your
+machine, and its pages could then read the list and answer it. Answers
 must be `application/json`, which a cross-site form cannot send without a preflight. For Vite,
 wrap the handler in a dev-server middleware that converts Node's request to a `Request`.
 

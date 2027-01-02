@@ -1745,3 +1745,13 @@ gap, recorded rather than hidden.
 - **A reviewer's checkout isn't ours to build in:** a timing run of mine changed files there while it was being read.
 - **The watch for the approval ended at one 502 from GitHub**, an hour in, so nothing would have closed the card (#6463).
 - Approved after about an hour, and verified in the same run. `dist/` identical to the tag.
+
+## 1.23.0 (2027-01-02)
+
+- **All four items on the owner's checklist passed, and the notes on them were the work:** the first edit of a `ts`
+  example was slow on a phone, with nothing to see. It was slow in 1.22.x too, and no test of ours times anything. The spinner for
+  a slow run had been there since 1.16.2, and started after the compile.
+- **A later pass over the commits made after the big review found three majors**, and the browser lanes then a deadlock that
+  the unit tests and the reviewer had missed.
+- **A branch pushed as a draft pull request ran on Linux before main had it.** CI and the dry run on main then passed at once.
+- Approved within minutes, and verified in one run. `dist/` identical to the tag.

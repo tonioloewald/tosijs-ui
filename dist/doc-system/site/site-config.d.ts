@@ -481,6 +481,12 @@ export interface SiteConfig {
         types?: boolean;
     };
     /**
+     * Whether a full build looks for tosijs boxes used as if they were values, in your code and in
+     * the examples, and warns: `if (app.flag)` is always true, and `tsc` doesn't say so.
+     * Default true, in a project that has tosijs.
+     */
+    checkBoxes?: boolean;
+    /**
      * Let live examples import any npm package: one the page doesn't have is fetched from a CDN,
      * by the name it is imported by (`import confetti from 'canvas-confetti@1.9.3'`). Without a
      * version it is whatever the newest is that day. `true` is jsDelivr, and esm.sh for `react` and

@@ -2298,6 +2298,8 @@ export async function devServer(
       // Both look like: started again with no gap.
       const immediate =
         lastBuildEnd > 0 && Date.now() - lastBuildEnd < IMMEDIATE_MS
+      // What was saved before a pause is no part of a loop.
+      if (!immediate) triggers.clear()
       try {
         await runBuildReporting()
       } catch (error) {

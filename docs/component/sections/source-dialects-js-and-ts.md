@@ -7,7 +7,8 @@ runs:
 
 - **`js`** — plain JavaScript, run as-is.
 - **`ts`** — TypeScript. The build compiles it, so a reader's page runs JavaScript and loads no
-  compiler. TypeScript itself is loaded when somebody edits the example or uses its console.
+  compiler. One is loaded when somebody starts to edit the example or uses its console: a small one, and
+  TypeScript itself for code that it can't take.
 
 Any other language is one that the site brings itself: [Adding a dialect](#adding-a-dialect).
 
