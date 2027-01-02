@@ -29,7 +29,8 @@ An app has two things to check, and a doc site with `tjs` examples has more:
   scrollbars, date pickers, and fields that nothing styles, which were white. If you give your fields a white background and no
   text colour, give them one (#6247).
 - **Breaking: it needs tosijs `^1.10.14`** (was `^1.10.9`). Upgrade tosijs alongside. `replaceStyleSheet()` still works, and is
-  now a name for tosijs's own `StyleSheet()` (#4179), as `contrastingText()` is for its `Color.contrasting()` (#4747).
+  now a name for tosijs's own `StyleSheet()` (#4179), as `contrastingText()` is for its `Color.contrasting()`.
+  A tag's text colour uses it too, and comes out as before (#4747).
 - **`importResolver` works on a first visit, and on a site under a path.** For a live example's `import` of an npm package,
   it writes the CDN's address into the example, with no service worker to install. That worker only answered from the
   reader's second page on, and is taken out of the browsers that have it. Breaking, if you set them: `prefix` is gone from its options, and the third
@@ -41,9 +42,9 @@ An app has two things to check, and a doc site with `tjs` examples has more:
   (#2857).
 - **The example console: a line sent while it starts sees the example's variables**, and a line can declare `$` itself
   (#2857).
-- **`bun start` answers as soon as it says it is listening.** In a site of 1,400 files it then answered nothing for 20 seconds,
-  and missed what you saved meanwhile. It watches with Bun itself now, so you can take `chokidar` out of your
-  `package.json` if nothing else uses it. A link inside a folder it watches isn't followed any more: name the file or folder
+- **`bun start` answers as soon as it says it is listening.** In a site of 1,400 files the dev server answered nothing for
+  20 seconds after that, and missed what you saved meanwhile. It watches with Bun itself now: `chokidar` is no longer a
+  peer dependency, so you can take it out of your `package.json` if nothing else uses it. A link inside a folder it watches isn't followed any more: name the file or folder
   it leads to in `watchPaths` (#3637).
 - **A library that fails to build leaves `dist/` as it was**, and so does a bundle that goes in `dist/` with it. What `tsc` had
   written before it failed stayed there, with the bundles gone, and could be committed. A build that is killed leaves

@@ -1735,3 +1735,13 @@ gap, recorded rather than hidden.
 - **The publish workflow's wait for approval lapsed** (5½ hours), so its run ended red with the version still waiting on
   npm. Nothing was wrong: `verify_only` passed once it was approved.
 - `dist/` identical to the tag. No review ran on this one.
+
+## 1.22.9 (2027-01-02)
+
+- **The layout check found its first fault before it shipped:** tables cut off on phones, on 18 of our own pages and in
+  every site built with this (#6407). No one had reported it.
+- **A documented recipe is code too.** The review ran the one for `layoutProblems` word for word, and it passed a page
+  that was still loading. It also found that the carousel went back to its first page when moved in the document.
+- **A reviewer's checkout isn't ours to build in:** a timing run of mine changed files there while it was being read.
+- **The watch for the approval ended at one 502 from GitHub**, an hour in, so nothing would have closed the card (#6463).
+- Approved after about an hour, and verified in the same run. `dist/` identical to the tag.
