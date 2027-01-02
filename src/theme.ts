@@ -52,6 +52,7 @@ says `color-scheme: dark`, so that scrollbars, date pickers, and fields that not
 <div class="theme-sample">
   <span>Sample text</span>
   <button>Button</button>
+  <input type="date" aria-label="A date" />
 </div>
 ```
 ```css
@@ -73,6 +74,9 @@ says `color-scheme: dark`, so that scrollbars, date pickers, and fields that not
   border-radius: 4px;
   cursor: pointer;
 }
+.preview .theme-sample input {
+  all: revert;
+}
 ```
 ```js
 import { Color } from 'tosijs'
@@ -91,6 +95,7 @@ function applyToPreview(theme) {
   sample.style.setProperty('--sample-text', String(vars._tosiText))
   sample.style.setProperty('--sample-accent', String(vars._tosiAccent))
   sample.style.setProperty('--sample-accent-text', String(vars._tosiAccentText))
+  sample.style.colorScheme = vars.colorScheme ?? 'light'
 }
 
 applyToPreview(createTheme(colors))
