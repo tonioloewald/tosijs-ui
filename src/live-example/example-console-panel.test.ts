@@ -191,6 +191,21 @@ describe('the REPL', () => {
     })
   })
 
+  test('a test block can use it, though the run that it waits for runs the tests too', async () => {
+    await quietly(async () => {
+      testManager.enabled.value = true
+      const example = await mount('const words = 3')
+      example.test = `test('reads a variable', async () => {
+        const example = preview.closest('tosi-example')
+        expect(await example.consoleEval('words')).toBe(3)
+      })`
+      await example.refresh()
+      for (let i = 0; i < 40 && !example.testResults; i++) await Bun.sleep(50)
+      expect(example.testResults).toMatchObject({ passed: 1, failed: 0 })
+      example.remove()
+    })
+  }, 10_000)
+
   test('a second line, sent while the first waits for the scope, has it too (#2857)', async () => {
     await quietly(async () => {
       const example = await mount('const words = 3')

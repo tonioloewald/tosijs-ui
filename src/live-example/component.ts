@@ -1556,10 +1556,16 @@ export class LiveExample extends withAttributes({
   // The run that installs the REPL's scope hook. The first use starts it (a completion is a use),
   // and every other waits for it: Enter in that time evaluated without the example's variables.
   private replReady: Promise<void> | null = null
+  // The example's code has run, so its scope is there. Not the end of `refresh()`, which waits for
+  // the example's tests too: one of those may be what is asking.
+  private codeHasRun?: () => void
   private async ensureReplScope(): Promise<void> {
     if (!this.consoleEnabled || getDialect(this.dialect)?.run) return
     this.replWanted = true
-    await (this.replReady ??= this.refresh())
+    await (this.replReady ??= new Promise((resolve, reject) => {
+      this.codeHasRun = resolve
+      this.refresh().then(resolve, reject)
+    }))
   }
 
   // The completion list: a touchable listbox floated above the prompt, updated as you type.
@@ -3390,6 +3396,7 @@ export class LiveExample extends withAttributes({
     if (this.runAbort === runAbort) {
       this.runSettled = true
       this.refreshOutput()
+      this.codeHasRun?.()
     }
 
     if (this.persistToDom) {
