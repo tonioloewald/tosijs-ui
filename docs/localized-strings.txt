@@ -15,10 +15,16 @@ Carousel	Carrousel	Karuselli	Karusell	轮播	カルーセル	캐러셀	Carrusel	
 Category	Catégorie	Kategoria	Kategori	类别	カテゴリ	카테고리	Categoría	Kategorie	Categoria
 Center	Centrer	Keskitä	Centrera	居中	中央揃え	가운데 정렬	Centrar	Zentrieren	Centra
 Check if Breached	Vérifier s'il a fuité	Tarkista, onko vuotanut	Kontrollera om det har läckt	检查是否泄露	漏洩を確認	유출 여부 확인	Comprobar si se ha filtrado	Auf Datenlecks prüfen	Controlla se violato
+Choose slide to display	Choisir la diapositive à afficher	Valitse näytettävä dia	Välj bild att visa	选择要显示的幻灯片	表示するスライドを選択	표시할 슬라이드 선택	Elegir la diapositiva que se muestra	Anzuzeigende Folie wählen	Scegli la diapositiva da mostrare
 Clear	Effacer	Tyhjennä	Rensa	清除	クリア	지우기	Borrar	Löschen	Cancella
+Clear search	Effacer la recherche	Tyhjennä haku	Rensa sökningen	清除搜索	検索をクリア	검색어 지우기	Borrar la búsqueda	Suche löschen	Cancella la ricerca
 Close	Fermer	Sulje	Stäng	关闭	閉じる	닫기	Cerrar	Schließen	Chiudi
 Code	Code	Koodi	Kod	代码	コード	코드	Código	Code	Codice
 Color Theme	Thème de couleurs	Väriteema	Färgtema	颜色主题	カラーテーマ	색상 테마	Tema de color	Farbthema	Tema colore
+Item {n}	Élément {n}	Kohde {n}	Objekt {n}	第 {n} 项	項目 {n}	{n}번 항목	Elemento {n}	Element {n}	Elemento {n}
+Next slide	Diapositive suivante	Seuraava dia	Nästa bild	下一张幻灯片	次のスライド	다음 슬라이드	Diapositiva siguiente	Nächste Folie	Diapositiva successiva
+Previous slide	Diapositive précédente	Edellinen dia	Föregående bild	上一张幻灯片	前のスライド	이전 슬라이드	Diapositiva anterior	Vorherige Folie	Diapositiva precedente
+Slides	Diapositives	Diat	Bilder	幻灯片	スライド	슬라이드	Diapositivas	Folien	Diapositive
 Theme Editor…	Éditeur de thème…	Teemaeditori…	Temaredigerare…	主题编辑器…	テーマエディター…	테마 편집기…	Editor de tema…	Theme-Editor…	Editor del tema…
 Style	Style	Tyyli	Stil	样式	スタイル	스타일	Estilo	Stil	Stile
 Original	Original	Alkuperäinen	Original	原始	オリジナル	기본	Original	Original	Originale

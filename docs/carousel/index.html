@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="../doc-system.css?v=24bc86cc5417" data-tosi-doc-system />
+  <link rel="stylesheet" href="../doc-system.css?v=72230297e85e" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>carousel — tosijs-ui</title>
   <meta name="description" content="A minimal carousel with optional arrows and dots, several items per page, looping, and auto-advance that holds still while someone is looking." />
@@ -43,13 +43,13 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://ui.tosijs.net/og/carousel.webp" />
   <meta name="twitter:image:alt" content="carousel — tosijs-ui" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"carousel","description":"A minimal carousel with optional arrows and dots, several items per page, looping, and auto-advance that holds still while someone is looking.","url":"https://ui.tosijs.net/carousel/","inLanguage":"en","image":"https://ui.tosijs.net/og/carousel.webp","dateModified":"2027-01-01T16:21:58+02:00","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"carousel","description":"A minimal carousel with optional arrows and dots, several items per page, looping, and auto-advance that holds still while someone is looking.","url":"https://ui.tosijs.net/carousel/","inLanguage":"en","image":"https://ui.tosijs.net/og/carousel.webp","dateModified":"2027-01-02T00:31:38.457Z","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Components","item":"https://ui.tosijs.net/components/"},{"@type":"ListItem","position":2,"name":"carousel","item":"https://ui.tosijs.net/carousel/"}]}</script>
   <link rel="icon" href="../favicon.svg" />
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="../docs.json?v=29dfec077fbf" site-root="../" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
+  <tosi-doc-system docs="../docs.json?v=0c6c9ac7be95" site-root="../" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
   <article class="doc-content" data-doc="carousel.ts">
 <h1 id="carousel">carousel</h1>
 <pre id="carousel-example"><code class="language-html">&lt;tosi-carousel arrows dots max-visible-items=2 auto=2 snap-duration=0.5 loop&gt;
@@ -100,11 +100,85 @@ chosen with a button, a dot, or a key, or by <code>auto</code>.</li>
 <li><code>snap-delay</code> has no effect since 1.22.3: the browser settles a swipe, as part of it.</li>
 <li><code>loop</code> (boolean, false by default) causes next/previous buttons to loop</li>
 <li><code>auto</code> (number, 0 [seconds] by default) if &gt; 0, automatically advances after that many seconds (always loops!)</li>
+<li><code>inert-others</code> (boolean, false by default) leaves only the page on show in reach: Tab, a screen reader, and the
+browser&#39;s own search skip the rest. For a tour, or anything else where each slide is a step.</li>
 </ul>
+<h2 id="value">Value</h2>
+<p><code>value</code> is the page it is on, from 0, and <code>change</code> says it is on another: a swipe&#39;s once it has
+settled, a button&#39;s, a key&#39;s, or <code>auto</code>&#39;s as it sets off. So it binds as an <code>&lt;input&gt;</code> does.
+<code>event.target</code> tells it from the <code>change</code> of a field in one of the slides.</p>
+<pre id="value-example"><code class="language-js">import { tosiCarousel } from &#39;tosijs-ui&#39;
+import { elements, tosi } from &#39;tosijs&#39;
+
+const { button, div, h3, p } = elements
+const { tour } = tosi({ tour: { page: 0, done: false } })
+
+const steps = [
+  [&#39;Gather&#39;, &#39;Everything on the table.&#39;],
+  [&#39;Mix&#39;, &#39;The dry things first.&#39;],
+  [&#39;Bake&#39;, &#39;Forty minutes, or until golden.&#39;],
+]
+const last = steps.length - 1
+
+preview.append(
+  div(
+    { class: &#39;tour&#39;, hidden: tour.done },
+    tosiCarousel(
+      { dots: true, inertOthers: true, bindValue: tour.page, ariaLabel: &#39;How it works&#39; },
+      ...steps.map(([title, text]) =&gt; div(h3(title), p(text)))
+    ),
+    button({
+      class: &#39;next&#39;,
+      bind: {
+        value: tour.page,
+        binding: (next, page) =&gt; {
+          next.textContent = page &lt; last ? &#39;Next&#39; : &#39;Done&#39;
+        },
+      },
+      onClick() {
+        if (tour.page.value &lt; last) tour.page.value += 1
+        else tour.done.value = true
+      },
+    })
+  )
+)
+</code></pre>
+<pre><code class="language-css">.tour {
+  width: 280px;
+  margin: 20px auto;
+  padding: 10px;
+  text-align: center;
+  border-radius: 10px;
+  background: #8882;
+}
+.tour[hidden] {
+  display: none;
+}
+</code></pre>
+<pre><code class="language-test">const carousel = preview.querySelector(&#39;tosi-carousel&#39;)
+const next = preview.querySelector(&#39;.next&#39;)
+const settled = () =&gt; new Promise((resolve) =&gt; setTimeout(resolve, 100))
+
+test(&#39;Next follows the page, and the page follows Next&#39;, async () =&gt; {
+  await carousel.whenHydrated
+  await settled()
+  expect(next.textContent).toBe(&#39;Next&#39;)
+  expect([...carousel.children].map((slide) =&gt; slide.inert)).toEqual([false, true, true])
+  next.click()
+  await settled()
+  expect(carousel.value).toBe(1)
+  expect([...carousel.children].map((slide) =&gt; slide.inert)).toEqual([true, false, true])
+  carousel.value = 2
+  await settled()
+  expect(next.textContent).toBe(&#39;Done&#39;)
+  carousel.value = 0
+})
+</code></pre>
 <h2 id="behaviour">Behaviour</h2>
 <ul>
 <li><strong>Name it, and its slides:</strong> <code>aria-label</code> on the carousel, and on each slide. A slide without
-one is read as &quot;1 out of 8&quot;.</li>
+one is read as &quot;1 out of 8&quot;. The names of its buttons and dots are translated, if your
+localization table has them.</li>
 <li><strong><code>auto</code> holds still while someone is looking:</strong> while a mouse hovers over it or a finger is
 on it, while keyboard focus is inside it, and always when the reader asks for reduced motion
 (<code>prefers-reduced-motion: reduce</code>, which also makes paging jump instead of animating). A swipe
@@ -256,6 +330,6 @@ tosi-carousel[dir=&#39;rtl&#39;]::part(forward) {
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="../hydrate-w44v3smn.js"></script>
+  <script type="module" src="../hydrate-w9etztqp.js"></script>
 </body>
 </html>

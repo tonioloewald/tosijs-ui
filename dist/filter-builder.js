@@ -284,7 +284,7 @@ export class FilterPart extends withAttributes({
             display: 'flex',
             flexWrap: 'wrap',
         },
-        ':host .tosi-icon:': {
+        ':host .tosi-icon': {
             verticalAlign: 'middle',
             pointerEvents: 'none',
         },

@@ -7,6 +7,7 @@ declare const TosiCarousel_base: import("tosijs").WithAttributes<{
     snapDelay: number;
     loop: boolean;
     auto: number;
+    inertOthers: boolean;
 }>;
 export declare class TosiCarousel extends TosiCarousel_base {
     #private;
@@ -28,6 +29,12 @@ export declare class TosiCarousel extends TosiCarousel_base {
     private _page;
     get page(): number;
     set page(p: number);
+    /**
+     * The page it is on, from 0, as an `<input>` has a value: set it to go there, bind it with
+     * `bindValue`, and `change` says it is on another.
+     */
+    get value(): number;
+    set value(value: number | string);
     get visibleItems(): HTMLElement[];
     get lastPage(): number;
     static shadowStyleSpec: {
