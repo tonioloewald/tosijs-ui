@@ -1,0 +1,44 @@
+Logos
+
+The logos in this repository are licensed under the Creative Commons
+Attribution 4.0 International licence (CC BY 4.0), as its documentation is
+(LICENSE-CONTENT), and not as the other icons are (LICENSE). You may copy, adapt
+and use them, commercially or not, as long as you give credit.
+
+  Legal code: https://creativecommons.org/licenses/by/4.0/legalcode
+  Summary:    https://creativecommons.org/licenses/by/4.0/
+
+Credit them as: "tosijs-ui logo by Tonio Loewald, CC BY 4.0", with the name of
+the logo you used in place of tosijs-ui.
+
+
+OURS, UNDER CC BY 4.0
+
+  tosijs, the owl      icons/color/tosi.svg, icons/color/tosi-favicon.svg
+  tosijs-ui            icons/color/tosi-ui.svg, demo/static/tosi-ui.json,
+                       demo/static/tosi-book.svg, demo/static/favicon.svg
+  tosijs-blueprint     icons/color/blueprint.svg
+  tosijs-3d            icons/color/tosi-xr.svg
+  tosijs-platform      icons/color/tosi-platform.svg,
+                       demo/static/tosi-platform.json
+
+  The same drawings are in the generated icon data (src/icon-data.ts and
+  src/icons/, and what is built from them) and in docs/. The two animations
+  (.json) are by anicoremotion: https://pro.fiverr.com/freelancers/anicoremotion
+
+
+NOT OURS
+
+  The icons of other companies and products show marks that belong to them:
+  chrome, codepen, codesandbox, discord, dribbble, facebook, figma, framer,
+  github, gitlab, google, instagram, linkedin, npm, pocket, slack, trello,
+  twitch, twitter and youtube. They are here so that you can link to those
+  services. No licence here covers the marks.
+
+
+NAMES AND MARKS
+
+These licences cover the files, not the names or the marks. CC BY 4.0
+(section 2(b)(2)), CC0 (section 4(a)) and Apache-2.0 (section 6) grant no
+trademark rights. Use the files, but not to suggest that something is ours,
+or that we made or endorse it, when that isn't so.

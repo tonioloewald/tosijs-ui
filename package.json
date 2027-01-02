@@ -85,6 +85,8 @@
   "files": [
     "/CHANGELOG.md",
     "/LICENSE",
+    "/LICENSE-CONTENT",
+    "/LICENSE-LOGOS",
     "/NOTICE",
     "/README.md",
     "/bin/caddy-install.ts",
@@ -271,6 +273,7 @@
     "bun": ">=1.2"
   },
   "releaseDoctor": {
+    "instructionsBudget": 87975,
     "auditExemptions": {},
     "securityEntries": [
       "src/doc-system/site/dev-server.ts",

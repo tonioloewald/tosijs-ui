@@ -7,6 +7,9 @@
 - **When the dev server stops itself because of a rebuild loop, it names the files of that loop**, and not ones you had saved
   before it (#6365).
 - **The CDN bundle has tosijs-schema 1.17.0.**
+- **The docs, their pictures, and our logos are CC BY 4.0**: use them freely, but credit them. They had no licence of their own
+  before. The icons and the code samples are Apache-2.0, as the code is, so an app that uses an icon doesn't have to show a
+  credit for it. Feather's icons are still MIT.
 
 ## 1.23.0
 
