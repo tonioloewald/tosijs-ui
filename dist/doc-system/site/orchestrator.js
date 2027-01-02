@@ -543,6 +543,7 @@ The metadata lint's last report. A watch rebuild repeats it only when it changed
 forty lines after every keystroke would bury whatever else the build has to say.
 */
 let lastMetadataReport = '';
+let lastTjsReport = '';
 /** The web fonts a saved theme names (`themeFile`); none when it is absent or has none. */
 async function readThemeFonts(themeFile) {
     if (!themeFile)
@@ -953,8 +954,9 @@ export async function buildSite(config, opts = {}) {
             it every run meant incremental compilation never once did anything. It no longer runs
             incrementally at all — see the tsc call below for why moving the cache is not the fix.
             */
+            // Hidden, or a tsconfig that says only what to leave out would have `tsc` compile the copy too.
             if (shouldCleanDist(config))
-                library = keepLastGood(DIST);
+                library = keepLastGood(DIST, path.resolve(PROJECT_ROOT, '.dist.last-good'));
             await $ `mkdir -p ${DIST}`.text();
             console.timeEnd('prebuild');
             // ── build ───────────────────────────────────────────────────────────────
@@ -1077,16 +1079,20 @@ export async function buildSite(config, opts = {}) {
                             : `use \`libraryTsconfig\` with "emitDeclarationOnly": true so tsc emits only the .d.ts files.`));
                 }
             }
-            // Settled here, so that a site which then fails doesn't undo a library that built.
-            if (library) {
-                if (libraryBuildFailed) {
+            // Before the site is made, so that one which fails doesn't undo a library that built: but after
+            // the bundle, when that goes in `dist/` too, since the folder is good or not as a whole.
+            const settleLibrary = () => {
+                if (library && libraryBuildFailed) {
                     library.restore();
                     console.error('   dist/ is as it was before this build.');
                 }
                 else
-                    library.drop();
+                    library?.drop();
                 library = undefined;
-            }
+            };
+            const bundledInDist = config.bundleEntry && `${BUNDLE_DIR}/`.startsWith(`${DIST}/`);
+            if (!bundledInDist)
+                settleLibrary();
             // After the library, whose declarations its own examples are checked against.
             if (!libraryBuildFailed && isFullBuild(opts))
                 await checkExampleTypes(config, DOCS_JSON);
@@ -1237,6 +1243,7 @@ export async function buildSite(config, opts = {}) {
                     ? ` (${(bytes / 1024).toFixed(1)}kb gzip${sizeDelta(scriptName, bytes)})`
                     : '';
                 console.log(`${scriptName}: ${(bundleFile.byteLength / 1024).toFixed(1)}kb${gzipKb}`);
+                settleLibrary();
                 // ── ESM hydration bundle (the doc pages load THIS, not the IIFE above) ──────
                 //
                 // The IIFE can't code-split, so `<tosi-code>`'s lazy `import('./code-editor-cm')`
@@ -1651,8 +1658,9 @@ export async function buildSite(config, opts = {}) {
                 misconfigured(config.strict, metadata);
             lastMetadataReport = metadata;
             const tjs = undeclaredTjs(docs, config.liveExamples, config.dialects);
-            if (tjs)
+            if (tjs && (config.strict || tjs !== lastTjsReport))
                 misconfigured(config.strict, tjs);
+            lastTjsReport = tjs ?? '';
             const pageCount = await generateSite({
                 liveExamples: config.liveExamples,
                 docs,
@@ -1898,7 +1906,6 @@ export async function buildSite(config, opts = {}) {
           `return false` — because buildSite reports some failures each way and a caller
           that only handled one would still be left with a wiped output directory.
           */
-            library?.restore(); // thrown out of the library's own build
             if (siteOk)
                 site.drop();
             else if (site.path)
@@ -1910,6 +1917,8 @@ export async function buildSite(config, opts = {}) {
                     console.error(`\n🛑 Build failed AND the previous build could not be restored (${error}).\n` +
                         `   Look for it at ${site.path}.\n`);
                 }
+            // Still unsettled: its own build threw, or the bundle that goes in with it failed.
+            library?.restore();
         }
     }
     finally {
