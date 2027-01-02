@@ -52,11 +52,91 @@ This is a minimalist carousel component that supports the usual stuff.
 - `snap-delay` has no effect since 1.22.3: the browser settles a swipe, as part of it.
 - `loop` (boolean, false by default) causes next/previous buttons to loop
 - `auto` (number, 0 [seconds] by default) if > 0, automatically advances after that many seconds (always loops!)
+- `inert-others` (boolean, false by default) leaves only the page on show in reach: Tab, a screen reader, and the
+  browser's own search skip the rest. For a tour, or anything else where each slide is a step.
+
+## Value
+
+`value` is the page it is on, from 0, and `change` says it is on another: a swipe's once it has
+settled, a button's, a key's, or `auto`'s as it sets off. So it binds as an `<input>` does.
+`event.target` tells it from the `change` of a field in one of the slides.
+
+```js
+import { tosiCarousel } from 'tosijs-ui'
+import { elements, tosi } from 'tosijs'
+
+const { button, div, h3, p } = elements
+const { tour } = tosi({ tour: { page: 0, done: false } })
+
+const steps = [
+  ['Gather', 'Everything on the table.'],
+  ['Mix', 'The dry things first.'],
+  ['Bake', 'Forty minutes, or until golden.'],
+]
+const last = steps.length - 1
+
+preview.append(
+  div(
+    { class: 'tour', hidden: tour.done },
+    tosiCarousel(
+      { dots: true, inertOthers: true, bindValue: tour.page, ariaLabel: 'How it works' },
+      ...steps.map(([title, text]) => div(h3(title), p(text)))
+    ),
+    button({
+      class: 'next',
+      bind: {
+        value: tour.page,
+        binding: (next, page) => {
+          next.textContent = page < last ? 'Next' : 'Done'
+        },
+      },
+      onClick() {
+        if (tour.page.value < last) tour.page.value += 1
+        else tour.done.value = true
+      },
+    })
+  )
+)
+```
+```css
+.tour {
+  width: 280px;
+  margin: 20px auto;
+  padding: 10px;
+  text-align: center;
+  border-radius: 10px;
+  background: #8882;
+}
+.tour[hidden] {
+  display: none;
+}
+```
+```test
+const carousel = preview.querySelector('tosi-carousel')
+const next = preview.querySelector('.next')
+const settled = () => new Promise((resolve) => setTimeout(resolve, 100))
+
+test('Next follows the page, and the page follows Next', async () => {
+  await carousel.whenHydrated
+  await settled()
+  expect(next.textContent).toBe('Next')
+  expect([...carousel.children].map((slide) => slide.inert)).toEqual([false, true, true])
+  next.click()
+  await settled()
+  expect(carousel.value).toBe(1)
+  expect([...carousel.children].map((slide) => slide.inert)).toEqual([true, false, true])
+  carousel.value = 2
+  await settled()
+  expect(next.textContent).toBe('Done')
+  carousel.value = 0
+})
+```
 
 ## Behaviour
 
 - **Name it, and its slides:** `aria-label` on the carousel, and on each slide. A slide without
-  one is read as "1 out of 8".
+  one is read as "1 out of 8". The names of its buttons and dots are translated, if your
+  localization table has them.
 - **`auto` holds still while someone is looking:** while a mouse hovers over it or a finger is
   on it, while keyboard focus is inside it, and always when the reader asks for reduced motion
   (`prefers-reduced-motion: reduce`, which also makes paging jump instead of animating). A swipe

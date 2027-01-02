@@ -53,11 +53,91 @@ This is a minimalist carousel component that supports the usual stuff.
 - `snap-delay` has no effect since 1.22.3: the browser settles a swipe, as part of it.
 - `loop` (boolean, false by default) causes next/previous buttons to loop
 - `auto` (number, 0 [seconds] by default) if > 0, automatically advances after that many seconds (always loops!)
+- `inert-others` (boolean, false by default) leaves only the page on show in reach: Tab, a screen reader, and the
+  browser's own search skip the rest. For a tour, or anything else where each slide is a step.
+
+## Value
+
+`value` is the page it is on, from 0, and `change` says it is on another: a swipe's once it has
+settled, a button's, a key's, or `auto`'s as it sets off. So it binds as an `<input>` does.
+`event.target` tells it from the `change` of a field in one of the slides.
+
+```js
+import { tosiCarousel } from 'tosijs-ui'
+import { elements, tosi } from 'tosijs'
+
+const { button, div, h3, p } = elements
+const { tour } = tosi({ tour: { page: 0, done: false } })
+
+const steps = [
+  ['Gather', 'Everything on the table.'],
+  ['Mix', 'The dry things first.'],
+  ['Bake', 'Forty minutes, or until golden.'],
+]
+const last = steps.length - 1
+
+preview.append(
+  div(
+    { class: 'tour', hidden: tour.done },
+    tosiCarousel(
+      { dots: true, inertOthers: true, bindValue: tour.page, ariaLabel: 'How it works' },
+      ...steps.map(([title, text]) => div(h3(title), p(text)))
+    ),
+    button({
+      class: 'next',
+      bind: {
+        value: tour.page,
+        binding: (next, page) => {
+          next.textContent = page < last ? 'Next' : 'Done'
+        },
+      },
+      onClick() {
+        if (tour.page.value < last) tour.page.value += 1
+        else tour.done.value = true
+      },
+    })
+  )
+)
+```
+```css
+.tour {
+  width: 280px;
+  margin: 20px auto;
+  padding: 10px;
+  text-align: center;
+  border-radius: 10px;
+  background: #8882;
+}
+.tour[hidden] {
+  display: none;
+}
+```
+```test
+const carousel = preview.querySelector('tosi-carousel')
+const next = preview.querySelector('.next')
+const settled = () => new Promise((resolve) => setTimeout(resolve, 100))
+
+test('Next follows the page, and the page follows Next', async () => {
+  await carousel.whenHydrated
+  await settled()
+  expect(next.textContent).toBe('Next')
+  expect([...carousel.children].map((slide) => slide.inert)).toEqual([false, true, true])
+  next.click()
+  await settled()
+  expect(carousel.value).toBe(1)
+  expect([...carousel.children].map((slide) => slide.inert)).toEqual([true, false, true])
+  carousel.value = 2
+  await settled()
+  expect(next.textContent).toBe('Done')
+  carousel.value = 0
+})
+```
 
 ## Behaviour
 
 - **Name it, and its slides:** `aria-label` on the carousel, and on each slide. A slide without
-  one is read as "1 out of 8".
+  one is read as "1 out of 8". The names of its buttons and dots are translated, if your
+  localization table has them.
 - **`auto` holds still while someone is looking:** while a mouse hovers over it or a finger is
   on it, while keyboard focus is inside it, and always when the reader asks for reduced motion
   (`prefers-reduced-motion: reduce`, which also makes paging jump instead of animating). A swipe
@@ -142,6 +222,7 @@ export class TosiCarousel extends withAttributes({
   snapDelay: 0.1,
   loop: false,
   auto: 0,
+  inertOthers: false,
 }) {
   static preferredTagName = 'tosi-carousel'
 
@@ -195,6 +276,7 @@ export class TosiCarousel extends withAttributes({
     const lifted = () => {
       this.touched = false
       this.lastAutoAdvance = Date.now()
+      this.#settle()
     }
     for (const type of ['touchend', 'touchcancel'])
       event.target!.addEventListener(type, lifted, { once: true })
@@ -253,6 +335,80 @@ export class TosiCarousel extends withAttributes({
       this.animateScroll(this._page * scroller.offsetWidth)
     }
     this.#stopAtEnds()
+    this.#announce()
+  }
+
+  /**
+   * The page it is on, from 0, as an `<input>` has a value: set it to go there, bind it with
+   * `bindValue`, and `change` says it is on another.
+   */
+  get value(): number {
+    return this.#shown ? this.page : (this.#wanted ?? this.page)
+  }
+
+  set value(value: number | string) {
+    this.#wanted = Math.max(0, Math.round(Number(value)) || 0)
+    if (this.#shown) this.page = this.#wanted
+    else if (this.hydrated) this.queueRender()
+  }
+
+  // Asked for before there was such a page: it goes there once there is.
+  #wanted?: number
+  // Until it has been seen, a page that is set is where it starts (`render` goes there), and not a
+  // change: a binding's comes a moment late, when the strip may have no length to scroll yet.
+  #shown = false
+
+  // What `change` last spoke of.
+  #announced = 0
+  #announce(): void {
+    if (this._page === this.#announced) return
+    this.#announced = this._page
+    this.dispatchEvent(new Event('change'))
+  }
+
+  // A swipe has changed the page when the strip is still, and no finger is on it. By the clock:
+  // `scrollend` is too new in Safari.
+  #settling?: Timer
+  #settle(): void {
+    clearTimeout(this.#settling)
+    if (this._page === this.#announced) return
+    this.#settling = setTimeout(() => {
+      if (this.touched) return
+      this.#wanted = undefined
+      this.#announce()
+    }, 100)
+  }
+
+  #seat(): void {
+    if (this.#wanted === undefined) return
+    this._page = this.#announced = Math.min(this.#wanted, this.lastPage)
+    if (this.#wanted <= this.lastPage) this.#wanted = undefined
+    this.realign()
+  }
+
+  // With `inert-others`, the page on show is all there is to reach. A slide its author made
+  // inert stays so.
+  #inert = new Set<HTMLElement>()
+  #keepReach(): void {
+    const away = this.inertOthers
+      ? this.visibleItems.filter(
+          (_, index) => Math.floor(index / this.maxVisibleItems) !== this.page
+        )
+      : []
+    for (const item of this.#inert) {
+      if (away.includes(item)) continue
+      item.inert = false
+      this.#inert.delete(item)
+    }
+    let left = false
+    for (const item of away) {
+      if (item.inert) continue
+      left ||= item.matches(':focus-within')
+      item.inert = true
+      this.#inert.add(item)
+    }
+    // Its Next button went with the slide it was on: the keys, and a screen reader, go on here.
+    if (left) this.#focusStrip()
   }
 
   #stopAtEnds(): void {
@@ -454,6 +610,7 @@ export class TosiCarousel extends withAttributes({
       dot.classList.toggle('current', current)
       setAttr(dot, 'aria-current', current ? 'true' : null)
     })
+    this.#keepReach()
     this.lastAutoAdvance = Date.now()
   }
 
@@ -468,6 +625,7 @@ export class TosiCarousel extends withAttributes({
     }
     this._page = this.#nearest
     this.#stopAtEnds()
+    this.#settle()
   }
 
   // Rounded: a page is rarely a whole number of pixels wide.
@@ -516,18 +674,25 @@ export class TosiCarousel extends withAttributes({
     }
   }
 
-  // Which slide of how many, for a slide its author gave no name (an image's is its `alt`).
-  #numberSlides = () => {
+  // What a screen reader hears, and a tooltip says, in the reader's language. A slide its author
+  // gave no name (an image's is its `alt`) says which it is, of how many.
+  #speak = () => {
     const { visibleItems } = this
-    visibleItems.forEach((item, index) =>
+    const { back, forward, scroller, progress } = this.parts as CarouselParts
+    back.title = localizeAt(this, 'previous slide')
+    forward.title = localizeAt(this, 'next slide')
+    scroller.title = localizeAt(this, 'slides')
+    progress.title = localizeAt(this, 'choose slide to display')
+    visibleItems.forEach((item, index) => {
+      const n = index + 1
+      const max = visibleItems.length
       nameIfUnnamed(
         item,
-        localizeAt(this, '{value} out of {max}', {
-          value: index + 1,
-          max: visibleItems.length,
-        })
+        localizeAt(this, '{value} out of {max}', { value: n, max })
       )
-    )
+      const dot = progress.children[index] as HTMLElement | undefined
+      if (dot) dot.title = localizeAt(this, 'item {n}', { n })
+    })
   }
 
   /*
@@ -637,6 +802,7 @@ export class TosiCarousel extends withAttributes({
       this.animateScroll(Math.max(0, Math.min(this.lastPage, page)) * width)
       this.touched = false
       this.lastAutoAdvance = Date.now()
+      this.#settle()
     }
     const listeners = [
       ['pointermove', move],
@@ -651,19 +817,19 @@ export class TosiCarousel extends withAttributes({
   content = () => [
     div(
       { part: 'pager' },
-      button({ title: 'previous slide', part: 'back' }, chevronLeftIcon()),
+      button({ part: 'back' }, chevronLeftIcon()),
       div(
         /*
         Focusable, so the strip can be scrolled from the keyboard (#3573); ← and → page it,
         like the arrow buttons (see handleKey).
         */
-        { title: 'slides', role: 'group', part: 'scroller', tabindex: 0 },
+        { role: 'group', part: 'scroller', tabindex: 0 },
         div({ part: 'stops' }),
         div({ part: 'grid' }, slot())
       ),
-      button({ title: 'next slide', part: 'forward' }, chevronRightIcon())
+      button({ part: 'forward' }, chevronRightIcon())
     ),
-    div({ title: 'choose slide to display', role: 'group', part: 'progress' }),
+    div({ role: 'group', part: 'progress' }),
   ]
 
   connectedCallback() {
@@ -694,7 +860,7 @@ export class TosiCarousel extends withAttributes({
       this.resizeObserver.observe(scroller)
     }
 
-    keepNamed(this, this.#numberSlides)
+    keepNamed(this, this.#speak)
 
     document.addEventListener('visibilitychange', this.#keepTime)
     this.#keepTime()
@@ -714,6 +880,7 @@ export class TosiCarousel extends withAttributes({
     document.removeEventListener('visibilitychange', this.#keepTime)
     this.#keepTime()
     this.resizeObserver?.disconnect()
+    clearTimeout(this.#settling)
     this.#endMove()
     this.hovered = this.touched = this.focusedVisibly = false
   }
@@ -728,7 +895,6 @@ export class TosiCarousel extends withAttributes({
       item.role = 'group'
       item.ariaRoleDescription ??= 'slide'
     })
-    this.#numberSlides()
     grid.style.gridTemplateColumns = `${
       100 / this.maxVisibleItems / (1 + this.lastPage)
     }% `
@@ -739,13 +905,14 @@ export class TosiCarousel extends withAttributes({
       ...Array.from({ length: 1 + lastPage }, () => div({ class: 'stop' }))
     )
     progress.textContent = ''
-    progress.append(
-      ...visibleItems.map((_, index) =>
-        button({ title: `item ${index + 1}`, class: 'dot' })
-      )
-    )
+    progress.append(...visibleItems.map(() => button({ class: 'dot' })))
+    this.#speak()
 
+    this.#seat()
     this.indicateCurrent()
+    requestAnimationFrame(() => {
+      this.#shown = true
+    })
     this.#stopAtEnds()
     this.#keepTime()
     progress.style.display = dots && lastPage > 0 ? '' : 'none'

@@ -11,6 +11,14 @@
 - **`tosijs-ui/visual-checks` tells a test what is wrong with a page's layout**: `page.evaluate(layoutProblems)` names
   a drawing with no size, a page wider than its window, what the reading column cuts off, and header buttons that
   overlap. It found the tables above (#5464).
+- **The carousel has a `value` and a `change` event**, so an app can use it as a pager: bind the page it is on with
+  `bindValue`, start a film when its slide arrives, or turn Next into Done on the last one (#5851). `change` comes once
+  for each page: a swipe's when it has settled, a button's, a key's, or `auto`'s as it sets off. It doesn't bubble, and
+  `event.target` tells it from the `change` of a field in a slide.
+- **`inert-others` on a carousel leaves only the page on show in reach.** Tab and a screen reader went on through every
+  slide. Off by default (#5851).
+- **The carousel's own words can be translated**, if you have a localization table: `previous slide`, `next slide`,
+  `slides`, `choose slide to display`, and `item {n}` (#5851).
 
 ## 1.22.8
 

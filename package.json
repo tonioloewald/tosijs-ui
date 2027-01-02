@@ -1,6 +1,6 @@
 {
   "name": "tosijs-ui",
-  "version": "1.22.8",
+  "version": "1.22.9",
   "description": "simple robust web-components for use with tosijs or anything else",
   "scripts": {
     "prepare": "if [ -e .git ]; then git config core.hooksPath .githooks; fi",

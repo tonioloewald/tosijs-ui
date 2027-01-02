@@ -333,7 +333,7 @@ export class FilterPart extends withAttributes({
       flexWrap: 'wrap',
     },
 
-    ':host .tosi-icon:': {
+    ':host .tosi-icon': {
       verticalAlign: 'middle',
       pointerEvents: 'none',
     },
