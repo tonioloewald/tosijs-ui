@@ -13,7 +13,8 @@ const phone = { width: 390, height: 800 }
 const lastColumn = (box: any) => {
   box.scrollLeft = 1e6
   const cell = box.querySelector('tr').lastElementChild.getBoundingClientRect()
-  return Math.round(cell.right - box.getBoundingClientRect().right)
+  // `|| 0`: a hair to the left of it rounds to -0, which isn't 0 to `toBe`.
+  return Math.round(cell.right - box.getBoundingClientRect().right) || 0
 }
 
 test('a table too wide for the page scrolls, by keyboard too', async ({
