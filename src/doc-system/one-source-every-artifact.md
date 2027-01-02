@@ -79,15 +79,13 @@ and it runs.
 **They transpile TypeScript in the browser — with no backend.** This is the
 keystone, because "run my TypeScript examples" is exactly where a doc site
 normally sprouts infrastructure: a sandbox service, a compile endpoint, a
-container to keep alive and pay for. Instead the transpiler ships as a
-self-contained browser bundle, and the TypeScript compiler loads as a _static
-asset_ — lazily, cached same-origin, only when a `ts` example actually needs it.
-Nothing computes on a server. Splitting the compiler out is a _payload
-optimization, not a dependency_: inline it and you have a fully offline build at
-ordinary single-page-app weight. A stock front-end app ships several hundred
+container to keep alive and pay for. Instead the build takes the types off, and a
+page carries the JavaScript: a reader's page loads no compiler at all. Edit an example
+and TypeScript's own compiler arrives, lazily, from a CDN, because only then does
+anything need it. Nothing computes on a server. A stock front-end app ships several hundred
 kilobytes of framework and tooling exhaust _to render a page_; this ships
-comparable weight, and the payload **is** a TypeScript compiler, a test runner, a
-live-example engine, and a literate-programming environment.
+comparable weight, and the payload **is** a test runner, a live-example engine, and a
+literate-programming environment.
 
 **You can edit the examples and save them.** In dev, the running page can write an
 edited example back to its source file; the build rebuilds and the page refreshes.

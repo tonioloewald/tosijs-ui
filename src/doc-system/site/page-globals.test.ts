@@ -88,6 +88,10 @@ test('a misspelt liveExamples or kind is named, with the values it may take', ()
     null
   )
   expect(siteSwitchProblem({ liveExamples: 'nocode' })).toContain("'no-code'")
+  expect(siteSwitchProblem({ importResolver: true })).toBe(null)
+  expect(
+    siteSwitchProblem({ importResolver: { defaultCdn: 'esm.sh' } })
+  ).toContain("'esmsh'")
   expect(siteSwitchProblem({ kind: 'Book' })).toContain('SiteConfig.kind')
   expect(siteSwitchProblem({ exampleView: 'inline' })).toContain(
     "SiteConfig.exampleView is \"inline\"; it must be one of 'preview', 'code', 'console'"

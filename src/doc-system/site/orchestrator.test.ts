@@ -160,6 +160,21 @@ test('a path in both baseUrl and basePath is said on any host (#4375)', () => {
   expect(said).not.toContain('both carry a path')
 }, 60000)
 
+test('a strict build fails on tjs examples that no longer run (1.23 review)', () => {
+  // It passed, and the `test` after such an example failed in front of the reader.
+  const page = `<!--{ "headTitle": "An example that used to run", "description": "${'x'.repeat(80)}" }-->
+
+\`\`\`tjs
+let a = 1
+\`\`\`
+`
+  expect(build({}, page).said).toContain("which don't run: index.md")
+  expect(() => build({ strict: true }, page)).toThrow(
+    /which don't run[^⚠]*This fails the build/
+  )
+  expect(build({ dialects: ['tjs'] }, page).said).not.toContain("don't run")
+}, 60000)
+
 test('a library that fails to build leaves dist/ as it was (#4045)', () => {
   // It kept what tsc wrote before it failed, without the bundles, and that was committed.
   const tsc = (code: number) => `#!/usr/bin/env bun

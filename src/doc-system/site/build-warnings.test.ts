@@ -5,6 +5,7 @@ import {
   misconfigured,
   missingWikilinks,
   SiteMisconfiguredError,
+  undeclaredTjs,
 } from './build-warnings.js'
 
 const doc = (text: string) => [{ text }]
@@ -33,6 +34,23 @@ test('fenced code is not read as fences: a ``` line inside a block closes it', (
   // The body of a `js` block that mentions "ts" must not register ts.
   const langs = liveFenceLanguages(doc('```js\nconst s = "ts"\n```\n'))
   expect([...langs]).toEqual(['js'])
+})
+
+test('tjs examples that stopped running are named, page by page (1.23)', () => {
+  const docs = [
+    { filename: 'a.md', text: '```tjs\nlet a = 1\n```\n' },
+    { filename: 'b.md', text: '```tjs:static\nlet a = 1\n```\n' },
+    { filename: 'c.md', text: '```ts\nlet a = 1\n```\n' },
+  ]
+  const said = undeclaredTjs(docs)
+  expect(said).toContain('1 page(s)')
+  expect(said).toContain('a.md')
+  expect(undeclaredTjs(docs.slice(1))).toBeNull()
+  // The site runs them itself, or runs no script at all.
+  expect(undeclaredTjs(docs, 'auto', ['TJS'])).toBeNull()
+  expect(undeclaredTjs(docs, 'no-code')).toBeNull()
+  // Where a fence has to ask, this one didn't.
+  expect(undeclaredTjs(docs, 'opt-in')).toBeNull()
 })
 
 test('misconfigured warns by default and throws under strict', () => {

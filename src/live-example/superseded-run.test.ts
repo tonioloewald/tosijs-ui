@@ -1,5 +1,6 @@
 import { expect, spyOn, test } from 'bun:test'
 import { liveExample, testManager } from './component.js'
+import { registerDialect, resetBuiltInDialectsForTests } from './dialects.js'
 
 /*
 A run replaced by a newer one must not go on to run its tests.
@@ -90,5 +91,61 @@ test('still in the example', () => expect(!!preview.parentNode).toBe(true))`
     testManager.enabled.value = previous
     delete (globalThis as any).__delay
     quiet.forEach((s) => s.mockRestore())
+  }
+})
+
+/*
+The 1.23 review: an edit whose compile ended after the reader had taken it back was shown over
+the version they went back to.
+*/
+test('a run replaced while it compiled leaves the newer run its preview and its results', async () => {
+  const gates: Record<string, Promise<void>> = {}
+  let open!: () => void
+  let openTests!: () => void
+  gates.slow = new Promise<void>((resolve) => (open = resolve))
+  ;(globalThis as any).__gates = {
+    'slow tests': new Promise<void>((resolve) => (openTests = resolve)),
+  }
+  registerDialect('gated', {
+    transform: async (source) => {
+      await gates[source]
+      return {
+        code: `preview.textContent = ${JSON.stringify(source)}`,
+        testRunner: `(async () => {
+          await globalThis.__gates[${JSON.stringify(source)}]
+          return { passed: 1, failed: 0, results: [{ description: ${JSON.stringify(source)}, passed: true }] }
+        })()`,
+      }
+    },
+  })
+  const example: any = liveExample()
+  const shown = () => [
+    example.querySelector('.preview')?.textContent,
+    example.inlineTests?.results[0].description,
+    example.lastGeneratedJs,
+  ]
+  try {
+    document.body.append(example)
+    await example.whenHydrated
+    example.dialect = 'gated'
+    for (const [replaced, release] of [
+      ['slow', open],
+      ['slow tests', openTests],
+    ] as const) {
+      example.js = replaced
+      const first = example.refresh()
+      await new Promise((resolve) => setTimeout(resolve, 20))
+      example.js = 'newer'
+      await example.refresh()
+      const newer = shown()
+      expect(newer.slice(0, 2)).toEqual(['newer', 'newer'])
+      release()
+      await first
+      expect(shown()).toEqual(newer)
+    }
+  } finally {
+    example.remove()
+    resetBuiltInDialectsForTests()
+    delete (globalThis as any).__gates
   }
 })

@@ -37,6 +37,7 @@ export function siteSwitchProblem(config: {
   liveExamples?: string
   kind?: string
   exampleView?: string
+  importResolver?: boolean | { defaultCdn?: string }
 }): string | null {
   const wrong = (name: string, value: unknown, allowed: string[]) =>
     value !== undefined && !allowed.includes(value as string)
@@ -44,10 +45,14 @@ export function siteSwitchProblem(config: {
           value
         )}; it must be one of ${allowed.map((a) => `'${a}'`).join(', ')}`
       : null
+  const { importResolver } = config
+  const cdn =
+    typeof importResolver === 'object' ? importResolver.defaultCdn : undefined
   return (
     wrong('liveExamples', config.liveExamples, LIVE_EXAMPLE_POLICIES) ??
     wrong('kind', config.kind, SITE_KINDS) ??
-    wrong('exampleView', config.exampleView, [...EXAMPLE_VIEWS])
+    wrong('exampleView', config.exampleView, [...EXAMPLE_VIEWS]) ??
+    wrong('importResolver.defaultCdn', cdn, ['jsdelivr', 'esmsh'])
   )
 }
 

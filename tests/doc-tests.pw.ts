@@ -2,8 +2,7 @@ import { test, expect } from './fixtures'
 
 /*
 The inline ` ```test ` blocks in the doc corpus are the only automated coverage of many
-components — including `test('the wasm kernel actually compiled (no silent fallback to
-JS)')`, the sole guard on the headline inline-WASM feature. Until now they ran only under
+components. Until now they ran only under
 `bun run test-browser`, which drives a haltija Electron: a fragile, not-in-CI lane that
 could not even start from a common ambient state.
 

@@ -14,7 +14,11 @@ cause an endless rebuild loop.
 
 import { pageGlobalsHead, siteSwitchProblem } from './page-globals.js'
 import type { ExamplePolicy } from '../example-policy.js'
-import { liveFenceLanguages, misconfigured } from './build-warnings.js'
+import {
+  liveFenceLanguages,
+  misconfigured,
+  undeclaredTjs,
+} from './build-warnings.js'
 import type { ImportResolver } from '../../live-example/import-url.js'
 import {
   BUILT_IN_DIALECTS,
@@ -1538,7 +1542,7 @@ export async function buildSite(
         // ── ESM hydration bundle (the doc pages load THIS, not the IIFE above) ──────
         //
         // The IIFE can't code-split, so `<tosi-code>`'s lazy `import('./code-editor-cm')`
-        // is flattened into it — CodeMirror + lezer + acorn (~265KB gz) ride every page
+        // is flattened into it — CodeMirror + lezer ride every page
         // whether or not it has an editor. Bun DOES code-split ESM, so we emit a second
         // bundle as `--format=esm --splitting`: the entry gzips to roughly the pre-editor
         // size and CodeMirror becomes a lazy chunk pulled only when an editor mounts.
@@ -1997,6 +2001,8 @@ export async function buildSite(
       if (metadata && (config.strict || metadata !== lastMetadataReport))
         misconfigured(config.strict, metadata)
       lastMetadataReport = metadata
+      const tjs = undeclaredTjs(docs, config.liveExamples, config.dialects)
+      if (tjs) misconfigured(config.strict, tjs)
       const pageCount = await generateSite({
         liveExamples: config.liveExamples,
         docs,

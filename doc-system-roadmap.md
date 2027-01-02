@@ -4,6 +4,9 @@ Status: **planning** — this is the agreed direction, not yet built. Written
 before implementation so each PR has a north star to aim at. Sequence and scope
 are deliberate; the open decisions at the end are the only unresolved forks.
 
+**tjs-lang went in 1.23** (#5972): a site brings its own compiler for any language but TypeScript, and
+`importResolver` is ours. Where this page gives tjs-lang those jobs, it is a record.
+
 ## North star
 
 **Each library is a web-accessible doc-system endpoint.** Not "a library plus

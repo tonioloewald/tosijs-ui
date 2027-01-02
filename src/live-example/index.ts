@@ -12,8 +12,10 @@ export {
 export type {
   ExampleContext,
   ExampleParts,
+  InlineTestResults,
   RemotePayload,
   TransformFn,
+  TransformResult,
 } from './types.js'
 
 // Test harness (for doc-browser integration)

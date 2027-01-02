@@ -105,6 +105,7 @@ import { allowedFontUrl } from '../theme-fonts.js'
 import { sourceWritable } from '../live-example/source-access.js'
 import { enablePressFeedback } from '../theme-chain.js'
 import { storageGet, storageSet } from '../safe-storage.js'
+import { removeOldWorker } from './old-worker.js'
 
 const { button, div } = elements
 
@@ -881,3 +882,6 @@ export class TosiDocSystem extends withAttributes({
 
 export const tosiDocSystem =
   TosiDocSystem.elementCreator() as ElementCreator<TosiDocSystem>
+
+// The property itself throws in a sandboxed frame, where there is no worker to take out.
+void (async () => removeOldWorker(navigator.serviceWorker))().catch(() => {})
