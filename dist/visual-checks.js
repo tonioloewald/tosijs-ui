@@ -13,7 +13,8 @@ It works in any runner that can run a function in a page, so it must stay self-c
 imports, and nothing from outside its own body.
 */
 /**
- * What is wrong with this page's layout, one line for each thing; empty when nothing is.
+ * What is wrong with this page's layout, one line for each thing; empty when nothing is, or when the
+ * page isn't drawn yet, so wait for something it draws first.
  *
  *     expect(await page.evaluate(layoutProblems)).toEqual([])
  */
