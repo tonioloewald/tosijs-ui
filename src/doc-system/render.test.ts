@@ -363,3 +363,12 @@ test('only the fences the site runs are examples, and with no policy none are', 
   expect(named('none')).toEqual([])
   expect(named()).toEqual([])
 })
+
+test('a table is in a box it can scroll in, and is otherwise as marked makes it (#6407)', () => {
+  const html = renderDocMarkdown(
+    '| a | b |\n| - | :-: |\n| 1 | `2` |\n\nAfter.'
+  )
+  expect(html).toMatch(
+    /^<div class="table-scroll"><table>\n<thead>[\s\S]*<td align="center"><code>2<\/code><\/td>[\s\S]*<\/table><\/div>\n<p>After\.<\/p>/
+  )
+})

@@ -1,6 +1,7 @@
 import { test, expect } from './fixtures'
 import { readFileSync } from 'fs'
 import { buildSlugMap } from '../src/doc-system/routing'
+import { layoutProblems } from '../src/visual-checks'
 
 /*
 Every live example must show the reader something. An example whose preview is empty passes
@@ -26,6 +27,8 @@ What this cannot see: a control beside an empty view. Controls count as content,
 button that opens a dialog, a menu or a tooltip IS the demo (sixteen examples here are one);
 measured, discounting them flags all sixteen. So an example whose control drives a view that
 can be empty needs its own ```test that the view shows something, as the router page has.
+
+With the page open and drawn, its layout is checked too, here and at a phone's width (#5464).
 */
 
 // Pages come from the source corpus, not the built folder: a page missing from the build then
@@ -41,7 +44,9 @@ const slugs = docs
 
 for (const slug of slugs) {
   const url = slug ? `/${slug}/` : '/'
-  test(`every live example on ${url} shows something`, async ({ page }) => {
+  test(`every live example on ${url} shows something, and the page is laid out right`, async ({
+    page,
+  }) => {
     const response = await page.goto(url)
     expect(response?.status(), `${url} is built`).toBe(200)
     const blank = async () =>
@@ -125,5 +130,14 @@ for (const slug of slugs) {
       found = await blank()
     }
     expect(found, 'live examples that show nothing').toEqual([])
+
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 800 })
+      await expect
+        .poll(() => page.evaluate(layoutProblems), {
+          message: `the layout at ${width} pixels`,
+        })
+        .toEqual([])
+    }
   })
 }

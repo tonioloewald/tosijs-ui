@@ -582,6 +582,23 @@ import * as qr from 'tosijs-ui/qr'
 Object.assign(globalThis, { xinjsui: { ...tosijsUi, ...qr } })
 ```
 
+### Checking how pages are laid out
+
+Some breakage throws no error and fails no test: icons at many times their size, buttons on top of
+each other, a table whose last columns are off a phone's screen. `layoutProblems` finds such things
+in an open page, from sizes and positions alone, so it reads the same on every machine. It returns a
+line for each problem, and none for a good page. In Playwright:
+
+```typescript
+import { layoutProblems } from 'tosijs-ui/visual-checks'
+
+test('/start/ is laid out right on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 })
+  await page.goto('/start/')
+  await expect.poll(() => page.evaluate(layoutProblems)).toEqual([])
+})
+```
+
 ### Static assets
 
 | field        | default                           | purpose                     |
@@ -2574,6 +2591,10 @@ under `basePath` as well as at `/`, so all of them work there.
 - **The build follows every link of the finished site**, images and `#anchors` included, and names
   the pages with one that reaches nothing. It doesn't know what only your host serves (an app
   at `/app/`): write such a link in full, `https://…`. A dev server's rebuilds skip it.
+- **A table wider than the page scrolls in a box of its own**, by touch, mouse or keyboard, and a
+  word too long for its line breaks. That is for markdown's tables: one written as HTML is as
+  you wrote it, and the page cuts off what doesn't fit, so put it in
+  `<div class="table-scroll">…</div>`.
 - **Wikilinks**: `[[target]]` links to another page, `[[target|label]]` with your own text.
   The target is a page's slug (its file name, `[[registry]]` → `/registry/`) or, when no page
   has that slug, its title (`[[The feature registry]]` → `/registry/`). A slug always wins, and

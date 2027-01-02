@@ -48,6 +48,10 @@ From https://ui.tosijs.net/doc-site-system/#doc-format
 - **The build follows every link of the finished site**, images and `#anchors` included, and names
   the pages with one that reaches nothing. It doesn't know what only your host serves (an app
   at `/app/`): write such a link in full, `https://…`. A dev server's rebuilds skip it.
+- **A table wider than the page scrolls in a box of its own**, by touch, mouse or keyboard, and a
+  word too long for its line breaks. That is for markdown's tables: one written as HTML is as
+  you wrote it, and the page cuts off what doesn't fit, so put it in
+  `<div class="table-scroll">…</div>`.
 - **Wikilinks**: `[[target]]` links to another page, `[[target|label]]` with your own text.
   The target is a page's slug (its file name, `[[registry]]` → `/registry/`) or, when no page
   has that slug, its title (`[[The feature registry]]` → `/registry/`). A slug always wins, and

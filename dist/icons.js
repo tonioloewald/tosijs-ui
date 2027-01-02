@@ -2,7 +2,7 @@
 /*#
 # icons
 
-<div class="center" style="display: flex; gap: 10px; padding: 10px">
+<div class="center" style="display: flex; flex-wrap: wrap; gap: 10px; padding: 10px">
   <tosi-icon title="tosijs" icon="tosiFavicon" style="--tosi-icon-size: 128px"></tosi-icon>
   <tosi-icon title="tosijs-ui" icon="tosiUi" style="--tosi-icon-size: 128px"></tosi-icon>
   <tosi-icon title="tosi-platform" icon="tosiPlatform" style="--tosi-icon-size: 128px"></tosi-icon>

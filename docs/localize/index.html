@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="../doc-system.css?v=24bc86cc5417" data-tosi-doc-system />
+  <link rel="stylesheet" href="../doc-system.css?v=81b13cd091ba" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>localize — tosijs-ui</title>
   <meta name="description" content="Localize an interface: localize() for strings, &lt;tosi-localized&gt; for markup, and &lt;tosi-locale-picker&gt; so readers can choose the language." />
@@ -49,7 +49,7 @@
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="../docs.json?v=29dfec077fbf" site-root="../" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
+  <tosi-doc-system docs="../docs.json?v=4137eb203ebc" site-root="../" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
   <article class="doc-content" data-doc="localize.ts">
 <h1 id="localize">localize</h1>
 <p><code>tosijs-ui</code> provides support for localization via the <code>localize</code> method and the <code>&lt;tosi-locale-picker&gt;</code>
@@ -118,7 +118,7 @@ sentence has already answered it.</p>
 <p>This is not a style preference; it is the only form that can be right. Measured against this
 project&#39;s own table, <code>localize(&#39;Sort&#39;) + &#39; &#39; + localize(&#39;Ascending&#39;)</code> was wrong in every
 language checked, in three different ways:</p>
-<table>
+<div class="table-scroll"><table>
 <thead>
 <tr>
 <th>language</th>
@@ -151,7 +151,7 @@ language checked, in three different ways:</p>
 <td><code>Cacher Colonne</code></td>
 <td><code>Masquer la colonne</code> — article</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <p><strong>The fallback is what makes adopting it safe.</strong> A translation table that predates the
 sentence key keeps exactly the behaviour it has, because <code>localize</code> returns its input when
 nothing matches; add one row and it upgrades. No existing translation is orphaned, so moving
@@ -500,7 +500,7 @@ This avoids duplicating translations for languages that don&#39;t need a variant
 <p>An annotation is a <strong>suffix identifier</strong>, so only a <code>#</code> that looks like one is treated as
 one: immediately preceded by a non-space, followed by letters/digits/<code>_</code>/<code>-</code>, running to
 the end of the string. Everything else is literal:</p>
-<table>
+<div class="table-scroll"><table>
 <thead>
 <tr>
 <th>string</th>
@@ -527,7 +527,7 @@ the end of the string. Everything else is literal:</p>
 <td><code>C#</code></td>
 <td>literal — no annotation after the <code>#</code></td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <p>Escape with <code>\#</code> for a literal that genuinely looks like an annotation (<code>tag\#42</code> →
 <code>tag#42</code>).</p>
 <p>Translations are never scanned for annotations — an annotation belongs to the lookup key,
@@ -552,7 +552,7 @@ OK#accept	Bien	&quot;	&quot;
 <p>This is not a hypothetical. <code>&lt;tosi-table&gt;</code>&#39;s column-header menu used to ask for the bare
 word <code>Right</code>, and the table shipped with this project had it translated in <strong>the wrong
 sense in four of nine languages</strong>:</p>
-<table>
+<div class="table-scroll"><table>
 <thead>
 <tr>
 <th>language</th>
@@ -585,7 +585,7 @@ sense in four of nine languages</strong>:</p>
 <td>just, correct</td>
 <td><code>Destra</code></td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <p>It was not only <code>Right</code>. <code>Column</code> came back as <code>柱子</code> — a <em>pillar</em>. <code>Sort</code> became <code>种类</code>
 and <code>종류</code>, both meaning <em>a kind of thing</em>. <code>Show</code> became <code>Espectáculo</code> and <code>Spettacolo</code>,
 the kind with a stage.</p>
@@ -636,7 +636,7 @@ describing something (and what it describes);</li>
 </ul>
 <p>Then have someone who speaks each language read the rows you use before you ship them.</p>
 <p>The format of the input data is a table in TSV format, that looks like this:</p>
-<table>
+<div class="table-scroll"><table>
 <thead>
 <tr>
 <th>en-US</th>
@@ -688,7 +688,7 @@ describing something (and what it describes);</li>
 <td>Avbryt</td>
 <td>取消</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <ul>
 <li>Column 1 is your reference language.</li>
 <li>Row 1 is <a href="https://en.wikipedia.org/wiki/List_of_ISO_639_language_codes">language code</a>.</li>
@@ -850,6 +850,6 @@ an instance without one throws, and stops every instance after it updating.</p>
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="../hydrate-w44v3smn.js"></script>
+  <script type="module" src="../hydrate-cdbdnzcs.js"></script>
 </body>
 </html>

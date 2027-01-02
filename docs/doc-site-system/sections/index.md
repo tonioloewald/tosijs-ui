@@ -1,6 +1,6 @@
 # Doc-Site System: its sections
 
-The page, https://ui.tosijs.net/doc-site-system/, is 201 kB of markdown. Each section is a file of its own here.
+The page, https://ui.tosijs.net/doc-site-system/, is 202 kB of markdown. Each section is a file of its own here.
 
 - [`tosijs-ui/site` — static, pre-rendered, hydrating doc sites](tosijs-uisite--static-pre-rendered-hydrating-doc-sites.md) (under 1 kB)
   - [What you get](what-you-get.md) (1 kB)
@@ -16,6 +16,7 @@ The page, https://ui.tosijs.net/doc-site-system/, is 201 kB of markdown. Each se
     - [Doc sources](doc-sources.md) (2 kB)
     - [Bundle](bundle.md) (3 kB)
     - [Example checking](example-checking.md) (4 kB)
+    - [Checking how pages are laid out](checking-how-pages-are-laid-out.md) (under 1 kB)
     - [Static assets](static-assets.md) (under 1 kB)
     - [Hosting](hosting.md) (2 kB)
     - [Build toggles & dev server](build-toggles--dev-server.md) (32 kB)
@@ -55,7 +56,7 @@ The page, https://ui.tosijs.net/doc-site-system/, is 201 kB of markdown. Each se
       - [Markdown copies of pages (`markdownPages`)](markdown-copies-of-pages-markdownpages.md) (2 kB)
       - [The book (ePub) & the `book` manifest](the-book-epub--the-book-manifest.md) (4 kB)
   - [Host presets & custom domains](host-presets--custom-domains.md) (3 kB)
-  - [Doc format](doc-format.md) (4 kB)
+  - [Doc format](doc-format.md) (5 kB)
     - [Which fence languages EXECUTE](which-fence-languages-execute.md) (7 kB)
     - [How fences GROUP into examples](how-fences-group-into-examples.md) (under 1 kB)
   - [Syntax highlighting](syntax-highlighting.md) (2 kB)

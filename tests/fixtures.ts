@@ -152,6 +152,9 @@ export const test = base.extend<{ thirdPartyIsolated: void }>({
     async ({ page }, use) => {
       await isolateThirdParty(page)
       await use()
+      // A test may end while a script it never waited for is still being fetched: with an
+      // empty cache (a fresh checkout, CI) that failed the run, with every test passed.
+      await page.unrouteAll({ behavior: 'ignoreErrors' })
     },
     { auto: true },
   ],

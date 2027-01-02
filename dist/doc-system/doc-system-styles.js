@@ -13,6 +13,7 @@ CSS cannot do yet (a colour searched for until it reads on a surface). The aim i
 rest of it as CSS catches up.
 */
 import { navSectionStyleSpec } from './nav-styles.js';
+import { fitStyleSpec } from './fit-styles.js';
 import { highlightStyleSpec } from './highlight-styles.js';
 import { vars, Color, invertLuminance, } from 'tosijs';
 import { icons, svg2DataUrl } from '../icons.js';
@@ -775,8 +776,14 @@ export function docSystemStyleSpec(theme = {}, { fontImport = true } = {}) {
         // against a following blockquote, whose top margin is 0 by design (#3553).
         table: {
             borderCollapse: 'collapse',
+        },
+        'table, .table-scroll': {
             margin: `${vars.spacing} 0 ${vars.spacing200} 0`,
         },
+        '.table-scroll > table': {
+            margin: '0',
+        },
+        ...fitStyleSpec,
         thead: {
             background: vars.brandColor,
             color: vars.brandTextColor,

@@ -133,6 +133,7 @@ import {
 import { buildNavTree, NavNode } from './doc-system/nav-tree.js'
 import { continueLinkHtml, continueTarget } from './doc-system/continue-link.js'
 import { navSectionStyleSpec } from './doc-system/nav-styles.js'
+import { fitStyleSpec } from './doc-system/fit-styles.js'
 import {
   renderDocMarkdown,
   type AccessibilityMode,
@@ -814,6 +815,27 @@ export function focusableCodeBlocks(root: ParentNode): void {
   for (const pre of root.querySelectorAll('pre')) {
     if (pre.hasAttribute('tabindex') || pre.closest('tosi-example')) continue
     pre.tabIndex = 0
+  }
+}
+
+/*
+The same for a table that scrolls sideways, but only while it does: most tables fit, and a stop
+at each would be a long walk. A new width is when that changes, so that is when it is asked.
+*/
+let tableWidths: ResizeObserver | undefined
+function focusableWideTables(root: ParentNode): void {
+  if (typeof ResizeObserver === 'undefined') return
+  tableWidths ??= new ResizeObserver((changes) => {
+    for (const { target } of changes) {
+      if (target.scrollWidth > target.clientWidth) {
+        target.setAttribute('tabindex', '0')
+      } else {
+        target.removeAttribute('tabindex')
+      }
+    }
+  })
+  for (const table of root.querySelectorAll('.table-scroll')) {
+    tableWidths.observe(table)
   }
 }
 
@@ -1692,6 +1714,7 @@ export function createDocBrowser(options: DocBrowserOptions): HTMLElement {
     LiveExample.insertExamples(docContent, context, doc.path || undefined)
     offerLinks(doc)
     focusableCodeBlocks(docContent)
+    focusableWideTables(docContent)
     /*
     Highlight whatever is left — the static blocks that are not live examples.
 
@@ -2583,6 +2606,7 @@ export function createDocBrowser(options: DocBrowserOptions): HTMLElement {
   StyleSheet('doc-logo-mark', logoMarkStyleSpec)
   StyleSheet('doc-nav-search', navSearchStyleSpec)
   StyleSheet('doc-nav-sections', navSectionStyleSpec)
+  StyleSheet('doc-fit', fitStyleSpec)
 
   /*
   The far end has something to tell you.

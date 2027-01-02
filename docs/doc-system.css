@@ -580,7 +580,36 @@ tosi-example [part=editors] {
 
 table {
   border-collapse: collapse;
+}
+
+table, .table-scroll {
   margin: var(--spacing) 0 calc(var(--spacing) * 2) 0;
+}
+
+.table-scroll > table {
+  margin: 0;
+}
+
+:where(.doc-content) {
+  overflow-wrap: break-word;
+}
+
+:where(.doc-content) :where(tosi-example) {
+  overflow-wrap: normal;
+}
+
+:where(.table-scroll) {
+  overflow-x: auto;
+}
+
+:where(.doc-content :is(h2, h3, h4, h5, h6):not(tosi-example *)), :where(:is(h2, h3, h4, h5, h6):has(> a.heading-link)) {
+  padding-inline-end: 12px;
+}
+
+@media print {
+  :where(.table-scroll) {
+    overflow-x: visible;
+  }
 }
 
 thead {

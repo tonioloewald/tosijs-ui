@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.22.9
+
+- **On a phone, a doc page no longer cuts off a wide table or a long word in code.** The last columns of a table, or the
+  end of a long name, were outside the page, with no way to scroll to them. A table that is too wide now scrolls in a
+  box of its own, by keyboard too, and a word too long for its line breaks. It was so in every site built with
+  `tosijs-ui/site`, in 18 of our own pages, and with a wide enough table on a desktop as well. Rebuild the site to get
+  it. A table written in markdown is now in a `<div class="table-scroll">`, in case your CSS has `.doc-content > table`
+  (#6407).
+- **`tosijs-ui/visual-checks` tells a test what is wrong with a page's layout**: `page.evaluate(layoutProblems)` names
+  a drawing with no size, a page wider than its window, what the reading column cuts off, and header buttons that
+  overlap. It found the tables above (#5464).
+
 ## 1.22.8
 
 - **A doc site under a path works once its page is live: a GitHub project page at `/repo/`, with no domain of its own.**

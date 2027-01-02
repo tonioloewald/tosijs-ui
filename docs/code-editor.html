@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="doc-system.css?v=24bc86cc5417" data-tosi-doc-system />
+  <link rel="stylesheet" href="doc-system.css?v=81b13cd091ba" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>&lt;tosi-code&gt; CodeMirror 6 code editor — tosijs-ui</title>
   <meta name="description" content="&lt;tosi-code&gt; embeds a CodeMirror 6 editor for JavaScript, TypeScript, CSS, HTML and Markdown, with undo, a diff view and a change event." />
@@ -49,7 +49,7 @@
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="docs.json?v=29dfec077fbf" site-root="./" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
+  <tosi-doc-system docs="docs.json?v=4137eb203ebc" site-root="./" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
   <article class="doc-content" data-doc="code-editor.ts">
 <h1 id="code">code</h1>
 <p>A <a href="https://codemirror.net/">CodeMirror 6</a> wrapper.</p>
@@ -63,7 +63,7 @@ body {
 &lt;/tosi-code&gt;
 </code></pre>
 <h2 id="properties--events">Properties &amp; events</h2>
-<table>
+<div class="table-scroll"><table>
 <thead>
 <tr>
 <th>member</th>
@@ -106,7 +106,7 @@ body {
 <td><code>change</code> event</td>
 <td>fires when the text changes; <code>event.detail.value</code> is the new text</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <h2 id="adding-a-language">Adding a language</h2>
 <p><code>registerEditorMode</code> adds a language, as a <code>mode</code> of the name you give it. Register it before the
 page has an editor in it, in your bundle&#39;s entry say:</p>
@@ -158,7 +158,7 @@ point of the IIFE, so it carries the editor; see the README for what the IIFE we
 <h2 id="migrating-from-the-ace-editor-pre-17">Migrating from the ACE editor (pre-1.7)</h2>
 <p>1.7 replaced ACE with CodeMirror 6. <code>value</code>, <code>original</code>/<code>showDiff()</code>, <code>mode</code> and
 <code>disabled</code> are unchanged. Removed (each warns once, then no-ops):</p>
-<table>
+<div class="table-scroll"><table>
 <thead>
 <tr>
 <th>removed</th>
@@ -181,7 +181,7 @@ point of the IIFE, so it carries the editor; see the README for what the IIFE we
 <td><code>editor.session.getUndoManager()</code></td>
 <td><code>undo()</code> / <code>redo()</code> / <code>canUndo()</code> / <code>canRedo()</code></td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <p><code>editor</code> <strong>changed type in place</strong> — it was an ACE <code>Editor</code>, it is now a CodeMirror
 <code>EditorView</code>. Code that reached into it needs revisiting; a grep for removed names
 won&#39;t catch this one.</p>
@@ -313,6 +313,6 @@ one exposed.</p>
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="hydrate-w44v3smn.js"></script>
+  <script type="module" src="hydrate-cdbdnzcs.js"></script>
 </body>
 </html>

@@ -173,6 +173,11 @@ docMarked.use({
             }
             return `<img src="${src}" alt="${escapeAttr(alt)}"${token.title ? ` title="${escapeAttr(token.title)}"` : ''}>`;
         },
+        // In a box of its own, so a table wider than the page scrolls (fit-styles.ts, #6407).
+        table(token) {
+            const table = Renderer.prototype.table.call(this, token);
+            return `<div class="table-scroll">${table.trimEnd()}</div>\n`;
+        },
         // Every heading gets an id, so `[text](#that-heading)` resolves — see heading-id.ts.
         heading(token) {
             const id = token.anchor ?? '';

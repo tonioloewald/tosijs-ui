@@ -116,6 +116,7 @@ import { buildSlugMap, pathForSlug, filenameForPath, homeDoc, relativeDocLink, w
 import { buildNavTree } from './doc-system/nav-tree.js';
 import { continueLinkHtml, continueTarget } from './doc-system/continue-link.js';
 import { navSectionStyleSpec } from './doc-system/nav-styles.js';
+import { fitStyleSpec } from './doc-system/fit-styles.js';
 import { renderDocMarkdown, } from './doc-system/render.js';
 import { pageTitle } from './doc-system/doc-title.js';
 import { unsettledExamples, tallyExamples, closePage, } from './doc-system/test-completion.js';
@@ -580,6 +581,28 @@ export function focusableCodeBlocks(root) {
         if (pre.hasAttribute('tabindex') || pre.closest('tosi-example'))
             continue;
         pre.tabIndex = 0;
+    }
+}
+/*
+The same for a table that scrolls sideways, but only while it does: most tables fit, and a stop
+at each would be a long walk. A new width is when that changes, so that is when it is asked.
+*/
+let tableWidths;
+function focusableWideTables(root) {
+    if (typeof ResizeObserver === 'undefined')
+        return;
+    tableWidths ??= new ResizeObserver((changes) => {
+        for (const { target } of changes) {
+            if (target.scrollWidth > target.clientWidth) {
+                target.setAttribute('tabindex', '0');
+            }
+            else {
+                target.removeAttribute('tabindex');
+            }
+        }
+    });
+    for (const table of root.querySelectorAll('.table-scroll')) {
+        tableWidths.observe(table);
     }
 }
 // Monotonic per-page counter so each createDocBrowser() call gets a distinct
@@ -1366,6 +1389,7 @@ export function createDocBrowser(options) {
         LiveExample.insertExamples(docContent, context, doc.path || undefined);
         offerLinks(doc);
         focusableCodeBlocks(docContent);
+        focusableWideTables(docContent);
         /*
         Highlight whatever is left — the static blocks that are not live examples.
     
@@ -2153,6 +2177,7 @@ export function createDocBrowser(options) {
     StyleSheet('doc-logo-mark', logoMarkStyleSpec);
     StyleSheet('doc-nav-search', navSearchStyleSpec);
     StyleSheet('doc-nav-sections', navSectionStyleSpec);
+    StyleSheet('doc-fit', fitStyleSpec);
     /*
     The far end has something to tell you.
   

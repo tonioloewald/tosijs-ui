@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="../doc-system.css?v=24bc86cc5417" data-tosi-doc-system />
+  <link rel="stylesheet" href="../doc-system.css?v=81b13cd091ba" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>&lt;tosi-barcode&gt; Code 128 barcodes in SVG — tosijs-ui</title>
   <meta name="description" content="&lt;tosi-barcode&gt; draws text as a Code 128 barcode in SVG, packing digits two to a symbol, and tosijs-ui/barcode-svg draws the same bars without a DOM." />
@@ -49,7 +49,7 @@
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="../docs.json?v=29dfec077fbf" site-root="../" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
+  <tosi-doc-system docs="../docs.json?v=4137eb203ebc" site-root="../" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
   <article class="doc-content" data-doc="barcode.ts">
 <h1 id="barcode">barcode</h1>
 <p><code>&lt;tosi-barcode&gt;</code> draws its <code>value</code> as a Code 128 barcode, in SVG. It takes printable ASCII, and
@@ -81,7 +81,7 @@ packs runs of digits two to a bar pattern, so a long number stays short: a Finni
   expect(tall.querySelector(&#39;svg&#39;).getAttribute(&#39;viewBox&#39;)).toBe(&#39;0 0 53 352&#39;)
 })
 </code></pre>
-<table>
+<div class="table-scroll"><table>
 <thead>
 <tr>
 <th>attribute</th>
@@ -104,7 +104,7 @@ packs runs of digits two to a bar pattern, so a long number stays short: a Finni
 <td><code>label</code></td>
 <td>what a screen reader says (default &quot;Barcode&quot;, localized)</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <p>It stretches to the box you give it (as wide as its container by default; give a <code>vertical</code> one
 a height), dark on light: <code>--tosi-barcode-dark</code> (<code>#000</code>) and <code>--tosi-barcode-light</code> (<code>#fff</code>).
 Text it can&#39;t encode (outside printable ASCII) logs an error and draws nothing.</p>
@@ -230,6 +230,6 @@ supported.</p>
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="../hydrate-w44v3smn.js"></script>
+  <script type="module" src="../hydrate-cdbdnzcs.js"></script>
 </body>
 </html>

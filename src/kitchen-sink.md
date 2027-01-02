@@ -50,7 +50,7 @@ Nobody normal ever accomplished anything meaningful in this world. It's just, so
   
   <label>
     <span>input[type="number"]</span>
-    <input type="number" value="17" step="0.5">
+    <input type="number" value="17" step="0.5" style="min-width: 0">
   </label>
   
   <label>

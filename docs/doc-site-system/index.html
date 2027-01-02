@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="../doc-system.css?v=24bc86cc5417" data-tosi-doc-system />
+  <link rel="stylesheet" href="../doc-system.css?v=81b13cd091ba" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>Doc-Site System — tosijs-ui</title>
   <meta name="description" content="How tosijs-ui&#39;s static, pre-rendered, hydrating documentation-site system works — and how to adopt it (tosijs-ui/site) in your own project." />
@@ -43,13 +43,13 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://ui.tosijs.net/og/index.webp" />
   <meta name="twitter:image:alt" content="Doc-Site System — tosijs-ui" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Doc-Site System","description":"How tosijs-ui's static, pre-rendered, hydrating documentation-site system works — and how to adopt it (tosijs-ui/site) in your own project.","url":"https://ui.tosijs.net/doc-site-system/","inLanguage":"en","image":"https://ui.tosijs.net/og/index.webp","dateModified":"2027-01-02T01:59:52+02:00","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Doc-Site System","description":"How tosijs-ui's static, pre-rendered, hydrating documentation-site system works — and how to adopt it (tosijs-ui/site) in your own project.","url":"https://ui.tosijs.net/doc-site-system/","inLanguage":"en","image":"https://ui.tosijs.net/og/index.webp","dateModified":"2027-01-02T02:25:53.261Z","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Documentation System","item":"https://ui.tosijs.net/documentation-system/"},{"@type":"ListItem","position":2,"name":"Doc-Site System","item":"https://ui.tosijs.net/doc-site-system/"}]}</script>
   <link rel="icon" href="../favicon.svg" />
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
 </head>
 <body>
-  <tosi-doc-system docs="../docs.json?v=29dfec077fbf" site-root="../" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
+  <tosi-doc-system docs="../docs.json?v=4137eb203ebc" site-root="../" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
   <article class="doc-content" data-doc="doc-site-system.md">
 <!--{"order":30,"title":"Doc-Site System","description":"How tosijs-ui's static, pre-rendered, hydrating documentation-site system works — and how to adopt it (tosijs-ui/site) in your own project.","parent":"Documentation System"}-->
 
@@ -299,7 +299,7 @@ CLI (it scales/rounds coordinates and emits <code>export default { name: &#39;&l
 <p>All fields are optional except <code>name</code>. See <code>src/doc-system/site/site-config.ts</code>
 for the authoritative typed definition.</p>
 <h3 id="identity--seo">Identity &amp; SEO</h3>
-<table>
+<div class="table-scroll"><table>
 <thead>
 <tr>
 <th>field</th>
@@ -342,9 +342,9 @@ for the authoritative typed definition.</p>
 <td>—</td>
 <td>raw lines injected into every <code>&lt;head&gt;</code></td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <h3 id="branding--chrome">Branding &amp; chrome</h3>
-<table>
+<div class="table-scroll"><table>
 <thead>
 <tr>
 <th>field</th>
@@ -392,7 +392,7 @@ for the authoritative typed definition.</p>
 <td>—</td>
 <td>TSV table for the language picker</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <p>The header <strong>brand mark</strong> (left of the site title) resolves in this order: an
 explicit <code>logo</code> — the name of an icon (from <code>tosijs-ui</code>&#39;s <code>icons</code>, e.g.
 <code>&#39;tosiUi&#39;</code>), an image URL / <code>data:</code> URI, or a raw inline <code>&lt;svg&gt;…&lt;/svg&gt;</code> string —
@@ -433,7 +433,7 @@ wherever they set the same variable; the theme editor&#39;s <strong>Load preset�
 the theme being edited, and takes the reader&#39;s Style off the page while it is open. Glass and
 Material are also exported for apps, as tree-shakeable data, from <code>tosijs-ui/theme-presets</code>.</p>
 <h3 id="accessibility-opt-in">Accessibility (opt-in)</h3>
-<table>
+<div class="table-scroll"><table>
 <thead>
 <tr>
 <th>field</th>
@@ -451,7 +451,7 @@ Material are also exported for apps, as tree-shakeable data, from <code>tosijs-u
 <td>—</td>
 <td>asked for alt text for each image that has none (needs the mode)</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <p>The site&#39;s own frame meets WCAG 2.2 AA whether or not you set anything, and the Playwright lane
 holds it there with an axe scan. Your content is a different matter: the build cannot know what
 an image shows. <code>accessibility: &#39;wcag22-aa&#39;</code> makes the build do what it can decide on its own,
@@ -541,7 +541,7 @@ something you review before it becomes authored text. Return nothing to leave an
 </code></pre>
 <p>It runs on every build, watch rebuilds included, so cache anything slow or paid by <code>src</code>.</p>
 <h3 id="doc-sources">Doc sources</h3>
-<table>
+<div class="table-scroll"><table>
 <thead>
 <tr>
 <th>field</th>
@@ -579,9 +579,9 @@ something you review before it becomes authored text. Return nothing to leave an
 <td><code>&#39;demo/docs.json&#39;</code></td>
 <td>path of the intermediate doc corpus the build writes and re-reads; its directory is created automatically, so you don&#39;t need a <code>demo/</code> folder</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <h3 id="bundle">Bundle</h3>
-<table>
+<div class="table-scroll"><table>
 <thead>
 <tr>
 <th>field</th>
@@ -649,13 +649,13 @@ something you review before it becomes authored text. Return nothing to leave an
 <td><code>outputDir</code></td>
 <td>where the bundle is BUILT; set only when it is itself a published artifact</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <p>The build prints the bundle&#39;s size, gzipped. With a <code>dist-sizes.json</code> in the project root
 (<code>{ &quot;version&quot;: &quot;1.2.0&quot;, &quot;gzip&quot;: { &quot;iife.js&quot;: 518412 } }</code>, keyed by the bundle&#39;s file name),
 it also prints the change since that baseline and the version it was recorded at. Re-record
 it at each release, so the change reads release over release rather than since whenever.</p>
 <h3 id="example-checking">Example checking</h3>
-<table>
+<div class="table-scroll"><table>
 <thead>
 <tr>
 <th>field</th>
@@ -668,7 +668,7 @@ it at each release, so the change reads release over release rather than since w
 <td><code>true</code></td>
 <td>transpile every executable example at build time, and check its names and types; <code>{ contextKeys: [...] }</code> extends the resolvable imports, <code>{ types: false }</code> leaves the names and types out</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <p>Every <code>```js</code> / <code>```ts</code> / <code>```tjs</code> / <code>```test</code> block is compiled during the build, on
 every page, so a syntax error or a bad import is caught once rather than when a reader opens
 that page. Illustrative code mistakenly fenced as executable is the commonest catch.</p>
@@ -720,8 +720,21 @@ an error that says so if you haven&#39;t.</p>
 
 Object<span class="token punctuation">.</span><span class="token function">assign</span><span class="token punctuation">(</span>globalThis<span class="token punctuation">,</span> <span class="token punctuation">{</span> xinjsui<span class="token operator">:</span> <span class="token punctuation">{</span> <span class="token operator">...</span>tosijsUi<span class="token punctuation">,</span> <span class="token operator">...</span>qr <span class="token punctuation">}</span> <span class="token punctuation">}</span><span class="token punctuation">)</span>
 </code></pre>
+<h3 id="checking-how-pages-are-laid-out">Checking how pages are laid out</h3>
+<p>Some breakage throws no error and fails no test: icons at many times their size, buttons on top of
+each other, a table whose last columns are off a phone&#39;s screen. <code>layoutProblems</code> finds such things
+in an open page, from sizes and positions alone, so it reads the same on every machine. It returns a
+line for each problem, and none for a good page. In Playwright:</p>
+<pre><code class="language-typescript" data-highlighted><span class="token keyword">import</span> <span class="token punctuation">{</span> layoutProblems <span class="token punctuation">}</span> <span class="token keyword">from</span> <span class="token string">'tosijs-ui/visual-checks'</span>
+
+<span class="token function">test</span><span class="token punctuation">(</span><span class="token string">'/start/ is laid out right on a phone'</span><span class="token punctuation">,</span> <span class="token keyword">async</span> <span class="token punctuation">(</span><span class="token punctuation">{</span> page <span class="token punctuation">}</span><span class="token punctuation">)</span> <span class="token operator">=></span> <span class="token punctuation">{</span>
+  <span class="token keyword">await</span> page<span class="token punctuation">.</span><span class="token function">setViewportSize</span><span class="token punctuation">(</span><span class="token punctuation">{</span> width<span class="token operator">:</span> <span class="token number">390</span><span class="token punctuation">,</span> height<span class="token operator">:</span> <span class="token number">800</span> <span class="token punctuation">}</span><span class="token punctuation">)</span>
+  <span class="token keyword">await</span> page<span class="token punctuation">.</span><span class="token function">goto</span><span class="token punctuation">(</span><span class="token string">'/start/'</span><span class="token punctuation">)</span>
+  <span class="token keyword">await</span> expect<span class="token punctuation">.</span><span class="token function">poll</span><span class="token punctuation">(</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">=></span> page<span class="token punctuation">.</span><span class="token function">evaluate</span><span class="token punctuation">(</span>layoutProblems<span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token function">toEqual</span><span class="token punctuation">(</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token punctuation">)</span>
+<span class="token punctuation">}</span><span class="token punctuation">)</span>
+</code></pre>
 <h3 id="static-assets">Static assets</h3>
-<table>
+<div class="table-scroll"><table>
 <thead>
 <tr>
 <th>field</th>
@@ -734,9 +747,9 @@ Object<span class="token punctuation">.</span><span class="token function">assig
 <td><code>[&#39;demo/static&#39;]</code> or <code>[&#39;static&#39;]</code></td>
 <td>dirs copied to the web root</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <h3 id="hosting">Hosting</h3>
-<table>
+<div class="table-scroll"><table>
 <thead>
 <tr>
 <th>field</th>
@@ -764,9 +777,9 @@ Object<span class="token punctuation">.</span><span class="token function">assig
 <td>—</td>
 <td><code>{ host?, path?, url?, tunnel? }</code> — deploy the built site, and optionally expose the live dev server; see <a href="#preview--deploy-the-built-site-to-a-host-you-control"><code>preview</code></a> and <a href="#previewtunnel--the-live-workspace"><code>preview.tunnel</code></a></td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <h3 id="build-toggles--dev-server">Build toggles &amp; dev server</h3>
-<table>
+<div class="table-scroll"><table>
 <thead>
 <tr>
 <th>field</th>
@@ -894,7 +907,7 @@ Object<span class="token punctuation">.</span><span class="token function">assig
 <td><code>true</code></td>
 <td>dependency-audit gate — <code>bun audit</code> on the initial build — synchronously in <code>buildSite</code> (ungated high+ advisories fail the build), and after the port is bound under <code>bun start</code> (reported, never blocking) (findings annotated with the nature of the risk). <code>true</code>/omitted = <code>{ mode: &#39;fail&#39;, level: &#39;high&#39; }</code>; <code>false</code>/<code>{ mode: &#39;off&#39; }</code> disables; also <code>TOSIJS_AUDIT=off|warn|fail</code>. Time-box exceptions via <code>{ allow: [{ advisory, reason, expires }] }</code> (see below)</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <h4 id="dependency-audit-gate">Dependency audit gate</h4>
 <p><code>bun audit</code> knows the registry advisory database; nothing in a normal build ever
 asks it, so a high-severity advisory in a transitive dep stays invisible until
@@ -937,7 +950,7 @@ CI is exactly where you want it enforced.</p>
 </ul>
 <p><strong>Each finding is annotated with the <em>nature</em> of the risk</strong> — parsed from the
 advisory&#39;s CVSS vector (3.x <code>C/I/A</code> and 4.0 <code>VC/VI/VA</code> both understood) and its CWEs:</p>
-<table>
+<div class="table-scroll"><table>
 <thead>
 <tr>
 <th>label</th>
@@ -960,7 +973,7 @@ advisory&#39;s CVSS vector (3.x <code>C/I/A</code> and 4.0 <code>VC/VI/VA</code>
 <td><code>UNCLASSIFIED</code></td>
 <td>no or unparseable vector — <strong>treat as worst case</strong></td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <p><strong>The report is grouped, sorted, and complete.</strong> <code>bun audit</code> emits one entry per
 (package, vulnerable-range) pair, so a single advisory against a package present at
 several versions arrives several times — on a real tree, <strong>16 entries were 12
@@ -1543,7 +1556,7 @@ and one shared secret is no stronger. Do not confuse this with exposing a <em>de
 spawns child processes. <code>import { buildSite } from &#39;tosijs-ui/site&#39;</code> under plain Node
 fails with <code>Cannot find package &#39;bun&#39;</code>, which names a symptom rather than the cause — so
 to be explicit:</p>
-<table>
+<div class="table-scroll"><table>
 <thead>
 <tr>
 <th>entry point</th>
@@ -1562,7 +1575,7 @@ to be explicit:</p>
 <td><code>tosijs-ui/icon-svg</code></td>
 <td>anything — deliberately DOM-free, which is why it exists</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <p>Module <em>resolution</em> works everywhere as of 1.9.1: shipped code uses explicit <code>.js</code>
 specifiers, which Node ESM requires and bundlers accept. Before that, <code>dist/</code> carried
 extensionless relative imports that only bun could resolve — so a Node consumer got
@@ -1715,7 +1728,7 @@ routes — which is what lets one small VPS front many projects.</p>
 <span class="token punctuation">}</span>
 </code></pre>
 <p>Two hostnames, because the postures genuinely differ:</p>
-<table>
+<div class="table-scroll"><table>
 <thead>
 <tr>
 <th>host</th>
@@ -1733,7 +1746,7 @@ routes — which is what lets one small VPS front many projects.</p>
 <td>live workspace, yours</td>
 <td>session, always</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <h5 id="a-tunnel-that-opens-with-the-dev-server">A tunnel that opens with the dev server</h5>
 <p>With a <a href="#host-bootstrap--do-this-once-per-box">preview host</a> set up, <code>bun start</code> can open the
 tunnel itself. It takes two settings, one from each side:</p>
@@ -1797,7 +1810,7 @@ valid session to write, whatever its address claims. This matters because a reve
 tunnel counterfeits &quot;local&quot; by construction — an earlier design inferred &quot;local&quot; from
 absent <code>X-Forwarded-*</code> headers and therefore failed <em>open</em> for every forwarder that
 omits them.</p>
-<table>
+<div class="table-scroll"><table>
 <thead>
 <tr>
 <th>option</th>
@@ -1845,7 +1858,7 @@ omits them.</p>
 <td><code>port + 1</code>, or a free one</td>
 <td>the loopback port the tunnel forwards to</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <p><strong>The tunnel forwards only to this project&#39;s own listener.</strong> The dev server opens its tunnel
 listener only when the site config has a <code>preview.tunnel</code> block (an empty <code>tunnel: {}</code> will
 do), and it records the port it bound, or why it could not bind it, in the build lock it holds
@@ -1868,7 +1881,7 @@ checkout, which <code>--status</code> and <code>--close</code> mean, whatever el
 redemption, and a link only brings its browser back after a restart for a day. With several
 projects tunnelled through one box, that is the recurring cost. The box can instead hold two
 machine-wide keys:</p>
-<table>
+<div class="table-scroll"><table>
 <thead>
 <tr>
 <th>key</th>
@@ -1883,7 +1896,7 @@ machine-wide keys:</p>
 <td><code>PREVIEW_TOKEN</code></td>
 <td>every static preview, and every workspace <strong>read-only</strong></td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <p><code>PREVIEW_TOKEN</code> is the static previews&#39; invite secret you already have; the edit key is new
 and optional. Put both in <code>/etc/caddy/preview.env</code> on the box (and re-run
 <code>tosijs-caddy-install</code>, as after every tosijs-ui upgrade, so the box runs the current template), and the same values in <code>~/local-secrets/tosijs-preview.env</code> on each
@@ -2223,7 +2236,7 @@ rather than every leaf.</p>
 &lt;!--{ "book": "none" }-->                     → on the site, in NO book
 &lt;!--{ "hidden": true }-->                     → not published at all
 </code></pre>
-<table>
+<div class="table-scroll"><table>
 <thead>
 <tr>
 <th><code>book</code></th>
@@ -2250,7 +2263,7 @@ rather than every leaf.</p>
 <td><code>&quot;none&quot;</code></td>
 <td>on the site, in no volume</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <p>A list is what gets you shared front matter — a glossary, a licence page, a copyright
 notice — bound into several volumes from one source file rather than copied per book.
 <code>&quot;none&quot;</code> anywhere in a list wins: <code>[&quot;default&quot;, &quot;none&quot;]</code> is a contradiction, and the
@@ -2578,7 +2591,7 @@ metadata; a per-doc <code>order</code> still wins.</li>
 <li>Identity (title / author / cover) comes from <code>epub</code>, not here.</li>
 </ul>
 <h2 id="host-presets--custom-domains">Host presets &amp; custom domains</h2>
-<table>
+<div class="table-scroll"><table>
 <thead>
 <tr>
 <th><code>host</code></th>
@@ -2616,7 +2629,7 @@ metadata; a per-doc <code>order</code> still wins.</li>
 <td><code>/</code></td>
 <td>nothing host-specific</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <p><code>domain</code> is derived from <code>baseUrl</code>&#39;s hostname when omitted (and
 <code>host: &#39;github-pages&#39;</code>), so the common case needs no extra config; set it
 explicitly to override (apex vs <code>www</code>, or a domain that differs from the
@@ -2692,6 +2705,10 @@ the build, and fails it under <code>strict</code>: publish the file, or link to 
 <li><strong>The build follows every link of the finished site</strong>, images and <code>#anchors</code> included, and names
 the pages with one that reaches nothing. It doesn&#39;t know what only your host serves (an app
 at <code>/app/</code>): write such a link in full, <code>https://…</code>. A dev server&#39;s rebuilds skip it.</li>
+<li><strong>A table wider than the page scrolls in a box of its own</strong>, by touch, mouse or keyboard, and a
+word too long for its line breaks. That is for markdown&#39;s tables: one written as HTML is as
+you wrote it, and the page cuts off what doesn&#39;t fit, so put it in
+<code>&lt;div class=&quot;table-scroll&quot;&gt;…&lt;/div&gt;</code>.</li>
 <li><strong>Wikilinks</strong>: <code>[[target]]</code> links to another page, <code>[[target|label]]</code> with your own text.
 The target is a page&#39;s slug (its file name, <code>[[registry]]</code> → <code>/registry/</code>) or, when no page
 has that slug, its title (<code>[[The feature registry]]</code> → <code>/registry/</code>). A slug always wins, and
@@ -2703,7 +2720,7 @@ under <code>strict</code>).</li>
 <h3 id="which-fence-languages-execute">Which fence languages EXECUTE</h3>
 <p><strong>Six languages run. Everything else is display-only.</strong> This catches people out because two
 of the six do not look like code you are asking to be <em>run</em> (#146):</p>
-<table>
+<div class="table-scroll"><table>
 <thead>
 <tr>
 <th>fence</th>
@@ -2734,7 +2751,7 @@ of the six do not look like code you are asking to be <em>run</em> (#146):</p>
 <td>anything else</td>
 <td>display-only — highlighted, never run</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <p>A site can add languages to the first row with <code>registerDialect</code> from <code>tosijs-ui/live-example</code>
 (called in your <code>bundleEntry</code>, before the doc system starts), and any fence can pass JSON
 options to its dialect: <code>```tjs {&quot;runTests&quot;: &quot;report&quot;}</code>. See the live-example page,
@@ -2938,7 +2955,7 @@ ignored by the watcher.</li>
 <h2 id="where-the-code-lives">Where the code lives</h2>
 <p>Everything below is in <code>src/doc-system/</code>, and the build half is what <code>tosijs-ui/site</code>
 exports.</p>
-<table>
+<div class="table-scroll"><table>
 <thead>
 <tr>
 <th>concern</th>
@@ -3009,7 +3026,7 @@ exports.</p>
 <td>runtime component</td>
 <td><code>src/doc-system/</code> (ships in the bundle)</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <p>Icon data is generated by the <code>tosijs-make-icons</code> bin (see <a href="../make-icon-data/">make-icon-data</a>).</p>
 
   </article>
@@ -3122,6 +3139,6 @@ exports.</p>
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="../hydrate-w44v3smn.js"></script>
+  <script type="module" src="../hydrate-cdbdnzcs.js"></script>
 </body>
 </html>
