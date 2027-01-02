@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.23.1
+
+- **`loopbackHost` for `checklistHandler`'s `admit`**, on a server of your own that only this machine uses, over plain http. With
+  `() => true`, a page of another site could read the checklist and answer it, if that site's name led to your machine (#4756).
+
 ## 1.23.0
 
 An app has two things to check, and a doc site with `tjs` examples has more:

@@ -2,7 +2,7 @@ import { test, expect, beforeEach, afterEach } from 'bun:test'
 import { mkdtempSync, rmSync } from 'fs'
 import { tmpdir } from 'os'
 import path from 'path'
-import { checklistHandler } from './checklist-handler'
+import { checklistHandler, loopbackHost } from './checklist-handler'
 import {
   checklistResults,
   normalizeChecklist,
@@ -53,6 +53,28 @@ test('a refused reader gets a 403, or the Response admit chose', async () => {
       at('/__checklist')
     )
   ).toBe(login)
+})
+
+test('loopbackHost admits what was asked for by this machine’s own name (#4756)', async () => {
+  const handle = checklistHandler({ dir, admit: loopbackHost })
+  const ask = async (url: string, headers = {}) =>
+    (await handle(new Request(`http://${url}/__checklist`, { headers })))!
+      .status
+  for (const ours of [
+    'localhost:8797',
+    '127.0.0.1:8797',
+    '[::1]:8797',
+    'LOCALHOST',
+  ])
+    expect(await ask(ours)).toBe(200)
+  for (const other of [
+    'site.example:8797',
+    'localhost.site.example',
+    '127.0.0.1.site.example',
+  ])
+    expect(await ask(other)).toBe(403)
+  // The name that was asked for, where a server writes its own in the address.
+  expect(await ask('localhost:8797', { host: 'site.example:8797' })).toBe(403)
 })
 
 test('an admitted reader reads the list and answers it; schematics stay on disk', async () => {

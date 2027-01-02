@@ -1020,7 +1020,10 @@ watchChecklist()
 `checklistHandler` answers `GET /__checklist` and `POST /__checklist/answer`, and returns `null`
 for any other path. `endpoint` moves both, and `watchChecklist({ endpoint })` must name the same
 path. `admit` returns `true`, `false` (a 403) or a `Response` to send instead. There is no
-default: the list is shown to everyone it admits, and what they send is written to disk. Answers
+default: the list is shown to everyone it admits, and what they send is written to disk. For a
+server that only you use, on this machine and over plain `http:`, give it `loopbackHost`, from the same
+import. `() => true` is not safe there, even on 127.0.0.1: another site can have its name lead to your
+machine, and its pages could then read the list and answer it. Answers
 must be `application/json`, which a cross-site form cannot send without a preflight. For Vite,
 wrap the handler in a dev-server middleware that converts Node's request to a `Request`.
 
