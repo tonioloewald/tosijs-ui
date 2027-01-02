@@ -58,6 +58,10 @@ box and `cat > /etc/caddy/Caddyfile.tpl`. The cost of that choice is that **no l
 a shipped bin's argument handling**, which is how `tosijs-release-notes --help` shipped
 unrecognised (see `TODO.md`). Verify a bin's CLI surface by hand, not by assuming this lane did.
 
+**A git hook runs the fast gates before every commit** (`.githooks/pre-commit`, set up by
+`bun install`): the type checks, `format-check`, and `bun test --parallel=4`, about a minute. A
+commit of `reviews/` alone skips them. `--no-verify` is never the fix: fix what fails.
+
 **Run every lane before a release.** CI covers only the unit lane, so any lane the release gate doesn't run _will_ rot silently — the Playwright lane sat red for ~a month before 1.7. Never scope the unit lane with a `src/*.test.ts` glob: it matches only the top-level test files and silently skips the ones in subdirectories (`src/doc-system/`, `src/live-example/`, `src/icons/`, …) — about 126 tests, including whole features' entire coverage. Bare `bun test` recurses; keep it bare.
 
 `bun book` (`bin/build-book.ts`) reads the extracted `demo/docs.json`, so run a normal build first. Book identity/config comes from `tosijs-site.config.ts`. The doc-site build (`buildSite`) also regenerates the ePub on every build when `epub` is enabled in the site config. PDF output is the doc-browser's in-app **Print** button (`book-html.ts` → browser print-to-PDF), not a batch job.

@@ -3,6 +3,7 @@
   "version": "1.22.8",
   "description": "simple robust web-components for use with tosijs or anything else",
   "scripts": {
+    "prepare": "if [ -e .git ]; then git config core.hooksPath .githooks; fi",
     "start": "bun --watch bin/dev.ts",
     "tls": "bash tls/create-dev-certs.sh",
     "build": "bun bin/dev.ts --build-only",
