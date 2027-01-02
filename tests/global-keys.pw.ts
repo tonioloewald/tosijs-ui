@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures'
+import { freePort } from './free-port'
 import { execFileSync, spawn, type ChildProcess } from 'child_process'
 import {
   chmodSync,
@@ -14,7 +15,6 @@ import {
 } from 'fs'
 import { request as httpRequest } from 'http'
 import { request as httpsRequest } from 'https'
-import { createServer } from 'net'
 import { tmpdir } from 'os'
 import * as path from 'path'
 import { createServer as createHttpServer, type Server } from 'http'
@@ -54,16 +54,6 @@ const passFor = (device: string, key = EDIT, exp = Date.now() + 86400_000) =>
     key
   )}`
 const PASS = passFor('activedev1')
-
-const freePort = () =>
-  new Promise<number>((resolve, reject) => {
-    const probe = createServer()
-    probe.once('error', reject)
-    probe.listen(0, () => {
-      const { port } = probe.address() as { port: number }
-      probe.close(() => resolve(port))
-    })
-  })
 
 interface Reply {
   status: number

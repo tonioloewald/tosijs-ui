@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures'
+import { freePort } from './free-port'
 import { spawn, execFileSync, type ChildProcess } from 'child_process'
 import {
   copyFileSync,
@@ -10,7 +11,6 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'fs'
-import { createServer } from 'net'
 import { tmpdir } from 'os'
 import * as path from 'path'
 
@@ -33,16 +33,6 @@ const REPO = path.resolve('.')
 let dir = ''
 let origin = ''
 let server: ChildProcess | undefined
-
-const freePort = () =>
-  new Promise<number>((resolve, reject) => {
-    const probe = createServer()
-    probe.once('error', reject)
-    probe.listen(0, () => {
-      const { port } = probe.address() as { port: number }
-      probe.close(() => resolve(port))
-    })
-  })
 
 const git = (...args: string[]) =>
   execFileSync('git', args, { cwd: dir, stdio: 'pipe' }).toString()

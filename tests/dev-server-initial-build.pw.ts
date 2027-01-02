@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures'
+import { freePort } from './free-port'
 import { spawn, type ChildProcess } from 'child_process'
 import {
   existsSync,
@@ -9,7 +10,6 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'fs'
-import { createServer } from 'net'
 import { tmpdir } from 'os'
 import * as path from 'path'
 
@@ -22,16 +22,6 @@ leaves a mark; Chromium only, since what is under test is the server.
 */
 
 const REPO = path.resolve('.')
-
-const freePort = () =>
-  new Promise<number>((resolve, reject) => {
-    const probe = createServer()
-    probe.once('error', reject)
-    probe.listen(0, () => {
-      const { port } = probe.address() as { port: number }
-      probe.close(() => resolve(port))
-    })
-  })
 
 const startServer = async (
   dir: string,
