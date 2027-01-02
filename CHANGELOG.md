@@ -5,21 +5,21 @@
 An app has two things to check, and a doc site with `tjs` examples has more:
 [Migrating](https://ui.tosijs.net/migrating/#1230) says what to do.
 
-- **Breaking: the built-in support for tjs is gone.** Live `tjs` examples, the `tjs` and `ajs` modes of `<tosi-code>`,
-  its `tjsAutocomplete`, and the copy of tjs-lang that a site build put in `/tjs/`. Most examples can be `ts`, which is
+- **Breaking: the built-in support for tjs is gone.** Live `tjs` examples, the `tjs` and `ajs` editor modes,
+  `tjsAutocomplete`, and the copy of tjs-lang that a site build put in `/tjs/`. Most examples can be `ts`, which is
   ordinary TypeScript. To keep `tjs`, register it as you would any language: Migrating has the lines. tosijs-ui no longer asks
   for `tjs-lang`, and `iife.js` is 54 kB smaller for it, gzipped (#5972).
 - **Breaking: `createDarkTheme()` sets `color-scheme: dark`**, so the browser's own parts are dark on a dark page:
   scrollbars, date pickers, and fields that nothing styles, which were white. If you give your fields a white background and no
   text colour, give them one (#6247).
-- **`importResolver` works on a first visit, and on a site under a path.** A live example's `import` of an npm package is
-  fetched from the CDN itself. A service worker used to answer for it, and there was none until the reader's second
-  page. It needs nothing installed now. Breaking, if you set them: `prefix` is gone from its options, and the third
+- **Breaking: it needs tosijs `^1.10.12`** (was `^1.10.9`). Upgrade tosijs alongside. `replaceStyleSheet()` still works, and is
+  now a name for tosijs's own `StyleSheet()` (#4179).
+- **`importResolver` works on a first visit, and on a site under a path.** For a live example's `import` of an npm package,
+  it writes the CDN's address into the example, with no service worker to install. That worker only answered from the
+  reader's second page on. Breaking, if you set them: `prefix` is gone from its options, and the third
   argument of `rewriteImports()` is the resolver's options (#6017).
 - **Breaking, for a dialect whose source has tests: `testRunner` brings its own helpers**, apart from `expect`. The tab
   with their results is called "inline tests", and its classes begin `inline-test-` (#5972).
-- **It needs tosijs `^1.10.12`** (was `^1.10.9`). `replaceStyleSheet()` still works; tosijs's `StyleSheet()` does the same now
-  (#4179).
 - **`persist-to-dom` on a live example keeps code as it was written.** `a < b` came back as markup (#4342).
 - **An edited example that failed to compile runs once it can.** If the compiler couldn't be fetched, the error was kept as
   the example's code, and trying again ran that.
