@@ -1,4 +1,4 @@
-import { Component, ElementCreator, PartsMap } from 'tosijs';
+import { ElementCreator, PartsMap } from 'tosijs';
 export type AffixPosition = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw' | 'en' | 'wn' | 'es' | 'ws';
 export interface AffixPlacement {
     position: AffixPosition;
@@ -28,10 +28,13 @@ interface AffixParts extends PartsMap {
     content: HTMLSlotElement;
     fixture: HTMLSlotElement;
 }
-export declare class TosiAffix extends Component<AffixParts> {
-    static initAttributes: Record<string, unknown>;
+declare const TosiAffix_base: import("tosijs").WithAttributes<{
+    position: import("tosijs").ComputedAttribute;
+    inside: import("tosijs").ComputedAttribute;
     /** Where the fixture goes when the wanted place does not fit: `"s inside"`, or '' for nowhere. */
     fallback: string;
+}>;
+export declare class TosiAffix extends TosiAffix_base<AffixParts> {
     static preferredTagName: string;
     static shadowStyleSpec: {
         ':host': {

@@ -143,7 +143,7 @@ and `describePlacement({ position, inside })` convert between the attribute and
 placement takes.
 */
 /*{ "headTitle": "<tosi-affix> edge toolbars and badges — tosijs-ui", "parent": "Components", "description": "<tosi-affix> attaches a toolbar, badge or caption to one edge of its content, laid out beside it rather than floated, so it never covers it." }*/
-import { Component, elements } from 'tosijs';
+import { Component, elements, withAttributes, } from 'tosijs';
 const { slot } = elements;
 const POSITIONS = new Set([
     'n',
@@ -234,17 +234,12 @@ function outerCorners(edge, inside, r) {
         .map((round) => (round ? r : '0'))
         .join(' ');
 }
-/*
-`static initAttributes`, not `withAttributes()`: through `withAttributes`, a
-`Component.computed()` attribute fails `tsc --declaration` with TS2742 (the marker type
-cannot be named from outside tosijs), which is the build's declaration step.
-*/
-export class TosiAffix extends Component {
-    static initAttributes = {
-        position: Component.computed(''),
-        inside: Component.computed(false),
-        fallback: '',
-    };
+export class TosiAffix extends withAttributes({
+    position: Component.computed(''),
+    inside: Component.computed(false),
+    /** Where the fixture goes when the wanted place does not fit: `"s inside"`, or '' for nowhere. */
+    fallback: '',
+}) {
     static preferredTagName = 'tosi-affix';
     static shadowStyleSpec = {
         ':host': {

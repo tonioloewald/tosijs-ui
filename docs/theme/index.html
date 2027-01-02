@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="../doc-system.css?v=13d04f2824f3" data-tosi-doc-system />
+  <link rel="stylesheet" href="../doc-system.css?v=a57ac4e918b1" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>Theme, CSS variables and dark mode — tosijs-ui</title>
   <meta name="description" content="The tosijs-ui theme: CSS variables for spacing, colour and type shared by every component, with dark mode computed from your colours." />
@@ -43,13 +43,13 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://ui.tosijs.net/og/theme.webp" />
   <meta name="twitter:image:alt" content="Theme, CSS variables and dark mode — tosijs-ui" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Theme, CSS variables and dark mode","description":"The tosijs-ui theme: CSS variables for spacing, colour and type shared by every component, with dark mode computed from your colours.","url":"https://ui.tosijs.net/theme/","inLanguage":"en","image":"https://ui.tosijs.net/og/theme.webp","dateModified":"2027-01-02T11:37:40.675Z","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Theme, CSS variables and dark mode","description":"The tosijs-ui theme: CSS variables for spacing, colour and type shared by every component, with dark mode computed from your colours.","url":"https://ui.tosijs.net/theme/","inLanguage":"en","image":"https://ui.tosijs.net/og/theme.webp","dateModified":"2027-01-02T11:49:51.843Z","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Helper Libraries","item":"https://ui.tosijs.net/helper-libraries/"},{"@type":"ListItem","position":2,"name":"theme","item":"https://ui.tosijs.net/theme/"}]}</script>
   <link rel="icon" href="../favicon.svg" />
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TOSI_IMPORT_RESOLVER={}</script>
 </head>
 <body>
-  <tosi-doc-system docs="../docs.json?v=98e362ee132c" site-root="../" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
+  <tosi-doc-system docs="../docs.json?v=8620ee8fea46" site-root="../" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
   <article class="doc-content" data-doc="theme.ts">
 <h1 id="theme">theme</h1>
 <p>The theme system provides consistent CSS variables across all tosijs-ui components,
@@ -154,7 +154,8 @@ with support for automatic dark mode via tosijs&#39;s <code>Color</code> class a
 </code></pre>
 <h2 id="dark-mode">Dark Mode</h2>
 <p>Toggle between light and dark themes. <code>createTheme</code> and <code>createDarkTheme</code> return
-<code>XinStyleSheet</code> objects — ordinary CSS variable maps you can apply however you like:</p>
+<code>XinStyleSheet</code> objects — ordinary CSS variable maps you can apply however you like. A dark one also
+says <code>color-scheme: dark</code>, so that scrollbars, date pickers, and fields that nothing styles are dark too:</p>
 <pre id="dark-mode-example"><code class="language-html">&lt;label&gt;&lt;input type=&quot;checkbox&quot; class=&quot;dark-toggle&quot;&gt; Dark mode&lt;/label&gt;
 &lt;div class=&quot;theme-sample&quot;&gt;
   &lt;span&gt;Sample text&lt;/span&gt;
@@ -416,6 +417,6 @@ test(&#39;css canary: Color math (inverseLuminance) yields a distinct valid colo
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="../hydrate-wc7779th.js"></script>
+  <script type="module" src="../hydrate-bbgzksbx.js"></script>
 </body>
 </html>

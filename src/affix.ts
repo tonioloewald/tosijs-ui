@@ -145,7 +145,13 @@ placement takes.
 
 /*{ "headTitle": "<tosi-affix> edge toolbars and badges — tosijs-ui", "parent": "Components", "description": "<tosi-affix> attaches a toolbar, badge or caption to one edge of its content, laid out beside it rather than floated, so it never covers it." }*/
 
-import { Component, ElementCreator, elements, PartsMap } from 'tosijs'
+import {
+  Component,
+  ElementCreator,
+  elements,
+  PartsMap,
+  withAttributes,
+} from 'tosijs'
 
 const { slot } = elements
 
@@ -264,21 +270,12 @@ interface AffixParts extends PartsMap {
   fixture: HTMLSlotElement
 }
 
-/*
-`static initAttributes`, not `withAttributes()`: through `withAttributes`, a
-`Component.computed()` attribute fails `tsc --declaration` with TS2742 (the marker type
-cannot be named from outside tosijs), which is the build's declaration step.
-*/
-export class TosiAffix extends Component<AffixParts> {
-  static initAttributes: Record<string, unknown> = {
-    position: Component.computed(''),
-    inside: Component.computed(false),
-    fallback: '',
-  }
-
+export class TosiAffix extends withAttributes({
+  position: Component.computed(''),
+  inside: Component.computed(false),
   /** Where the fixture goes when the wanted place does not fit: `"s inside"`, or '' for nowhere. */
-  declare fallback: string
-
+  fallback: '',
+})<AffixParts> {
   static preferredTagName = 'tosi-affix'
 
   static shadowStyleSpec = {

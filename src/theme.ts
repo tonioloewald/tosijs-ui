@@ -44,7 +44,8 @@ applyTheme(myTheme, 'my-theme')
 ## Dark Mode
 
 Toggle between light and dark themes. `createTheme` and `createDarkTheme` return
-`XinStyleSheet` objects — ordinary CSS variable maps you can apply however you like:
+`XinStyleSheet` objects — ordinary CSS variable maps you can apply however you like. A dark one also
+says `color-scheme: dark`, so that scrollbars, date pickers, and fields that nothing styles are dark too:
 
 ```html
 <label><input type="checkbox" class="dark-toggle"> Dark mode</label>
@@ -212,7 +213,6 @@ test('css canary: Color math (inverseLuminance) yields a distinct valid color', 
 
 import {
   Color,
-  css,
   invertLuminance,
   StyleSheet,
   vars,
@@ -426,18 +426,12 @@ export function applyTheme(theme: XinStyleSheet, id = 'tosi-theme'): void {
 /**
  * Put `sheet` in the `<style id={id}>` element, creating it the first time.
  *
- * tosijs's `StyleSheet()` appends a new element on every call, whatever the id, so applying a
- * theme on every keystroke (or every frame of a colour-well drag) would pile up stylesheets.
+ * tosijs's own `StyleSheet()` does this since 1.10.12, so call that in new code.
  */
 export function replaceStyleSheet(
   id: string,
   sheet: XinStyleSheet
 ): HTMLStyleElement {
-  const existing = document.getElementById(id)
-  if (existing?.tagName === 'STYLE') {
-    existing.textContent = css(sheet)
-    return existing as HTMLStyleElement
-  }
   return StyleSheet(id, sheet)
 }
 

@@ -52,8 +52,7 @@ export declare function applyTheme(theme: XinStyleSheet, id?: string): void;
 /**
  * Put `sheet` in the `<style id={id}>` element, creating it the first time.
  *
- * tosijs's `StyleSheet()` appends a new element on every call, whatever the id, so applying a
- * theme on every keystroke (or every frame of a colour-well drag) would pile up stylesheets.
+ * tosijs's own `StyleSheet()` does this since 1.10.12, so call that in new code.
  */
 export declare function replaceStyleSheet(id: string, sheet: XinStyleSheet): HTMLStyleElement;
 export declare const baseTheme: import("tosijs").TosiStyleSheet;

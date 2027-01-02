@@ -43,7 +43,8 @@ applyTheme(myTheme, 'my-theme')
 ## Dark Mode
 
 Toggle between light and dark themes. `createTheme` and `createDarkTheme` return
-`XinStyleSheet` objects — ordinary CSS variable maps you can apply however you like:
+`XinStyleSheet` objects — ordinary CSS variable maps you can apply however you like. A dark one also
+says `color-scheme: dark`, so that scrollbars, date pickers, and fields that nothing styles are dark too:
 
 ```html
 <label><input type="checkbox" class="dark-toggle"> Dark mode</label>

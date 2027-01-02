@@ -2,7 +2,7 @@
 
 ## 1.23.0
 
-An app has one thing to check, and a doc site with `tjs` examples has more:
+An app has two things to check, and a doc site with `tjs` examples has more:
 [Migrating](https://ui.tosijs.net/migrating/#1230) says what to do.
 
 - **Breaking: the built-in support for tjs is gone.** Live `tjs` examples, the `tjs` and `ajs` modes of `<tosi-code>`,
@@ -18,6 +18,9 @@ An app has one thing to check, and a doc site with `tjs` examples has more:
   argument of `rewriteImports()` is the resolver's options (#6017).
 - **Breaking, for a dialect whose source has tests: `testRunner` brings its own helpers**, apart from `expect`. The tab
   with their results is called "inline tests", and its classes begin `inline-test-` (#5972).
+- **It needs tosijs `^1.10.12`** (was `^1.10.9`). `replaceStyleSheet()` still works; tosijs's `StyleSheet()` does the same now
+  (#4179).
+- **`persist-to-dom` on a live example keeps code as it was written.** `a < b` came back as markup (#4342).
 - **An edited example that failed to compile runs once it can.** If the compiler couldn't be fetched, the error was kept as
   the example's code, and trying again ran that.
 

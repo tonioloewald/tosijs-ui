@@ -2781,7 +2781,8 @@ export class LiveExample extends withAttributes({
                 if (this[language]) {
                     sources.append(pre({
                         class: `language-${language}`,
-                        innerHTML: this[language],
+                        // As initFromElements reads them: html is markup, and code is text (`a < b`).
+                        [language === 'html' ? 'innerHTML' : 'textContent']: this[language],
                     }));
                 }
             }

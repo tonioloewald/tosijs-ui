@@ -67,3 +67,23 @@ test('an edit that will not compile is not kept as what to run (1.23)', async ()
   })
   expect(text).toBe('compiled')
 })
+
+test('persistToDom keeps code as the text it is (#4342)', async () => {
+  const source = {
+    js: 'if (1 < 2 && 3 > 2) preview.append("<i>")',
+    css: 'a > b { color: red }',
+    html: '<b>bold</b> &amp; plain',
+  }
+  const example: any = liveExample()
+  document.body.append(example)
+  await example.whenHydrated
+  Object.assign(example, source, { persistToDom: true })
+  example.updateSources()
+  const copy: any = liveExample()
+  document.body.append(copy)
+  await copy.whenHydrated
+  copy.initFromElements([...example.parts.sources.children])
+  expect({ js: copy.js, css: copy.css, html: copy.html }).toEqual(source)
+  example.remove()
+  copy.remove()
+})

@@ -13187,7 +13187,8 @@ applyTheme(myTheme, 'my-theme')
 ## Dark Mode
 
 Toggle between light and dark themes. `createTheme` and `createDarkTheme` return
-`XinStyleSheet` objects — ordinary CSS variable maps you can apply however you like:
+`XinStyleSheet` objects — ordinary CSS variable maps you can apply however you like. A dark one also
+says `color-scheme: dark`, so that scrollbars, date pickers, and fields that nothing styles are dark too:
 
 ```html
 <label><input type="checkbox" class="dark-toggle"> Dark mode</label>
@@ -17997,11 +17998,12 @@ Current releases are described in [CHANGELOG.md](https://github.com/tonioloewald
 
 ## 1.23.0
 
-For an app, one line. For a doc site, two things to look for: `tjs`, and `importResolver`.
+For an app, two lines. For a doc site, two things to look for as well: `tjs`, and `importResolver`.
 
 - **`createDarkTheme()` makes the browser's own controls dark too**: scrollbars, date pickers, and
   any field you haven't styled. It sets `color-scheme: dark`. If you had set that yourself, you can
   take it out; to keep them light, set `color-scheme: light` after you apply the theme.
+- **It needs tosijs `^1.10.12`**, from November 2026: upgrade it alongside.
 
 **The built-in support for tjs is gone.** That was live `tjs` examples, the `tjs` and `ajs` modes of
 `<tosi-code>` with `tjsAutocomplete`, and the copy of tjs-lang that a site build put in `/tjs/`. A

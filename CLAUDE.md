@@ -551,7 +551,9 @@ inferSchema, unenforcedKeywords })`, and all three matter (omitting the third ma
   the iife and to anything built from it.
 
   The peer floor **encodes specific
-  upstream fixes, not a date** — `^1.10.9` (1.16.21) is required because `<tosi-table>`'s
+  upstream fixes, not a date** — `^1.10.12` (1.23.0) is where `StyleSheet(id, …)` updates the element it
+  made, which `replaceStyleSheet()` is now a name for (#4179), and where a `Component.computed()` attribute
+  emits its declaration (#3456), which `<tosi-affix>` needs. Before that, `^1.10.9` (1.16.21) was required because `<tosi-table>`'s
   row detail relies on the variable-height list anchoring itself across a height change
   (tosijs #3302): `toggleRowDetail` no longer corrects `scrollTop` itself, so on an older
   tosijs the toggled row jumps (board #3326). Before that, `^1.10.3` (1.16.0) was required because every component now
@@ -712,7 +714,7 @@ StyleSheet('my-styles', myStyles)
 - Use `varDefault.foo('default')` for theme-customizable values
 - Underscore prefix (`_foo`) defines CSS variables (`--foo`)
 - **A component reads its themeable variables with `varDefault.*`; it never declares them on `:host`.** A declaration on the element beats the value a theme sets on `:root` or an ancestor, and ties with an adopter's element rule, which then loses on stylesheet order (ours goes in when the first instance connects). `<tosi-select>`, `<tosi-tabs>` and `<tosi-table>` did this until 1.20.11 (#5667), and `<tosi-icon>` until 1.21.0 (#5673), and the docs' "override at any level" was false for them. `tests/component-theme-vars.pw.ts` is the pattern for testing it.
-- `StyleSheet()` appends a `<style>` to `<head>` on EVERY call — it does **not** deduplicate by id. To restyle repeatedly (a theme applied as it is edited), use `replaceStyleSheet(id, sheet)` from `src/theme.ts`, which updates the element in place
+- `StyleSheet(id, …)` with an id it has made already updates that `<style>` in place (tosijs 1.10.12), so call it again to restyle. `replaceStyleSheet()` in `src/theme.ts` is the older name for the same thing
 
 ### CSS Architecture Principles
 
