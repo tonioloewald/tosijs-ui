@@ -194,14 +194,18 @@ describe('the REPL', () => {
   test('a test block can use it, though the run that it waits for runs the tests too', async () => {
     await quietly(async () => {
       testManager.enabled.value = true
-      const example = await mount('const words = 3')
-      example.test = `test('reads a variable', async () => {
+      const example = await mount('const words = 3; console.log(words)')
+      // The line that starts the run again must not land in what that run logged.
+      example.test = `test('the log', () => {
+        expect(preview.closest('tosi-example').consoleOutput.length).toBe(1)
+      })
+      test('reads a variable', async () => {
         const example = preview.closest('tosi-example')
         expect(await example.consoleEval('words')).toBe(3)
       })`
       await example.refresh()
       for (let i = 0; i < 40 && !example.testResults; i++) await Bun.sleep(50)
-      expect(example.testResults).toMatchObject({ passed: 1, failed: 0 })
+      expect(example.testResults).toMatchObject({ passed: 2, failed: 0 })
       example.remove()
     })
   }, 10_000)
@@ -213,6 +217,11 @@ describe('the REPL', () => {
       const first = example.consoleEval('words')
       const second = example.consoleEval('words + 1')
       expect([await first, await second]).toEqual([3, 4])
+      expect(
+        lines(example)
+          .filter(([level]: string[]) => level === 'input')
+          .map(([, text]: string[]) => text)
+      ).toEqual(['words', 'words + 1'])
       example.remove()
     })
   })

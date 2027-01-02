@@ -594,7 +594,6 @@ export declare class LiveExample extends LiveExample_base<ExampleParts> {
     }>;
     private localNames;
     private replReady;
-    private codeHasRun?;
     private ensureReplScope;
     private static readonly COMPLETIONS_SHOWN;
     private completionOptions;
