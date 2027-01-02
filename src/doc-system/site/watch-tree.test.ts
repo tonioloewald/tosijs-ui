@@ -31,9 +31,14 @@ afterEach(() => {
   rmSync(dir, { recursive: true, force: true })
 })
 
-async function watching(wanted: string): Promise<void> {
+let told: string[]
+async function watching(...wanted: string[]): Promise<void> {
   seen = new Set()
-  stop = watchTree([at(wanted)], (file) => seen.add(path.relative(dir, file)))
+  told = []
+  stop = watchTree(wanted.map(at), (file) => {
+    told.push(path.relative(dir, file))
+    seen.add(path.relative(dir, file))
+  })
   await Bun.sleep(100)
 }
 
@@ -78,6 +83,53 @@ test('a folder that is not there yet, nor the one it will be in', async () => {
   const make = () => mkdirSync(at('demo/src'))
   expect(await said('demo/src', make)).toContain('demo/src')
   const file = 'demo/src/a.ts'
+  expect(await said(file, () => write(file))).toContain(file)
+}, 30_000)
+
+test('a path inside another is told of once, and by a link to elsewhere, still', async () => {
+  symlinkSync(at('README.md'), at('src/linked.md'))
+  await Bun.sleep(300)
+  await watching('src/deep/a.ts', 'src', 'src/deep', 'src/linked.md')
+  const deep = 'src/deep/a.ts'
+  write(deep)
+  // Longer than it takes to look at a file.
+  await Bun.sleep(800)
+  expect([...seen]).toEqual([deep])
+  const times = told.length
+  stop()
+  await watching('src')
+  write(deep)
+  await Bun.sleep(800)
+  expect(times).toBe(told.length)
+  stop()
+  await watching('src', 'src/linked.md')
+  const linked = 'src/linked.md'
+  expect(await said(linked, () => write('README.md'))).toEqual([linked])
+}, 30_000)
+
+test('not what an editor keeps beside a file', async () => {
+  await watching('src')
+  const made = 'src/deep/b.ts'
+  const open = () => {
+    for (const file of ['.a.ts.swp', '.a.ts.swx', 'a.ts~'])
+      write(`src/deep/${file}`)
+    write(made)
+  }
+  expect(await said(made, open)).toEqual([made])
+}, 30_000)
+
+test('a folder that is deleted and made again', async () => {
+  await watching('src')
+  rmSync(at('src'), { recursive: true })
+  await Bun.sleep(700)
+  mkdirSync(at('src'))
+  await Bun.sleep(700)
+  const file = 'src/c.ts'
+  expect(await said(file, () => write(file))).toContain(file)
+  // And at once, as git does it
+  rmSync(at('src'), { recursive: true })
+  mkdirSync(at('src'))
+  await Bun.sleep(700)
   expect(await said(file, () => write(file))).toContain(file)
 }, 30_000)
 
