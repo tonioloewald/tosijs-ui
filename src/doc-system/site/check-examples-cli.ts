@@ -28,6 +28,7 @@ Build-time only. Never import this from browser code.
 */
 
 import { checkExamples } from './check-examples.js'
+import type { ImportResolver } from '../../live-example/import-url.js'
 import type { ExamplePolicy } from '../example-policy.js'
 
 const docsJson = process.argv[2]
@@ -36,11 +37,12 @@ if (!docsJson) {
   process.exit(1)
 }
 const contextKeys = process.argv.slice(3)
-// When the site enables the import-resolver, the parent passes its prefix so
-// non-context imports validate as dynamic `<prefix><spec>` imports rather than failing.
-const importPrefix = process.env.TOSI_IMPORT_PREFIX || undefined
+// `SiteConfig.importResolver`, when it's on: an import of any package can then run.
+const resolver: ImportResolver | undefined =
+  process.env.TOSI_IMPORT_RESOLVER &&
+  JSON.parse(process.env.TOSI_IMPORT_RESOLVER)
 /*
-The example policy crosses the process boundary by env, like `importPrefix`. Without it the
+The example policy crosses the process boundary by env, like `resolver`. Without it the
 child always assumed 'auto', so a `:static` fence — or any fence under `liveExamples:
 'opt-in'` that never runs — could still hard-fail the build (review major M2).
 */
@@ -52,9 +54,9 @@ const overriddenDialects = (process.env.TOSI_OVERRIDDEN_DIALECTS || '')
   .filter(Boolean)
 
 const corpus = JSON.parse(await Bun.file(docsJson).text())
-const { problems, warnings, bakes, skipped } = await checkExamples(corpus, {
+const { problems, warnings, bakes } = await checkExamples(corpus, {
   ...(contextKeys.length ? { contextKeys } : {}),
-  ...(importPrefix ? { importPrefix } : {}),
+  ...(resolver ? { resolver } : {}),
   liveExamples,
   overriddenDialects,
   modules: process.env.TOSI_EXAMPLE_MODULES === '1',
@@ -71,9 +73,5 @@ process.stdout.write(
       filename,
       Array.from(docBakes.entries()),
     ]),
-    // Maps can't JSON-roundtrip either. Without this the field always read "nothing was
-    // skipped" on the path the BUILD uses, while its JSDoc told callers to distinguish it
-    // from `problems` — a public type that could not be true (1.15.0 review).
-    skipped: skipped ? Array.from(skipped.entries()) : [],
   })
 )

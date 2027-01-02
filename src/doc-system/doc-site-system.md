@@ -136,8 +136,7 @@ renders markdown. If one
 is absent the build fails mid-run with a `Cannot find package …` from inside
 `node_modules/tosijs-ui/dist/…` — that means a build-time peer isn't installed.
 
-Examples in `js` and `ts` need nothing more. Add `tjs-lang` if you have `tjs` ones, or use the
-[import resolver](#bundle).
+Examples in `js` and `ts` need nothing more.
 
 **5. dev-server TLS (once).** `devServer` serves over HTTPS and looks for
 `tls/key.pem` + `tls/certificate.pem`; if they're missing it tells you to run:
@@ -495,12 +494,12 @@ It runs on every build, watch rebuilds included, so cache anything slow or paid 
 | ----------------- | ----------- | -------------------------------------------------------------------------- |
 | `bundleEntry`     | —           | your IIFE entrypoint; omit to use the fallback bundle                      |
 | `kind`            | `'documentation'` | `'book'` makes each page a `Chapter` of a `Book` in the structured data, numbered in reading order, with `rel="prev/next"` links. Any other value fails the build |
-| `liveExamples`    | `'auto'`    | `'auto'` — the six executable fence languages run; `'opt-in'` — nothing runs unless the fence asks with `:inline`/`:iframe`/`:ide`; `'no-code'` — only `html` and `css` run, for a host with a strict CSP. See "Marking a fence display-only" and "No-code examples". Any other value fails the build |
+| `liveExamples`    | `'auto'`    | `'auto'` — the five executable fence languages run; `'opt-in'` — nothing runs unless the fence asks with `:inline`/`:iframe`/`:ide`; `'no-code'` — only `html` and `css` run, for a host with a strict CSP. See "Marking a fence display-only" and "No-code examples". Any other value fails the build |
 | `exampleModules`  | `false`     | write each script example to `_examples/<hash>.js` and run it by `import()`, for a strict CSP. See "Script examples under a strict CSP" |
 | `exampleTabs`     | all         | the tabs an example's code panel shows: `'js'`, `'html'`, `'css'`, `'test'`, `'console'`, `'chat'`. Under `'no-code'` the default is `['html', 'css', 'chat']`. A fence overrides it with `{"tabs": [...]}` |
 | `exampleConsole`  | `true`      | live examples get a Console tab: what the example logs, and a REPL in its scope. `false` turns it off site-wide (logs still reach devtools); one example opts out with `{"console": false}` |
-| `dialects`        | —           | the live-example dialects your bundle registers with `registerDialect` (`['ajs']`, or a built-in you replace such as `['tjs']`). Declared, the build treats them as live examples too (the static highlighter leaves them alone, and a replaced built-in is not checked or pre-transpiled), and the page reports a declared dialect nobody registered |
-| `importResolver`  | `false`     | experimental: a service worker that lets live examples import npm packages by bare specifier, resolved and cached under a prefix (`true` uses `prefix: '/lib/'`, or pass an object). See `import-resolver-plan.md` |
+| `dialects`        | —           | the live-example dialects your bundle registers with `registerDialect` (`['ajs']`, or a built-in you replace such as `['ts']`). Declared, the build treats them as live examples too (the static highlighter leaves them alone, and a replaced built-in is not checked or compiled), and the page reports a declared dialect nobody registered |
+| `importResolver`  | `false`     | a live example may import any npm package, which the browser fetches from a CDN: jsDelivr, and esm.sh for React. Or `{ defaultCdn: 'esmsh', esmShPackages: ['react', 'react-dom'] }`. See the live-example page, "Importing an npm package" |
 | `exampleView`     | `'preview'` | the view every example opens in: `'code'` puts the preview beside its code, `'console'` the console beside the code. A page overrides it with `exampleView` in its metadata, a fence with `{"view": …}`; `'preview'` opts out. Any other value fails the build |
 | `bundleExternals` | —           | modules left external, e.g. `['jolt-physics']`                             |
 | `scriptUrl`       | `/iife.js`  | bundle URL pages load (fallback + output name)                             |
@@ -517,7 +516,7 @@ it at each release, so the change reads release over release rather than since w
 | --------------- | ------- | --------------------------------------------------------------------------------------------------------- |
 | `checkExamples` | `true`  | transpile every executable example at build time, and check its names and types; `{ contextKeys: [...] }` extends the resolvable imports, `{ types: false }` leaves the names and types out |
 
-Every ` ```js ` / ` ```ts ` / ` ```tjs ` / ` ```test ` block is compiled during the build, on
+Every ` ```js ` / ` ```ts ` / ` ```test ` block is compiled during the build, on
 every page, so a syntax error or a bad import is caught once rather than when a reader opens
 that page. Illustrative code mistakenly fenced as executable is the commonest catch.
 
@@ -2374,10 +2373,6 @@ exported from `tosijs-ui/site`, and the previous build output is restored):
   pre-rendered markup. Deliberate only for a headless embedding.
 - **The corpus has executable fences but `bundleEntry` does not register `<tosi-example>`.**
   The code blocks would render as plain text.
-- **The corpus has live `tjs` examples but `tjs-lang/browser` cannot be resolved.**
-  No same-origin copy is written to `/tjs/`, so those examples load tjs-lang from a CDN at
-  the version tosijs-ui pins, not the one your project has installed. Without `strict` this
-  now prints a warning; before 1.16.7 it was silent.
 - **The packages the editor is built from resolve two copies of `@codemirror/state` or
   `@codemirror/view`**, on a site with a `bundleEntry`. CodeMirror recognises extensions by
   identity, so every `<tosi-code>` in that bundle renders blank ("Unrecognized extension
@@ -2540,7 +2535,7 @@ const skills = await fetch(new URL('data/skills.json', rootUrl))
 
 Four things are written with `basePath`, and need it to be right: the metadata above, a
 header `logo` that is a relative path, `404.html` (a host serves it at any depth), and the
-bundles and modules that live examples load (`/tjs/`, `/_examples/`). The dev server answers
+bundles and modules that live examples load (`/_examples/`). The dev server answers
 under `basePath` as well as at `/`, so all of them work there.
 
 ## Doc format
@@ -2605,12 +2600,12 @@ under `basePath` as well as at `/`, so all of them work there.
 
 ### Which fence languages EXECUTE
 
-**Six languages run. Everything else is display-only.** This catches people out because two
-of the six do not look like code you are asking to be *run* (#146):
+**Five languages run. Everything else is display-only.** This catches people out because two
+of the five do not look like code you are asking to be *run* (#146):
 
 | fence | what happens |
 |---|---|
-| `js` `ts` `tjs` | executed as the example's script (the build compiles `ts` and `tjs`) |
+| `js` `ts` | executed as the example's script (the build compiles `ts`) |
 | `html` | **rendered as the example's markup** |
 | `css` | **injected as a `<style>` on the page** |
 | `test` | executed as assertions, in its own scope |
@@ -2619,11 +2614,11 @@ of the six do not look like code you are asking to be *run* (#146):
 
 A site can add languages to the first row with `registerDialect` from `tosijs-ui/live-example`
 (called in your `bundleEntry`, before the doc system starts), and any fence can pass JSON
-options to its dialect: `` ```tjs {"runTests": "report"} ``. See the live-example page,
+options to its dialect: `` ```ajs {"fuel": 1000} ``. See the live-example page,
 "Adding a dialect". **List them in the site config too**, `dialects: ['ajs']` (and any
-built-in you replace, `dialects: ['ajs', 'tjs']`): the build can't see your page's
+built-in you replace, `dialects: ['ajs', 'ts']`): the build can't see your page's
 registrations, so this keeps the build-time highlighter off those fences, stops the build
-checking and pre-transpiling a built-in you've replaced, and lets the page report a declared
+checking and compiling a built-in you've replaced, and lets the page report a declared
 dialect that nothing registered. Declared names stay registered for the life of the build process,
 so after removing one from a running dev server's config, restart the server.
 
@@ -2666,7 +2661,7 @@ export default defineSiteConfig({
 ```
 
 Under `'opt-in'` a fence has to ask, with `:inline`, `:iframe` or `:ide`. The default is
-`'auto'`, where the six languages above run and `:static` opts an individual fence out.
+`'auto'`, where the five languages above run and `:static` opts an individual fence out.
 
 **If you build an ePub, set this deliberately.** The book's "▶ Run this example live" links
 point at anchors on the web page, so the two only agree if they were built under the same
@@ -2684,7 +2679,7 @@ export default defineSiteConfig({
 })
 ```
 
-- Only `html` and `css` fences run. `js`, `ts`, `tjs`, a registered dialect and `test` are
+- Only `html` and `css` fences run. `js`, `ts`, a registered dialect and `test` are
   highlighted as code, whatever their `:mode`, so the doc-test runner has nothing to run either.
 - Nothing on a no-code example's path constructs a `Function` or calls `eval`: not the
   preview, not an edit, not a chat reply. There is no Console tab, since its REPL evaluates.
@@ -2723,7 +2718,7 @@ examples binds it in `hydrate`; nothing the example's author writes needs to run
 
 #### Script examples under a strict CSP: `exampleModules: true`
 
-A site that keeps its `js`/`ts`/`tjs` examples can still run them under `script-src 'self'`:
+A site that keeps its `js`/`ts` examples can still run them under `script-src 'self'`:
 
 ```typescript
 export default defineSiteConfig({
@@ -2773,7 +2768,7 @@ example's DOM. A detached ` ```test ` block renders its **results** rather than 
 editor, so a test-only example looks like what it is instead of looking broken — but it is
 still not testing the demo you wrote it for.
 
-One executable script block per example: `js`, `ts` and `tjs` are the same slot, so
+One executable script block per example: `js` and `ts` are the same slot, so
 consecutive ones discard all but the last (#139).
 
 ## Syntax highlighting

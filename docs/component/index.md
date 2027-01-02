@@ -65,7 +65,7 @@ it does **not** isolate tosijs *state*: the `tosijs`/`tosijs-ui` handed to an if
 example are still the host page's module instances, so `tosi()` singletons stay
 shared. Namespacing is the fix for state; `iframe` is the fix for DOM/CSS bleed.
 
-## Source dialects: `js`, `tjs`, `ts`
+## Source dialects: `js` and `ts`
 
 The executable block's fence language picks how the source is compiled before it
 runs:
@@ -73,9 +73,8 @@ runs:
 - **`js`** — plain JavaScript, run as-is.
 - **`ts`** — TypeScript. The build compiles it, so a reader's page runs JavaScript and loads no
   compiler. TypeScript itself is loaded when somebody edits the example or uses its console.
-- **`tjs`** — [tjs-lang](https://www.npmjs.com/package/tjs-lang) source, lowered to
-  JavaScript. **Built in only until 1.23**: after that a site brings it itself, as it would any
-  other language. [What to do](/migrating/#1220).
+
+Any other language is one that the site brings itself: [Adding a dialect](#adding-a-dialect).
 
 ```ts
 import { elements } from 'tosijs'
@@ -101,37 +100,6 @@ test('a ts example runs what the build compiled', () => {
 })
 ```
 
-A `tjs` block — note the type annotation (which a plain `js` block couldn't run)
-and the inline `test '…' { … }` unit test. Open the code panel: the source tab
-is labeled **tjs**, with read-only **JS** (the compiled output) and **tjs tests**
-(the inline-test results) tabs, alongside the **DOM tests** tab.
-
-```tjs
-import { div } from 'tosijs'.elements
-
-function badge(label: string, n: number) {
-  return `${label}: ${n}`
-}
-
-test 'badge formats label and number' {
-  expect(badge('count', 42)).toBe('count: 42')
-}
-
-preview.append(div({ class: 'badge' }, badge('count', 42)))
-```
-```test
-test('tjs example transpiled and ran', () => {
-  const badge = preview.querySelector('.badge')
-  expect(badge).not.toBe(null)
-  expect(badge.textContent).toBe('count: 42')
-})
-```
-
-The inline test above is tjs's native `test '…' { … }` syntax. In a *TypeScript*
-example the equivalent is written inside a comment (so it survives `tsc`) — but
-that comment form can't appear inside a doc comment like this one, since the
-test's own closing delimiter would end the doc comment.
-
 ## The console
 
 Each example has a **Console** tab beside its code (open the code panel with the `<>` button).
@@ -143,7 +111,7 @@ Each example gets its own `console`, injected the way `preview` is, so its outpu
 with another example's. Everything still reaches the browser's console too.
 
 ```js
-const words = ['tosijs', 'tjs', 'xinjs']
+const words = ['tosijs', 'signal', 'xinjs']
 console.log('words:', words)
 for (const word of words) console.log(word, word.length)
 console.warn('xinjs is the old name')
@@ -209,17 +177,15 @@ example's output stays in its Console tab.
 - A `run` dialect gets the same console as `context.console`, so a VM can forward its output
   to it.
 - **The REPL speaks the example's language.** A line you type goes through the same dialect
-  transform as the example's code, with the same fence options, so in a `tjs` example `==`
-  is TJS's `==`. A line the dialect rejects shows the dialect's error; it is not retried as
-  JavaScript. A `run` dialect has no transform, so its lines are JavaScript.
-  A transform may put setup statements in front of your line (tjs does). When it returns
-  that setup apart from the line (tjs-lang 0.14.0-rc.5 and later do), a line shows its own
-  value, as in a browser console: a declaration shows `undefined` and an `await` line shows
-  what it resolved to. An input the dialect changed then has a small **JS** button that
-  shows the JavaScript the line became, which for a language like TJS is the point being
-  taught. With an older
-  transform a line that is only a declaration shows a value left over from the setup, a
-  line that needs both the setup and `await` shows `undefined`, and there is no JS button.
+  transform as the example's code, with the same fence options, so in a `ts` example it may have
+  types. A line the dialect rejects shows the dialect's error; it is not retried as JavaScript. A
+  `run` dialect has no transform, so its lines are JavaScript.
+  A transform may put setup statements in front of your line. When it returns that setup apart
+  from the line (`prelude` and `body`, below), a line shows its own value, as in a browser
+  console: a declaration shows `undefined` and an `await` line shows what it resolved to. An input
+  the dialect changed then has a small **JS** button that shows the JavaScript the line became.
+  Otherwise a line that is only a declaration shows a value left over from the setup, a line that
+  needs both the setup and `await` shows `undefined`, and there is no JS button.
 
 ## Opening with the code showing
 
@@ -255,13 +221,10 @@ view the tests are part of the lesson, so:
 
 - **The result is on show.** One line under the preview (or the console) gives the count when
   everything passes and the first failure, in red, when something does not. It covers both the
-  `test` block and a `tjs` example's inline tests, and clicking it opens the tab with the
+  `test` block and any tests in the example's own source, and clicking it opens the tab with the
   detail. Change the expected text in the **DOM tests** tab to see it go red.
 - **The tests always run**, on every site, whatever the page's tests switch says. Elsewhere
   that switch is off by default away from localhost; here the result is the reader's feedback.
-  A `tjs` example with inline tests therefore loads its transpiler when it runs in an inline
-  view; elsewhere it runs from the copy the build compiled, as a `ts` example does until somebody
-  edits it.
 - **Empty tabs are hidden.** A tab for `html`, `css` or `DOM tests` appears only when the
   example has that block, so an example that is one block of code shows one source tab. The
   full-screen code view (the `<>` button) still shows them all, which is where you add one.
@@ -283,7 +246,7 @@ console.log('total is', total)
 - The code panel's tab bar carries the example's controls: **refresh** (editing does not
   re-run an example; this does, as do ⌘S and ⌘R), maximize, and the editor in a new window.
   There is no toolbar column beside the preview, so the preview and its code touch.
-- The generated JavaScript of a `tjs` or `ts` example is the read-only **JS** tab beside its
+- The JavaScript of a `ts` example, or of one in a dialect of your own, is the read-only **JS** tab beside its
   source, in every view.
 - In an ePub or in print an example is its code listing; the view option changes nothing
   there.
@@ -298,7 +261,7 @@ out of the one above it, so a big example on a code-first page takes `{"view": "
 
 ## Adding a dialect
 
-`js`, `tjs` and `ts` are the built-in entries of a **dialect registry**, and a site can add
+`js` and `ts` are the built-in entries of a **dialect registry**, and a site can add
 its own with `registerDialect` from `tosijs-ui/live-example`. A fence in a registered
 language then becomes a live example like any other: it groups with `html`, `css` and
 `test` blocks, honours `:static` and the site's example policy, and saves back to source.
@@ -307,9 +270,11 @@ A dialect gives exactly one of:
 
 - **`transform(source, options)`** — returns `{ code }`, JavaScript the example then runs
   exactly as it runs a `js` block. Imports from the page's modules are already rewritten.
-  Return `testRunner` beside `code` if your transpiler builds one for the source's inline
-  tests: without it the tests run from their raw text, with JavaScript's semantics and not
-  your language's. Return `prelude` and `body` (both) if it can split `code` into its
+  Return `testRunner` beside `code` if your language has tests in its source: an expression that is
+  evaluated after `code`, in its scope, and gives their results or a promise of them (the type is
+  `InlineTestResults`). It has our `expect`, and brings anything else that it needs itself. They are
+  shown in an **inline tests** tab and counted with the example's `test` block.
+  Return `prelude` and `body` (both) if it can split `code` into its
   runtime setup and what the source became: the console needs that to show a line's own
   value, and shows `body` as the JavaScript for the line.
 - **`run(source, context)`** — executes the source itself (a VM, a fuel budget, whatever
@@ -323,14 +288,14 @@ A dialect gives exactly one of:
 
 A `ts` example, or one in a dialect of your own that you `transform`, may be written as a module:
 `export` is removed before it runs (an example runs as a function body, where `export` is a syntax
-error). So may a built-in `tjs` one, with tjs-lang 0.14 or later.
+error).
 
 Optional `label` names the source tab and `editorMode` picks the code editor's language.
 Optional `docs(source, options)` returns markdown for a **Docs** tab beside the code: the
-place for documentation generated from the source (in TJS the signature *is* the docs). It
+place for documentation generated from the source. It
 is called only when someone opens the code panel, and again as they edit.
-Replacing a built-in is allowed: `registerDialect('tjs', { transform })` runs `tjs` examples
-through your own tjs-lang build instead of the pinned copy.
+Replacing a built-in is allowed: `registerDialect('ts', { transform })` runs `ts` examples
+through a compiler of your own.
 
 Register in your site's bundle entry, **before the doc system starts**: examples take their
 dialect when they are created, and until then a fence in the new language is plain code.
@@ -350,11 +315,11 @@ reported in the console with the example it belongs to, rather than silently ign
 (CommonMark unescapes backslashes in a fence's info string, so avoid `\"` inside values.)
 
 **On a `tosijs-ui/site` site, also list your dialects in the site config:**
-`dialects: ['ajs']`, and any built-in you replace (`dialects: ['ajs', 'tjs']`). The build runs
+`dialects: ['ajs']`, and any built-in you replace (`dialects: ['ajs', 'ts']`). The build runs
 where your page's registrations don't, so this is how it learns them:
 
 - the build-time highlighter leaves those fences alone, even when the name is also a grammar;
-- a replaced built-in isn't checked or pre-transpiled with the installed tjs-lang;
+- a replaced built-in isn't checked or compiled by the build;
 - on the page, a declared dialect that nothing registered is reported in the console by name.
 
 Here a tiny `run` dialect is registered and an example is created in it. The example in the
@@ -408,197 +373,25 @@ test('its docs appear in a Docs tab once the code panel is open', async () => {
 })
 ```
 
-## Inline WebAssembly (SIMD)
+## Importing an npm package
 
-A `tjs` example can drop a hot loop into **WebAssembly** with a `wasm { … } fallback
-{ … }` block — compiled to bytecode *at transpile time*, embedded as base64, and run
-in your browser. No Emscripten, no `.wasm` file, no build step, no server.
+An example can import what the page has: `tosijs`, `tosijs-ui` and its parts, and whatever else the
+site puts in the page's context. With `importResolver: true` in the site config it can import any
+other package from npm too, which the browser fetches from a CDN:
 
-WASM earns its keep with **SIMD**: scalar WASM roughly ties the JS JIT, but a
-branchless `f32x4` kernel does four values per instruction. Below, a field of a few
-thousand particles is held on a grid by springs and pushed aside by your pointer —
-every particle's position updated four at a time in WASM SIMD. **Click the button to
-toggle WASM ↔ JavaScript** and watch the per-step time — the same code, one path
-compiled to SIMD bytecode:
+```js:static
+import confetti from 'canvas-confetti'
+import { nanoid } from 'nanoid@5'
 
-```tjs
-// One physics step for the whole field, 4 particles per iteration with f32x4 SIMD:
-// a spring pulls each particle to its home cell, and an inverse-square push shoves
-// it away from the pointer. Pure arithmetic — no per-lane branches (tjs's f32x4 has
-// no compare/select yet), which is exactly what SIMD wants. `fallback { }` is the
-// scalar-JS twin.
-function step(! px: Float32Array, py: Float32Array, vx: Float32Array, vy: Float32Array, hx: Float32Array, hy: Float32Array, n: 0, tx: 0.0, ty: 0.0) {
-  wasm {
-    let txv = f32x4_splat(tx)
-    let tyv = f32x4_splat(ty)
-    let spring = f32x4_splat(0.03)
-    let damp = f32x4_splat(0.86)
-    let repel = f32x4_splat(1600.0)
-    let soft = f32x4_splat(140.0)
-    for (let i = 0; i < n; i = i + 4) {
-      let off = i * 4
-      let x = f32x4_load(px, off)
-      let y = f32x4_load(py, off)
-      let sx = f32x4_mul(f32x4_sub(f32x4_load(hx, off), x), spring)
-      let sy = f32x4_mul(f32x4_sub(f32x4_load(hy, off), y), spring)
-      let rx = f32x4_sub(x, txv)
-      let ry = f32x4_sub(y, tyv)
-      let push = f32x4_div(repel, f32x4_add(f32x4_add(f32x4_mul(rx, rx), f32x4_mul(ry, ry)), soft))
-      let nvx = f32x4_mul(f32x4_add(f32x4_load(vx, off), f32x4_add(sx, f32x4_mul(rx, push))), damp)
-      let nvy = f32x4_mul(f32x4_add(f32x4_load(vy, off), f32x4_add(sy, f32x4_mul(ry, push))), damp)
-      f32x4_store(vx, off, nvx)
-      f32x4_store(vy, off, nvy)
-      f32x4_store(px, off, f32x4_add(x, nvx))
-      f32x4_store(py, off, f32x4_add(y, nvy))
-    }
-  } fallback {
-    for (let i = 0; i < n; i++) {
-      const sx = (hx[i] - px[i]) * 0.03, sy = (hy[i] - py[i]) * 0.03
-      const rx = px[i] - tx, ry = py[i] - ty
-      const push = 1600.0 / (rx * rx + ry * ry + 140.0)
-      const nvx = (vx[i] + sx + rx * push) * 0.86, nvy = (vy[i] + sy + ry * push) * 0.86
-      vx[i] = nvx; vy[i] = nvy; px[i] += nvx; py[i] += nvy
-    }
-  }
-}
-
-// 100k particles, not 6k. At 6k each step took ~0.02ms — right at the resolution floor
-// of performance.now(), so the readout was mostly measuring the timer. At this size both
-// paths land in the hundreds of microseconds and the comparison actually means something.
-const W = 480, H = 300, cols = 400, rows = 250, N = cols * rows
-
-// Allocate the particle arrays INSIDE wasm memory. This is the whole ballgame: if a
-// typed array's buffer isn't the wasm memory, every call copies it in and out again —
-// six 6,000-float arrays per frame — and you end up timing memcpy, not SIMD. (With
-// plain `new Float32Array(N)` this demo measured ~4x SLOWER than its own JS fallback.)
-// `wasmBuffer` is a bump allocator handing out views into the shared wasm memory, so
-// the wrapper passes a byte offset and copies nothing. Fall back gracefully if the
-// wasm block didn't compile, so the JS twin still runs.
-const f32 = (n) => globalThis.wasmBuffer ? wasmBuffer(Float32Array, n) : new Float32Array(n)
-const px = f32(N), py = f32(N)
-const vx = f32(N), vy = f32(N)
-const hx = f32(N), hy = f32(N)
-for (let i = 0; i < N; i++) {
-  const c = i % cols, r = (i / cols) | 0
-  hx[i] = (c + 0.5) * W / cols
-  hy[i] = (r + 0.5) * H / rows
-  px[i] = hx[i]
-  py[i] = hy[i]
-}
-
-const canvas = document.createElement('canvas')
-canvas.width = W
-canvas.height = H
-canvas.style.cssText = 'width:100%;max-width:480px;border-radius:8px;display:block;background:#0b0e14;touch-action:none;cursor:crosshair'
-const ctx = canvas.getContext('2d')
-
-// Plot straight into an ImageData buffer (one 32-bit store per particle) instead of
-// 100k fillRect() calls — otherwise the DRAW would dominate and we'd be benchmarking
-// canvas, not the kernel.
-const img = ctx.createImageData(W, H)
-const pix = new Uint32Array(img.data.buffer)
-const BG = 0xff140e0b        // #0b0e14, little-endian ABGR
-const TEAL = 0xffc5d14f      // #4fd1c5
-const AMBER = 0xff55adf6     // #f6ad55
-
-let tx = W / 2, ty = H / 2, idle = 0, frame = 0
-canvas.addEventListener('pointermove', (e) => {
-  const r = canvas.getBoundingClientRect()
-  tx = (e.clientX - r.left) / r.width * W
-  ty = (e.clientY - r.top) / r.height * H
-  idle = 0
-})
-
-// tjs-lang 0.9.1+ gates every wasm call on `globalThis.__tjs_wasm_enabled`, so this
-// flips the kernel between WASM and its JS twin without touching tjs internals.
-// (Don't reach for `__tjs_wasm_0` — it's private AND index-keyed per transpile, so
-// a second wasm example on the page registers the same name and you'd clobber it.)
-let useWasm = true
-const btn = document.createElement('button')
-btn.style.cssText = 'margin:8px 0;padding:6px 12px;border-radius:6px;cursor:pointer'
-const readout = document.createElement('p')
-let acc = 0, frames = 0
-function applyMode() {
-  globalThis.__tjs_wasm_enabled = useWasm
-  acc = 0; frames = 0 // don't average across a mode switch
-  btn.textContent = useWasm ? '⚡ WebAssembly SIMD — click for JavaScript' : '🐢 JavaScript — click for WASM SIMD'
-}
-btn.onclick = () => { useWasm = !useWasm; applyMode() }
-
-// Warm BOTH paths before timing anything. The JS twin never executes until you click
-// over to it, so an un-warmed comparison times cold, un-JITed JavaScript and flatters
-// WASM (it read ~2x too good). A warmed V8 does this kernel in ~0.024 ms/step; the
-// zero-copy SIMD kernel does ~0.015 — a real but modest ~1.6x, which is the honest
-// number this demo should show.
-function warmUp() {
-  for (const on of [false, true]) {
-    globalThis.__tjs_wasm_enabled = on
-    for (let i = 0; i < 150; i++) step(px, py, vx, vy, hx, hy, N, W / 2, H / 2)
-  }
-  // the warm-up perturbed the particles — put them back on the grid
-  for (let i = 0; i < N; i++) { px[i] = hx[i]; py[i] = hy[i]; vx[i] = 0; vy[i] = 0 }
-}
-function loop() {
-  if (!document.body.contains(canvas)) return // example removed → stop
-  frame++
-  idle++
-  if (idle > 45) {
-    tx = W / 2 + Math.cos(frame * 0.02) * W * 0.32
-    ty = H / 2 + Math.sin(frame * 0.031) * H * 0.32
-  }
-  const t0 = performance.now()
-  step(px, py, vx, vy, hx, hy, N, tx, ty)
-  acc += performance.now() - t0
-  frames++
-
-  pix.fill(BG)
-  const dot = useWasm ? TEAL : AMBER
-  for (let i = 0; i < N; i++) {
-    const x = px[i] | 0, y = py[i] | 0
-    if (x >= 0 && x < W && y >= 0 && y < H) pix[y * W + x] = dot
-  }
-  ctx.putImageData(img, 0, 0)
-
-  if (frames >= 20) {
-    readout.textContent = N.toLocaleString() + ' particles · ' + (acc / frames).toFixed(3) +
-      ' ms/step (' + (useWasm ? 'WASM SIMD' : 'JS') + ') · move the pointer'
-    acc = 0
-    frames = 0
-  }
-  requestAnimationFrame(loop)
-}
-
-;(async () => {
-  // The wasm bootstrap is async. tjs-lang 0.9.1+ exposes an awaitable ready signal,
-  // so we start only once the kernel is instantiated — otherwise the first frames
-  // silently run the JS fallback while the button claims "WebAssembly SIMD".
-  await globalThis.__tjs_wasm_ready?.()
-  warmUp()
-  applyMode()
-  requestAnimationFrame(loop)
-})()
-
-preview.append(canvas, btn, readout)
+preview.append(nanoid())
+confetti()
 ```
 
-```test
-// Guard the claim the button makes. A `wasm {}` block that fails to compile falls
-// back to JS *silently*, so without this the demo can advertise "⚡ WebAssembly SIMD"
-// while running the JS twin, and every test stays green.
-test('the wasm kernel actually compiled (no silent fallback to JS)', async () => {
-  await globalThis.__tjs_wasm_ready?.()
-  expect(typeof globalThis.__tjs_wasm_ready).toBe('function')
-  // 0.10.x names each compiled wasm export `__tjs_wasm_<hash>_<n>` on globalThis — the
-  // hash makes it collision-free across examples (tjs-lang#11). The kernel calls that
-  // global when present and falls back to its JS twin when it's not, so a truthy one
-  // means the wasm really compiled. Matched by pattern (the hash is per-transpile), and
-  // asserting >0 keeps the guard from ever passing vacuously.
-  const compiled = Object.keys(globalThis).filter(
-    (k) => /^__tjs_wasm_[a-z0-9]+_\d+$/.test(k) && globalThis[k]
-  )
-  expect(compiled.length).toBeGreaterThan(0)
-})
-```
+- A name can have a version or a path: `three@0.170`, `date-fns/format`.
+- They come from jsDelivr, and React from esm.sh, so that the packages made for it share one copy.
+  Say otherwise for a site (`importResolver: { defaultCdn: 'esmsh' }`), or for one
+  import, by putting the CDN's name first: `esmsh/preact`, `jsdelivr/…`, `unpkg/…`, `github/…`.
+- The build checks that an example parses, and doesn't fetch what it imports.
 
 ## Execution modes
 
@@ -609,8 +402,7 @@ authoring error: they log to the console and the first is used). Or set the `mod
 attribute directly.
 
 - **`inline`** (default) — runs in the page, against the **library you're building**
-  (your in-page working copy). Real npm imports resolve alongside it (with the
-  import-resolver enabled). Shares the page's DOM, CSS, and `tosi()` state.
+  (your in-page working copy). [npm imports](#importing-an-npm-package) work beside it. Shares the page's DOM, CSS, and `tosi()` state.
 - **`iframe`** — same working-copy library, but the preview gets its own document, CSS
   scope, and custom-element registry, so a demo's styles can't leak into (or be leaked
   on by) the rest of the page. It isolates **DOM and CSS, not state** — the injected
@@ -622,8 +414,7 @@ attribute directly.
   not yet provide.
 
 *Fully-isolated examples (a separate module realm, so even `tosi()` state and
-imported dependencies are sandboxed — the way tjs-lang's playgrounds do it with a
-service worker intercepting imports) are a possible future option. For **actual
+imported dependencies are sandboxed) are a possible future option. For **actual
 examples** the shared-page default is usually the nicer behavior: it shows off tosi's
 isolation and lets you poke demos through the live global state.*
 

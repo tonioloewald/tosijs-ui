@@ -17,7 +17,8 @@ import * as path from 'path'
 /*
 What Migrating tells a site to do that keeps `tjs` (1.22.0 review, B1), done as it says: the code is
 taken from the page. It sent people to a bundle whose compiler the browser couldn't find, on a build
-that had nothing to say about it.
+that had nothing to say about it. Since 1.23 tosijs-ui has no tjs-lang, so this is a stand-in for it
+with the same names: a type is an example of the value, and a test is part of the source.
 
 The site is in a folder of its own, with a bundle of its own, so this is also where a page has only the
 root of tosijs-ui (M1).
@@ -27,10 +28,10 @@ const REPO = path.resolve('.')
 const ORIGIN = 'https://keeps-tjs.example.test'
 let dir = ''
 
-/** The `typescript` blocks of Migrating's 1.22.0 section, in order: the registration, and the entry. */
+/** The `typescript` blocks of Migrating's 1.23.0 section, in order: the registration, and the entry. */
 function recipe(): string[] {
   const page = readFileSync(path.join(REPO, 'src/docs/migrating.md'), 'utf8')
-  const section = page.split(/^## /m).find((part) => part.startsWith('1.22.0'))!
+  const section = page.split(/^## /m).find((part) => part.startsWith('1.23.0'))!
   return [...section.matchAll(/^( *)```typescript\n([^]*?)^ *```/gm)].map(
     ([, indent, code]) => code.replaceAll(new RegExp(`^${indent}`, 'gm'), '')
   )
@@ -45,11 +46,34 @@ test.beforeAll(async ({ browserName }) => {
   dir = realpathSync(mkdtempSync(path.join(tmpdir(), 'tosijs-keeps-tjs-')))
   mkdirSync(path.join(dir, 'node_modules'))
   symlinkSync(REPO, path.join(dir, 'node_modules/tosijs-ui'))
-  for (const name of ['tosijs', 'tjs-lang', 'marked', 'typescript'])
+  for (const name of ['tosijs', 'marked', 'typescript'])
     symlinkSync(
       path.join(REPO, 'node_modules', name),
       path.join(dir, 'node_modules', name)
     )
+  const tjsLang = path.join(dir, 'node_modules/tjs-lang')
+  mkdirSync(tjsLang)
+  writeFileSync(
+    path.join(tjsLang, 'package.json'),
+    '{ "name": "tjs-lang", "version": "0.0.0", "exports": { "./browser": "./browser.js", "./editors/codemirror": "./editor.js" } }'
+  )
+  writeFileSync(
+    path.join(tjsLang, 'browser.js'),
+    `export const testUtils = 'const check = (description, run) => { try { run(); return { description, passed: true } } catch (e) { return { description, passed: false, error: e.message } } }'
+export const tjs = (source) => {
+  const test = source.match(/^test '(.*)' { (.*) }$/m)
+  const results = test && '[check(' + JSON.stringify(test[1]) + ', () => {' + test[2] + '})]'
+  return {
+    code: source.replace(/^test .*$/m, '').replace(/(\\w+): ('\\w+')/g, '$1 = $2'),
+    testRunner: test ? '(() => { const results = ' + results + '; const failed = results.filter((r) => !r.passed).length; return { passed: results.length - failed, failed, results } })()' : undefined,
+  }
+}
+`
+  )
+  writeFileSync(
+    path.join(tjsLang, 'editor.js'),
+    'export const tjsEditorExtension = () => []\nexport const ajsEditorExtension = () => []\n'
+  )
   writeFileSync(path.join(dir, 'package.json'), '{"name":"keeps-tjs"}\n')
   writeFileSync(
     path.join(dir, 'README.md'),
@@ -57,7 +81,7 @@ test.beforeAll(async ({ browserName }) => {
       '# Keeps tjs\n',
       example(
         'tjs',
-        "function greet(name: 'World') {\n  return `Hello ${name}`\n}\npreview.append(greet('Ada'))"
+        "function greet(name: 'World') {\n  return `Hello ${name}`\n}\ntest 'it greets' { expect(greet()).toBe('Hello World') }\npreview.append(greet('Ada'))"
       ),
       'As a module:\n',
       example(
@@ -122,10 +146,8 @@ test.afterAll(() => {
 test('a site that does what Migrating says keeps its tjs examples', async ({
   page,
 }) => {
-  const fetched: string[] = []
   await page.route(`${ORIGIN}/**`, (route) => {
     const { pathname } = new URL(route.request().url())
-    fetched.push(pathname)
     let file = path.join(dir, 'docs', pathname)
     if (existsSync(file) && statSync(file).isDirectory())
       file = path.join(file, 'index.html')
@@ -139,8 +161,14 @@ test('a site that does what Migrating says keeps its tjs examples', async ({
 
   await expect(examples.nth(0).locator('.preview')).toHaveText('Hello Ada')
   await expect(examples.nth(1).locator('.preview')).toHaveText('LOUD')
-  // Its own compiler, and not the copy for the built-in one.
-  expect(fetched.filter((name) => name.startsWith('/tjs/'))).toEqual([])
+  // The tests in its source ran, with the helpers they came with.
+  await expect
+    .poll(() => examples.nth(0).evaluate((el: any) => el.inlineTests))
+    .toEqual({
+      passed: 1,
+      failed: 0,
+      results: [{ description: 'it greets', passed: true }],
+    })
 
   await expect(examples.nth(2).locator('.preview-error')).toContainText(
     "`tosiQr` from 'tosijs-ui/qr', which this page's bundle doesn't have"

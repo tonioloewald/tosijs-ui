@@ -18,10 +18,6 @@ exported from `tosijs-ui/site`, and the previous build output is restored):
   pre-rendered markup. Deliberate only for a headless embedding.
 - **The corpus has executable fences but `bundleEntry` does not register `<tosi-example>`.**
   The code blocks would render as plain text.
-- **The corpus has live `tjs` examples but `tjs-lang/browser` cannot be resolved.**
-  No same-origin copy is written to `/tjs/`, so those examples load tjs-lang from a CDN at
-  the version tosijs-ui pins, not the one your project has installed. Without `strict` this
-  now prints a warning; before 1.16.7 it was silent.
 - **The packages the editor is built from resolve two copies of `@codemirror/state` or
   `@codemirror/view`**, on a site with a `bundleEntry`. CodeMirror recognises extensions by
   identity, so every `<tosi-code>` in that bundle renders blank ("Unrecognized extension

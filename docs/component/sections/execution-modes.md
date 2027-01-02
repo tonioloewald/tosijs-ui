@@ -9,8 +9,7 @@ authoring error: they log to the console and the first is used). Or set the `mod
 attribute directly.
 
 - **`inline`** (default) — runs in the page, against the **library you're building**
-  (your in-page working copy). Real npm imports resolve alongside it (with the
-  import-resolver enabled). Shares the page's DOM, CSS, and `tosi()` state.
+  (your in-page working copy). [npm imports](#importing-an-npm-package) work beside it. Shares the page's DOM, CSS, and `tosi()` state.
 - **`iframe`** — same working-copy library, but the preview gets its own document, CSS
   scope, and custom-element registry, so a demo's styles can't leak into (or be leaked
   on by) the rest of the page. It isolates **DOM and CSS, not state** — the injected
@@ -22,7 +21,6 @@ attribute directly.
   not yet provide.
 
 *Fully-isolated examples (a separate module realm, so even `tosi()` state and
-imported dependencies are sandboxed — the way tjs-lang's playgrounds do it with a
-service worker intercepting imports) are a possible future option. For **actual
+imported dependencies are sandboxed) are a possible future option. For **actual
 examples** the shared-page default is usually the nicer behavior: it shows off tosi's
 isolation and lets you poke demos through the live global state.*

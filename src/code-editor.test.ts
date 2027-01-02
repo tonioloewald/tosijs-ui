@@ -268,7 +268,10 @@ describe('registerEditorMode (#5972)', () => {
     document.body.innerHTML = ''
     warn = spyOn(console, 'warn').mockImplementation(() => {})
   })
-  afterEach(() => warn.mockRestore())
+  afterEach(() => {
+    warn.mockRestore()
+    unregisterEditorModesForTests()
+  })
 
   const open = async (mode: string) => {
     const el = codeEditor({ mode }) as CodeEditor
@@ -321,89 +324,13 @@ describe('registerEditorMode (#5972)', () => {
     expect(String(warn.mock.calls[0])).toContain('no such language')
   })
 
-  test('the built-in tjs says it is going, once; a site’s own does not', async () => {
-    await open('tjs')
-    await open('ajs')
-    await settled()
-    const said = warn.mock.calls.map(String)
-    expect(said.length).toBe(1)
-    expect(said[0]).toContain('registerEditorMode')
-    warn.mockClear()
-
-    const { tjsEditorExtension } =
-      (await import('tjs-lang/editors/codemirror')) as any
-    for (const mode of ['tjs', 'ajs'])
-      registerEditorMode(mode, () => [
-        tjsEditorExtension({ typescript: true }),
-        marking(mode),
-      ])
-    try {
-      expect(mark(await open('tjs').then(waited))).toBe('tjs')
-      expect(mark(await open('ajs').then(waited))).toBe('ajs')
-      expect(warn).not.toHaveBeenCalled()
-    } finally {
-      unregisterEditorModesForTests()
-    }
-  })
-  const waited = async (el: CodeEditor) => (await settled(), el)
-})
-
-describe('mode="tjs" — the headline 1.7 feature', () => {
-  beforeEach(() => {
-    document.body.innerHTML = ''
-  })
-
-  // The failure mode here is a SILENT no-op: loadTjsExtension() swallows every error
-  // and returns null by design, and its guard is `typeof mod.tjsEditorExtension ===
-  // 'function'` — so an upstream export RENAME returns null without even throwing.
-  // Every tjs editor on the doc site then degrades to plain TypeScript highlighting
-  // with no autocomplete, and all three test lanes stay green. Nothing else covers this.
-
-  test('tjs-lang still exports tjsEditorExtension (an upstream rename would be silent)', async () => {
-    const mod = await import('tjs-lang/editors/codemirror')
-    expect(typeof (mod as any).tjsEditorExtension).toBe('function')
-  })
-
-  test('loadTjsExtension() actually returns an extension, not null', async () => {
-    const { loadTjsExtension } = await import('./code-editor-cm.js')
-    expect(await loadTjsExtension({})).not.toBe(null)
-  })
-
-  test('a tjs editor really applies the tjs language extension', async () => {
-    const el = codeEditor({ mode: 'tjs' }) as CodeEditor
-    el.value = 'const x = 1'
-    document.body.append(el)
-    await mounted(el)
-    for (let i = 0; i < 50 && !el.tjsExtensionApplied; i++) {
-      await new Promise((r) => setTimeout(r, 10))
-    }
-    expect(el.tjsExtensionApplied).toBe(true)
-  })
-
-  test('ajs mode applies it too', async () => {
-    const el = codeEditor({ mode: 'ajs' }) as CodeEditor
-    document.body.append(el)
-    await mounted(el)
-    for (let i = 0; i < 50 && !el.tjsExtensionApplied; i++) {
-      await new Promise((r) => setTimeout(r, 10))
-    }
-    expect(el.tjsExtensionApplied).toBe(true)
-  })
-
-  test('a NON-tjs editor does not load it', async () => {
-    const el = codeEditor({ mode: 'javascript' }) as CodeEditor
-    document.body.append(el)
-    await mounted(el)
-    await new Promise((r) => setTimeout(r, 100))
-    expect(el.tjsExtensionApplied).toBe(false)
-  })
-
-  test('tjs falls back to readable TypeScript highlighting synchronously', async () => {
-    // The async tjs upgrade may never arrive (tjs-lang is an optional peer). The editor
-    // must still be usable in the meantime — not blank, not plain text.
+  test('one the editor doesn’t know is highlighted as TypeScript (1.23)', async () => {
     const { languageForMode } = await import('./code-editor-cm.js')
+    const el = await open('tjs')
+    await settled()
+    expect(el.value).toBe('x')
     expect(languageForMode('tjs')).toBeDefined()
-    expect(languageForMode('ajs')).toBeDefined()
+    expect(warn).not.toHaveBeenCalled()
   })
 })
 

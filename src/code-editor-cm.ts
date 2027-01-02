@@ -6,9 +6,8 @@ CodeMirror only enters a consumer's bundle as a separate lazy chunk when the edi
 is actually used — mirroring the way the old ACE build loaded from a CDN on first
 use. No `<tosi-code>` in the page → no CodeMirror.
 
-Languages here are the always-available set (js/ts/css/html/markdown). First-class
-tjs (highlighting + runtime-value autocomplete via tjs-lang's editors/codemirror) is
-layered in separately and only when tjs-lang is installed.
+Languages here are the always-available set (js/ts/css/html/markdown). A site adds its own with
+`registerEditorMode` (code-editor.ts).
 */
 
 import {
@@ -117,13 +116,6 @@ export function languageForMode(mode: string): Extension {
       return javascript()
     case 'ts':
     case 'typescript':
-    // tjs highlights as TypeScript here (the sync default). First-class tjs — the
-    // tjs-lang language + autocomplete — is layered on asynchronously via
-    // `loadTjsExtension()` + `setLanguageExtension()`, since it lazy-loads the
-    // (optional) tjs-lang editor build; this keeps `mode="tjs"` readable meanwhile.
-    // falls through
-    case 'tjs':
-    case 'ajs':
       return javascript({ typescript: true })
     case 'css':
       return css()
@@ -138,78 +130,11 @@ export function languageForMode(mode: string): Extension {
 }
 
 // The language compartment carries the language AND its completion source, so
-// exactly ONE `autocompletion()` is ever active: standard modes use CM's built-in
-// (language-provided) completions here, while the tjs bundle brings its own
-// `autocompletion()` with `tjsCompletionSource` registered as the language's
-// autocomplete data (tjs-lang 0.14.1; earlier releases used `override`). The tjs
-// bundle REPLACES this one, so `javascript()` never sits beside it and completions
-// never show twice. (This is why the base extension set below does NOT include
-// `autocompletion()`.)
+// exactly ONE `autocompletion()` is ever active: a mode of the site's own (`registerEditorMode`)
+// REPLACES this one and brings its completion, if it has any. (This is why the base extension set
+// below does NOT include `autocompletion()`.)
 function standardLanguageBundle(mode: string): Extension {
   return [languageForMode(mode), autocompletion()]
-}
-
-/*
-Runtime-introspection hooks for tjs autocomplete (all optional).
-
-Declared here rather than imported from `tjs-lang/editors/codemirror`, even though tjs-lang
-0.10.0+ ships this type (tjs-lang#12) and we did import it. `import type` is erased at build
-— but it is NOT erased from the emitted `.d.ts`, and `tjs-lang` is an OPTIONAL peer. So the
-import made a package we tell people they do not need into one their `tsc` cannot run
-without: a consumer whose only import is `tosiCode` got TS2307 for a language toolchain they
-never asked for. Declaring an optional peer does not help — TypeScript does not care what npm
-thinks is optional.
-
-Structural, so it stays interchangeable with theirs at the boundary; `code-editor-cm.test.ts`
-asserts assignability in both directions against the real type, which is a devDependency.
-Reported upstream as tjs-lang#13 for the benefit of their other consumers; the fix here is
-ours either way. Same reasoning, same shape, as `src/schema-form/json-schema.ts`.
-*/
-export interface TjsIntrospectMember {
-  label: string
-  /** 'method' for callables, else 'property'. */
-  type: 'method' | 'property'
-  /** typeof for properties, an arg hint for methods. */
-  detail: string
-}
-
-export interface TjsAutocompleteConfig {
-  /** get `__tjs` metadata from the current source */
-  getMetadata?: () => Record<string, any> | undefined
-  /** get imported-module metadata */
-  getImports?: () => Record<string, Record<string, any>> | undefined
-  /** live module exports, for runtime introspection */
-  getLiveBindings?: () => Record<string, any> | undefined
-  /** async member completion from the introspection bridge */
-  getMembers?: (path: string) => Promise<TjsIntrospectMember[] | undefined>
-}
-
-/**
- * Lazy-load tjs-lang's CodeMirror language + completion bundle. Returns a single
- * CodeMirror `Extension` (tjs language, forbidden-keyword highlighting, theme, and
- * `tjsCompletionSource`-driven autocomplete) suitable for `setLanguageExtension()`,
- * or `null` when tjs-lang (an optional peer) isn't installed or its editor build
- * lacks `tjsEditorExtension`. The dynamic import keeps it out of the bundle until a
- * tjs editor actually mounts.
- */
-export async function loadTjsExtension(
-  autocomplete: TjsAutocompleteConfig = {}
-): Promise<Extension | null> {
-  try {
-    const mod = (await import('tjs-lang/editors/codemirror')) as {
-      tjsEditorExtension?: (config: {
-        typescript?: boolean
-        jsx?: boolean
-        autocomplete?: TjsAutocompleteConfig
-      }) => Extension
-    }
-    if (typeof mod.tjsEditorExtension === 'function') {
-      return mod.tjsEditorExtension({ typescript: true, autocomplete })
-    }
-  } catch {
-    // tjs-lang absent or editor build unavailable — caller keeps TS highlighting.
-  }
-  return null
 }
 
 // A minimal theme so the editor has a real surface instead of showing whatever is
@@ -259,7 +184,7 @@ function baseExtensions(): Extension {
     bracketMatching(),
     closeBrackets(),
     // NB: autocompletion() lives in the language compartment (see
-    // standardLanguageBundle) so tjs's own completion source never doubles up.
+    // standardLanguageBundle) so that there is never a second one.
     rectangularSelection(),
     crosshairCursor(),
     highlightActiveLine(),
@@ -283,7 +208,7 @@ export interface CmHandle {
   getValue(): string
   setValue(text: string): void
   setMode(mode: string): void
-  /** Swap the language compartment wholesale (e.g. an async-loaded tjs bundle). */
+  /** Swap the language compartment wholesale (a mode of the site's own). */
   setLanguageExtension(ext: Extension): void
   setReadOnly(readOnly: boolean): void
   undo(): void

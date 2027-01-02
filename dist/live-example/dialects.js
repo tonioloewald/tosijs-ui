@@ -2,7 +2,7 @@
 The dialect registry (#184): the ONE list of languages an example's source block can be
 written in, and how each one becomes a running example.
 
-`js`, `tjs` and `ts` are built-in entries, not special cases beside a hook. A site adds its own
+`js` and `ts` are built-in entries, not special cases beside a hook. A site adds its own
 (tjs-lang's AJS, say) with `registerDialect`, in its bundle entry, before the doc system
 starts; a fence in that language then becomes a live example like any other.
 
@@ -12,15 +12,14 @@ never depends on what a `run` dialect uses: the site's registration closes over 
 */
 import { elements } from 'tosijs';
 import { BUILT_IN_DIALECTS, registerLiveLanguage, } from '../doc-system/example-policy.js';
-import { loadTjsDocs, loadTransform } from './code-transform.js';
+import { loadTransform } from './code-transform.js';
 import { withoutExports } from './without-exports.js';
 // Empty specs: the built-ins' behaviour lives in `loadTransform`, and the tab label and editor
-// mode default to the name, which is what `tjs`/`ts` examples have always had.
+// mode default to the name.
 const BUILT_IN = Object.fromEntries([...BUILT_IN_DIALECTS].map((name) => [name, {}]));
 const registry = new Map(Object.entries(BUILT_IN));
 /**
- * Add a dialect, or replace a built-in one (`registerDialect('tjs', { transform })` runs tjs
- * examples through the site's own tjs-lang build instead of the pinned copy).
+ * Add a dialect, or replace a built-in one.
  *
  * Call it before the doc system starts: examples take their dialect when they are created,
  * and a fence in an unregistered language is shown as plain code.
@@ -36,7 +35,7 @@ export function registerDialect(name, spec) {
 export function getDialect(name) {
     return registry.get(name.toLowerCase());
 }
-/** Is this dialect's `js`/`tjs`/`ts` built-in still in place (not replaced by the site)? */
+/** Is this `js` or `ts`, and not replaced by the site? */
 export function isBuiltInDialect(name) {
     const key = name.toLowerCase();
     return BUILT_IN[key] !== undefined && registry.get(key) === BUILT_IN[key];
@@ -50,11 +49,8 @@ export async function dialectTransform(name, options = {}) {
     const spec = getDialect(name);
     if (spec === undefined)
         return loadTransform('js');
-    if (isBuiltInDialect(name)) {
-        if (name.toLowerCase() === 'tjs')
-            noticeTjs();
+    if (isBuiltInDialect(name))
         return loadTransform(name.toLowerCase());
-    }
     if (spec.run)
         return undefined;
     const transform = spec.transform;
@@ -69,15 +65,6 @@ export async function dialectTransform(name, options = {}) {
             ...(typeof body === 'string' && { body: await withoutExports(body) }),
         };
     };
-}
-let noticedTjs = false;
-/** The page's half of the notice; a build says it too (`tjsNotice` in build-warnings.ts). */
-function noticeTjs() {
-    if (noticedTjs)
-        return;
-    noticedTjs = true;
-    console.warn('The built-in `tjs` dialect goes in tosijs-ui 1.23. Register your own with registerDialect: ' +
-        'https://ui.tosijs.net/migrating/#1220');
 }
 const { pre } = elements;
 /**
@@ -103,24 +90,14 @@ export function showDialectResult(preview, value) {
  * @internal Not supported API: it discards a site's own overrides of the built-ins.
  *
  * Put the built-ins back — for TESTS only. The registry is module state, and Bun shares
- * module state across every test file in a process, so a test that overrides `tjs` must undo
+ * module state across every test file in a process, so a test that overrides `ts` must undo
  * it or every later file inherits the override.
  */
 export function resetBuiltInDialectsForTests() {
     for (const [name, spec] of Object.entries(BUILT_IN))
         registry.set(name, spec);
 }
-/**
- * The Docs-tab markdown for a source in `name`: the dialect's own `docs`, or for the built-in
- * `tjs`, tjs-lang's generated docs when its browser bundle provides them. '' for none.
- */
+/** The Docs-tab markdown for a source in `name`: what the dialect's own `docs` says, or ''. */
 export async function dialectDocs(name, source, options = {}) {
-    const spec = getDialect(name);
-    if (spec?.docs)
-        return (await spec.docs(source, options)) ?? '';
-    if (name === 'tjs' && isBuiltInDialect('tjs')) {
-        const generate = await loadTjsDocs();
-        return generate ? generate(source) : '';
-    }
-    return '';
+    return (await getDialect(name)?.docs?.(source, options)) ?? '';
 }

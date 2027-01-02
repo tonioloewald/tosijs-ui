@@ -438,21 +438,18 @@ export declare const liveExampleStyleSpec: {
         padding: string;
         overflow: string;
     };
-    ':host .tjs-test-results': {
+    ':host .inline-test-results': {
         padding: string;
         fontSize: string;
         fontFamily: string;
         overflow: string;
         lineHeight: string;
     };
-    ':host .tjs-test-summary': {
+    ':host .inline-test-summary': {
         fontWeight: string;
         marginBottom: string;
     };
-    ':host .tjs-test-empty': {
-        opacity: string;
-    };
-    ':host .tjs-test-error': {
+    ':host .inline-test-error': {
         opacity: string;
     };
 };

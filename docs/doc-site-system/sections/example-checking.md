@@ -6,7 +6,7 @@ From https://ui.tosijs.net/doc-site-system/#example-checking
 | --------------- | ------- | --------------------------------------------------------------------------------------------------------- |
 | `checkExamples` | `true`  | transpile every executable example at build time, and check its names and types; `{ contextKeys: [...] }` extends the resolvable imports, `{ types: false }` leaves the names and types out |
 
-Every ` ```js ` / ` ```ts ` / ` ```tjs ` / ` ```test ` block is compiled during the build, on
+Every ` ```js ` / ` ```ts ` / ` ```test ` block is compiled during the build, on
 every page, so a syntax error or a bad import is caught once rather than when a reader opens
 that page. Illustrative code mistakenly fenced as executable is the commonest catch.
 

@@ -28,7 +28,7 @@ interface SourceBlock {
 // A block's `<pre>` may be followed by a hidden `<script type="application/tosi-
 // transpiled">` carrying its build-time transpiled JS (see
 // self-contained-examples-plan.md). It sits BETWEEN consecutive code blocks, so the
-// grouping walk must step over it — otherwise a tjs+test pair stops grouping. Returns
+// grouping walk must step over it — otherwise a ts+test pair stops grouping. Returns
 // the next element sibling that isn't such a script.
 function nextGroupableSibling(el: Element | null): Element | null {
   let n = el?.nextElementSibling ?? null
@@ -76,7 +76,7 @@ function bakedModuleForBlock(block: Element): string | undefined {
 /**
  * How fences are treated when no per-fence mode says otherwise.
  *
- * `'auto'` (default) — the six executable languages run, which is every corpus written
+ * `'auto'` (default) — the five executable languages run, which is every corpus written
  * before 1.15 and stays correct for a component library's docs.
  * `'opt-in'` — nothing runs unless its fence asks, via `:inline` / `:iframe` / `:ide`.
  */
@@ -99,7 +99,7 @@ export type SiteExamplePolicy = Exclude<ExamplePolicy, 'none'>
 /*
 Read at insert time rather than captured, so the page can set it before hydration without
 ordering constraints. The static build stamps `globalThis.__TOSI_EXAMPLE_POLICY` into the
-page head — the same channel `__TJS_LOCAL_BASE` uses — and a consumer embedding the browser
+page head, and a consumer embedding the browser
 directly can call `setExamplePolicy`.
 */
 export function examplePolicy(): ExamplePolicy {
@@ -328,7 +328,7 @@ export function insertExamples(
     /*
     One executable block per example — say so when an author writes two (tosijs-ui#139).
 
-    `js`/`tjs`/`ts` all write the same single-valued slot, so a second executable fence
+    `js`, `ts` and registered dialects all write the same single-valued slot, so a second executable fence
     silently overwrote the first: the earlier block vanished from the rendered page, the
     example ran as the later dialect, and nothing anywhere said so. Silent content loss in
     the direction the author cannot see — the page renders, the example works, and only the
@@ -338,7 +338,7 @@ export function insertExamples(
     fence would be worse than the loss it prevents. It names the file so the author can find
     it, which the console alone would not.
 
-    A dialect SELECTOR — the same example offered as TJS/TS/AJS — is the feature this
+    A dialect SELECTOR — the same example offered in two languages — is the feature this
     limitation is standing in front of; see #139 for the shape.
     */
     const executable = exampleSources.filter(
@@ -373,14 +373,14 @@ export function insertExamples(
           // Unreachable while the filter above asks `isLiveFence`, and kept that way: a block
           // this switch did not consume must stay on the page, never be removed below.
           if (!isDialectLanguage(source.language)) return
-          // `js`, `tjs`, `ts` or a registered dialect: the example's one executable
+          // `js`, `ts` or a registered dialect: the example's one executable
           // "source" block. They land in the same editor and the dialect drives how
           // it's transpiled or run (dialects.ts).
           example.js = source.code
           example.dialect = source.language
           example.options = fenceOptions(source.block, example.id, sourceFile)
-          // The build-time bake (tjs only today) lets refresh() run the preview
-          // without loading the transpiler — see self-contained-examples-plan.md.
+          // The build-time bake (`ts` only today) lets refresh() run the preview
+          // without loading the compiler — see self-contained-examples-plan.md.
           // Pair it with the source it was transpiled from so refresh() drops it the
           // moment the example is edited.
           if (source.compiled !== undefined) {

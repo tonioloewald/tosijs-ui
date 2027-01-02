@@ -201,7 +201,7 @@ export async function restampSite(config: SiteConfig): Promise<RestampResult> {
   prebuilt; a project that reaches this line built its own, so here it can decide a build.
   */
   const doubled = duplicateCodemirrorWarning(
-    codemirrorCopies(process.cwd(), tosijsUiDir(import.meta.dir))
+    codemirrorCopies(tosijsUiDir(import.meta.dir))
   )
   if (doubled) misconfigured(config.strict, doubled)
 

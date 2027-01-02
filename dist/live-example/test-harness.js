@@ -314,7 +314,7 @@ export async function runTests(testCode, preview, context, transform) {
         // bundled harness). `firstUserStackFrame` uses this to skip our own
         // frames and surface the assertion's actual location to the user.
         const taggedCode = `${transformedCode}\n//# sourceURL=${TEST_SOURCE_URL}`;
-        // rewriteImports + tjs (dialect: 'js') leave plain JS untouched, preserving line breaks, so
+        // rewriteImports leaves plain JS untouched, preserving line breaks, so
         // stack line numbers match this source.
         source = transformedCode;
         /*

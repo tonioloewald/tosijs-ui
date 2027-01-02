@@ -66,10 +66,10 @@ describe('parseFenceInfo options (#184)', () => {
 
 describe('the dialect registry', () => {
   test('built-ins are dialect languages; html/css/test are not', () => {
-    for (const lang of ['js', 'tjs', 'ts']) {
+    for (const lang of ['js', 'ts']) {
       expect(isDialectLanguage(lang)).toBe(true)
     }
-    for (const lang of ['html', 'css', 'test', 'python']) {
+    for (const lang of ['html', 'css', 'test', 'python', 'tjs']) {
       expect(isDialectLanguage(lang)).toBe(false)
     }
   })

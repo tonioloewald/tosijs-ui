@@ -7,12 +7,11 @@ export interface ExampleContext {
 }
 
 // The source language of an example's executable block:
-//   js  — plain JavaScript, run as-is (tjs `dialect: 'js'` leaves it untouched)
-//   tjs — tjs-lang source, transpiled to JS (structural ==, type guards, etc.)
-//   ts  — TypeScript, with its types taken off
+//   js — plain JavaScript, run as it is
+//   ts — TypeScript, with its types taken off
 // These are the BUILT-IN dialects; a site registers more with `registerDialect`
 // (dialects.ts), so an example's own `dialect` is any registered name.
-export type Dialect = 'js' | 'tjs' | 'ts'
+export type Dialect = 'js' | 'ts'
 
 export interface ExampleParts extends PartsMap {
   codeEditors: HTMLElement
@@ -56,21 +55,28 @@ export type TransformFn = (
   code: string,
   options?: { transforms: ('jsx' | 'typescript' | 'flow' | 'imports')[] }
   // `ts` examples resolve asynchronously (the TypeScript compiler lazy-loads on
-  // first use); `js`/`tjs` resolve synchronously. Callers `await` the result —
+  // first use); `js` resolves synchronously. Callers `await` the result —
   // awaiting a plain value is a no-op, so both forms work at every call site.
 ) => TransformResult | Promise<TransformResult>
+
+/** What a source's own tests came to (`TransformResult.testRunner`). */
+export interface InlineTestResults {
+  passed: number
+  failed: number
+  results: { description: string; passed: boolean; error?: string }[]
+}
 
 export interface TransformResult {
   code: string
   /**
-   * tjs-lang's runner for the source's inline tests, built from the test bodies AFTER they
-   * were given the module's semantics (TJS `==`, boxed-primitive truthiness, local `extend`
-   * calls). Present for `tjs`/`ts` sources that have inline tests, on a tjs-lang new enough
-   * to return it. Run as `code + testUtils + 'return ' + testRunner`.
+   * For a dialect whose source can hold its own tests: an expression that runs them, and gives
+   * an `InlineTestResults` or a promise of one. It is evaluated after `code`, in its scope, so it
+   * can call what the source declares. It has `expect` as a `test` block does, and anything else it
+   * needs it brings: `(() => { ${helpers}; return ${runner} })()`.
    */
   testRunner?: string
   /**
-   * `code` in two parts, from a transform that can separate them (tjs-lang 0.14.0-rc.5 on):
+   * `code` in two parts, from a transform that can separate them:
    * `prelude` is the runtime setup the dialect puts in front (`''` when it needs none), and
    * `body` is what the source itself became. The console needs the split to evaluate one
    * line for its own value, and `body` is what it shows as the JavaScript for that line.

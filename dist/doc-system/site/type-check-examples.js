@@ -44,7 +44,7 @@ function asModule(code, contextKeys, isTest) {
             return statement;
         const name = contextVarName(from);
         const quoted = `'${from}'`;
-        return rewriteImports(statement, [from], '').replace(new RegExp(`= ${name.replace(/\$/g, '\\$')}$`), `= (await import(${quoted}))`);
+        return rewriteImports(statement, [from]).replace(new RegExp(`= ${name.replace(/\$/g, '\\$')}$`), `= (await import(${quoted}))`);
     });
     const page = isTest
         ? TEST_GLOBALS.map((name) => `declare const ${name}: any`).join('\n')

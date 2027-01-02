@@ -1,51 +1,6 @@
 declare global {
     var Bun: any;
 }
-/** The specifier that must NOT survive in the bundle when tjs-lang is installed. */
-export declare const TJS_EDITOR_SPECIFIER = "tjs-lang/editors/codemirror";
-/**
- * Externalize the tjs CodeMirror extension ONLY when tjs-lang isn't installed.
- *
- * When it IS installed we bundle it in, so it shares the editor's single CodeMirror
- * instance. When it's absent, bundling would fail to resolve, so we externalize it and
- * the runtime import degrades to plain TS highlighting.
- *
- * Returns [] (i.e. "bundle it") when tjs-lang resolves, else [TJS_EDITOR_SPECIFIER].
- */
-export declare function tjsEditorExternal(root: string): string[];
-/** tjs-lang's compiler, for a browser. */
-export declare const TJS_COMPILER_SPECIFIER = "tjs-lang/browser";
-/**
- * Leave tjs-lang's compiler out of the bundle, unless the site brings a dialect of its.
- *
- * The built-in one fetches it when an example needs it (`/tjs/`, or a CDN). A site that registers the
- * dialect itself imports the compiler in its entry, and left out, that is a name no browser can
- * resolve: every such example failed, on a build with nothing to say (1.22.0 review, B1). As for the
- * editor's extension, only if it is installed: tosijs-ui's own code names it too.
- *
- * An external is a prefix, so this is also about `tjs-lang/browser/from-ts`.
- */
-export declare function tjsCompilerExternal(root: string, dialects?: readonly string[]): string[];
-/**
- * Did the tjs CodeMirror extension get externalized out of the bundle?
- *
- * If it was bundled, the module's code is inlined and nothing IMPORTS the specifier. If
- * it was externalized, the bundler leaves behind a live `import("…")` / `require("…")`
- * call. So look for the *call*, not for the string.
- *
- * This used to be a bare `bundleJs.includes(TJS_EDITOR_SPECIFIER)` — and it false-
- * positived the moment a source file mentioned the specifier in a **string literal**
- * (a `console.warn` telling the developer to check that tjs-lang still exports
- * `tjsEditorExtension` was enough to fail the build). That is precisely the bug the
- * sibling guard below already learned: its own comment records that
- * `includes('import.meta')` fired on every build that bundled a JS parser, because
- * acorn's error messages contain the string. Same lesson, other half of the file —
- * **a substring is not a semantic.**
- *
- * Checking the identifier (`tjsCompletionSource`) instead would be useless: the import
- * SITE names it either way, so that grep passes in exactly the broken case.
- */
-export declare function tjsEditorLeakedAsExternal(bundleJs: string): boolean;
 /**
  * Compile (without running) the bundle as a classic script body, and return the syntax
  * error if it isn't valid. `import.meta` is a SyntaxError outside a module, so this
@@ -53,9 +8,7 @@ export declare function tjsEditorLeakedAsExternal(bundleJs: string): boolean;
  *
  * The naive `bundleJs.includes('import.meta')` this replaces false-positived on EVERY
  * build that bundled a JS parser: acorn's own error-message string literals contain
- * "import.meta", so the guard fired while the bundle was perfectly fine — and its advice
- * ("mark that dep external") would have undone the deliberate decision to bundle the tjs
- * CodeMirror extension. A guard that cries wolf on every build trains everyone to ignore
+ * "import.meta", so the guard fired while the bundle was perfectly fine. A guard that cries wolf on every build trains everyone to ignore
  * the real hit.
  */
 export declare function classicScriptSyntaxError(bundleJs: string): string | null;

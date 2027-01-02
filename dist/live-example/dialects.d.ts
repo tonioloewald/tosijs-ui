@@ -35,8 +35,8 @@ export interface DialectSpec {
      * evaluated for the value of its last expression statement.
      *
      * Beside `code`, return what your transpiler gives you of:
-     * - `testRunner`: the runner for the source's inline tests. Without it the tests run from
-     *   their RAW text, so they get JavaScript's semantics, not your language's.
+     * - `testRunner`: an expression that runs the tests in the source, if your language has them.
+     *   Their results are shown in a tab of their own. See `TransformResult`.
      * - `prelude` and `body` (both, or neither): `code` split into the runtime setup and what
      *   the source itself became. The console then evaluates a line for its own value (a
      *   declaration shows `undefined`, not the setup's last assignment) and can show `body`
@@ -56,8 +56,7 @@ export interface DialectSpec {
     docs?: (source: string, options: DialectOptions) => string | undefined | Promise<string | undefined>;
 }
 /**
- * Add a dialect, or replace a built-in one (`registerDialect('tjs', { transform })` runs tjs
- * examples through the site's own tjs-lang build instead of the pinned copy).
+ * Add a dialect, or replace a built-in one.
  *
  * Call it before the doc system starts: examples take their dialect when they are created,
  * and a fence in an unregistered language is shown as plain code.
@@ -65,7 +64,7 @@ export interface DialectSpec {
 export declare function registerDialect(name: string, spec: DialectSpec): void;
 /** The registered spec for a dialect, or `undefined`. */
 export declare function getDialect(name: string): DialectSpec | undefined;
-/** Is this dialect's `js`/`tjs`/`ts` built-in still in place (not replaced by the site)? */
+/** Is this `js` or `ts`, and not replaced by the site? */
 export declare function isBuiltInDialect(name: string): boolean;
 /**
  * The transform an example in `name` runs its source through, or `undefined` for a `run`
@@ -82,12 +81,9 @@ export declare function showDialectResult(preview: HTMLElement, value: unknown):
  * @internal Not supported API: it discards a site's own overrides of the built-ins.
  *
  * Put the built-ins back — for TESTS only. The registry is module state, and Bun shares
- * module state across every test file in a process, so a test that overrides `tjs` must undo
+ * module state across every test file in a process, so a test that overrides `ts` must undo
  * it or every later file inherits the override.
  */
 export declare function resetBuiltInDialectsForTests(): void;
-/**
- * The Docs-tab markdown for a source in `name`: the dialect's own `docs`, or for the built-in
- * `tjs`, tjs-lang's generated docs when its browser bundle provides them. '' for none.
- */
+/** The Docs-tab markdown for a source in `name`: what the dialect's own `docs` says, or ''. */
 export declare function dialectDocs(name: string, source: string, options?: DialectOptions): Promise<string>;

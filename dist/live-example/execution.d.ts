@@ -15,7 +15,7 @@ export interface ExecutionOptions {
     js: string;
     context: ExampleContext;
     /**
-     * The tjs/ts transpiler. Optional ONLY when `compiledJs` is supplied — then the
+     * What compiles the source. Optional ONLY when `compiledJs` is supplied — then the
      * source is already transpiled and no transpiler is loaded or called.
      */
     transform?: TransformFn;
@@ -23,8 +23,7 @@ export interface ExecutionOptions {
      * Build-time transpiled JS for the source block (the bake — see
      * self-contained-examples-plan.md). When present it is run VERBATIM: the
      * `rewriteImports` + `transform` step is skipped entirely, so a page runs the
-     * example without loading the tjs transpiler. Already equals
-     * `transform(rewriteImports(js, contextKeys))`, so scope-capture still applies.
+     * example without loading a compiler. Equals `transform(rewriteImports(js, contextKeys))`.
      */
     compiledJs?: string;
     /**
@@ -34,13 +33,6 @@ export interface ExecutionOptions {
      */
     module?: string;
     onError?: (error: Error) => void;
-    /**
-     * Receives the example's top-level locals after a successful run, so tjs
-     * autocomplete can introspect the REAL values (e.g. a `const app = tosi(…)`
-     * proxy) the user just created. Captured in-run — no re-execution, so no
-     * doubled side effects.
-     */
-    onScope?: (scope: Record<string, unknown>) => void;
     /**
      * Receives an evaluator that runs source IN the example's own scope (the Console tab's
      * REPL): its top-level `const`/`let`/functions/imports are all reachable, and it returns the
@@ -64,26 +56,12 @@ export interface ExecutionOptions {
  * At the START, not the end: an example that returns early or throws would never reach an
  * epilogue. The closure is only CALLED later, after the bindings are initialised. On the same
  * line as the first line of code, so error line numbers still match the example's source.
- * (Scope capture, the alternative, needs the optional tjs-lang and only saw runs made with the
- * code panel already open, so `words` in the obvious first REPL input was undefined.)
  */
 /** @internal */
-export declare function withReplHook(prepared: {
-    code: string;
-    extraContext: Record<string, unknown>;
-}, onRepl?: (evaluate: (source: string, helpers?: Record<string, unknown>) => unknown) => void): {
+export declare function withReplHook(code: string, onRepl?: (evaluate: (source: string, helpers?: Record<string, unknown>) => unknown) => void): {
     code: string;
     extraContext: Record<string, unknown>;
 };
-/**
- * Append a scope-capture epilogue to already-transformed example code when a
- * consumer wants the run's locals. Returns the (possibly unchanged) code plus the
- * extra context entry to inject. The epilogue no-ops if the example binds nothing.
- */
-export declare function withScopeCapture(transformedCode: string, onScope?: (scope: Record<string, unknown>) => void): Promise<{
-    code: string;
-    extraContext: Record<string, unknown>;
-}>;
 export declare function nothingToRun(js: string, compiledJs?: string): boolean;
 /**
  * Execute code inline (directly in the page)

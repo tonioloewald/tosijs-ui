@@ -9,15 +9,13 @@ import {
   AsyncFunction,
   loadTransform,
   setTypeScriptForTests,
-  shapeTjsOutput,
-  TJS_VERSION,
-  transformAvailable,
   TYPESCRIPT_VERSION,
   TYPESCRIPT_URL,
 } from './code-transform.js'
+import { importUrl } from './import-url.js'
 
 describe("loadTransform('js')", () => {
-  test('returns identity without loading the tjs transpiler', async () => {
+  test('returns identity without loading a compiler', async () => {
     const transform = await loadTransform('js')
     const src = "const x = 1 // arbitrary vanilla JS\nconsole.log('hi')"
     // Identity: the code is returned byte-for-byte, no transpiler involved.
@@ -101,7 +99,7 @@ describe('rewriteImports', () => {
 describe('every form of import (#4350)', () => {
   const KEYS = ['tosijs', 'tosijs-ui']
   const own = (code: string) => rewriteImports(code, KEYS)
-  const fetched = (code: string) => rewriteImports(code, KEYS, '/lib/')
+  const fetched = (code: string) => rewriteImports(code, KEYS, {})
 
   test('a rename, and a default beside other names', () => {
     expect(own(`import { elements as els, tosi } from 'tosijs'`)).toBe(
@@ -115,7 +113,7 @@ describe('every form of import (#4350)', () => {
       'const a = tosijs, b = tosijs'
     )
     expect(fetched(`import a, * as b from 'pkg'`)).toBe(
-      "const b = await import('/lib/pkg'), a = b.default"
+      `const b = await import('${importUrl('pkg')}'), a = b.default`
     )
     expect(own(`import{elements}from'tosijs'`)).toBe(
       'const { elements } = tosijs'
@@ -210,35 +208,37 @@ describe('AsyncFunction', () => {
 })
 
 describe('rewriteImports → import-resolver (non-context imports)', () => {
-  const P = '/lib/'
+  const P = {}
   test('named/default/namespace/side-effect + `as` rename', () => {
     expect(
       rewriteImports("import confetti from 'canvas-confetti'", [], P)
-    ).toBe("const confetti = (await import('/lib/canvas-confetti')).default")
+    ).toBe(
+      `const confetti = (await import('${importUrl('canvas-confetti')}')).default`
+    )
     expect(rewriteImports("import { nanoid } from 'nanoid'", [], P)).toBe(
-      "const { nanoid } = await import('/lib/nanoid')"
+      `const { nanoid } = await import('${importUrl('nanoid')}')`
     )
     expect(rewriteImports("import { a as x, b } from 'pkg'", [], P)).toBe(
-      "const { a: x, b } = await import('/lib/pkg')"
+      `const { a: x, b } = await import('${importUrl('pkg')}')`
     )
     expect(rewriteImports("import * as ns from 'pkg'", [], P)).toBe(
-      "const ns = await import('/lib/pkg')"
+      `const ns = await import('${importUrl('pkg')}')`
     )
     expect(rewriteImports("import def, { a } from 'pkg'", [], P)).toBe(
-      "const { default: def, a } = await import('/lib/pkg')"
+      `const { default: def, a } = await import('${importUrl('pkg')}')`
     )
     expect(rewriteImports("import 'side-effect'", [], P)).toBe(
-      "await import('/lib/side-effect')"
+      `await import('${importUrl('side-effect')}')`
     )
   })
-  test('context imports still const-inject; only the rest hit /lib/', () => {
+  test('context imports still const-inject; only the rest are fetched', () => {
     const out = rewriteImports(
       "import { tosi } from 'tosijs'\nimport confetti from 'canvas-confetti'",
       ['tosijs'],
       P
     )
     expect(out).toContain('const { tosi } = tosijs')
-    expect(out).toContain("await import('/lib/canvas-confetti')")
+    expect(out).toContain(`await import('${importUrl('canvas-confetti')}')`)
   })
   test('preserves the newline — does not glue the next statement on', () => {
     expect(
@@ -248,10 +248,10 @@ describe('rewriteImports → import-resolver (non-context imports)', () => {
         P
       )
     ).toBe(
-      "const { nanoid } = await import('/lib/nanoid')\npreview.textContent = nanoid()"
+      `const { nanoid } = await import('${importUrl('nanoid')}')\npreview.textContent = nanoid()`
     )
   })
-  test('without a prefix, a non-context import is still unsupported', () => {
+  test('without a resolver, a non-context import is still unsupported', () => {
     expect(() => rewriteImports("import x from 'pkg'", [])).toThrow(
       /unsupported import/
     )
@@ -259,40 +259,10 @@ describe('rewriteImports → import-resolver (non-context imports)', () => {
 })
 
 /*
-The CDN pin and the dev dep must not drift (#135).
+What an edited `ts` example is compiled with must be what this repo type-checks with (the 1.14.0
+review's F10a), and exact.
 
-`TJS_VERSION` is what the PUBLISHED site fetches from jsdelivr/unpkg; the devDependency is what
-the tests and the local build run against. They live in different files, so nothing stops them
-diverging — and the failure is invisible in exactly the place it matters: every lane here would
-stay green while the deployed site transpiled with a different version of tjs-lang.
-
-Found because we had sat on `0.13.4` long enough for it to be deprecated.
-
-An exact PRERELEASE (`0.14.0-rc.0`) is still an exact version, and verifying a tjs-lang rc means
-pinning one — so the check admits a prerelease suffix and rejects only ranges.
-*/
-test('#135: the CDN pin matches the installed tjs-lang', async () => {
-  const pkg = await Bun.file(`${import.meta.dir}/../../package.json`).json()
-  const declared = pkg.devDependencies['tjs-lang']
-  expect(
-    declared,
-    'the dev dep should be an EXACT version — a range would make this check meaningless'
-  ).toMatch(/^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$/)
-  expect(
-    TJS_VERSION,
-    `TJS_VERSION (${TJS_VERSION}) is what the published site fetches; package.json says ${declared}`
-  ).toBe(declared)
-})
-
-/*
-The same drift, one level down (the 1.14.0 review's F10a).
-
-tjs-lang's `fromTS` defaults to `https://esm.sh/typescript@5` — an unpinned major range, the
-only hop in the live-example chain that was neither same-origin nor pinned, and invisible to
-`bun.lock` and `bun audit`. We now pass an exact `typescriptUrl`, which means a second pin that
-can silently diverge from the compiler this repo actually type-checks with.
-
-`typescript` is a CARET dev dep here (unlike tjs-lang), so the assertion is against the
+`typescript` is a CARET dev dep here, so the assertion is against the
 INSTALLED version — a `bun update` moving 5.9.3 → 5.9.4 must fail this, not slip past a range
 check that would call `^5.9.3` satisfied.
 */
@@ -397,7 +367,7 @@ describe('#141: quote style must not decide whether an example runs', () => {
   test('a page whose bundle has no such part fetches it, if it can', async () => {
     /** `a` and `b`, in an example that is run on a page with `page` for tosijs-ui. */
     const taken = (statement: string, page: object) => {
-      const code = rewriteImports(statement, CTX, '/lib/')
+      const code = rewriteImports(statement, CTX, {})
       const load = async (from: string) => ({ default: from, a: from, b: from })
       // @ts-expect-error AsyncFunction constructor typing
       return new AsyncFunction(
@@ -407,7 +377,7 @@ describe('#141: quote style must not decide whether an example runs', () => {
       )(page, load)
     }
     const both = `import { a, bee as b } from 'tosijs-ui/qr'`
-    const fetched = '/lib/tosijs-ui/qr'
+    const fetched = importUrl('tosijs-ui/qr')
     // One copy is enough: a second would register each element twice.
     expect(await taken(both, { a: 1, bee: 2 })).toEqual([1, 2])
     expect(await taken(both, { a: 1 })).toEqual([fetched, undefined])
@@ -415,12 +385,12 @@ describe('#141: quote style must not decide whether an example runs', () => {
       await taken(`import a, { b } from 'tosijs-ui/qr'`, { b: 2 })
     ).toEqual([fetched, fetched])
     // The root is always the page's, and so is any other package it has.
-    expect(rewriteImports(`import { a } from 'tosijs-ui'`, CTX, '/lib/')).toBe(
+    expect(rewriteImports(`import { a } from 'tosijs-ui'`, CTX, {})).toBe(
       'const { a } = tosijsui'
     )
-    expect(
-      rewriteImports(`import { a } from '@x/core'`, ['@x/core'], '/lib/')
-    ).toBe('const { a } = xcore')
+    expect(rewriteImports(`import { a } from '@x/core'`, ['@x/core'], {})).toBe(
+      'const { a } = xcore'
+    )
   })
 
   test('or it says which name is missing, and from where', () => {
@@ -449,12 +419,12 @@ describe('#141: quote style must not decide whether an example runs', () => {
     ]) {
       expect(says(both + use), use).not.toThrow()
       // And no reason to fetch a second copy of the part.
-      expect(rewriteImports(both + use, CTX, '/lib/')).toContain(
+      expect(rewriteImports(both + use, CTX, {})).toContain(
         `= ["popMenu"].every((n) => n in tosijsui) ? tosijsui : `
       )
     }
     expect(
-      rewriteImports(`import { MenuItem } from 'tosijs-ui/menu'`, CTX, '/lib/')
+      rewriteImports(`import { MenuItem } from 'tosijs-ui/menu'`, CTX, {})
     ).toBe('const { MenuItem } = tosijsui')
     // A class has a capital too, and the code can't do without one that it uses.
     for (const use of [
@@ -507,18 +477,14 @@ describe('#141: quote style must not decide whether an example runs', () => {
       expect(() => rewriteImports(statement, CTX), from).toThrow(
         /not in the example context/
       )
-      expect(rewriteImports(statement, CTX, '/lib/')).toBe(
-        `const { a } = await import('/lib/${from}')`
+      expect(rewriteImports(statement, CTX, {})).toBe(
+        `const { a } = await import('${importUrl(from)}')`
       )
     }
     // `three/examples/…` is not `three`.
     expect(
-      rewriteImports(
-        `import { O } from 'three/examples/O.js'`,
-        ['three'],
-        '/lib/'
-      )
-    ).toBe(`const { O } = await import('/lib/three/examples/O.js')`)
+      rewriteImports(`import { O } from 'three/examples/O.js'`, ['three'], {})
+    ).toBe(`const { O } = await import('${importUrl('three/examples/O.js')}')`)
   })
 
   test('a part the site provides itself is that', () => {
@@ -563,27 +529,6 @@ describe('#141: quote style must not decide whether an example runs', () => {
     expect(msg).toContain('IS in the example context')
     expect(msg).toContain('CLAUSE')
   })
-})
-
-/*
-Never diagnose a dialect you cannot parse (#154).
-
-`loadTransform` degrades to identity when tjs-lang is unresolvable — right at RUNTIME, where
-an example should still render something. It is wrong for a build-time check: identity means
-valid TJS gets parsed as raw JavaScript and the author is told to fix correct code. The
-reporter got ~30 such errors, each ending "Fix the code", about code their own toolchain
-accepts.
-
-`transformAvailable` is the question `checkExamples` must ask first. The SKIP itself is only
-reachable with tjs-lang absent, so it is covered at integration level rather than here — this
-pins the predicate the skip depends on.
-*/
-test('#154: transformAvailable reports what can actually be parsed', async () => {
-  // `js` needs no transpiler, so it is always available.
-  expect(await transformAvailable('js')).toBe(true)
-  // tjs-lang IS installed here, so these are true; the point of the function is that it
-  // returns FALSE rather than silently handing back an identity transform.
-  expect(await transformAvailable('tjs')).toBe(true)
 })
 
 // #210 item 4: a context key with no value used to surface as a destructuring error.
@@ -660,57 +605,6 @@ describe('assertContextProvided', () => {
         'tosijs-ui': {},
       })
     ).not.toThrow()
-  })
-})
-
-/*
-#210 item 5 and #216: what an example keeps of a tjs-lang transpile. The installed tjs-lang
-may predate both `stripExports` and `prelude`/`body`, so the rule is tested on its own.
-*/
-describe('shapeTjsOutput', () => {
-  const strip = (code: string) => code.replace(/export (default )?/g, '')
-
-  test('export is removed from the code, and from the body, when tjs-lang can', () => {
-    const out = shapeTjsOutput(
-      {
-        code: 'const rt = 1\nexport const a = 1',
-        prelude: 'const rt = 1\n',
-        body: 'export const a = 1',
-        testRunner: 'run()',
-      },
-      strip
-    )
-    expect(out).toEqual({
-      code: 'const rt = 1\nconst a = 1',
-      prelude: 'const rt = 1\n',
-      body: 'const a = 1',
-      testRunner: 'run()',
-    })
-  })
-
-  test('with an older tjs-lang the code is left as it is', () => {
-    expect(shapeTjsOutput({ code: 'export const a = 1' }, null)).toEqual({
-      code: 'export const a = 1',
-    })
-  })
-
-  test('code with no export is never handed to the parser', () => {
-    let calls = 0
-    shapeTjsOutput({ code: 'const exported = 1' }, (code) => {
-      calls += 1
-      return code
-    })
-    expect(calls).toBe(0)
-  })
-
-  test('prelude and body are kept only as a pair', () => {
-    expect(shapeTjsOutput({ code: 'x', body: 'x' }, undefined)).toEqual({
-      code: 'x',
-    })
-    // '' is a real prelude: the line needed no runtime.
-    expect(
-      shapeTjsOutput({ code: 'x', prelude: '', body: 'x' }, undefined)
-    ).toEqual({ code: 'x', prelude: '', body: 'x' })
   })
 })
 

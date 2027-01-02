@@ -165,10 +165,10 @@ export interface GenerateSiteConfig {
    */
   hydrateUrl?: string
   /**
-   * Build-time transpiled JS for `tjs` examples, per doc filename (each keyed by
+   * Build-time transpiled JS for `ts` examples, per doc filename (each keyed by
    * source text). The renderer embeds a doc's bakes as hidden
    * `<script type="application/tosi-transpiled">` siblings (pre-rendered page runs
-   * without the tjs transpiler), and they're attached to each Doc in the emitted
+   * without a compiler), and they're attached to each Doc in the emitted
    * docs.json so client-side SPA navigation gets them too. See
    * self-contained-examples-plan.md.
    */
@@ -983,7 +983,7 @@ export async function generateSite(
     const doc = docs.find((d) => slugMap[d.filename] === target)!
     const dir = `${outputDir}/${alias}`
     // The output folder starts empty, so anything already here is a static file or folder, or
-    // one the build wrote (`tjs/`, `_chunks/`): an alias must not write into it.
+    // one the build wrote (`_examples/`, `_chunks/`): an alias must not write into it.
     if (existsSync(dir)) {
       throw new Error(
         `generate-site: the alias "${alias}" names /${alias}/, which the site already has ` +
@@ -1088,9 +1088,9 @@ export async function generateSite(
   }
 
   // The corpus the component fetches for nav + client-side rendering of other pages.
-  // Attach each doc's tjs bakes so client-side SPA navigation renders the same hidden
+  // Attach each doc's bakes so client-side SPA navigation renders the same hidden
   // <script type="application/tosi-transpiled"> the pre-rendered page has, and runs
-  // examples without the transpiler. Docs with no tjs examples add nothing. Attached
+  // examples without a compiler. Docs with no `ts` examples add nothing. Attached
   // to a copy — never mutate the caller's docs. See self-contained-examples-plan.md.
   const { bakes } = config
   const corpus = bakes

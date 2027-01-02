@@ -86,7 +86,7 @@ function asModule(
     if (!contextKeys.includes(from)) return statement
     const name = contextVarName(from)
     const quoted = `'${from}'`
-    return rewriteImports(statement, [from], '').replace(
+    return rewriteImports(statement, [from]).replace(
       new RegExp(`= ${name.replace(/\$/g, '\\$')}$`),
       `= (await import(${quoted}))`
     )

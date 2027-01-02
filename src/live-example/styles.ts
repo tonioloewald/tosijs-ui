@@ -583,14 +583,14 @@ export const liveExampleStyleSpec = {
     background: '#fdecea',
   },
 
-  // Read-only "tjs tests" results tab (inline /*test*/ results).
   // The Docs tab (#184): generated documentation, read as prose, so the body font
   ':host .example-docs': {
     padding: `${vars.spacing50} ${vars.spacing}`,
     overflow: 'auto',
   },
 
-  ':host .tjs-test-results': {
+  // The results of the tests in a dialect's own source
+  ':host .inline-test-results': {
     padding: '8px 12px',
     fontSize: '14px',
     fontFamily: 'var(--mono-font, monospace)',
@@ -598,16 +598,12 @@ export const liveExampleStyleSpec = {
     lineHeight: '1.6',
   },
 
-  ':host .tjs-test-summary': {
+  ':host .inline-test-summary': {
     fontWeight: 'bold',
     marginBottom: '6px',
   },
 
-  ':host .tjs-test-empty': {
-    opacity: '0.6',
-  },
-
-  ':host .tjs-test-error': {
+  ':host .inline-test-error': {
     opacity: '0.7',
   },
 }

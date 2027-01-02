@@ -7,9 +7,85 @@ this applies — go to the [Quick Start](/) instead.
 
 Current releases are described in [CHANGELOG.md](https://github.com/tonioloewald/tosijs-ui/blob/main/CHANGELOG.md).
 
+## 1.23.0
+
+For an app, one line. For a doc site, two things to look for: `tjs`, and `importResolver`.
+
+- **`createDarkTheme()` makes the browser's own controls dark too**: scrollbars, date pickers, and
+  any field you haven't styled. It sets `color-scheme: dark`. If you had set that yourself, you can
+  take it out; to keep them light, set `color-scheme: light` after you apply the theme.
+
+**The built-in support for tjs is gone.** That was live `tjs` examples, the `tjs` and `ajs` modes of
+`<tosi-code>` with `tjsAutocomplete`, and the copy of tjs-lang that a site build put in `/tjs/`. A
+`tjs` block that nothing registers is shown as code, and doesn't run. tosijs-ui no longer asks for
+`tjs-lang`, so take it out of your `package.json` if nothing else uses it.
+
+Most examples can be `ts`, which needs nothing installed: it is ordinary TypeScript. To keep `tjs`, bring
+it yourself:
+
+1. Install it: `bun add -d tjs-lang`.
+2. Register it in your site's own bundle:
+
+   ```typescript
+   import { registerDialect } from 'tosijs-ui/live-example'
+   import { registerEditorMode } from 'tosijs-ui/code-editor'
+
+   registerDialect('tjs', {
+     transform: async (source) => {
+       const { tjs, testUtils } = await import('tjs-lang/browser')
+       const made = tjs(source, { runTests: false })
+       // The tests written in the source, with the helpers they use
+       const testRunner =
+         made.testRunner && `(() => { ${testUtils}; return ${made.testRunner} })()`
+       return { ...made, testRunner }
+     },
+   })
+   registerEditorMode('tjs', async () => {
+     const { tjsEditorExtension } = await import('tjs-lang/editors/codemirror')
+     return tjsEditorExtension({ typescript: true })
+   })
+   // Only if you show `ajs` in an editor:
+   registerEditorMode('ajs', async () => {
+     const { ajsEditorExtension } = await import('tjs-lang/editors/codemirror')
+     return ajsEditorExtension()
+   })
+   ```
+
+3. Tell the build that the examples are yours, in the site config: `dialects: ['tjs']`. An editor's
+   modes need no mention there.
+
+If these lines are in a file of their own, and your `package.json` has a `sideEffects` list, a bundler
+drops a file it isn't on. Export a function from it, and call that from the entry.
+
+A site with no `bundleEntry` uses tosijs-ui's own bundle, and needs one of its own for this. Put these lines
+above the ones in step 2, in a file such as `site.ts`, and add `bundleEntry: 'site.ts'` to the site config:
+
+```typescript
+import 'tosijs-ui/doc-browser'
+import * as tosijsUi from 'tosijs-ui'
+
+Object.assign(globalThis, { xinjsui: tosijsUi })
+```
+
+Your examples then have what the root of tosijs-ui has. If one imports a part that the root leaves out,
+such as `tosijs-ui/qr`, add it: `{ xinjsui: { ...tosijsUi, ...qr } }`, with `import * as qr from
+'tosijs-ui/qr'` above. An example says so if its part is missing.
+
+**`importResolver` has no service worker now.** An example's import is fetched from the CDN itself, so it
+works on a first visit too, and on a site under a path. Take out `prefix`, and whatever put
+`import-resolver-worker.js` in your build. If your site has a Content-Security-Policy, allow
+`https://cdn.jsdelivr.net` and `https://esm.sh` in `script-src`.
+
+**If you wrote a dialect, or test your site's examples:**
+
+- `testRunner` brings its own helpers, apart from `expect`, as in step 2. It used to be given tjs-lang's.
+- The tab with a source's own tests is called **inline tests**, and its classes are
+  `inline-test-results`, `inline-test-summary`, and `inline-test-error` (they began `tjs-test-`).
+- `rewriteImports()` takes the import resolver's options third (`{}` will do), where it took a prefix.
+
 ## 1.22.0
 
-An app has little to check. A doc site has a little more, and one thing to do before 1.23.
+An app has little to check. A doc site has a little more.
 
 **In an app:**
 
@@ -30,53 +106,8 @@ An app has little to check. A doc site has a little more, and one thing to do be
 - **A doc test with `toEqual` can fail that passed**, on a Map, Set, Date, RegExp, Error, or element. Any
   two of a kind were equal; now they are compared. Correct what the test expects.
 
-**Before 1.23: the built-in support for tjs goes.** That is live `tjs` examples, the `tjs` and `ajs` modes
-of `<tosi-code>`, and the copy of tjs-lang that a site build puts in `/tjs/`. In 1.22 they work, and a
-build with live `tjs` examples names the pages that have them. `ts` examples and `importResolver` stay.
-
-Most examples can be `ts`, which needs nothing installed: it is ordinary TypeScript. To keep `tjs`, bring
-it yourself:
-
-1. Install it: `bun add -d tjs-lang`.
-2. Register it in your site's own bundle:
-
-   ```typescript
-   import { registerDialect } from 'tosijs-ui/live-example'
-   import { registerEditorMode } from 'tosijs-ui/code-editor'
-
-   registerDialect('tjs', {
-     transform: async (source) => {
-       const { tjs } = await import('tjs-lang/browser')
-       return tjs(source, { runTests: false })
-     },
-   })
-   registerEditorMode('tjs', async () => {
-     const { tjsEditorExtension } = await import('tjs-lang/editors/codemirror')
-     return tjsEditorExtension({ typescript: true })
-   })
-   // Only if you show `ajs` in an editor:
-   registerEditorMode('ajs', async () => {
-     const { ajsEditorExtension } = await import('tjs-lang/editors/codemirror')
-     return ajsEditorExtension()
-   })
-   ```
-
-3. Tell the build that the examples are yours, in the site config: `dialects: ['tjs']`. An editor's
-   modes need no mention there.
-
-A site with no `bundleEntry` uses tosijs-ui's own bundle, and needs one of its own for this. Put these lines
-above the ones in step 2, in a file such as `site.ts`, and add `bundleEntry: 'site.ts'` to the site config:
-
-```typescript
-import 'tosijs-ui/doc-browser'
-import * as tosijsUi from 'tosijs-ui'
-
-Object.assign(globalThis, { xinjsui: tosijsUi })
-```
-
-Your examples then have what the root of tosijs-ui has. If one imports a part that the root leaves out,
-such as `tosijs-ui/qr`, add it: `{ xinjsui: { ...tosijsUi, ...qr } }`, with `import * as qr from
-'tosijs-ui/qr'` above. An example says so if its part is missing.
+**Before 1.23, if you have `tjs` examples:** see [the next section up](#1230). What it says to do works in
+1.22 too.
 
 ## 1.21.0
 

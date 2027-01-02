@@ -1,5 +1,11 @@
 # Import resolver — live examples that import code from anywhere
 
+> **A record, superseded in 1.23 (#6017).** The worker is gone: the rewriter writes the CDN's own address into
+> the example (`src/live-example/import-url.ts`). It had three problems that weren't worth solving: on a first
+> visit there was no worker yet, a site under a path can't have one for `/` without a header from its host, and
+> a site has one worker per scope, which ours already used for its module cache. What stands from this
+> plan is the split below: the library under development is the page's own, and the rest is fetched.
+
 **Status:** spike. **1.7.0 does NOT depend on this** — it ships with or without it. Keep the
 consumption isolated/optional (a config flag + a build step that no-ops when unset) so it can
 be cut cleanly if it gets problematic.

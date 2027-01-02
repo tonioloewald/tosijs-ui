@@ -41,5 +41,5 @@ const skills = await fetch(new URL('data/skills.json', rootUrl))
 
 Four things are written with `basePath`, and need it to be right: the metadata above, a
 header `logo` that is a relative path, `404.html` (a host serves it at any depth), and the
-bundles and modules that live examples load (`/tjs/`, `/_examples/`). The dev server answers
+bundles and modules that live examples load (`/_examples/`). The dev server answers
 under `basePath` as well as at `/`, so all of them work there.

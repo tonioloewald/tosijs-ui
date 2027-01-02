@@ -329,11 +329,8 @@ describe('review regressions (tosijs-ui)', () => {
     expect((table as any)._visibleMemo?.result.length).toBe(2)
   })
 
-  test('#5413 & #2857: codeEditor tjsAutocomplete is property-assigned and has no invalid role; splitter coerces string value', () => {
-    const hook = { getLiveBindings: () => ({}) }
-    const ed = codeEditor({ tjsAutocomplete: hook })
-    expect(ed.tjsAutocomplete).toBe(hook)
-    expect(ed.getAttribute('tjs-autocomplete')).toBeNull()
+  test('#2857: codeEditor has no invalid role; splitter coerces string value', () => {
+    const ed = codeEditor()
     expect(ed.getAttribute('role')).toBeNull()
 
     const s = tosiSplitter()

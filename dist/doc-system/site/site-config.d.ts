@@ -9,6 +9,7 @@ import type { BookManifest } from '../book-manifest.js';
 import type { AccessibilityMode } from '../render.js';
 import type { AltTextHook } from './alt-text.js';
 import type { ExampleTab, ExampleView } from '../example-policy.js';
+import type { ImportResolver } from '../../live-example/import-url.js';
 export type SiteHost = 'github-pages' | 'firebase' | 'static';
 /** Resolved paths handed to a `libraryBuild` override (see SiteConfig). */
 export interface LibraryBuildContext {
@@ -189,7 +190,7 @@ export interface SiteConfig {
     /**
      * Whether fenced code runs by default (tosijs-ui#140).
      *
-     * - `'auto'` (default) — the six executable languages (`js`, `ts`, `tjs`, `html`, `css`,
+     * - `'auto'` (default) — the five executable languages (`js`, `ts`, `html`, `css`,
      *   `test`) become live examples. Correct for a component library, and unchanged from
      *   every release before 1.15.
      * - `'opt-in'` — nothing runs unless its fence asks: ` ```js:inline `, `:iframe`, `:ide`.
@@ -199,7 +200,7 @@ export interface SiteConfig {
      * YOUR app is injected as a page-wide stylesheet, and a fence showing the markup something
      * compiles to renders as an unstyled demo. Neither fails the build.
      *
-     * - `'no-code'` (1.17.0, #246) — only `html` and `css` run; `js`, `ts`, `tjs`, a dialect
+     * - `'no-code'` (1.17.0, #246) — only `html` and `css` run; `js`, `ts`, a dialect
      *   and `test` fences are shown as highlighted code. For a site whose host serves it under a
      *   Content Security Policy without `'unsafe-eval'`: no example constructs a `Function`, so
      *   none trips the policy. Examples default to the `html` and `css` tabs (and `chat` when the
@@ -247,12 +248,12 @@ export interface SiteConfig {
     exampleConsole?: boolean;
     /**
      * The live-example dialects your bundle registers with `registerDialect` (1.16.3, #2463):
-     * your own (`['ajs']`) and any built-in you replace (`['tjs']`). Declaring them here is
+     * your own (`['ajs']`) and any built-in you replace (`['ts']`). Declaring them here is
      * what keeps the build and the page in agreement:
      *
      * - a declared language is a live example at build time too, so the static highlighter
      *   leaves its source alone (otherwise a name that is also a Prism grammar is tokenized);
-     * - a declared BUILT-IN (`js`, `tjs`, `ts`) is not checked or pre-transpiled by the build,
+     * - a declared BUILT-IN (`js`, `ts`) is not checked or compiled by the build,
      *   because your transform is the one that runs;
      * - on the page, a declared dialect nobody registered is reported in the console, by name.
      */
@@ -384,8 +385,6 @@ export interface SiteConfig {
      *
      * - `bundleEntry` does not register `<tosi-doc-system>` (every page stays inert markup), or
      *   the corpus has executable fences and it does not register `<tosi-example>`.
-     * - The corpus has live `tjs` examples but `tjs-lang/browser` cannot be resolved, so
-     *   they would load a CDN copy at tosijs-ui's pinned version instead of yours.
      * - An example uses a name it never declares, imports one that isn't exported, or (in `ts`)
      *   has a type error.
      */
@@ -456,7 +455,7 @@ export interface SiteConfig {
     /**
      * Fail the build when a live example can't transpile — a real syntax/import
      * error, or illustrative code mistakenly tagged with an executable language
-     * (`js`/`ts`/`tjs`/`test`) instead of the display-only `typescript`. Catches it
+     * (`js`/`ts`/`test`) instead of the display-only `typescript`. Catches it
      * at build time, on every page, instead of only when someone opens that page.
      * Default true.
      *
@@ -482,21 +481,15 @@ export interface SiteConfig {
         types?: boolean;
     };
     /**
-     * Opt in to the import-resolver service worker (tjs-lang 0.11+): live examples can
-     * import real npm packages from anywhere — bare specifiers the doc-system doesn't
-     * inject become `/<prefix>/<spec>` requests the worker resolves + caches. Copies the
-     * worker to the web root and registers it client-side. `true` uses defaults
-     * (`prefix: '/lib/'`); pass an object to configure. OFF by default — experimental.
-     * See import-resolver-plan.md.
+     * Let live examples import any npm package: one the page doesn't have is fetched from a CDN,
+     * by the name it is imported by (`import confetti from 'canvas-confetti@1.9.3'`). Without a
+     * version it is whatever the newest is that day. `true` is jsDelivr, and esm.sh for `react` and
+     * `react-dom`; an object chooses. An import can choose for itself: `'unpkg/lit'`, `'esmsh/…'`,
+     * `'jsdelivr/…'`, `'github/user/repo@main/file.js'`.
+     *
+     * It runs code from a CDN on your page, so it is off unless you turn it on.
      */
-    importResolver?: boolean | {
-        /** same-origin path prefix bare imports are rewritten to (default '/lib/') */
-        prefix?: string;
-        /** default CDN for unlisted packages */
-        defaultCdn?: 'jsdelivr' | 'esmsh';
-        /** packages forced through esm.sh (e.g. ones needing its interop) */
-        esmShPackages?: string[];
-    };
+    importResolver?: boolean | ImportResolver;
     /** served web-root output dir, default 'docs' */
     outputDir?: string;
     /** dev-server port, default 8787 */

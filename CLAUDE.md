@@ -383,14 +383,17 @@ To find form-associated components, grep `src/` for `formAssociated = true`.
 
 Public surface (this is the contract; the pre-1.7 ACE `theme`/`options` props were **dropped** — breaking):
 
-- `value` — the code; `mode` — language (`javascript`, `typescript`, `css`, `html`, `markdown`, and until 1.23 `tjs` and `ajs`); `registerEditorMode(mode, load)` adds one
+- `value` — the code; `mode` — language (`javascript`, `typescript`, `css`, `html`, `markdown`); `registerEditorMode(mode, load)` adds one
 - `disabled` → CM `readOnly`
 - `change` event fires on edits (`detail.value`)
 - `editor` property exposes the underlying CM `EditorView` (undefined until loaded)
 - `undo()` / `redo()` / `canUndo()` / `canRedo()` for history; `showDiff(on)` diffs `value` against a captured baseline via `tosi-diff`
 - Dark mode is driven by a `highlight` Compartment + a MutationObserver on `body.darkmode`; the editor background is themed from `--code-bg` / `--text-color` via `EditorView.theme`
 
-**tjs/ajs modes** async-load tjs-lang's CodeMirror language + completion extensions (`loadTjsExtension()` → `setLanguageExtension()`). **Critical packaging constraint:** the tjs CM extension MUST share the editor's single CodeMirror instance — a separately-loaded copy carries its own `@codemirror/state` and silently no-ops. The iife build therefore _bundles_ the tjs-lang CM extension (it's a prefix-match exclusion from `external`, keeping only the two `/browser` transpiler subpaths external). See memory / `codemirror-tjs-1.7-plan.md` for the full migration context.
+**An extension from outside** (a mode given to `registerEditorMode`) MUST share the editor's single
+CodeMirror instance: a copy with its own `@codemirror/state` blanks the editor. That is why
+`tosijs-ui/codemirror` re-exports `state` and `view`, and why a `strict` build fails on two copies
+(`site/codemirror-copies.ts`). The built-in `tjs` and `ajs` modes went in 1.23 (#5972).
 
 ### Subpath Exports & Tree-Shaking
 
@@ -406,7 +409,7 @@ There is a **second `./*.js` wildcard** beside it, because `./*` alone maps `tos
 
 **The root barrel deliberately excludes the doc-system cluster** — `code-editor`, `doc-browser`, `doc-system/doc-system`, `live-example` (#133). Because there is no `sideEffects` field (see above), a bundler must assume every `export *` target is side-effectful and cannot drop it, so those four were unconditionally eager in any app importing anything from `tosijs-ui`. Measured: the barrel alone went **1.68MB → 0.38MB** (the cluster was 77% of it), and a real 15MB React bundle saved **1.35MB / 8.9%**. They stay importable by subpath, and `src/index-iife.ts` pulls them explicitly so the doc site and CDN `<script>` users are unaffected — the weight lands on the bundle built _for_ the doc site, not on an app that imports a button. `src/index.test.ts` enforces both halves. Do not "tidy" them back into `src/index.ts`.
 
-The trap when re-measuring, from the report: stripping `code-editor` + `live-example` + `doc-browser` measures **exactly zero change**, because `doc-system/doc-system` is an independent second door into `tjs-lang` — and it is the only one of the four not named in the `exports` map, so it is the easy one to miss.
+The trap when re-measuring, from the report: stripping `code-editor` + `live-example` + `doc-browser` measures **exactly zero change**, because `doc-system/doc-system` was an independent second door into `tjs-lang` — and it is the only one of the four not named in the `exports` map, so it is the easy one to miss.
 
 **Never add a `browser` export condition pointing at the iife.** The iife (`dist/iife.js`) inlines tosijs + marked and is not ESM — it is for CDN `<script>` tags and naive doc-sites only, never reachable via `import`.
 
@@ -443,19 +446,19 @@ Extraction rules (learn these to avoid surprises):
 
 #### Live example code blocks
 
-**Consecutive** code blocks with languages `js`, `tjs`, `ts`, `html`, `css`, or `test` are grouped into a single live example by `src/live-example/insert-examples.ts`. Any non-code-block content (headings, paragraphs, etc.) between blocks breaks the group — the blocks become separate examples. (` ```ts ` is executable: the build takes its types off with Bun, and an edited one is compiled in the browser by TypeScript itself.)
+**Consecutive** code blocks with languages `js`, `ts`, `html`, `css`, or `test` are grouped into a single live example by `src/live-example/insert-examples.ts`. Any non-code-block content (headings, paragraphs, etc.) between blocks breaks the group — the blocks become separate examples. (` ```ts ` is executable: the build takes its types off with Bun, and an edited one is compiled in the browser by TypeScript itself.)
 
-**As of 1.15, display-only is orthogonal to language.** Add `:static` to any fence and it is highlighted but never run — ` ```tjs:static `, ` ```html:static `. Prefer that to the old trick of lying about the language (` ```typescript `, ` ```xml `), which still works but costs you correct highlighting for what you are actually writing; tjs-lang made the argument in #155 and print is where it stops being cosmetic. Site-wide, `liveExamples: 'opt-in'` inverts the default so a fence must ask with `:inline`/`:iframe`/`:ide` — for a prose or book corpus.
+**As of 1.15, display-only is orthogonal to language.** Add `:static` to any fence and it is highlighted but never run — ` ```ts:static `, ` ```html:static `. Prefer that to the old trick of lying about the language (` ```typescript `, ` ```xml `), which still works but costs you correct highlighting for what you are actually writing; tjs-lang made the argument in #155 and print is where it stops being cosmetic. Site-wide, `liveExamples: 'opt-in'` inverts the default so a fence must ask with `:inline`/`:iframe`/`:ide` — for a prose or book corpus.
 
 `isLiveFence(lang, mode, policy)` in `src/doc-system/example-policy.ts` is **THE** predicate and `parseFenceInfo` is **THE** fence-info parser. Do not write a second copy of either: that rule was stated three times during 1.15 development (`insert-examples`, `save-to-source`, `epub.ts`), the copies disagreed the moment `:static` shipped, and an edit saved over the wrong fenced block while every test stayed green. When hunting for further copies, grep for **fence regexes** (a backtick run followed by a language alternation, of any size), not for `isLiveFence` — searching for the shared symbol only finds the places already converted, and grepping for the six-language set missed the four-language regex in the bundle guard that the 1.16.7 review caught deciding a `strict` build. The icon style-suffix grammar has one owner in the same way: `src/icon-suffixes.ts`, read by
 both `icons.ts` and the DOM-free `icon-svg.ts`. A second copy in `icon-svg.ts` drifted within
-a day of being written (it read the `_` in `edit2_90r` as a minus sign). On the build side, `liveFenceLanguages` (`site/build-warnings.ts`) answers "does this corpus have live examples?" and `collectCodeTokens` (`site/code-fences.ts`) enumerates code blocks with marked itself: do not write a line scanner, the one written for 1.16.7 missed CRLF files and blockquoted fences within a day. As of 1.16.1 the source languages are a **registry** (`registerDialect` in `src/live-example/dialects.ts`, backed by `registerLiveLanguage`/`isDialectLanguage` in `example-policy.ts`): `js`/`tjs`/`ts` are built-in entries, so a hard-coded `['js','tjs','ts']` is now a bug too — it silently excludes a site's registered dialect. Note `check-examples.ts`'s FOUR-language set is deliberately different (it asks "do we parse this as JavaScript?", which is false of `html`/`css`); both gates are needed.
+a day of being written (it read the `_` in `edit2_90r` as a minus sign). On the build side, `liveFenceLanguages` (`site/build-warnings.ts`) answers "does this corpus have live examples?" and `collectCodeTokens` (`site/code-fences.ts`) enumerates code blocks with marked itself: do not write a line scanner, the one written for 1.16.7 missed CRLF files and blockquoted fences within a day. As of 1.16.1 the source languages are a **registry** (`registerDialect` in `src/live-example/dialects.ts`, backed by `registerLiveLanguage`/`isDialectLanguage` in `example-policy.ts`): `js`/`ts` are built-in entries, so a hard-coded `['js','ts']` is a bug — it silently excludes a site's registered dialect. Note `check-examples.ts`'s three-language set is deliberately different (it asks "do we parse this as JavaScript?", which is false of `html`/`css`); both gates are needed.
 
 How grouping works (`insert-examples.ts`):
 
-1. Finds all `.language-{js,tjs,ts,html,css,test}` elements not already inside a live-example
+1. Finds all `.language-{js,ts,html,css,test}` elements not already inside a live-example
 2. Groups consecutive `<pre>` siblings (checked via `nextElementSibling`)
-3. Creates one `<tosi-example>` per group, setting `.html`, `.css`, `.test` properties — and, for a `js`/`tjs`/`ts` block, `.js` (the source) plus `.dialect` (which drives how it's transpiled). All three dialects are the _same_ slot: one executable block per example.
+3. Creates one `<tosi-example>` per group, setting `.html`, `.css`, `.test` properties — and, for a `js`/`ts` block, `.js` (the source) plus `.dialect` (which drives how it's compiled). All dialects are the _same_ slot: one executable block per example.
 
 **Execution model** (`src/live-example/execution.ts`):
 
@@ -469,7 +472,7 @@ How grouping works (`insert-examples.ts`):
 
 **Writing doc examples**:
 
-- Use ` ```js ` (or ` ```tjs ` / ` ```ts `) for executable code, ` ```typescript ` (or any other language) for display-only code
+- Use ` ```js ` (or ` ```ts `) for executable code, ` ```typescript ` (or any other language) for display-only code
 - Each `js` block must import everything it needs — no sharing between blocks
 - Consecutive html/js/css/test blocks form ONE example. Put markdown between them to create separate examples.
 - **Do not put both `html` and `js` blocks for the same demo** — if an `html` block creates a `<tosi-widget>` and the `js` block also appends one, you get duplicates. Pick one approach per example.
@@ -481,7 +484,7 @@ How grouping works (`insert-examples.ts`):
 
 See `package.json` for current versions. The notable ones:
 
-- `@codemirror/*` (12 packages) **and `prismjs`**: the hard runtime `dependencies` — everything else is a peer or dev dep. This is a deliberate 1.7 divergence from the shared practices' "zero runtime dependencies in core libraries" rule (CodeMirror can't be a naive optional peer: the editor, its language modes, and the tjs extension must all share one `@codemirror/state` instance). Don't "fix" it by demoting them to peers. The gate on a new runtime dep here is the printed gzip delta, not the dependency count.
+- `@codemirror/*` (12 packages) **and `prismjs`**: the hard runtime `dependencies` — everything else is a peer or dev dep. This is a deliberate 1.7 divergence from the shared practices' "zero runtime dependencies in core libraries" rule (CodeMirror can't be a naive optional peer: the editor, its language modes, and any mode a site adds must all share one `@codemirror/state` instance). Don't "fix" it by demoting them to peers. The gate on a new runtime dep here is the printed gzip delta, not the dependency count.
 
   **`prismjs` (added 1.15.0).** Syntax highlighting for static code blocks, on the page, in
   the ePub and in print. It is a DEPENDENCY rather than an optional peer because the grammar
@@ -575,7 +578,9 @@ inferSchema, unenforcedKeywords })`, and all three matter (omitting the third ma
   drop-in: verified byte-identical output on 16.4.2 / 17.0.6 / 18.0.9, plus a full
   unit+Playwright+doc-test run with 18 swapped in (#60). When marked 19
   lands, run that same swap before extending the union.
-- `tjs-lang`: live-example transpiler (optional peer dep, lazy-loaded — a plain component consumer never pulls it in). The peer range is `^0.13.1 || ^0.14.0-rc.5` (1.16.16): a bare `^0.14.0` excludes every prerelease, so npm refused the release candidates that carry `stripExports` and `prelude`/`body`, both of which are FEATURE-DETECTED. The devDependency and `TJS_VERSION` are pinned to **0.14.15** (2026-12-30, #5107: every version before 0.14.10 has an advisory; the peer range stays, since 1.23 drops it); from 1.16.17 they were pinned to 0.14.0-rc.5 (the maintainer's call: it was release-quality code waiting on documentation, and far ahead of 0.13.13); `tests/tjs-lang-rc-features.pw.ts` holds both features against the served bundle and FAILS, not skips, if they are missing. Live examples load its **self-contained browser bundles** (`tjs-lang/browser`), for `tjs` examples only: since 1.22.0 `ts` ones don't use tjs-lang (#5972). `TYPESCRIPT_VERSION` in `code-transform.ts` follows the `typescript` devDep, within 5 or 6. Load order: installed peer → **same-origin** copy the doc-site build ships under `/tjs/` (via `__TJS_LOCAL_BASE`) → CDN chain (jsdelivr → unpkg → esm.sh). The version is pinned by `TJS_VERSION` in `src/live-example/code-transform.ts` — **bump it in lockstep with the dep** when upgrading. (Replaced `sucrase`, which is gone.)
+- `typescript`: what an edited `ts` example is compiled with, from `https://esm.sh/typescript@…`. `TYPESCRIPT_VERSION` in `src/live-example/code-transform.ts` follows the devDep (`code-transform.test.ts` holds it), within 5 or 6. An example the build compiled loads no compiler.
+- **`tjs-lang` is not a dependency of any kind since 1.23** (#5972, the maintainer's call: nobody else used it). A site registers it as it would any language (`registerDialect`, `registerEditorMode`); Migrating's 1.23.0 section has the lines, and `tests/keep-tjs.pw.ts` runs them against a stand-in. What's left of it here is that `.tjs`/`.ajs` files are read for docs, their `/# … #/` comments by the project's own tjs-lang, and `tjs` is an alias for `javascript` in the highlighter.
+- **`importResolver`** writes the CDN's address into the example (`src/live-example/import-url.ts`, #6017): no service worker, and so nothing to fetch, register or scope.
 - `happy-dom`: DOM simulation for unit tests (dev dep); also the ePub builder's HTML→XHTML pass. `@resvg/resvg-js`: rasterizes the generated ePub cover. Both `happy-dom` and `@resvg/resvg-js` are **optional peer deps** (`peerDependenciesMeta.optional`) as well as dev deps — an adopter building ePubs via `tosijs-ui/site` needs them installed (both are lazy-loaded with a graceful fallback + warning when absent).
 - Components use custom HTML tags with `tosi-` prefix (e.g., `<tosi-select>`, `<tosi-dialog>`)
 - IIFE build (`src/index-iife.ts`) bundles tosijs + marked + tosijs-ui, exposes `xinjs` and `xinjsui` globals (legacy names kept for backward compatibility; `window.xinjs` = tosijs, `window.xinjsui` = tosijs-ui)
@@ -1107,13 +1112,13 @@ Root-level markdown that is _not_ published to the doc site — read the relevan
 - `TODO.md` — a pointer to the virta board, where tasks live; the pre-board backlog is archived in `reviews/TODO-archive-2026-09-26.md`
 - `Using-Components.md` — consumer-facing mental model for using the components
 - `doc-system-roadmap.md` — north star for the doc system (library-as-endpoint)
-- `codemirror-tjs-1.7-plan.md` — the ACE→CodeMirror 6 + first-class-tjs migration
+- `codemirror-tjs-1.7-plan.md` — the ACE→CodeMirror 6 + first-class-tjs migration (a record: tjs went in 1.23)
 - `BUILD-TJS-HOOK.md` — the `libraryBuild` / preload seams in `SiteConfig` (shipped), for consumers with native `.tjs` sources
 - `UPSTREAM.md` — findings and asks filed against tjs-lang / tosijs
 - `RELEASE-REVIEW-1.7.md`, `RELEASE-REVIEW-1.9.md`, `reviews-1.11-pass{1,2,3}.md` — pre-release reviews. **A finished review is a RECORD, not a gate**: mark it historical the moment its findings are dispositioned, and put the open items in `TODO.md`. 1.11.0 shipped a review file reading "Verdict: BLOCK" with 59 of 59 boxes unticked long after the blockers were fixed, which reads as an open gate and is exactly how this project twice claimed a fix a later review found still live.
 - `SCHEMA-FORM-PLAN.md` — the schema-driven editing design note (built; see its status header)
 - `REMOTE-ACCESS-PLAN.md` — the tunnel / remote-editing plan
-- `import-resolver-plan.md`, `self-contained-examples-plan.md` — live-example infrastructure
+- `import-resolver-plan.md` (a record: 1.23 does without its service worker), `self-contained-examples-plan.md` — live-example infrastructure
 - `src/doc-system/doc-site-system.md` — the canonical reference for `tosijs-ui/site`.
   **Sweep it whenever you change behaviour it documents** — it is a doc surface like any
   other, and three findings in the 1.14.0 review (F3, F4, F11) were each a guarantee that

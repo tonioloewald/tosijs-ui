@@ -2,7 +2,6 @@ import { test, expect, spyOn } from 'bun:test'
 import {
   bareNameLinks,
   liveFenceLanguages,
-  tjsNotice,
   misconfigured,
   missingWikilinks,
   SiteMisconfiguredError,
@@ -12,27 +11,27 @@ const doc = (text: string) => [{ text }]
 
 test('liveFenceLanguages finds the languages that will actually run', () => {
   const langs = liveFenceLanguages(
-    doc('# x\n\n```tjs\nlet a = 1\n```\n\ntext\n\n```css\n.a{}\n```\n')
+    doc('# x\n\n```ts\nlet a = 1\n```\n\ntext\n\n```css\n.a{}\n```\n')
   )
-  expect([...langs].sort()).toEqual(['css', 'tjs'])
+  expect([...langs].sort()).toEqual(['css', 'ts'])
 })
 
 test('a :static fence and a display-only language are not live', () => {
   const langs = liveFenceLanguages(
-    doc('```tjs:static\nx\n```\n\n```typescript\ny\n```\n\n```js\nz\n```\n')
+    doc('```ts:static\nx\n```\n\n```typescript\ny\n```\n\n```js\nz\n```\n')
   )
   expect([...langs]).toEqual(['js'])
 })
 
 test('under opt-in a fence must ask; a bare one does not count', () => {
-  const text = '```ts\na\n```\n\n```tjs:inline\nb\n```\n'
-  expect([...liveFenceLanguages(doc(text), 'opt-in')]).toEqual(['tjs'])
+  const text = '```js\na\n```\n\n```ts:inline\nb\n```\n'
+  expect([...liveFenceLanguages(doc(text), 'opt-in')]).toEqual(['ts'])
   expect([...liveFenceLanguages(doc(text), 'none')]).toEqual([])
 })
 
 test('fenced code is not read as fences: a ``` line inside a block closes it', () => {
-  // The body of a `js` block that mentions "tjs" must not register tjs.
-  const langs = liveFenceLanguages(doc('```js\nconst s = "tjs"\n```\n'))
+  // The body of a `js` block that mentions "ts" must not register ts.
+  const langs = liveFenceLanguages(doc('```js\nconst s = "ts"\n```\n'))
   expect([...langs]).toEqual(['js'])
 })
 
@@ -71,14 +70,14 @@ test('REGRESSION: a bare js fence on an opt-in or none site is NOT live', () => 
 })
 
 test('tilde fences and longer backtick fences count, as they do when rendered', () => {
-  expect([...liveFenceLanguages(doc('~~~tjs\nx\n~~~\n'))]).toEqual(['tjs'])
-  expect([...liveFenceLanguages(doc('````tjs\nx\n````\n'))]).toEqual(['tjs'])
+  expect([...liveFenceLanguages(doc('~~~ts\nx\n~~~\n'))]).toEqual(['ts'])
+  expect([...liveFenceLanguages(doc('````ts\nx\n````\n'))]).toEqual(['ts'])
 })
 
 test('a fence SHOWN inside a longer block is text, and does not hide the next real one', () => {
-  // A four-backtick static block documenting a tjs fence, then a real ts example.
+  // A four-backtick static block documenting a js fence, then a real ts example.
   const text =
-    '````md:static\n```tjs\nshown, not run\n```\n````\n\n```ts\nconst real = 1\n```\n'
+    '````md:static\n```js\nshown, not run\n```\n````\n\n```ts\nconst real = 1\n```\n'
   expect([...liveFenceLanguages(doc(text))]).toEqual(['ts'])
 })
 
@@ -135,24 +134,4 @@ test('missingWikilinks reads the targets the renderer marked, and nothing else',
     '<a href="/ok/" class="wikilink">ok</a>' +
     '<a href="/z/" class="-missing">not a wikilink target</a>'
   expect(missingWikilinks(html)).toEqual(['The X & Y'])
-})
-
-test('tjsNotice names the pages that rely on the built-in tjs, and only those (#5972)', () => {
-  const page = (filename: string, text: string) => ({ filename, text })
-  const docs = [
-    page('a.md', '```tjs\nx\n```\n'),
-    page('b.md', '```ts\nx\n```\n\n```tjs:static\nx\n```\n'),
-  ]
-  const said = tjsNotice(docs)!
-  expect(said).toContain('1 page(s)')
-  expect(said).toContain('a.md')
-  expect(said).not.toContain('b.md')
-  // Their own, or none that runs.
-  expect(tjsNotice(docs, 'auto', ['TJS'])).toBeNull()
-  expect(tjsNotice(docs, 'opt-in')).toBeNull()
-  expect(tjsNotice([docs[1]])).toBeNull()
-  const many = Array.from({ length: 7 }, (_, i) =>
-    page(`p${i}.md`, docs[0].text)
-  )
-  expect(tjsNotice(many)).toContain('p4.md, and 2 more')
 })

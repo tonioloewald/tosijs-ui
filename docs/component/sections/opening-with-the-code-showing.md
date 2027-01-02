@@ -34,13 +34,10 @@ view the tests are part of the lesson, so:
 
 - **The result is on show.** One line under the preview (or the console) gives the count when
   everything passes and the first failure, in red, when something does not. It covers both the
-  `test` block and a `tjs` example's inline tests, and clicking it opens the tab with the
+  `test` block and any tests in the example's own source, and clicking it opens the tab with the
   detail. Change the expected text in the **DOM tests** tab to see it go red.
 - **The tests always run**, on every site, whatever the page's tests switch says. Elsewhere
   that switch is off by default away from localhost; here the result is the reader's feedback.
-  A `tjs` example with inline tests therefore loads its transpiler when it runs in an inline
-  view; elsewhere it runs from the copy the build compiled, as a `ts` example does until somebody
-  edits it.
 - **Empty tabs are hidden.** A tab for `html`, `css` or `DOM tests` appears only when the
   example has that block, so an example that is one block of code shows one source tab. The
   full-screen code view (the `<>` button) still shows them all, which is where you add one.
@@ -62,7 +59,7 @@ console.log('total is', total)
 - The code panel's tab bar carries the example's controls: **refresh** (editing does not
   re-run an example; this does, as do ⌘S and ⌘R), maximize, and the editor in a new window.
   There is no toolbar column beside the preview, so the preview and its code touch.
-- The generated JavaScript of a `tjs` or `ts` example is the read-only **JS** tab beside its
+- The JavaScript of a `ts` example, or of one in a dialect of your own, is the read-only **JS** tab beside its
   source, in every view.
 - In an ePub or in print an example is its code listing; the view option changes nothing
   there.

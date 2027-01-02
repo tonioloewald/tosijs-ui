@@ -596,27 +596,6 @@ describe("the REPL evaluates in the example's dialect", () => {
   })
 
   /*
-  Against the REAL tjs transform, because the stand-ins above emit one expression and tjs
-  does not: it puts a runtime prelude of several statements in front of the user's line, and
-  the review found the evaluators handling that correctly on one path only.
-  */
-  test('a real tjs example: == is TJS equality at the console', async () => {
-    await quietly(async () => {
-      const example: any = liveExample()
-      document.body.append(example)
-      await example.whenHydrated
-      example.dialect = 'tjs'
-      example.js = `const x = 5\npreview.textContent = 'x'`
-      await example.refresh()
-      // JavaScript's == says true; TJS's does not coerce.
-      expect(await example.consoleEval("x == '5'")).toBe(false)
-      expect(await example.consoleEval('x == 5')).toBe(true)
-      expect(await example.consoleEval('x + 1')).toBe(6)
-      example.remove()
-    })
-  })
-
-  /*
   A dialect that puts runtime setup in front of the line, and says where it ends (#216, with
   tjs-lang 0.14.0-rc.5's `prelude` / `body`). The setup's LAST statement is an assignment of
   a function, which is what a declaration used to print as its value.
@@ -820,7 +799,7 @@ describe('the inline views', () => {
     )
   })
 
-  test('the status line reports DOM tests and inline tjs tests together (#219)', async () => {
+  test('the status line reports DOM tests and a dialect’s inline tests together (#219)', async () => {
     await quietly(() =>
       withoutObserver(async () => {
         const example = await opened({ view: 'code' })
@@ -834,7 +813,7 @@ describe('the inline views', () => {
           failed: 0,
           tests: [{ name: 'renders', passed: true }],
         }
-        example.lastTjsTests = {
+        example.inlineTests = {
           passed: 2,
           failed: 0,
           results: [
@@ -848,7 +827,7 @@ describe('the inline views', () => {
         expect(strip.classList.contains('test-pass')).toBe(true)
 
         // The first failure is the line, whichever kind of test it came from.
-        example.lastTjsTests.results[1] = {
+        example.inlineTests.results[1] = {
           description: 'subtracts',
           passed: false,
           error: 'Expected 1 but got 3',

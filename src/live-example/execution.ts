@@ -15,10 +15,6 @@ import {
   contextVarName,
 } from './code-transform.js'
 
-// Injected context name for the scope-capture callback (see `onScope`). Chosen to
-// not collide with anything an example would plausibly declare.
-const SCOPE_CAPTURE_VAR = '__tosiCaptureScope'
-
 const { div } = elements
 
 /**
@@ -79,7 +75,7 @@ export interface ExecutionOptions {
   js: string
   context: ExampleContext
   /**
-   * The tjs/ts transpiler. Optional ONLY when `compiledJs` is supplied — then the
+   * What compiles the source. Optional ONLY when `compiledJs` is supplied — then the
    * source is already transpiled and no transpiler is loaded or called.
    */
   transform?: TransformFn
@@ -87,8 +83,7 @@ export interface ExecutionOptions {
    * Build-time transpiled JS for the source block (the bake — see
    * self-contained-examples-plan.md). When present it is run VERBATIM: the
    * `rewriteImports` + `transform` step is skipped entirely, so a page runs the
-   * example without loading the tjs transpiler. Already equals
-   * `transform(rewriteImports(js, contextKeys))`, so scope-capture still applies.
+   * example without loading a compiler. Equals `transform(rewriteImports(js, contextKeys))`.
    */
   compiledJs?: string
   /**
@@ -98,13 +93,6 @@ export interface ExecutionOptions {
    */
   module?: string
   onError?: (error: Error) => void
-  /**
-   * Receives the example's top-level locals after a successful run, so tjs
-   * autocomplete can introspect the REAL values (e.g. a `const app = tosi(…)`
-   * proxy) the user just created. Captured in-run — no re-execution, so no
-   * doubled side effects.
-   */
-  onScope?: (scope: Record<string, unknown>) => void
   /**
    * Receives an evaluator that runs source IN the example's own scope (the Console tab's
    * REPL): its top-level `const`/`let`/functions/imports are all reachable, and it returns the
@@ -139,29 +127,27 @@ const REPL_HOOK_VAR = '__tosiReplHook'
  * At the START, not the end: an example that returns early or throws would never reach an
  * epilogue. The closure is only CALLED later, after the bindings are initialised. On the same
  * line as the first line of code, so error line numbers still match the example's source.
- * (Scope capture, the alternative, needs the optional tjs-lang and only saw runs made with the
- * code panel already open, so `words` in the obvious first REPL input was undefined.)
  */
 /** @internal */
 export function withReplHook(
-  prepared: { code: string; extraContext: Record<string, unknown> },
+  code: string,
   onRepl?: (
     evaluate: (source: string, helpers?: Record<string, unknown>) => unknown
   ) => void
 ): { code: string; extraContext: Record<string, unknown> } {
-  if (!onRepl) return prepared
+  if (!onRepl) return { code, extraContext: {} }
   /*
   AFTER the directive prologue: a statement in front of `'use strict'` stops it being a
   directive, and the example silently ran sloppy (an undeclared assignment made a global
   instead of throwing). Still on the first line of the code, so line numbers don't move; the
   leading `;` ends a directive that has no semicolon of its own.
   */
-  const prologue = prepared.code.match(DIRECTIVE_PROLOGUE)?.[0] ?? ''
+  const prologue = code.match(DIRECTIVE_PROLOGUE)?.[0] ?? ''
   // the second parameter carries the REPL's helpers ($, $$) into the eval's scope
   const hook = `;${REPL_HOOK_VAR}((__tosiSrc, __tosiHelpers) => eval(__tosiSrc));`
   return {
-    code: prologue + hook + prepared.code.slice(prologue.length),
-    extraContext: { ...prepared.extraContext, [REPL_HOOK_VAR]: onRepl },
+    code: prologue + hook + code.slice(prologue.length),
+    extraContext: { [REPL_HOOK_VAR]: onRepl },
   }
 }
 
@@ -172,37 +158,6 @@ so the lookahead stops there.
 */
 const DIRECTIVE_PROLOGUE =
   /^(?:\s*(?:'[^'\n]*'|"[^"\n]*")[ \t]*(?:;|(?=\r?\n)))*/
-
-/**
- * Append a scope-capture epilogue to already-transformed example code when a
- * consumer wants the run's locals. Returns the (possibly unchanged) code plus the
- * extra context entry to inject. The epilogue no-ops if the example binds nothing.
- */
-export async function withScopeCapture(
-  transformedCode: string,
-  onScope?: (scope: Record<string, unknown>) => void
-): Promise<{ code: string; extraContext: Record<string, unknown> }> {
-  if (!onScope) return { code: transformedCode, extraContext: {} }
-  // tjs-lang 0.10.x's real AST-based scope extractor (tjs-lang#10) — replaced our
-  // hand-rolled scanner. Loaded via DYNAMIC import so the OPTIONAL `tjs-lang` peer
-  // never enters the static live-example/doc-browser graph (a plain-`js` doc site
-  // that omits the peer must still bundle): absent tjs-lang → skip capture, keep the
-  // example running. Callers gate `onScope` to edit-time tjs/ts, so on the reader
-  // path this import never fires. It emits `try { <captureVar>({ a, b }) } catch {}`,
-  // the object-of-bindings contract onScope already expects.
-  let scopeCaptureEpilogue: (source: string, captureVar: string) => string
-  try {
-    ;({ scopeCaptureEpilogue } = await import('tjs-lang/editors'))
-  } catch {
-    return { code: transformedCode, extraContext: {} }
-  }
-  const epilogue = scopeCaptureEpilogue(transformedCode, SCOPE_CAPTURE_VAR)
-  if (!epilogue) return { code: transformedCode, extraContext: {} }
-  return {
-    code: transformedCode + epilogue,
-    extraContext: { [SCOPE_CAPTURE_VAR]: onScope },
-  }
-}
 
 interface BuiltExample {
   func: (...args: unknown[]) => Promise<unknown>
@@ -321,7 +276,6 @@ export async function executeInline(
     styleElement,
     widgetsElement,
     onError,
-    onScope,
     onRepl,
     console: exampleConsole,
   } = options
@@ -365,8 +319,10 @@ export async function executeInline(
         })
       ).code
 
-    const captured = await withScopeCapture(transformedCode, onScope)
-    const { code: finalCode, extraContext } = withReplHook(captured, onRepl)
+    const { code: finalCode, extraContext } = withReplHook(
+      transformedCode,
+      onRepl
+    )
     const fullContext = {
       preview,
       ...(exampleConsole ? { console: exampleConsole } : {}),
@@ -381,7 +337,7 @@ export async function executeInline(
     minified harness code.
     */
     const taggedCode = `${finalCode}\n//# sourceURL=${EXAMPLE_SOURCE_URL}`
-    exampleSource = captured.code // the example as written: the REPL hook isn't its code
+    exampleSource = transformedCode // the example as written: the REPL hook isn't its code
 
     let built: BuiltExample
     try {
@@ -442,7 +398,6 @@ export async function executeInIframe(
     exampleElement,
     widgetsElement,
     onError,
-    onScope,
     onRepl,
     console: exampleConsole,
   } = options
@@ -524,8 +479,10 @@ export async function executeInIframe(
         })
       ).code
 
-    const captured = await withScopeCapture(transformedCode, onScope)
-    const { code: finalCode, extraContext } = withReplHook(captured, onRepl)
+    const { code: finalCode, extraContext } = withReplHook(
+      transformedCode,
+      onRepl
+    )
     // Execute JS in iframe context
     const fullContext = {
       preview,

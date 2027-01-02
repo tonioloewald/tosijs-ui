@@ -49,5 +49,9 @@ export function pageGlobalsHead(config) {
         config.dialects?.length
             ? `<script>globalThis.__TOSI_DIALECTS=${scriptJson(normalizeDialectNames(config.dialects))}</script>`
             : '',
+        // where an example's import of a package is fetched from
+        config.importResolver
+            ? `<script>globalThis.__TOSI_IMPORT_RESOLVER=${scriptJson(config.importResolver === true ? {} : config.importResolver)}</script>`
+            : '',
     ].join('');
 }

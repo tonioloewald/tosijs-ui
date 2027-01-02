@@ -52,16 +52,6 @@ The extension has to be made with the same copy of CodeMirror as the editor: see
 [Extending the editor](#extending-the-editor). In a bundle with one copy of each `@codemirror`
 package it is.
 
-**The built-in `tjs` and `ajs` modes go in 1.23**, and `tjsAutocomplete` with them. Until then they
-load tjs-lang's language if `tjs-lang` is installed. To keep them, register them:
-
-```typescript
-registerEditorMode('tjs', async () => {
-  const { tjsEditorExtension } = await import('tjs-lang/editors/codemirror')
-  return tjsEditorExtension({ typescript: true })
-})
-```
-
 ## Selective revert
 
 `showDiff(on)` shows a read-only diff. Set `diffResolvable` first and the overlay becomes a

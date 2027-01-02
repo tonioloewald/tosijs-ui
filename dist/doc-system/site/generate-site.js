@@ -651,7 +651,7 @@ export async function generateSite(config) {
         const doc = docs.find((d) => slugMap[d.filename] === target);
         const dir = `${outputDir}/${alias}`;
         // The output folder starts empty, so anything already here is a static file or folder, or
-        // one the build wrote (`tjs/`, `_chunks/`): an alias must not write into it.
+        // one the build wrote (`_examples/`, `_chunks/`): an alias must not write into it.
         if (existsSync(dir)) {
             throw new Error(`generate-site: the alias "${alias}" names /${alias}/, which the site already has ` +
                 `(a static file or folder, or one the build writes); choose another name`);
@@ -723,9 +723,9 @@ export async function generateSite(config) {
             `${deadAnchors.join('\n')}\n`);
     }
     // The corpus the component fetches for nav + client-side rendering of other pages.
-    // Attach each doc's tjs bakes so client-side SPA navigation renders the same hidden
+    // Attach each doc's bakes so client-side SPA navigation renders the same hidden
     // <script type="application/tosi-transpiled"> the pre-rendered page has, and runs
-    // examples without the transpiler. Docs with no tjs examples add nothing. Attached
+    // examples without a compiler. Docs with no `ts` examples add nothing. Attached
     // to a copy — never mutate the caller's docs. See self-contained-examples-plan.md.
     const { bakes } = config;
     const corpus = bakes

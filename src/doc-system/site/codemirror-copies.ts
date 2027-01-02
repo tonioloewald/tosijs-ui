@@ -42,13 +42,10 @@ function resolveFrom(specifier: string, from: string): string | null {
 
 /**
  * For each package that must be shared, the distinct copies reachable from tosijs-ui, from
- * every `@codemirror/*` package it depends on, and from tjs-lang's editor extension. More than one path for a name is
- * the defect. `uiDir` is where tosijs-ui itself is installed.
+ * every `@codemirror/*` package it depends on. More than one path for a name is the defect.
+ * `uiDir` is where tosijs-ui itself is installed.
  */
-export function codemirrorCopies(
-  root: string,
-  uiDir: string
-): Record<string, string[]> {
+export function codemirrorCopies(uiDir: string): Record<string, string[]> {
   let deps: string[] = []
   try {
     const pkg = JSON.parse(
@@ -58,7 +55,7 @@ export function codemirrorCopies(
       name.startsWith('@codemirror/')
     )
   } catch {
-    // no package.json to read: only the two direct resolutions are compared
+    // no package.json to read: only what tosijs-ui itself resolves is looked at
   }
   // Where each CodeMirror package tosijs-ui uses actually lives: each resolves its OWN
   // dependencies from there, which is where a second copy shows up.
@@ -73,9 +70,6 @@ export function codemirrorCopies(
     const resolved = resolveFrom(dep, uiDir)
     if (resolved) origins.add(packageDirOf(resolved))
   }
-  // tjs-lang's CodeMirror extension is bundled into the same editor (see bundle-guard.ts).
-  const tjs = resolveFrom('tjs-lang/editors/codemirror', root)
-  if (tjs) origins.add(packageDirOf(tjs))
   const copies: Record<string, string[]> = {}
   for (const name of SHARED) {
     const found = new Set<string>()

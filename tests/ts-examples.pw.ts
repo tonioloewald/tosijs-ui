@@ -2,7 +2,7 @@ import { test, expect } from './fixtures'
 
 /*
 A `ts` example is TypeScript and nothing more (#5972): the build compiles it, so the page it is on
-loads no compiler, and one that a reader edits is compiled by TypeScript, without tjs-lang.
+loads no compiler, and one that a reader edits is compiled by TypeScript.
 */
 
 // The site's own fetches modules past what a test blocks.
@@ -58,17 +58,57 @@ test('one the build never saw is compiled by TypeScript, and may be a module', a
 }) => {
   await page.goto('/make-sorter/')
   await page.waitForFunction(() => (window as any).xinjsui?.liveExample)
-  const tjs = requests(page, /\/tjs\/|tjs-lang/)
   await mount(
     page,
     `export const five: number = 5\nexport default function next(n: number): number { return n + 1 }\npreview.textContent = 'ts says ' + next(five) + (five == ('5' as any))`
   )
-  // JavaScript's `==`: tjs-lang's compares by structure. Generous: this fetches the compiler.
+  // Generous: this fetches the compiler.
   await expect(page.locator('#ts-example .preview')).toHaveText(
     'ts says 6true',
     { timeout: 30_000 }
   )
-  expect(tjs).toEqual([])
+})
+
+/** What the page's `ts` example shows, once it is changed to say this. */
+const edited = (page: Page, says: string, save = false) =>
+  tsExample(page).evaluate(
+    async (example: any, { says, save }) => {
+      example.js = `const text: string = '${says}'\npreview.textContent = text`
+      await example.refresh()
+      if (save) example.saveLocalEdit()
+      return example.querySelector('.preview').textContent
+    },
+    { says, save }
+  )
+
+test('a page reached by a link runs what the build compiled too', async ({
+  page,
+}) => {
+  const compilers = requests(page, /esm\.sh|typescript/)
+  await page.goto('/')
+  await expect(page.locator('tosi-example').first()).toBeVisible()
+  // The link may be in a closed menu, so not by a click that needs it to be seen.
+  await page
+    .locator('a.doc-link[href="/component/"]')
+    .first()
+    .evaluate((link: HTMLElement) => link.click())
+  await expect(tsExample(page).locator('.preview li')).toHaveCount(2)
+  expect(compilers).toEqual([])
+})
+
+test('an edit is what runs, and one that is saved needs no compiler the next time', async ({
+  page,
+}) => {
+  await page.goto('/component/')
+  await expect(tsExample(page).locator('.preview li')).toHaveCount(2)
+  expect(await edited(page, 'an edit', true)).toBe('an edit')
+
+  const compilers = requests(page, /esm\.sh|typescript/)
+  await page.reload()
+  await expect(
+    page.locator('tosi-example .preview').filter({ hasText: 'an edit' })
+  ).toBeVisible()
+  expect(compilers).toEqual([])
 })
 
 test('its console speaks TypeScript', async ({ page }) => {

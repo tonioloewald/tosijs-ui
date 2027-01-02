@@ -1,10 +1,12 @@
 import type { ExampleTab, ExampleView } from '../example-policy.js';
+import type { ImportResolver } from '../../live-example/import-url.js';
 export interface PageGlobalsConfig {
     liveExamples?: 'auto' | 'opt-in' | 'no-code';
     exampleConsole?: boolean;
     exampleTabs?: ExampleTab[];
     exampleView?: ExampleView;
     dialects?: string[];
+    importResolver?: boolean | ImportResolver;
 }
 /**
  * A site config switch set to a value nothing reads, or null. Each silently fell back to its

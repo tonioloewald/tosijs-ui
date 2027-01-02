@@ -16,8 +16,8 @@
 
 Copyright ©2023-2026 Tonio Loewald
 
-> **Upgrading from an older version?** 1.22.0 checks the examples in your docs, and says that the
-> built-in `tjs` examples go in 1.23. 1.21.0 removed the `xin*` names (write `tosi` for `xin`),
+> **Upgrading from an older version?** 1.23.0 takes out the built-in `tjs` examples, and 1.22.0 checks
+> the examples in your docs. 1.21.0 removed the `xin*` names (write `tosi` for `xin`),
 > and a `<tosi-crud>` given a `schema` no longer saves a record that doesn't fit it. 1.20.0 renamed
 > its `remove()` to `deleteRecord()` and made `createDocBrowser()` default to
 > `routing: 'memory'`. `<tosi-code>` changed editors in 1.7.0, and 1.3.0 renamed everything from `xinjs-ui`. All are covered in
@@ -61,7 +61,7 @@ The `tosijs-ui` iife build bundles `tosijs`, `tosijs-ui`, `marked` and — as of
 **CodeMirror** into a single minified javascript source file. You can access `xinjs` and
 `xinjsui` as globals which contain all the things exported by `tosijs` and `tosijs-ui`.
 
-> **Size (1.21.0):** ~552KB gzip, up from ~120KB in 1.6. Two things dominate it, and
+> **Size (1.23.0):** ~515KB gzip, up from ~120KB in 1.6. Two things dominate it, and
 > `bun build --format iife` cannot
 > code-split, so `<tosi-code>`'s lazy CodeMirror import is flattened into this bundle
 > whether or not the page uses an editor. **If you don't need `<tosi-code>`, use the ESM

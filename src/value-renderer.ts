@@ -65,7 +65,7 @@ export type Alignment = 'left' | 'right' | 'center'
  * A value-renderer type string. The bare base names autocomplete; parameterized
  * forms (`fixed(2)`, `currency(EUR)`, `boolean(check,x)`) come in through the
  * `string` fallback — TypeScript can't express the parenthesized-argument grammar,
- * but tjs-lang validates the full string. The `& {}` keeps the literal suggestions
+ * so it doesn't catch a mistake in one. The `& {}` keeps the literal suggestions
  * from being widened away by the `string` member.
  */
 export type ValueRendererType =

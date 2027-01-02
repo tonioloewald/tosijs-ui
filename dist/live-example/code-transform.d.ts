@@ -1,4 +1,5 @@
-import { Dialect, ExampleContext, TransformFn, TransformResult } from './types.js';
+import { Dialect, ExampleContext, TransformFn } from './types.js';
+import { type ImportResolver } from './import-url.js';
 export declare const AsyncFunction: Function;
 /**
  * Thrown by `rewriteImports` when an example has a static import the environment
@@ -65,8 +66,8 @@ export declare const TEST_GLOBALS: readonly ["expect", "test", "describe", "wait
 export declare function assertContextProvided(code: string, context: Record<string, unknown>): void;
 /**
  * `rewriteImports` for code that is about to RUN against a context: checks first that every
- * module it imports was actually supplied (`assertContextProvided`). Tests, inline tjs tests
- * and `executeCode` go through this. The example itself pairs the two calls by hand in
+ * module it imports was actually supplied (`assertContextProvided`). Tests, a dialect's
+ * inline tests and `executeCode` go through this. The example itself pairs the two calls by hand in
  * execution.ts, because a pre-compiled example skips the rewrite but still needs the check.
  * The REPL deliberately uses plain `rewriteImports`: a REPL line is not a module.
  */
@@ -81,63 +82,17 @@ export declare function rewriteContextImports(code: string, context: Record<stri
  *   import { q } from 'tosijs-ui/qr'     →  const { q } = tosijsui, if the page has it there
  *
  * `import { x } from 'tosijs'.elements` keeps its accessor. With the import resolver on, a module
- * that isn't the page's own becomes `await import('<prefix>module')`, which its service worker
- * answers (import-resolver-plan.md); without it, such an import is an error that says so. Each keeps
- * its number of lines, so an error's line is the one the author wrote.
+ * that isn't the page's own becomes `await import('<its address on a CDN>')` (import-url.ts); without
+ * it, such an import is an error that says so. Each keeps its number of lines, so an error's line is
+ * the one the author wrote.
  */
-export declare function rewriteImports(code: string, contextKeys: string[], importPrefix?: string | undefined): string;
+export declare function rewriteImports(code: string, contextKeys: string[], resolver?: ImportResolver | undefined): string;
 /**
  * Execute code as an async function with injected context
  */
 export declare function executeCode(code: string, context: ExampleContext, transform: TransformFn): Promise<void>;
-export declare const TJS_VERSION = "0.14.15";
 export declare const TYPESCRIPT_VERSION = "5.9.3";
 export declare const TYPESCRIPT_URL = "https://esm.sh/typescript@5.9.3";
-type StripExports = (code: string) => string;
-/**
- * @internal For TESTS only: a function stands in for tjs-lang's `stripExports`, `null` acts
- * as a tjs-lang that has none, and `undefined` goes back to whatever was loaded.
- */
-export declare function setStripExportsForTests(stand: StripExports | null | undefined): void;
-/**
- * Generated documentation for a `tjs` source (#184 part 3): tjs-lang's
- * `generateDocsMarkdown(source, tjs(source).types)`, where the signature IS the docs.
- *
- * FEATURE-DETECTED: tjs-lang's browser bundle exports the generator from the 0.14 release
- * candidates on (the pinned 0.14.1 has it; 0.13.13 did not). With an older tjs-lang
- * this resolves to null and the built-in `tjs` shows no Docs tab; such a site can supply
- * docs itself through `registerDialect('tjs', { transform, docs })`.
- */
-export type DocsFn = (source: string) => string;
-export declare function loadTjsDocs(): Promise<DocsFn | null>;
-/**
- * tjs inline-test API (from tjs-lang/lang):
- *   extractTests(src) → { code (test-stripped), tests, testRunner }
- *   testUtils — a string defining `expect`/`assert` etc. for the runner
- * Run with: `new AsyncFunction(...ctx, execJs + testUtils + 'return ' + testRunner)`
- * which resolves to `{ passed, failed, results }`.
- */
-export interface TjsTestApi {
-    extractTests: (source: string) => {
-        code: string;
-        tests: {
-            description: string;
-        }[];
-        testRunner: string;
-    };
-    testUtils: string;
-}
-export interface TjsTestResult {
-    passed: number;
-    failed: number;
-    results: {
-        description: string;
-        passed: boolean;
-        error?: string;
-    }[];
-}
-/** Load the tjs inline-test API (memoized). null if tjs-lang is unavailable. */
-export declare function loadTjsTestApi(): Promise<TjsTestApi | null>;
 /** The part of TypeScript this uses. */
 interface TypeScript {
     transpileModule(code: string, options: {
@@ -162,45 +117,8 @@ interface TypeScript {
 /** @internal For TESTS: a compiler in place of the one from the CDN. */
 export declare function setTypeScriptForTests(stand?: TypeScript): void;
 /**
- * What an example keeps of a tjs-lang transpile, with `export` removed when tjs-lang can
- * do that (see `noteStripExports`).
- *
- * Keeps tjs-lang's `testRunner` beside the code when it returns one (#210 item 1). It is one
- * property read on a transpile that already happened, and it is the only runner built from
- * the test bodies as tjs-lang REWROTE them; `extractTests` builds its own from raw text.
- * Keeps `prelude` and `body` when it returns both (#216), for the console.
+ * What turns a built-in dialect's source into JavaScript: `js` is it already, and `ts` has its
+ * types taken off by TypeScript, which is loaded when the first one is compiled.
  */
-export declare function shapeTjsOutput(out: {
-    code: string;
-    testRunner?: unknown;
-    prelude?: unknown;
-    body?: unknown;
-}, stripExports?: StripExports | null | undefined): TransformResult;
-/**
- * Load a live-example transform for a given source dialect.
- *
- * - `js`  → as it is.
- * - `ts`  → TypeScript, which takes the types off. Loaded lazily, only here.
- * - `tjs` → `tjs(code, { dialect: 'tjs' })` of tjs-lang, the full tjs lowering (structural
- *           `==`, type guards, runtime instrumentation).
- *
- * The dialect is baked into the returned closure, so callers just pass code.
- *
- * Degraded mode: if tjs-lang can't be loaded, a `tjs` example runs as the JavaScript it may be.
- */
-/**
- * Is a REAL transform available for this dialect, or would `loadTransform` degrade?
- *
- * `loadTransform` falls back to identity when tjs-lang cannot be resolved, which is right at
- * RUNTIME — an example that will not transpile should still render as something. It is wrong
- * for a build-time CHECK: identity means the block is then parsed as raw JavaScript, so valid
- * TJS produces a confident syntax error attributed to the author's document.
- *
- * That is what happened (tosijs-ui#154): ~30 "errors" in correct TJS, each advising the
- * author to fix code that was already right, with the one line explaining the degradation
- * printed far away. Callers that DIAGNOSE must ask this first and skip what they cannot
- * actually check.
- */
-export declare function transformAvailable(dialect: Dialect): Promise<boolean>;
 export declare function loadTransform(dialect?: Dialect): Promise<TransformFn>;
 export {};

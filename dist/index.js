@@ -11,8 +11,8 @@ It stays importable as `tosijs-ui/highlight-block`, and `index-iife.ts` pulls it
 CDN and doc-site users are unaffected — where bundling grammars is right, because an iife
 cannot code-split and a doc site wants highlighting.
 
-`code-editor` pulls CodeMirror; `live-example` and `doc-system/doc-system` each pull
-`tjs-lang` independently. This package has no `sideEffects` field — correctly, because
+`code-editor` pulls CodeMirror, and so do `live-example` and `doc-system/doc-system`, each on its
+own. This package has no `sideEffects` field — correctly, because
 `elementCreator()` registers custom elements at import time and a blanket `sideEffects:false`
 tree-shakes a bare `import 'tosijs-ui'` down to zero registrations. So a bundler must assume
 every re-exported module is side-effectful and cannot drop it, and `export *` made all four
@@ -44,7 +44,7 @@ system and `index-iife.ts` now reach them. Nothing needed them here to be import
 
 A trap worth recording, from the report: stripping `code-editor` + `live-example` +
 `doc-browser` measured EXACTLY ZERO change. `doc-system/doc-system` is an independent second
-door into `tjs-lang`, and it is the only one of the four not named in the `exports` map, so it
+door into what was heavy, and it is the only one of the four not named in the `exports` map, so it
 is the easy one to miss. Anyone re-measuring needs all four or they will conclude the problem
 is not real.
 */

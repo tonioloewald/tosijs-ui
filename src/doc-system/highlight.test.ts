@@ -175,7 +175,7 @@ grouped example, `insertExamples` read spans instead of markup, and seven doc te
 pages failed as "Expected 0 to be 4" — a component reported broken when the pipeline was.
 */
 describe('executable fences are NOT highlighted — they are live-example source', () => {
-  test.each(['js', 'ts', 'tjs', 'html', 'css', 'test'])(
+  test.each(['js', 'ts', 'html', 'css', 'test'])(
     '%s is left alone under the default policy',
     async (lang) => {
       const html = `<pre><code class="language-${lang}">const x = 1</code></pre>`
@@ -266,7 +266,7 @@ describe('#155: a language can supply its own grammar', () => {
 test('opt-in: executable fences ARE highlighted client-side (re-review)', async () => {
   /*
   `highlightBlocks` gained an `isLiveFence` filter, and the doc-browser called it without a
-  policy — so it defaulted to 'auto' and skipped all six executable languages on an `opt-in`
+  policy — so it defaulted to 'auto' and skipped all the executable languages on an `opt-in`
   site. Those pages hard-load highlighted (the build passes the policy correctly) and lost
   every token on client-side navigation: B1's symptom, reintroduced for exactly the prose and
   book audience `opt-in` exists for.

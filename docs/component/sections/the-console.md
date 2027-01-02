@@ -11,7 +11,7 @@ Each example gets its own `console`, injected the way `preview` is, so its outpu
 with another example's. Everything still reaches the browser's console too.
 
 ```js
-const words = ['tosijs', 'tjs', 'xinjs']
+const words = ['tosijs', 'signal', 'xinjs']
 console.log('words:', words)
 for (const word of words) console.log(word, word.length)
 console.warn('xinjs is the old name')
@@ -77,14 +77,12 @@ example's output stays in its Console tab.
 - A `run` dialect gets the same console as `context.console`, so a VM can forward its output
   to it.
 - **The REPL speaks the example's language.** A line you type goes through the same dialect
-  transform as the example's code, with the same fence options, so in a `tjs` example `==`
-  is TJS's `==`. A line the dialect rejects shows the dialect's error; it is not retried as
-  JavaScript. A `run` dialect has no transform, so its lines are JavaScript.
-  A transform may put setup statements in front of your line (tjs does). When it returns
-  that setup apart from the line (tjs-lang 0.14.0-rc.5 and later do), a line shows its own
-  value, as in a browser console: a declaration shows `undefined` and an `await` line shows
-  what it resolved to. An input the dialect changed then has a small **JS** button that
-  shows the JavaScript the line became, which for a language like TJS is the point being
-  taught. With an older
-  transform a line that is only a declaration shows a value left over from the setup, a
-  line that needs both the setup and `await` shows `undefined`, and there is no JS button.
+  transform as the example's code, with the same fence options, so in a `ts` example it may have
+  types. A line the dialect rejects shows the dialect's error; it is not retried as JavaScript. A
+  `run` dialect has no transform, so its lines are JavaScript.
+  A transform may put setup statements in front of your line. When it returns that setup apart
+  from the line (`prelude` and `body`, below), a line shows its own value, as in a browser
+  console: a declaration shows `undefined` and an `await` line shows what it resolved to. An input
+  the dialect changed then has a small **JS** button that shows the JavaScript the line became.
+  Otherwise a line that is only a declaration shows a value left over from the setup, a line that
+  needs both the setup and `await` shows `undefined`, and there is no JS button.

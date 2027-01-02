@@ -4,8 +4,8 @@ import { test, expect } from './fixtures'
 #216 item 3: a console line shows the JavaScript it became, behind a toggle, when the
 dialect's transform returns its runtime setup apart from the line (`prelude` / `body`).
 
-A stand-in dialect, because the tjs-lang this repo pins predates that split: `a is b` is
-strict equality, and the setup ends in an assignment, as tjs's does. The unit tests hold the
+In a dialect of the test's own: `a is b` is strict equality, and the setup ends in an assignment,
+as tjs's does. The unit tests hold the
 evaluation rule; this holds that the toggle is reachable and works in a real page.
 */
 test('a console line offers the JavaScript it became', async ({ page }) => {

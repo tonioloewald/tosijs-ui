@@ -27,7 +27,7 @@ existed at that index.
 Ordinals are a shared coordinate system between two modules. They agree only if both ask the
 same question, so ask the shared one.
 */
-// `js`/`tjs`/`ts` and any registered dialect are interchangeable "source" blocks (the
+// `js`/`ts` and any registered dialect are interchangeable "source" blocks (the
 // example's executable code) — `isDialectLanguage` is the list; html/css/test are the rest.
 import { isDialectLanguage, isLiveFence } from '../doc-system/example-policy.js'
 import type { ExamplePolicy } from '../doc-system/example-policy.js'
@@ -291,7 +291,7 @@ export function rewriteExampleBlocksDetailed(
   const replacements: { start: number; end: number; text: string }[] = []
   /*
   `edits.js` is the example's source code regardless of its dialect, so it maps to whichever
-  js/tjs/ts block the group has. The LAST of each kind, as insert-examples runs the last
+  js/ts block the group has. The LAST of each kind, as insert-examples runs the last
   executable block and assigns html, css and test in order: saving wrote the first, which is
   not the one the reader edited (#5452).
   */

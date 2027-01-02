@@ -53,16 +53,6 @@ The extension has to be made with the same copy of CodeMirror as the editor: see
 [Extending the editor](#extending-the-editor). In a bundle with one copy of each `@codemirror`
 package it is.
 
-**The built-in `tjs` and `ajs` modes go in 1.23**, and `tjsAutocomplete` with them. Until then they
-load tjs-lang's language if `tjs-lang` is installed. To keep them, register them:
-
-```typescript
-registerEditorMode('tjs', async () => {
-  const { tjsEditorExtension } = await import('tjs-lang/editors/codemirror')
-  return tjsEditorExtension({ typescript: true })
-})
-```
-
 ## Selective revert
 
 `showDiff(on)` shows a read-only diff. Set `diffResolvable` first and the overlay becomes a
@@ -146,8 +136,7 @@ import {
 } from 'tosijs'
 import { tosiDiff, TosiDiff } from './diff.js'
 import type { Extension } from '@codemirror/state'
-import type { CmHandle, TjsAutocompleteConfig } from './code-editor-cm.js'
-export type { TjsAutocompleteConfig } from './code-editor-cm.js'
+import type { CmHandle } from './code-editor-cm.js'
 
 const { div } = elements
 
@@ -191,16 +180,6 @@ export function unregisterEditorModesForTests(): void {
   editorModes.clear()
 }
 
-let noticedTjs = false
-function noticeTjs(mode: string): void {
-  if (noticedTjs) return
-  noticedTjs = true
-  console.warn(
-    `<tosi-code mode="${mode}">: the built-in tjs and ajs modes go in tosijs-ui 1.23. Register ` +
-      `your own with registerEditorMode: https://ui.tosijs.net/code-editor/#adding-a-language`
-  )
-}
-
 export class CodeEditor extends withAttributes({
   mode: 'javascript',
   disabled: false,
@@ -216,24 +195,6 @@ export class CodeEditor extends withAttributes({
   private _loadGeneration = 0
   private _appliedMode = ''
   private _appliedDisabled: boolean | undefined
-  private _tjsAutocomplete: TjsAutocompleteConfig | null = null
-
-  /**
-   * Runtime-introspection hooks for tjs autocomplete (`getLiveBindings` /
-   * `getMembers`) — lets completion suggest the REAL members of live values (e.g.
-   * a tosijs proxy or a DOM element) that static analysis can't see. Only used in
-   * tjs mode; setting it re-applies the tjs extension so it takes effect live.
-   *
-   * @deprecated Goes with the built-in `tjs` mode in 1.23. A mode of your own closes over what its
-   * completion needs (`registerEditorMode`).
-   */
-  get tjsAutocomplete(): TjsAutocompleteConfig | null {
-    return this._tjsAutocomplete
-  }
-  set tjsAutocomplete(config: TjsAutocompleteConfig | null | undefined) {
-    this._tjsAutocomplete = config ?? null
-    if (this._handle && this.isTjsMode()) this.applyModeExtension()
-  }
 
   get value(): string {
     return this._handle ? this._handle.getValue() : this.source
@@ -568,43 +529,21 @@ export class CodeEditor extends withAttributes({
     return editorModes.has(this.mode.toLowerCase()) ? 'typescript' : this.mode
   }
 
-  private isTjsMode(): boolean {
-    return this.mode === 'tjs' || this.mode === 'ajs'
-  }
-
   /*
-  A mode's own extension arrives after the editor does: a site's (`registerEditorMode`), or
-  tjs-lang's for `tjs` and `ajs`. Until then, and if it never comes, the text is highlighted as
-  TypeScript.
+  A mode of the site's own (`registerEditorMode`) arrives after the editor does. Until then, and if
+  it never comes, the text is highlighted as TypeScript.
   */
   private applyModeExtension(): void {
     const handle = this._handle
     const { mode } = this
     const load = editorModes.get(mode.toLowerCase())
-    if (!handle || !(load || this.isTjsMode())) return
-    if (!load) noticeTjs(mode)
+    if (!handle || !load) return
     Promise.resolve()
-      .then(
-        load ??
-          (async () => {
-            const { loadTjsExtension } = await import('./code-editor-cm.js')
-            const extension = await loadTjsExtension(
-              this._tjsAutocomplete ?? {}
-            )
-            // It answers null for anything that goes wrong, a renamed export included.
-            if (extension) return extension
-            throw new Error(
-              "tjs-lang's CodeMirror extension did not load: install the optional peer " +
-                '`tjs-lang`, or check that tjs-lang/editors/codemirror still exports ' +
-                '`tjsEditorExtension`'
-            )
-          })
-      )
+      .then(load)
       .then((extension) => {
         // Removed, or in another mode by now.
         if (this._handle !== handle || this.mode !== mode) return
         handle.setLanguageExtension(extension)
-        this._extensionMode = mode
       })
       .catch((error) => {
         // Loudly: the editor goes on working, so nothing else would say so.
@@ -617,12 +556,6 @@ export class CodeEditor extends withAttributes({
         )
       })
   }
-
-  /** True once tjs-lang's CM language+autocomplete is actually live (test seam). */
-  get tjsExtensionApplied(): boolean {
-    return this.isTjsMode() && this._extensionMode === this.mode
-  }
-  private _extensionMode = ''
 
   render(): void {
     super.render()

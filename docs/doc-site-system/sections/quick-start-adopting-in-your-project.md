@@ -89,8 +89,7 @@ renders markdown. If one
 is absent the build fails mid-run with a `Cannot find package …` from inside
 `node_modules/tosijs-ui/dist/…` — that means a build-time peer isn't installed.
 
-Examples in `js` and `ts` need nothing more. Add `tjs-lang` if you have `tjs` ones, or use the
-[import resolver](#bundle).
+Examples in `js` and `ts` need nothing more.
 
 **5. dev-server TLS (once).** `devServer` serves over HTTPS and looks for
 `tls/key.pem` + `tls/certificate.pem`; if they're missing it tells you to run:

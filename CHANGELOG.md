@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.23.0
+
+An app has one thing to check, and a doc site with `tjs` examples has more:
+[Migrating](https://ui.tosijs.net/migrating/#1230) says what to do.
+
+- **Breaking: the built-in support for tjs is gone.** Live `tjs` examples, the `tjs` and `ajs` modes of `<tosi-code>`,
+  its `tjsAutocomplete`, and the copy of tjs-lang that a site build put in `/tjs/`. Most examples can be `ts`, which is
+  ordinary TypeScript. To keep `tjs`, register it as you would any language: Migrating has the lines. tosijs-ui no longer asks
+  for `tjs-lang`, and `iife.js` is 54 kB smaller for it, gzipped (#5972).
+- **Breaking: `createDarkTheme()` sets `color-scheme: dark`**, so the browser's own parts are dark on a dark page:
+  scrollbars, date pickers, and fields that nothing styles, which were white. If you give your fields a white background and no
+  text colour, give them one (#6247).
+- **`importResolver` works on a first visit, and on a site under a path.** A live example's `import` of an npm package is
+  fetched from the CDN itself. A service worker used to answer for it, and there was none until the reader's second
+  page. It needs nothing installed now. Breaking, if you set them: `prefix` is gone from its options, and the third
+  argument of `rewriteImports()` is the resolver's options (#6017).
+- **Breaking, for a dialect whose source has tests: `testRunner` brings its own helpers**, apart from `expect`. The tab
+  with their results is called "inline tests", and its classes begin `inline-test-` (#5972).
+- **An edited example that failed to compile runs once it can.** If the compiler couldn't be fetched, the error was kept as
+  the example's code, and trying again ran that.
+
 ## 1.22.9
 
 - **On a phone, a doc page no longer cuts off a wide table or a long word in code.** The last columns of a table, or the

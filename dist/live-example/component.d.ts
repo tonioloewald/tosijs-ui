@@ -473,21 +473,18 @@ export declare class LiveExample extends LiveExample_base<ExampleParts> {
             padding: string;
             overflow: string;
         };
-        ':host .tjs-test-results': {
+        ':host .inline-test-results': {
             padding: string;
             fontSize: string;
             fontFamily: string;
             overflow: string;
             lineHeight: string;
         };
-        ':host .tjs-test-summary': {
+        ':host .inline-test-summary': {
             fontWeight: string;
             marginBottom: string;
         };
-        ':host .tjs-test-empty': {
-            opacity: string;
-        };
-        ':host .tjs-test-error': {
+        ':host .inline-test-error': {
             opacity: string;
         };
     };
@@ -496,7 +493,6 @@ export declare class LiveExample extends LiveExample_base<ExampleParts> {
     prefix: string;
     storageKey: string;
     context: ExampleContext;
-    private capturedScope;
     uuid: string;
     remoteId: string;
     private remoteSync?;
@@ -621,28 +617,16 @@ export declare class LiveExample extends LiveExample_base<ExampleParts> {
     compiledModule?: string;
     compiledModuleSource?: string;
     private jsOutEditor?;
-    private tjsTestsView?;
     private productTabsReady;
     private lastGeneratedJs;
-    private inlineTjsTestCount;
-    private lastTjsTests?;
-    private runInlineTjsTests;
-    private inlineTjsTestBody;
-    private renderTjsTests;
-    private computeGeneratedJs;
+    private inlineTestsView?;
+    private inlineTests?;
+    private runInlineTests;
+    private renderInlineTests;
     private ensureProductTabs;
     private docsView?;
     private docsRequest;
     private updateDocs;
-    private captureScope;
-    /**
-     * Live bindings for tjs runtime-value autocomplete: the example's context modules
-     * (keyed by the identifier the rewritten code uses, e.g. `tosijs`, `tosijsui`),
-     * the currently-rendered `preview` element, and the latest run's top-level locals
-     * (so `const app = tosi(…)` gives real `app.` / `app.items.` completions, proxy
-     * members and all). Read lazily on each completion, so it reflects the latest run.
-     */
-    private liveBindings;
     updateUndo: () => void;
     /**
      * Does this example consist ONLY of tests?

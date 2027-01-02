@@ -40,7 +40,7 @@ worth understanding rather than copying:
 // Without this line, `<tosi-doc-system>` is never defined and every page is inert.
 import 'tosijs-ui/doc-browser'
 
-// Required if any doc has an executable fence (```js / ```ts / ```tjs / ```test).
+// Required if any doc has an executable fence (```js / ```ts / ```test).
 import 'tosijs-ui/live-example'
 
 // Your own components, so they register for your examples.
@@ -127,9 +127,9 @@ Getting this wrong does not break the site — `basePath` affects **metadata onl
 assets resolve relative and everything works. You find it by reading the emitted `<head>`, or
 from Search Console weeks later. The build now warns on the combination that is always wrong.
 
-### Six fence languages EXECUTE
+### Five fence languages EXECUTE
 
-`js`, `ts`, `tjs`, `html`, `css`, `test`. Everything else is display-only.
+`js`, `ts`, `html`, `css`, `test`. Everything else is display-only.
 
 The two that surprise people are **`html`** and **`css`**, because they do not look like code
 you are asking to be run:
@@ -160,7 +160,7 @@ So moving a ` ```test ` block under its own heading silently detaches it from th
 written against: it becomes an example of its own that shows only its results. The tests still
 run; they just no longer run against that example's DOM.
 
-One executable script block per example — `js`, `ts` and `tjs` are the same slot, so
+One executable script block per example — `js` and `ts` are the same slot, so
 consecutive ones discard all but the last.
 
 ## Writing the docs themselves

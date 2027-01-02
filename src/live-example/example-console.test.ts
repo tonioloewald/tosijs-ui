@@ -131,8 +131,7 @@ describe('createExampleConsole', () => {
 describe('withReplHook (1.16.4 review C1)', () => {
   test('goes after the directive prologue, on the same line', async () => {
     const { withReplHook } = await import('./execution.js')
-    const hooked = (code: string) =>
-      withReplHook({ code, extraContext: {} }, () => {}).code
+    const hooked = (code: string) => withReplHook(code, () => {}).code
     expect(hooked(`'use strict'\nx = 1`)).toMatch(
       /^'use strict';__tosiReplHook\(.*\);\nx = 1$/
     )

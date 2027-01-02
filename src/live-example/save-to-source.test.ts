@@ -95,8 +95,8 @@ describe('save-to-source', () => {
 
 const DIALECTS = `# dialects
 
-\`\`\`tjs
-const x == 1
+\`\`\`js
+const x = 1
 \`\`\`
 \`\`\`css
 .a { color: red }
@@ -116,21 +116,21 @@ const z = 3
 \`\`\`
 `
 
-describe('save-to-source dialects (tjs/ts)', () => {
-  test('tjs and ts count as source blocks for grouping/ordinals', () => {
+describe('save-to-source dialects (js/ts)', () => {
+  test('js and ts count as source blocks for grouping/ordinals', () => {
     const groups = groupExamples(DIALECTS, findFencedBlocks(DIALECTS))
-    // [tjs+css], [ts], [js] — typescript stays display-only and breaks the run
+    // [js+css], [ts], [js] — typescript stays display-only and breaks the run
     expect(groups.map((g) => g.map((b) => b.lang))).toEqual([
-      ['tjs', 'css'],
+      ['js', 'css'],
       ['ts'],
       ['js'],
     ])
   })
 
-  test('the source edit maps to the example’s tjs/ts block', () => {
-    const tjsOut = rewriteExampleBlocks(DIALECTS, 0, { js: 'const x == 999' })!
-    expect(tjsOut).toContain('const x == 999')
-    expect(tjsOut).toContain('.a { color: red }') // sibling css untouched
+  test('the source edit maps to the example’s js/ts block', () => {
+    const jsOut = rewriteExampleBlocks(DIALECTS, 0, { js: 'const x = 999' })!
+    expect(jsOut).toContain('const x = 999')
+    expect(jsOut).toContain('.a { color: red }') // sibling css untouched
 
     const tsOut = rewriteExampleBlocks(DIALECTS, 1, {
       js: 'const y: number = 22',

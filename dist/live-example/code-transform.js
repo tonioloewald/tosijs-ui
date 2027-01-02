@@ -1,3 +1,4 @@
+import { importUrl } from './import-url.js';
 import { withoutExports } from './without-exports.js';
 export const AsyncFunction = (async () => {
     /* placeholder */
@@ -193,10 +194,9 @@ function moduleFinder(contextKeys) {
     }));
     return (from) => from ? modules.find(({ is }) => is.test(from)) : undefined;
 }
-/** The import-resolver prefix, if the SW was registered on this page (runtime). */
-function resolverPrefix() {
-    return globalThis.__TOSI_IMPORT_RESOLVER?.prefix;
-}
+/** What `importResolver` is in the site's config, which its pages are given (absent: off). */
+const siteResolver = () => globalThis
+    .__TOSI_IMPORT_RESOLVER;
 /**
  * Fail with a sentence, not a destructuring error, when an example imports a module the site
  * listed in its context but never supplied (#210 item 4).
@@ -223,7 +223,7 @@ export function assertContextProvided(code, context) {
                 `that used to supply it. In the bundle entry, import the module and hand it to ` +
                 `the doc system — for tosijs-ui: \`import * as tosijsUi from 'tosijs-ui'\` then ` +
                 `\`globalThis.xinjsui = tosijsUi\` (or set <tosi-doc-system>'s \`context\`).`);
-        if (from === key || resolverPrefix())
+        if (from === key || siteResolver())
             continue;
         const missing = namesNeeded(readClause(clause) ?? {}, code).filter((name) => !(name in Object(context[key])));
         if (missing.length)
@@ -236,8 +236,8 @@ export function assertContextProvided(code, context) {
 }
 /**
  * `rewriteImports` for code that is about to RUN against a context: checks first that every
- * module it imports was actually supplied (`assertContextProvided`). Tests, inline tjs tests
- * and `executeCode` go through this. The example itself pairs the two calls by hand in
+ * module it imports was actually supplied (`assertContextProvided`). Tests, a dialect's
+ * inline tests and `executeCode` go through this. The example itself pairs the two calls by hand in
  * execution.ts, because a pre-compiled example skips the rewrite but still needs the check.
  * The REPL deliberately uses plain `rewriteImports`: a REPL line is not a module.
  */
@@ -255,23 +255,19 @@ export function rewriteContextImports(code, context) {
  *   import { q } from 'tosijs-ui/qr'     →  const { q } = tosijsui, if the page has it there
  *
  * `import { x } from 'tosijs'.elements` keeps its accessor. With the import resolver on, a module
- * that isn't the page's own becomes `await import('<prefix>module')`, which its service worker
- * answers (import-resolver-plan.md); without it, such an import is an error that says so. Each keeps
- * its number of lines, so an error's line is the one the author wrote.
+ * that isn't the page's own becomes `await import('<its address on a CDN>')` (import-url.ts); without
+ * it, such an import is an error that says so. Each keeps its number of lines, so an error's line is
+ * the one the author wrote.
  */
-export function rewriteImports(code, contextKeys, 
-// The import-resolver prefix (e.g. '/lib/'). When set — or when the SW is registered
-// on the page — non-context imports become dynamic imports the worker resolves.
-// Omitted + no SW → a non-context import is unsupported.
-importPrefix = resolverPrefix()) {
+export function rewriteImports(code, contextKeys, resolver = siteResolver()) {
     const moduleOf = moduleFinder(contextKeys);
     let out = '';
     let kept = 0;
     for (const { text, at, clause, from } of importsIn(code)) {
         const own = moduleOf(from);
-        const statement = rewriteImport(clause, from, own, importPrefix, code);
+        const statement = rewriteImport(clause, from, own, resolver, code);
         if (statement === null)
-            throw unsupportedImport(code, at, from, !!own, contextKeys, importPrefix);
+            throw unsupportedImport(code, at, from, !!own, contextKeys, resolver);
         const lines = '\n'.repeat(text.split('\n').length - 1);
         out +=
             code.slice(kept, at) +
@@ -281,7 +277,7 @@ importPrefix = resolverPrefix()) {
     return out + code.slice(kept);
 }
 /** One import, on one line; '' for one that only names types, null for one nothing can do. */
-function rewriteImport(clause, from, own, importPrefix, code) {
+function rewriteImport(clause, from, own, resolver, code) {
     if (from === undefined)
         return null;
     const binds = clause === undefined ? undefined : readClause(clause);
@@ -297,9 +293,9 @@ function rewriteImport(clause, from, own, importPrefix, code) {
         const { byDefault, namespace, named } = binds;
         const { key, name: page } = own;
         const names = from === key ? [] : namesNeeded(binds, code);
-        if (importPrefix && names.length) {
+        if (resolver && names.length) {
             // A site's own bundle may have only the root. The page knows, and not the build.
-            const quoted = `'${importPrefix}${from}'`;
+            const quoted = `'${importUrl(from, resolver)}'`;
             const source = `${JSON.stringify(names)}.every((n) => n in ${page}) ? ${page} : await import(${quoted})`;
             const wanted = [byDefault && `default: ${byDefault}`, named];
             return `const { ${wanted.filter(Boolean).join(', ')} } = ${source}`;
@@ -310,9 +306,9 @@ function rewriteImport(clause, from, own, importPrefix, code) {
             .map((target) => `${target} = ${page}`);
         return bound.length ? `const ${bound.join(', ')}` : '';
     }
-    if (!importPrefix)
+    if (!resolver)
         return null;
-    const url = /^(\.|\/|https?:)/.test(from) ? from : importPrefix + from;
+    const url = importUrl(from, resolver);
     // Quoted apart from the `import`, or the shipped code reads as importing `${url}` itself.
     const quoted = `'${url}'`;
     const module = `await import(${quoted})`;
@@ -339,14 +335,14 @@ import that was never the problem.
 The two causes are different and now say so: a specifier the context does not carry, vs
 a clause shape the rewriter does not handle.
 */
-function unsupportedImport(code, at, from, known, contextKeys, importPrefix) {
+function unsupportedImport(code, at, from, known, contextKeys, resolver) {
     const statement = code.slice(at).trimStart().split('\n')[0].trim();
-    const detail = known || (from !== undefined && importPrefix)
+    const detail = known || (from !== undefined && resolver)
         ? `\`${from}\` IS ${known ? 'in the example context' : 'one the import-resolver can fetch'}, ` +
             `so the import CLAUSE is what could not be rewritten — supported forms are ` +
             `\`{ named }\`, \`* as ns\`, \`default\`, and \`default, { named }\`.`
         : `${from ? `\`${from}\` is not` : 'that specifier is not'} in the example context (${contextKeys.join(', ')})` +
-            (importPrefix
+            (resolver
                 ? `, and the import-resolver did not rewrite it.`
                 : `. Enable importResolver to import other packages.`);
     return new UnsupportedImportError(`live example: unsupported import \`${statement}\` — ${detail}`, statement);
@@ -365,16 +361,6 @@ export async function executeCode(code, context, transform) {
     const func = new AsyncFunction(...contextKeys, transformedCode);
     await func(...contextValues);
 }
-// tjs-lang/browser is a SELF-CONTAINED transpiler bundle (acorn/tosijs-schema
-// inlined, zero bare imports), so it loads as a raw CDN file — no `+esm` rewrite
-// needed. Only `tjs` examples load it.
-//
-// PINNED TO MATCH THE DEV DEP, and the two live in different files — this constant and
-// package.json's exact `tjs-lang` entry. `code-transform.test.ts` asserts they agree, because
-// a CDN version that drifts from the installed one is invisible until it isn't: the tests run
-// against the local bundle and the published site runs against whatever this string says.
-// Flagged by tjs-lang in tosijs-ui#135, alongside noticing we had sat on a deprecated 0.13.4.
-export const TJS_VERSION = '0.14.15';
 /*
 The TypeScript compiler a `ts` example is compiled with in the browser. The build has compiled the
 one the author wrote (check-examples.ts), so this is for one a reader has edited, and for the
@@ -387,147 +373,17 @@ reliably serves typescript as a module: jsDelivr's `+esm` times out on its 10 MB
 */
 export const TYPESCRIPT_VERSION = '5.9.3';
 export const TYPESCRIPT_URL = `https://esm.sh/typescript@${TYPESCRIPT_VERSION}`;
-// Where to fetch a tjs-lang browser bundle from, in priority order:
-//  1. SAME-ORIGIN — the doc-site build copies the bundles next to the iife and
-//     sets `__TJS_LOCAL_BASE`, so the transpiler ships in lockstep with the page,
-//     works offline, and is immune to CDN propagation lag. Preferred when present.
-//  2. CDN chain (jsdelivr → unpkg → esm.sh) — for IIFE consumers who don't serve
-//     it same-origin. A freshly-published version 404s on one CDN until it caches
-//     it (minutes–hours) and any one can blip, so we try several. The module-cache
-//     service worker caches all three hosts.
-function bundleUrls(file) {
-    const localBase = globalThis
-        .__TJS_LOCAL_BASE;
-    return [
-        ...(typeof localBase === 'string' ? [`${localBase}${file}`] : []),
-        `https://cdn.jsdelivr.net/npm/tjs-lang@${TJS_VERSION}/dist/${file}`,
-        `https://unpkg.com/tjs-lang@${TJS_VERSION}/dist/${file}`,
-        `https://esm.sh/tjs-lang@${TJS_VERSION}/dist/${file}`,
-    ];
-}
-/** Try each URL in turn; return the first module that loads, else null. */
-async function importFirstAvailable(urls) {
-    for (const url of urls) {
-        try {
-            // variable specifier → bundlers leave it as a runtime import (external)
-            const m = await import(/* webpackIgnore: true */ /* @vite-ignore */ url);
-            if (m)
-                return m;
-        }
-        catch {
-            // try the next source
-        }
-    }
-    return null;
-}
-async function loadTjs() {
-    // Installed peer (ESM consumers / dev build) — static specifier so bundlers
-    // resolve it to the local package.
-    try {
-        const m = (await import('tjs-lang/browser'));
-        if (typeof m.tjs === 'function') {
-            noteStripExports(m.stripExports);
-            return m.tjs;
-        }
-    }
-    catch {
-        // not installed — try same-origin / CDN
-    }
-    const m = await importFirstAvailable(bundleUrls('tjs-browser.js'));
-    if (m && typeof m.tjs === 'function') {
-        noteStripExports(m.stripExports);
-        return m.tjs;
-    }
-    return null;
-}
-let loadedStripExports;
-function noteStripExports(candidate) {
-    if (typeof candidate === 'function')
-        loadedStripExports = candidate;
-}
-// A test's stand-in sits BESIDE what was loaded, never over it: tjs-lang loads once per
-// process, so a stand-in that replaced it could not be undone.
-let stripExportsOverride;
-const currentStripExports = () => stripExportsOverride === undefined
-    ? loadedStripExports
-    : (stripExportsOverride ?? undefined);
-/**
- * @internal For TESTS only: a function stands in for tjs-lang's `stripExports`, `null` acts
- * as a tjs-lang that has none, and `undefined` goes back to whatever was loaded.
- */
-export function setStripExportsForTests(stand) {
-    stripExportsOverride = stand;
-}
-let tjsDocsOnce;
-export function loadTjsDocs() {
-    return (tjsDocsOnce ??= (async () => {
-        const sources = [
-            () => import('tjs-lang/browser'),
-            () => importFirstAvailable(bundleUrls('tjs-browser.js')),
-        ];
-        for (const load of sources) {
-            try {
-                const m = await load();
-                if (m &&
-                    typeof m.generateDocsMarkdown === 'function' &&
-                    typeof m.tjs === 'function') {
-                    return (source) => {
-                        const { types } = m.tjs(source, {
-                            dialect: 'tjs',
-                            runTests: false,
-                        });
-                        // Nothing declared, nothing to document, so no Docs tab. The generator would
-                        // answer with a sentence saying so, and most examples declare no function.
-                        if (!types || Object.keys(types).length === 0)
-                            return '';
-                        return m.generateDocsMarkdown(source, types);
-                    };
-                }
-            }
-            catch {
-                // try the next source
-            }
-        }
-        return null;
-    })());
-}
-let testApiOnce;
-async function loadTjsTestApiImpl() {
-    const sources = [
-        () => import('tjs-lang/browser'),
-        () => importFirstAvailable(bundleUrls('tjs-browser.js')),
-    ];
-    for (const load of sources) {
-        try {
-            const m = (await load());
-            if (m &&
-                typeof m.extractTests === 'function' &&
-                typeof m.testUtils === 'string') {
-                return { extractTests: m.extractTests, testUtils: m.testUtils };
-            }
-        }
-        catch {
-            // try next source
-        }
-    }
-    return null;
-}
-/** Load the tjs inline-test API (memoized). null if tjs-lang is unavailable. */
-export function loadTjsTestApi() {
-    return (testApiOnce ??= loadTjsTestApiImpl());
-}
 let typeScriptOnce;
 /** @internal For TESTS: a compiler in place of the one from the CDN. */
 export function setTypeScriptForTests(stand) {
     typeScriptOnce = stand && Promise.resolve(stand);
 }
-const loadTypeScript = () => (typeScriptOnce ??= importFirstAvailable([TYPESCRIPT_URL]).then((m) => {
-    const ts = m?.transpileModule ? m : m?.default;
-    if (ts?.transpileModule)
-        return ts;
+const loadTypeScript = () => (typeScriptOnce ??= import(
+// a variable, so that a bundler leaves it to the browser
+/* webpackIgnore: true */ /* @vite-ignore */ TYPESCRIPT_URL).then((m) => (m.transpileModule ? m : m.default), (cause) => {
     // Not remembered: the next edit may find the network back.
     typeScriptOnce = undefined;
-    throw new Error(`TypeScript could not be loaded from ${TYPESCRIPT_URL}, so this example can't be compiled here.`);
+    throw new Error(`TypeScript could not be loaded from ${TYPESCRIPT_URL}, so this example can't be compiled here.`, { cause });
 }));
 /** TypeScript's own answer: the types go, and nothing else changes. */
 async function compileTypeScript(code) {
@@ -548,120 +404,10 @@ async function compileTypeScript(code) {
     const js = await withoutExports(outputText);
     return { code: js, prelude: '', body: js };
 }
-// Load tjs once per page, not once per example. refresh() runs on every render
-// (and renders fire repeatedly while tests run), so a per-call import + parse
-// would re-pay tjs's cost each time and make every preview swap visibly lag —
-// the engine load is memoized and transform output is cached by dialect+source.
-let tjsOnce;
 /**
- * Memoized transform output, keyed by dialect + full source text.
- *
- * BOUNDED, and it has to be. The key contains the whole source, so a *changed*
- * example is a new entry and the superseded one is never looked up again — the cache
- * only ever grows, one entry per version of every example ever transformed. On a page
- * you merely read, that is a handful of entries. But this module is also imported by
- * the doc-site BUILD (check-examples), and — more to the point — the doc system is an
- * *authoring* system: in an edit-in-place session, every keystroke-to-save produces a
- * fresh source string, so an unbounded map grows for as long as the page is open,
- * holding both the source and its transpiled output forever.
- *
- * A plain insertion-ordered eviction is enough here: re-transforming a cold example
- * costs a few ms, and the working set is "the examples on this page".
+ * What turns a built-in dialect's source into JavaScript: `js` is it already, and `ts` has its
+ * types taken off by TypeScript, which is loaded when the first one is compiled.
  */
-const RESULT_CACHE_MAX = 256;
-/**
- * What an example keeps of a tjs-lang transpile, with `export` removed when tjs-lang can
- * do that (see `noteStripExports`).
- *
- * Keeps tjs-lang's `testRunner` beside the code when it returns one (#210 item 1). It is one
- * property read on a transpile that already happened, and it is the only runner built from
- * the test bodies as tjs-lang REWROTE them; `extractTests` builds its own from raw text.
- * Keeps `prelude` and `body` when it returns both (#216), for the console.
- */
-export function shapeTjsOutput(out, 
-// `null` is "this tjs-lang cannot"; leaving it out asks the loaded one.
-stripExports = currentStripExports()) {
-    // Parse only what could hold one: most examples have no `export` at all.
-    const strip = (code) => stripExports && /\bexport\b/.test(code) ? stripExports(code) : code;
-    const result = { code: strip(out.code) };
-    if (typeof out.testRunner === 'string')
-        result.testRunner = out.testRunner;
-    if (typeof out.prelude === 'string' && typeof out.body === 'string') {
-        result.prelude = out.prelude;
-        result.body = strip(out.body);
-    }
-    return result;
-}
-const resultCache = new Map();
-const cacheResult = (key, result) => {
-    if (resultCache.size >= RESULT_CACHE_MAX) {
-        // Map preserves insertion order, so the first key is the oldest.
-        const oldest = resultCache.keys().next().value;
-        if (oldest !== undefined)
-            resultCache.delete(oldest);
-    }
-    resultCache.set(key, result);
-};
-let warnedNoTjs = false;
-/**
- * Load a live-example transform for a given source dialect.
- *
- * - `js`  → as it is.
- * - `ts`  → TypeScript, which takes the types off. Loaded lazily, only here.
- * - `tjs` → `tjs(code, { dialect: 'tjs' })` of tjs-lang, the full tjs lowering (structural
- *           `==`, type guards, runtime instrumentation).
- *
- * The dialect is baked into the returned closure, so callers just pass code.
- *
- * Degraded mode: if tjs-lang can't be loaded, a `tjs` example runs as the JavaScript it may be.
- */
-/**
- * Is a REAL transform available for this dialect, or would `loadTransform` degrade?
- *
- * `loadTransform` falls back to identity when tjs-lang cannot be resolved, which is right at
- * RUNTIME — an example that will not transpile should still render as something. It is wrong
- * for a build-time CHECK: identity means the block is then parsed as raw JavaScript, so valid
- * TJS produces a confident syntax error attributed to the author's document.
- *
- * That is what happened (tosijs-ui#154): ~30 "errors" in correct TJS, each advising the
- * author to fix code that was already right, with the one line explaining the degradation
- * printed far away. Callers that DIAGNOSE must ask this first and skip what they cannot
- * actually check.
- */
-export async function transformAvailable(dialect) {
-    // The build compiles `ts` with Bun, which is there.
-    if (dialect !== 'tjs')
-        return true;
-    return Boolean(await (tjsOnce ??= loadTjs()));
-}
 export async function loadTransform(dialect = 'js') {
-    // `js` needs no transpiler. tjs's `js` dialect leaves vanilla JS untouched, and
-    // the build check guarantees js/`test` blocks ARE vanilla JS (a TS-typed one
-    // fails `new AsyncFunction` at build). So identity is behaviorally exact — and it
-    // keeps the tjs bundle off the first-paint path for the common all-`js`-examples
-    // page. `tjs`/`ts` still load it. See self-contained-examples-plan.md.
-    if (dialect === 'js')
-        return (code) => ({ code });
-    const remembered = (transform) => async (code, options) => {
-        const key = `${dialect}\0${code}`;
-        const known = resultCache.get(key);
-        if (known)
-            return known;
-        const result = await transform(code, options);
-        cacheResult(key, result);
-        return result;
-    };
-    if (dialect === 'ts')
-        return remembered(compileTypeScript);
-    const tjs = await (tjsOnce ??= loadTjs());
-    if (!tjs && !warnedNoTjs) {
-        warnedNoTjs = true;
-        console.warn('tjs-lang not available — `tjs` examples run as raw JavaScript. ' +
-            'Install with: npm install tjs-lang');
-    }
-    // runTests:false — examples must not run tjs inline tests at transpile time
-    // (the default throws on failure, which would break the example render).
-    return remembered((code) => tjs
-        ? shapeTjsOutput(tjs(code, { dialect: 'tjs', runTests: false }))
-        : { code });
+    return dialect === 'ts' ? compileTypeScript : (code) => ({ code });
 }

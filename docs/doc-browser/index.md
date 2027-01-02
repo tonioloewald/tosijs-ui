@@ -51,7 +51,7 @@ document.body.append(browser)
 
 ### 3. Add live examples to your docs
 
-Consecutive `html`, `css`, `js` (or `ts`, `tjs`) and `test` code fences become one live,
+Consecutive `html`, `css`, `js` (or `ts`) and `test` code fences become one live,
 editable example. `context` supplies the modules those examples import:
 
     /*#

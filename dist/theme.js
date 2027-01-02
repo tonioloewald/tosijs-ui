@@ -351,13 +351,14 @@ export function createTheme(colors) {
     };
 }
 /**
- * Creates a dark theme by inverting luminance of all color values
+ * Creates a dark theme by inverting luminance of all color values. It asks the browser for its own
+ * dark parts too (`color-scheme`): scrollbars, and controls that nothing styles.
  */
 export function createDarkTheme(colors) {
     const lightTheme = createTheme(colors);
     const rootStyles = lightTheme[':root'];
     return {
-        ':root': invertLuminance(rootStyles),
+        ':root': { colorScheme: 'dark', ...invertLuminance(rootStyles) },
     };
 }
 /**

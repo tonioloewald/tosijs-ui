@@ -57,20 +57,6 @@ export async function browserTestScript(folders: string[]): Promise<string> {
         {
           name: 'inline-tests',
           setup(build: PluginBuilder) {
-            /*
-            What `expect` comes from can load it for a live example, and few projects have it (1.22.0
-            review, M2). Where one has, its own code may import it, so only what isn't there is left.
-            */
-            build.onResolve(
-              { filter: /^tjs-lang\// },
-              ({ path: wanted, importer }) => {
-                try {
-                  Bun.resolveSync(wanted, importer)
-                } catch {
-                  return { path: wanted, external: true }
-                }
-              }
-            )
             build.onLoad(
               { filter: new RegExp(`^(?:${paths.join('|')})$`) },
               ({ path: file }) => ({

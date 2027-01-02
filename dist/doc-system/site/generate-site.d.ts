@@ -110,10 +110,10 @@ export interface GenerateSiteConfig {
      */
     hydrateUrl?: string;
     /**
-     * Build-time transpiled JS for `tjs` examples, per doc filename (each keyed by
+     * Build-time transpiled JS for `ts` examples, per doc filename (each keyed by
      * source text). The renderer embeds a doc's bakes as hidden
      * `<script type="application/tosi-transpiled">` siblings (pre-rendered page runs
-     * without the tjs transpiler), and they're attached to each Doc in the emitted
+     * without a compiler), and they're attached to each Doc in the emitted
      * docs.json so client-side SPA navigation gets them too. See
      * self-contained-examples-plan.md.
      */

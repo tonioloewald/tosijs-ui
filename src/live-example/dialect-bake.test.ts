@@ -6,22 +6,22 @@ afterEach(() => {
   resetBuiltInDialectsForTests()
 })
 
-/*
-1.16.1 review B2: the build-time bake is made by the PINNED transpiler, so a site that replaced
-`tjs` got its override in dev (tests on: no bake) and the pinned output in production (tests
-off: bake). The bake must only run for a built-in dialect.
-*/
-async function run(): Promise<string> {
+/** What a `ts` example that the build compiled (the bake) shows, with `more` done to it. */
+async function shown(
+  more: (example: any) => void | Promise<void> = () => {},
+  tests = false
+): Promise<string> {
   const previous = testManager.enabled.value
-  testManager.enabled.value = false // the deployed reader: this is when the bake is used
+  testManager.enabled.value = tests
   try {
     const example: any = liveExample()
     document.body.append(example)
     await example.whenHydrated
-    example.dialect = 'tjs'
+    example.dialect = 'ts'
     example.js = 'source'
     example.compiledJs = `preview.textContent = 'baked'`
     example.compiledJsSource = 'source'
+    await more(example)
     await example.refresh()
     const text = example.querySelector('.preview')?.textContent ?? ''
     example.remove()
@@ -31,13 +31,39 @@ async function run(): Promise<string> {
   }
 }
 
-test('the built-in tjs runs its bake when tests are off', async () => {
-  expect(await run()).toBe('baked')
+test('ts runs what the build compiled, with tests off and on', async () => {
+  expect(await shown()).toBe('baked')
+  expect(await shown(undefined, true)).toBe('baked')
 })
 
-test('a replaced tjs runs the override, not the pinned bake', async () => {
-  registerDialect('tjs', {
+/*
+1.16.1 review B2: the bake is made by the build's compiler, so a site that replaced a built-in got
+its own in dev and the build's in production. The bake is only for the built-in.
+*/
+test('a replaced ts runs the override, not the bake', async () => {
+  registerDialect('ts', {
     transform: () => ({ code: `preview.textContent = 'override'` }),
   })
-  expect(await run()).toBe('override')
+  expect(await shown()).toBe('override')
+})
+
+test('an edit that will not compile is not kept as what to run (1.23)', async () => {
+  let works = false
+  registerDialect('ts', {
+    transform: () => {
+      if (!works) throw new Error('no such syntax')
+      return { code: `preview.textContent = 'compiled'` }
+    },
+  })
+  const text = await shown(async (example) => {
+    example.js = 'edited'
+    await example.refresh()
+    expect(example.querySelector('.preview-error')?.textContent).toContain(
+      'no such syntax'
+    )
+    expect(example.compiledJs).toBe(`preview.textContent = 'baked'`)
+    // The compiler couldn't be fetched, say, and now it can.
+    works = true
+  })
+  expect(text).toBe('compiled')
 })

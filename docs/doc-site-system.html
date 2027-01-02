@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="doc-system.css?v=9a4190d2d72b" data-tosi-doc-system />
+  <link rel="stylesheet" href="doc-system.css?v=13d04f2824f3" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>Doc-Site System — tosijs-ui</title>
   <meta name="description" content="How tosijs-ui&#39;s static, pre-rendered, hydrating documentation-site system works — and how to adopt it (tosijs-ui/site) in your own project." />
@@ -43,13 +43,13 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://ui.tosijs.net/og/index.webp" />
   <meta name="twitter:image:alt" content="Doc-Site System — tosijs-ui" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Doc-Site System","description":"How tosijs-ui's static, pre-rendered, hydrating documentation-site system works — and how to adopt it (tosijs-ui/site) in your own project.","url":"https://ui.tosijs.net/doc-site-system/","inLanguage":"en","image":"https://ui.tosijs.net/og/index.webp","dateModified":"2027-01-02T04:34:25+02:00","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Doc-Site System","description":"How tosijs-ui's static, pre-rendered, hydrating documentation-site system works — and how to adopt it (tosijs-ui/site) in your own project.","url":"https://ui.tosijs.net/doc-site-system/","inLanguage":"en","image":"https://ui.tosijs.net/og/index.webp","dateModified":"2027-01-02T11:34:14.253Z","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Documentation System","item":"https://ui.tosijs.net/documentation-system/"},{"@type":"ListItem","position":2,"name":"Doc-Site System","item":"https://ui.tosijs.net/doc-site-system/"}]}</script>
   <link rel="icon" href="favicon.svg" />
-<script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
+<script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TOSI_IMPORT_RESOLVER={}</script>
 </head>
 <body>
-  <tosi-doc-system docs="docs.json?v=ddf77f732651" site-root="./" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
+  <tosi-doc-system docs="docs.json?v=98e362ee132c" site-root="./" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="localized-strings.txt">
   <article class="doc-content" data-doc="doc-site-system.md">
 <!--{"order":30,"title":"Doc-Site System","description":"How tosijs-ui's static, pre-rendered, hydrating documentation-site system works — and how to adopt it (tosijs-ui/site) in your own project.","parent":"Documentation System"}-->
 
@@ -165,8 +165,7 @@ build or the dev server reports when missing (<code>chokidar</code> is what the 
 renders markdown. If one
 is absent the build fails mid-run with a <code>Cannot find package …</code> from inside
 <code>node_modules/tosijs-ui/dist/…</code> — that means a build-time peer isn&#39;t installed.</p>
-<p>Examples in <code>js</code> and <code>ts</code> need nothing more. Add <code>tjs-lang</code> if you have <code>tjs</code> ones, or use the
-<a href="#bundle">import resolver</a>.</p>
+<p>Examples in <code>js</code> and <code>ts</code> need nothing more.</p>
 <p><strong>5. dev-server TLS (once).</strong> <code>devServer</code> serves over HTTPS and looks for
 <code>tls/key.pem</code> + <code>tls/certificate.pem</code>; if they&#39;re missing it tells you to run:</p>
 <pre><code class="language-bash" data-highlighted>bunx tosijs-dev-certs
@@ -602,7 +601,7 @@ something you review before it becomes authored text. Return nothing to leave an
 <tr>
 <td><code>liveExamples</code></td>
 <td><code>&#39;auto&#39;</code></td>
-<td><code>&#39;auto&#39;</code> — the six executable fence languages run; <code>&#39;opt-in&#39;</code> — nothing runs unless the fence asks with <code>:inline</code>/<code>:iframe</code>/<code>:ide</code>; <code>&#39;no-code&#39;</code> — only <code>html</code> and <code>css</code> run, for a host with a strict CSP. See &quot;Marking a fence display-only&quot; and &quot;No-code examples&quot;. Any other value fails the build</td>
+<td><code>&#39;auto&#39;</code> — the five executable fence languages run; <code>&#39;opt-in&#39;</code> — nothing runs unless the fence asks with <code>:inline</code>/<code>:iframe</code>/<code>:ide</code>; <code>&#39;no-code&#39;</code> — only <code>html</code> and <code>css</code> run, for a host with a strict CSP. See &quot;Marking a fence display-only&quot; and &quot;No-code examples&quot;. Any other value fails the build</td>
 </tr>
 <tr>
 <td><code>exampleModules</code></td>
@@ -622,12 +621,12 @@ something you review before it becomes authored text. Return nothing to leave an
 <tr>
 <td><code>dialects</code></td>
 <td>—</td>
-<td>the live-example dialects your bundle registers with <code>registerDialect</code> (<code>[&#39;ajs&#39;]</code>, or a built-in you replace such as <code>[&#39;tjs&#39;]</code>). Declared, the build treats them as live examples too (the static highlighter leaves them alone, and a replaced built-in is not checked or pre-transpiled), and the page reports a declared dialect nobody registered</td>
+<td>the live-example dialects your bundle registers with <code>registerDialect</code> (<code>[&#39;ajs&#39;]</code>, or a built-in you replace such as <code>[&#39;ts&#39;]</code>). Declared, the build treats them as live examples too (the static highlighter leaves them alone, and a replaced built-in is not checked or compiled), and the page reports a declared dialect nobody registered</td>
 </tr>
 <tr>
 <td><code>importResolver</code></td>
 <td><code>false</code></td>
-<td>experimental: a service worker that lets live examples import npm packages by bare specifier, resolved and cached under a prefix (<code>true</code> uses <code>prefix: &#39;/lib/&#39;</code>, or pass an object). See <code>import-resolver-plan.md</code></td>
+<td>a live example may import any npm package, which the browser fetches from a CDN: jsDelivr, and esm.sh for React. Or <code>{ defaultCdn: &#39;esmsh&#39;, esmShPackages: [&#39;react&#39;, &#39;react-dom&#39;] }</code>. See the live-example page, &quot;Importing an npm package&quot;</td>
 </tr>
 <tr>
 <td><code>exampleView</code></td>
@@ -669,7 +668,7 @@ it at each release, so the change reads release over release rather than since w
 <td>transpile every executable example at build time, and check its names and types; <code>{ contextKeys: [...] }</code> extends the resolvable imports, <code>{ types: false }</code> leaves the names and types out</td>
 </tr>
 </tbody></table></div>
-<p>Every <code>```js</code> / <code>```ts</code> / <code>```tjs</code> / <code>```test</code> block is compiled during the build, on
+<p>Every <code>```js</code> / <code>```ts</code> / <code>```test</code> block is compiled during the build, on
 every page, so a syntax error or a bad import is caught once rather than when a reader opens
 that page. Illustrative code mistakenly fenced as executable is the commonest catch.</p>
 <p><strong>An unresolvable import warns; it does not fail the build.</strong> The block is demoted to
@@ -2472,11 +2471,6 @@ pre-rendered markup. Deliberate only for a headless embedding.</p>
 <li><p><strong>The corpus has executable fences but <code>bundleEntry</code> does not register <code>&lt;tosi-example&gt;</code>.</strong>
 The code blocks would render as plain text.</p>
 </li>
-<li><p><strong>The corpus has live <code>tjs</code> examples but <code>tjs-lang/browser</code> cannot be resolved.</strong>
-No same-origin copy is written to <code>/tjs/</code>, so those examples load tjs-lang from a CDN at
-the version tosijs-ui pins, not the one your project has installed. Without <code>strict</code> this
-now prints a warning; before 1.16.7 it was silent.</p>
-</li>
 <li><p><strong>The packages the editor is built from resolve two copies of <code>@codemirror/state</code> or
 <code>@codemirror/view</code></strong>, on a site with a <code>bundleEntry</code>. CodeMirror recognises extensions by
 identity, so every <code>&lt;tosi-code&gt;</code> in that bundle renders blank (&quot;Unrecognized extension
@@ -2655,7 +2649,7 @@ so crawlers see canonical URLs at the real path; a stale <code>basePath</code> d
 </code></pre>
 <p>Four things are written with <code>basePath</code>, and need it to be right: the metadata above, a
 header <code>logo</code> that is a relative path, <code>404.html</code> (a host serves it at any depth), and the
-bundles and modules that live examples load (<code>/tjs/</code>, <code>/_examples/</code>). The dev server answers
+bundles and modules that live examples load (<code>/_examples/</code>). The dev server answers
 under <code>basePath</code> as well as at <code>/</code>, so all of them work there.</p>
 <h2 id="doc-format">Doc format</h2>
 <ul>
@@ -2718,8 +2712,8 @@ warns about a wikilink that reaches no doc page, naming the file and the target 
 under <code>strict</code>).</li>
 </ul>
 <h3 id="which-fence-languages-execute">Which fence languages EXECUTE</h3>
-<p><strong>Six languages run. Everything else is display-only.</strong> This catches people out because two
-of the six do not look like code you are asking to be <em>run</em> (#146):</p>
+<p><strong>Five languages run. Everything else is display-only.</strong> This catches people out because two
+of the five do not look like code you are asking to be <em>run</em> (#146):</p>
 <div class="table-scroll"><table>
 <thead>
 <tr>
@@ -2728,8 +2722,8 @@ of the six do not look like code you are asking to be <em>run</em> (#146):</p>
 </tr>
 </thead>
 <tbody><tr>
-<td><code>js</code> <code>ts</code> <code>tjs</code></td>
-<td>executed as the example&#39;s script (the build compiles <code>ts</code> and <code>tjs</code>)</td>
+<td><code>js</code> <code>ts</code></td>
+<td>executed as the example&#39;s script (the build compiles <code>ts</code>)</td>
 </tr>
 <tr>
 <td><code>html</code></td>
@@ -2754,11 +2748,11 @@ of the six do not look like code you are asking to be <em>run</em> (#146):</p>
 </tbody></table></div>
 <p>A site can add languages to the first row with <code>registerDialect</code> from <code>tosijs-ui/live-example</code>
 (called in your <code>bundleEntry</code>, before the doc system starts), and any fence can pass JSON
-options to its dialect: <code>```tjs {&quot;runTests&quot;: &quot;report&quot;}</code>. See the live-example page,
+options to its dialect: <code>```ajs {&quot;fuel&quot;: 1000}</code>. See the live-example page,
 &quot;Adding a dialect&quot;. <strong>List them in the site config too</strong>, <code>dialects: [&#39;ajs&#39;]</code> (and any
-built-in you replace, <code>dialects: [&#39;ajs&#39;, &#39;tjs&#39;]</code>): the build can&#39;t see your page&#39;s
+built-in you replace, <code>dialects: [&#39;ajs&#39;, &#39;ts&#39;]</code>): the build can&#39;t see your page&#39;s
 registrations, so this keeps the build-time highlighter off those fences, stops the build
-checking and pre-transpiling a built-in you&#39;ve replaced, and lets the page report a declared
+checking and compiling a built-in you&#39;ve replaced, and lets the page report a declared
 dialect that nothing registered. Declared names stay registered for the life of the build process,
 so after removing one from a running dev server&#39;s config, restart the server.</p>
 <p>The two in bold turn ordinary API documentation into live bugs, and neither fails the build:</p>
@@ -2792,7 +2786,7 @@ nothing has been removed; they are simply no longer the price of not running som
 <span class="token punctuation">}</span><span class="token punctuation">)</span>
 </code></pre>
 <p>Under <code>&#39;opt-in&#39;</code> a fence has to ask, with <code>:inline</code>, <code>:iframe</code> or <code>:ide</code>. The default is
-<code>&#39;auto&#39;</code>, where the six languages above run and <code>:static</code> opts an individual fence out.</p>
+<code>&#39;auto&#39;</code>, where the five languages above run and <code>:static</code> opts an individual fence out.</p>
 <p><strong>If you build an ePub, set this deliberately.</strong> The book&#39;s &quot;▶ Run this example live&quot; links
 point at anchors on the web page, so the two only agree if they were built under the same
 policy.</p>
@@ -2805,7 +2799,7 @@ exactly what it forbids. <code>&#39;no-code&#39;</code> is the mode for that hos
 <span class="token punctuation">}</span><span class="token punctuation">)</span>
 </code></pre>
 <ul>
-<li>Only <code>html</code> and <code>css</code> fences run. <code>js</code>, <code>ts</code>, <code>tjs</code>, a registered dialect and <code>test</code> are
+<li>Only <code>html</code> and <code>css</code> fences run. <code>js</code>, <code>ts</code>, a registered dialect and <code>test</code> are
 highlighted as code, whatever their <code>:mode</code>, so the doc-test runner has nothing to run either.</li>
 <li>Nothing on a no-code example&#39;s path constructs a <code>Function</code> or calls <code>eval</code>: not the
 preview, not an edit, not a chat reply. There is no Console tab, since its REPL evaluates.</li>
@@ -2839,7 +2833,7 @@ are functions, so they cannot live in the site config:</p>
 and its preview hydrated after its script runs. A host that serves its own app&#39;s data to
 examples binds it in <code>hydrate</code>; nothing the example&#39;s author writes needs to run.</p>
 <h4 id="script-examples-under-a-strict-csp-examplemodules-true">Script examples under a strict CSP: <code>exampleModules: true</code></h4>
-<p>A site that keeps its <code>js</code>/<code>ts</code>/<code>tjs</code> examples can still run them under <code>script-src &#39;self&#39;</code>:</p>
+<p>A site that keeps its <code>js</code>/<code>ts</code> examples can still run them under <code>script-src &#39;self&#39;</code>:</p>
 <pre><code class="language-typescript" data-highlighted><span class="token keyword">export</span> <span class="token keyword">default</span> <span class="token function">defineSiteConfig</span><span class="token punctuation">(</span><span class="token punctuation">{</span>
   exampleModules<span class="token operator">:</span> <span class="token boolean">true</span><span class="token punctuation">,</span>
 <span class="token punctuation">}</span><span class="token punctuation">)</span>
@@ -2879,7 +2873,7 @@ the demo it was written against. The tests still run; they just no longer run ag
 example&#39;s DOM. A detached <code>```test</code> block renders its <strong>results</strong> rather than an empty
 editor, so a test-only example looks like what it is instead of looking broken — but it is
 still not testing the demo you wrote it for.</p>
-<p>One executable script block per example: <code>js</code>, <code>ts</code> and <code>tjs</code> are the same slot, so
+<p>One executable script block per example: <code>js</code> and <code>ts</code> are the same slot, so
 consecutive ones discard all but the last (#139).</p>
 <h2 id="syntax-highlighting">Syntax highlighting</h2>
 <p>Static code blocks are highlighted <strong>at build time</strong>, so the tokens are in the pre-rendered
@@ -3139,6 +3133,6 @@ exports.</p>
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="hydrate-gtr4gx31.js"></script>
+  <script type="module" src="hydrate-wc7779th.js"></script>
 </body>
 </html>

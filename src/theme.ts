@@ -402,14 +402,15 @@ export function createTheme(colors: ThemeColors): XinStyleSheet {
 }
 
 /**
- * Creates a dark theme by inverting luminance of all color values
+ * Creates a dark theme by inverting luminance of all color values. It asks the browser for its own
+ * dark parts too (`color-scheme`): scrollbars, and controls that nothing styles.
  */
 export function createDarkTheme(colors: ThemeColors): XinStyleSheet {
   const lightTheme = createTheme(colors)
   const rootStyles = lightTheme[':root'] as XinStyleRule
 
   return {
-    ':root': invertLuminance(rootStyles),
+    ':root': { colorScheme: 'dark', ...invertLuminance(rootStyles) },
   }
 }
 

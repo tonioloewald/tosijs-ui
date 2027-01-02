@@ -1,7 +1,6 @@
 import { ElementCreator, PartsMap } from 'tosijs';
 import type { Extension } from '@codemirror/state';
-import type { CmHandle, TjsAutocompleteConfig } from './code-editor-cm.js';
-export type { TjsAutocompleteConfig } from './code-editor-cm.js';
+import type { CmHandle } from './code-editor-cm.js';
 interface CodeEditorParts extends PartsMap {
     host: HTMLDivElement;
     diffHost: HTMLDivElement;
@@ -29,18 +28,6 @@ export declare class CodeEditor extends CodeEditor_base<CodeEditorParts> {
     private _loadGeneration;
     private _appliedMode;
     private _appliedDisabled;
-    private _tjsAutocomplete;
-    /**
-     * Runtime-introspection hooks for tjs autocomplete (`getLiveBindings` /
-     * `getMembers`) — lets completion suggest the REAL members of live values (e.g.
-     * a tosijs proxy or a DOM element) that static analysis can't see. Only used in
-     * tjs mode; setting it re-applies the tjs extension so it takes effect live.
-     *
-     * @deprecated Goes with the built-in `tjs` mode in 1.23. A mode of your own closes over what its
-     * completion needs (`registerEditorMode`).
-     */
-    get tjsAutocomplete(): TjsAutocompleteConfig | null;
-    set tjsAutocomplete(config: TjsAutocompleteConfig | null | undefined);
     get value(): string;
     set value(text: string);
     private _original;
@@ -115,11 +102,8 @@ export declare class CodeEditor extends CodeEditor_base<CodeEditorParts> {
     disconnectedCallback(): void;
     /** What the text is highlighted as before the mode's own extension is there. */
     private get highlightMode();
-    private isTjsMode;
     private applyModeExtension;
-    /** True once tjs-lang's CM language+autocomplete is actually live (test seam). */
-    get tjsExtensionApplied(): boolean;
-    private _extensionMode;
     render(): void;
 }
 export declare const codeEditor: ElementCreator<CodeEditor>;
+export {};

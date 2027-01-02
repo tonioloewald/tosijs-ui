@@ -2,12 +2,12 @@ From https://ui.tosijs.net/doc-site-system/#which-fence-languages-execute
 
 ### Which fence languages EXECUTE
 
-**Six languages run. Everything else is display-only.** This catches people out because two
-of the six do not look like code you are asking to be *run* (#146):
+**Five languages run. Everything else is display-only.** This catches people out because two
+of the five do not look like code you are asking to be *run* (#146):
 
 | fence | what happens |
 |---|---|
-| `js` `ts` `tjs` | executed as the example's script (the build compiles `ts` and `tjs`) |
+| `js` `ts` | executed as the example's script (the build compiles `ts`) |
 | `html` | **rendered as the example's markup** |
 | `css` | **injected as a `<style>` on the page** |
 | `test` | executed as assertions, in its own scope |
@@ -16,11 +16,11 @@ of the six do not look like code you are asking to be *run* (#146):
 
 A site can add languages to the first row with `registerDialect` from `tosijs-ui/live-example`
 (called in your `bundleEntry`, before the doc system starts), and any fence can pass JSON
-options to its dialect: `` ```tjs {"runTests": "report"} ``. See the live-example page,
+options to its dialect: `` ```ajs {"fuel": 1000} ``. See the live-example page,
 "Adding a dialect". **List them in the site config too**, `dialects: ['ajs']` (and any
-built-in you replace, `dialects: ['ajs', 'tjs']`): the build can't see your page's
+built-in you replace, `dialects: ['ajs', 'ts']`): the build can't see your page's
 registrations, so this keeps the build-time highlighter off those fences, stops the build
-checking and pre-transpiling a built-in you've replaced, and lets the page report a declared
+checking and compiling a built-in you've replaced, and lets the page report a declared
 dialect that nothing registered. Declared names stay registered for the life of the build process,
 so after removing one from a running dev server's config, restart the server.
 
@@ -63,7 +63,7 @@ export default defineSiteConfig({
 ```
 
 Under `'opt-in'` a fence has to ask, with `:inline`, `:iframe` or `:ide`. The default is
-`'auto'`, where the six languages above run and `:static` opts an individual fence out.
+`'auto'`, where the five languages above run and `:static` opts an individual fence out.
 
 **If you build an ePub, set this deliberately.** The book's "▶ Run this example live" links
 point at anchors on the web page, so the two only agree if they were built under the same
@@ -81,7 +81,7 @@ export default defineSiteConfig({
 })
 ```
 
-- Only `html` and `css` fences run. `js`, `ts`, `tjs`, a registered dialect and `test` are
+- Only `html` and `css` fences run. `js`, `ts`, a registered dialect and `test` are
   highlighted as code, whatever their `:mode`, so the doc-test runner has nothing to run either.
 - Nothing on a no-code example's path constructs a `Function` or calls `eval`: not the
   preview, not an edit, not a chat reply. There is no Console tab, since its REPL evaluates.
@@ -120,7 +120,7 @@ examples binds it in `hydrate`; nothing the example's author writes needs to run
 
 #### Script examples under a strict CSP: `exampleModules: true`
 
-A site that keeps its `js`/`ts`/`tjs` examples can still run them under `script-src 'self'`:
+A site that keeps its `js`/`ts` examples can still run them under `script-src 'self'`:
 
 ```typescript
 export default defineSiteConfig({

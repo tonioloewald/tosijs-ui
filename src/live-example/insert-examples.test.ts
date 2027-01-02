@@ -30,21 +30,21 @@ function run(inner: string) {
 }
 
 const TRANSPILED =
-  '<script type="application/tosi-transpiled" data-dialect="tjs">"x"</script>'
+  '<script type="application/tosi-transpiled" data-dialect="ts">"x"</script>'
 
 describe('insertExamples grouping across the baked <script>', () => {
-  test('a tjs+test pair groups into ONE example when a transpiled script sits between them', () => {
-    const created = run(pre('tjs', 'SRC') + TRANSPILED + pre('test', 'TST'))
+  test('a ts+test pair groups into ONE example when a transpiled script sits between them', () => {
+    const created = run(pre('ts', 'SRC') + TRANSPILED + pre('test', 'TST'))
     expect(created).toHaveLength(1)
     expect(created[0].js).toBe('SRC')
-    expect(created[0].dialect).toBe('tjs')
+    expect(created[0].dialect).toBe('ts')
     expect(created[0].test).toBe('TST')
     // The baked <script> (JSON "x") is read onto the example as compiledJs.
     expect(created[0].compiledJs).toBe('x')
   })
 
   test('same pair groups identically with no script present (behavior unchanged)', () => {
-    const created = run(pre('tjs', 'SRC') + pre('test', 'TST'))
+    const created = run(pre('ts', 'SRC') + pre('test', 'TST'))
     expect(created).toHaveLength(1)
     expect(created[0].js).toBe('SRC')
     expect(created[0].test).toBe('TST')
@@ -54,12 +54,10 @@ describe('insertExamples grouping across the baked <script>', () => {
 
   test('the skip is narrow: a plain <script> or prose between blocks still SPLITS them', () => {
     const withPlainScript = run(
-      pre('tjs', 'SRC') + '<script>void 0</script>' + pre('test', 'TST')
+      pre('ts', 'SRC') + '<script>void 0</script>' + pre('test', 'TST')
     )
     expect(withPlainScript).toHaveLength(2)
-    const withProse = run(
-      pre('tjs', 'SRC') + '<p>note</p>' + pre('test', 'TST')
-    )
+    const withProse = run(pre('ts', 'SRC') + '<p>note</p>' + pre('test', 'TST'))
     expect(withProse).toHaveLength(2)
   })
 })
@@ -94,7 +92,7 @@ describe('insertExamples fenced execution mode (:mode)', () => {
 })
 
 /*
-#139: `js`/`tjs`/`ts` all write the same single-valued slot, so a second executable fence
+#139: `js`, `ts` and registered dialects all write the same single-valued slot, so a second executable fence
 silently overwrote the first — the earlier block vanished from the page, the example ran as the
 later dialect, and nothing said so.
 
@@ -125,7 +123,7 @@ describe('executable fence collisions (#139)', () => {
   }
 
   test('two executable blocks warn, naming the file and what was kept', () => {
-    const out = warn(pre('tjs', 'TJS') + pre('ts', 'TS'))
+    const out = warn(pre('js', 'JS') + pre('ts', 'TS'))
     expect(out).toContain('probe.md')
     expect(out).toContain('2 executable blocks')
     expect(out).toContain('Keeping: ts')

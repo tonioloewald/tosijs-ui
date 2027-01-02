@@ -52,7 +52,7 @@ document.body.append(browser)
 
 ### 3. Add live examples to your docs
 
-Consecutive `html`, `css`, `js` (or `ts`, `tjs`) and `test` code fences become one live,
+Consecutive `html`, `css`, `js` (or `ts`) and `test` code fences become one live,
 editable example. `context` supplies the modules those examples import:
 
     /*#
@@ -1406,7 +1406,7 @@ export function createDocBrowser(options) {
             source `insertExamples` consults.
       
             This defaulted to `'auto'`, and the new `isLiveFence` filter in `highlightBlocks` then
-            skipped all six executable languages on an `opt-in` site. Such a page hard-loads
+            skipped all the executable languages on an `opt-in` site. Such a page hard-loads
             highlighted (the build passes `config.liveExamples` correctly) and lost every token the
             moment a reader navigated in-page: B1's exact symptom — 531 tokens down to 23 — brought
             back for the prose/book audience the opt-in setting exists for. Uncaught because this
@@ -1444,9 +1444,9 @@ export function createDocBrowser(options) {
             // leave the pre-rendered HTML untouched
         }
         else {
-            // Pass the doc's build-time tjs bakes so this client-rendered page embeds the
+            // Pass the doc's build-time bakes so this client-rendered page embeds the
             // same hidden transpiled <script>s the pre-rendered page has — examples run
-            // without loading the tjs transpiler. See self-contained-examples-plan.md.
+            // without loading a compiler. See self-contained-examples-plan.md.
             docContent.innerHTML = renderDocMarkdown(doc.text, {
                 bakes: doc.bakes ? new Map(doc.bakes) : undefined,
                 wikilinks,

@@ -8,7 +8,7 @@ import type { LiveExample } from './component.js';
 /**
  * How fences are treated when no per-fence mode says otherwise.
  *
- * `'auto'` (default) — the six executable languages run, which is every corpus written
+ * `'auto'` (default) — the five executable languages run, which is every corpus written
  * before 1.15 and stays correct for a component library's docs.
  * `'opt-in'` — nothing runs unless its fence asks, via `:inline` / `:iframe` / `:ide`.
  */

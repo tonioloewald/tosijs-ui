@@ -12,8 +12,7 @@ the icon system here would put src/icon-data.ts into `bun --watch`'s graph and
 cause an endless rebuild loop.
 */
 import { pageGlobalsHead, siteSwitchProblem } from './page-globals.js';
-import { liveFenceLanguages, misconfigured, tjsNotice, } from './build-warnings.js';
-import { TJS_VERSION } from '../../live-example/code-transform.js';
+import { liveFenceLanguages, misconfigured } from './build-warnings.js';
 import { BUILT_IN_DIALECTS, normalizeDialectNames, registerLiveLanguage, } from '../example-policy.js';
 import * as path from 'path';
 /**
@@ -64,8 +63,7 @@ import { basePathDoubling, firebasePublicMismatch } from './host-preset.js';
 import { preflight } from './preflight.js';
 import { auditDependencies, reportAudit } from './audit-guard.js';
 import { gatherBuildStamp, hashOutput, stampToWrite, } from './build-stamp.js';
-import { tjsCompilerExternal, tjsEditorExternal, tjsEditorLeakedAsExternal, classicScriptSyntaxErrorInChild, } from './bundle-guard.js';
-import { scriptJson } from '../script-json.js';
+import { classicScriptSyntaxErrorInChild } from './bundle-guard.js';
 // Module specifiers contain regex metacharacters (`/`, `.`, `@`, …), so escape
 // before interpolating into the require-shim detector below.
 /** Give up on a hung ePub child rather than wedge the dev server's rebuild. */
@@ -157,7 +155,7 @@ const escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
  * carries the URL, not the module twice.
  */
 export function writeExampleModules(bakes, dir, 
-// the URL `dir` is served at, like the same-origin tjs bundles' (`basePath`-prefixed)
+// the URL `dir` is served at (`basePath`-prefixed)
 url = `/${path.basename(dir)}/`) {
     const written = new Set();
     for (const docBakes of bakes.values())
@@ -193,13 +191,13 @@ url = `/${path.basename(dir)}/`) {
  * because the health-conscious path is unavailable. A child that runs and reports
  * problems is not a failure — that is the whole point of it.
  */
-async function checkExamplesInChild(docsJson, importPrefix, contextKeys = [], liveExamples = 'auto', overriddenDialects = [], modules = false) {
+async function checkExamplesInChild(docsJson, resolver, contextKeys = [], liveExamples = 'auto', overriddenDialects = [], modules = false) {
     /*
-    Built once, for both paths. The in-process fallback below passed only `importPrefix` and
+    Built once, for both paths. The in-process fallback below passed only the import resolver and
     `contextKeys`, so on that path an opt-in site failed its build over illustrative code (#4376).
     */
     const options = {
-        ...(importPrefix ? { importPrefix } : {}),
+        ...(resolver ? { resolver } : {}),
         ...(contextKeys.length ? { contextKeys } : {}),
         liveExamples,
         overriddenDialects,
@@ -213,11 +211,9 @@ async function checkExamplesInChild(docsJson, importPrefix, contextKeys = [], li
         const child = spawn(['bun', cli, docsJson, ...contextKeys], {
             stdout: 'pipe',
             stderr: 'pipe',
-            // When the resolver's on, let the check accept non-context imports (they validate
-            // as dynamic `<prefix><spec>` imports rather than throwing "unsupported").
             env: {
                 ...process.env,
-                ...(importPrefix ? { TOSI_IMPORT_PREFIX: importPrefix } : {}),
+                ...(resolver ? { TOSI_IMPORT_RESOLVER: JSON.stringify(resolver) } : {}),
                 // A fence that will never run must not fail a build (major M2).
                 TOSI_LIVE_EXAMPLES: liveExamples,
                 // Built-ins the site replaces: its transform runs them, not ours (#2463).
@@ -246,9 +242,6 @@ async function checkExamplesInChild(docsJson, importPrefix, contextKeys = [], li
             problems: payload.problems,
             warnings: payload.warnings ?? [],
             bakes: new Map(payload.bakes.map(([file, e]) => [file, new Map(e)])),
-            // Reconstructed, or the field silently reads "nothing was skipped" on the path the
-            // build actually uses — which is the whole point of having it.
-            skipped: new Map(payload.skipped ?? []),
         };
     }
     catch (e) {
@@ -549,7 +542,6 @@ The metadata lint's last report. A watch rebuild repeats it only when it changed
 forty lines after every keystroke would bury whatever else the build has to say.
 */
 let lastMetadataReport = '';
-let lastTjsNotice = null;
 /** The web fonts a saved theme names (`themeFile`); none when it is absent or has none. */
 async function readThemeFonts(themeFile) {
     if (!themeFile)
@@ -653,7 +645,7 @@ export async function buildSite(config, opts = {}) {
         on that install is broken however the rest of the build goes.
         */
         {
-            const doubled = duplicateCodemirrorWarning(codemirrorCopies(process.cwd(), tosijsUiDir(import.meta.dir)));
+            const doubled = duplicateCodemirrorWarning(codemirrorCopies(tosijsUiDir(import.meta.dir)));
             /*
             Fatal under `strict` only where buildSite itself bundles the editor (`bundleEntry`).
             Without one the site ships tosijs-ui's prebuilt bundle, which the install cannot
@@ -901,25 +893,20 @@ export async function buildSite(config, opts = {}) {
             // or illustrative code mistakenly tagged executable (`js`/`ts`/…) instead of
             // display-only `typescript`. Runs on the whole corpus, so it catches breakage
             // on pages the browser test never navigates to.
-            // Build-time transpiled JS for `tjs` examples, per doc filename (each keyed by
+            // Build-time transpiled JS for `ts` examples, per doc filename (each keyed by
             // source text) — computed by the example check (it transpiles anyway) and used by
             // generateSite to embed hidden scripts AND attach per-doc bakes to docs.json, so
-            // pages RUN without the tjs transpiler on both first paint and SPA nav. Empty when
+            // pages RUN without a compiler on both first paint and SPA nav. Empty when
             // checkExamples is disabled; the runtime then transpiles on demand. See
             // self-contained-examples-plan.md.
-            // If the import-resolver is on, the example check accepts non-context imports.
-            const resolverPrefix = config.importResolver
-                ? ((config.importResolver === true
-                    ? undefined
-                    : config.importResolver.prefix) ?? '/lib/')
-                : undefined;
+            const resolver = config.importResolver === true ? {} : config.importResolver || undefined;
             let exampleBakes;
             if (config.exampleModules && config.checkExamples === false)
                 misconfigured(config.strict, '⚠️  exampleModules: true needs checkExamples, which compiles the examples into ' +
                     'modules; with checkExamples: false no module is written and every script example ' +
                     'compiles in the browser, which the CSP this option exists for will refuse.');
             if (config.checkExamples !== false) {
-                const { problems, warnings, bakes } = await checkExamplesInChild(DOCS_JSON, resolverPrefix, typeof config.checkExamples === 'object'
+                const { problems, warnings, bakes } = await checkExamplesInChild(DOCS_JSON, resolver, typeof config.checkExamples === 'object'
                     ? (config.checkExamples.contextKeys ?? [])
                     : [], config.liveExamples ?? 'auto', normalizeDialectNames(config.dialects).filter((name) => BUILT_IN_DIALECTS.has(name)), !!config.exampleModules);
                 exampleBakes = bakes;
@@ -937,7 +924,7 @@ export async function buildSite(config, opts = {}) {
                     console.warn(`⚠️  doc-site build: ${warnings.length} live example block(s) can't run ` +
                         `here and were left as display-only:\n\n` +
                         formatExampleProblems(warnings) +
-                        `\n\nSix fence languages EXECUTE — \`js\`, \`ts\`, \`tjs\`, \`html\`, \`css\`, ` +
+                        `\n\nFive fence languages EXECUTE — \`js\`, \`ts\`, \`html\`, \`css\`, ` +
                         `\`test\`. Anything else is display-only, so retag these (\`typescript\` for TS, ` +
                         `\`xml\` for markup) to silence this, or enable \`importResolver\` to import ` +
                         `other packages.\n`);
@@ -1131,37 +1118,7 @@ export async function buildSite(config, opts = {}) {
             // so CodeMirror rides a lazy chunk instead of every page.
             let hydrateName;
             if (config.bundleEntry) {
-                // tjs-lang's TRANSPILER (browser bundles) is dynamically import()'d at
-                // runtime (same-origin `/tjs/` copy, else CDN), so keep it out of the bundle, unless
-                // the site brings the dialect itself (tjsCompilerExternal).
-                //
-                // `tjs-lang/editors/codemirror` (the CodeMirror language + autocomplete) is
-                // different: it MUST share the editor's CodeMirror instance, so it has to be
-                // bundled IN — a separately loaded copy carries its own `@codemirror/state`
-                // and silently no-ops. So we do NOT externalize it *when tjs-lang is
-                // installed*. But tjs-lang is an OPTIONAL peer; if it's absent, bundling would
-                // fail to resolve, so we externalize it in that case (the runtime import then
-                // no-ops to plain TS highlighting — graceful degradation).
-                //
-                // NB: bare `'tjs-lang'` must NOT appear here. Externals are PREFIX matches, so
-                // it would silently externalize tjs-lang/editors/codemirror along with it.
-                // Probe ONCE. Both the `external` list and the post-build guard below must agree
-                // on whether tjs-lang resolved; two independent probes could in principle disagree
-                // and misfire the guard.
-                //
-                // This probe is NOT redundant with tjs-lang#16 (which made tjs-lang declare
-                // `@codemirror/*` as optional peerDeps — its own dependency hygiene, and what keeps
-                // the hoisted CodeMirror copy single). This asks a DIFFERENT question: is tjs-lang
-                // ITSELF installed? It's an OPTIONAL peer of tosijs-ui, and bundling
-                // `tjs-lang/editors/codemirror` when it's absent is a hard build failure
-                // ("Could not resolve"). Verified 2026-07-20 — do not "simplify" this away.
-                const tjsEditorExternals = tjsEditorExternal(PROJECT_ROOT);
-                const tjsEditorIsBundled = tjsEditorExternals.length === 0;
-                const externals = [
-                    ...tjsCompilerExternal(PROJECT_ROOT, config.dialects),
-                    ...tjsEditorExternals,
-                    ...(config.bundleExternals ?? []),
-                ];
+                const externals = config.bundleExternals ?? [];
                 // What each bundle was made of, for `importsFromOutside`; not in the served output.
                 const BUNDLE_META = path.resolve(PROJECT_ROOT, 'node_modules/.cache', `tosijs-bundle-${process.pid}.json`);
                 mkdirSync(path.dirname(BUNDLE_META), { recursive: true });
@@ -1282,18 +1239,6 @@ export async function buildSite(config, opts = {}) {
                         `    external (+ importmap) or choose a browser-only entry point.`);
                     return false;
                 }
-                // tjs-lang's CodeMirror extension MUST be bundled, not externalized — a separate
-                // copy carries its own @codemirror/state and silently no-ops (tjs highlighting and
-                // autocomplete just stop working, with no error anywhere). If it was externalized,
-                // the bundler leaves its specifier behind. Failing the build is the only way this
-                // gets noticed; every test lane stays green when it regresses.
-                if (tjsEditorIsBundled && tjsEditorLeakedAsExternal(bundleJs)) {
-                    console.error(`⚠️  ${scriptName} externalized tjs-lang's CodeMirror extension instead of bundling it.\n` +
-                        `    It must share the editor's single CodeMirror instance; a separately loaded copy\n` +
-                        `    silently no-ops. Check the bundle's \`external\` list — entries are PREFIX matches,\n` +
-                        `    so a bare 'tjs-lang' externalizes tjs-lang/editors/codemirror along with it.`);
-                    return false;
-                }
                 // Gzip in a CHILD, not in-process.
                 //
                 // This runs on every rebuild, over a 1.2MB bundle, to print ONE size line — and
@@ -1318,11 +1263,8 @@ export async function buildSite(config, opts = {}) {
                 // bundle as `--format=esm --splitting`: the entry gzips to roughly the pre-editor
                 // size and CodeMirror becomes a lazy chunk pulled only when an editor mounts.
                 //
-                // The tjs CM extension MUST share the editor's single `@codemirror/state` (a
-                // separately-loaded copy no-ops) — which is why it's bundled, not external. Splitting
-                // PRESERVES the sharing: it and `code-editor-cm` both statically import the same
-                // shared CodeMirror chunk. The IIFE (dist/${scriptName}) stays for the CDN <script>
-                // path; only the served pages move to the module.
+                // The IIFE (dist/${scriptName}) stays for the CDN <script> path; only the served pages move
+                // to the module.
                 /*
               The hydrate bundle is DOC-SITE output, so it must not live under the LIBRARY dist.
         
@@ -1532,93 +1474,9 @@ export async function buildSite(config, opts = {}) {
                     basePath: config.basePath,
                 }, corpus);
             }
-            // Serve the tjs-lang browser bundles SAME-ORIGIN so live examples never depend
-            // on a third-party CDN's propagation timing — a freshly-published tjs-lang
-            // version 404s on a CDN until it caches it (minutes–hours), which would break
-            // every example. We ship the exact bundles the build resolved, and a global
-            // tells the loader to prefer them (it falls back to the CDN chain if absent).
-            // Optional: skipped if tjs-lang isn't installed.
-            let tjsHead = '';
-            // Only RESOLUTION is allowed to fail quietly here. A copy that fails is a broken build
-            // and throws; it used to share this `catch`, and would have been reported as "could not
-            // be resolved … install tjs-lang".
-            let tjsBundle = null;
-            try {
-                tjsBundle = Bun.resolveSync('tjs-lang/browser', PROJECT_ROOT);
-            }
-            catch {
-                // tjs-lang absent, or present without its browser bundles — reported below
-            }
-            if (tjsBundle) {
-                await $ `mkdir -p ${PUBLIC}/tjs`.text();
-                await $ `cp ${tjsBundle} ${PUBLIC}/tjs/tjs-browser.js`.text();
-                const bp = config.basePath;
-                const base = !bp || bp === '/' ? '/tjs/' : bp.replace(/\/$/, '') + '/tjs/';
-                tjsHead = `<script>globalThis.__TJS_LOCAL_BASE=${scriptJson(base)}</script>`;
-                console.log(`tjs-lang bundles served same-origin at ${base}`);
-            }
-            else {
-                /*
-                The copy was skipped, and that used to be the end of it (#210 item 6).
-        
-                With no `tjs` examples that is the right amount of noise: nothing needs the
-                bundles. With them, every such example now loads tjs-lang from a CDN at the version
-                tosijs-ui pins — not the one this project has, or is. tjs-lang's own site ran its
-                examples against a released tjs-lang instead of the one being documented, from a
-                worktree with no `dist/`, and nothing said so.
-                */
-                let needed = false;
-                try {
-                    const corpus = JSON.parse(await Bun.file(DOCS_JSON).text());
-                    registerSiteDialects(config);
-                    needed = liveFenceLanguages(corpus, config.liveExamples).has('tjs');
-                }
-                catch {
-                    // corpus unreadable — the build fails on that elsewhere, with a better message
-                }
-                if (needed) {
-                    misconfigured(config.strict, `\n⚠️  This corpus has live \`tjs\` examples, but \`tjs-lang/browser\` could not be resolved from\n` +
-                        `    ${PROJECT_ROOT}, so no same-origin copy was written to /tjs/.\n` +
-                        `    Those examples will load tjs-lang ${TJS_VERSION} from a CDN at run time,\n` +
-                        `    not the version this project has installed (or is).\n\n` +
-                        `    Install tjs-lang, or build its browser bundles before the site build.\n`);
-                }
-            }
             // The site config's client-side switches (example policy, example console), stamped as
             // globals in <head> — only when they differ from the default. See page-globals.ts.
             const globalsHead = pageGlobalsHead(config);
-            // Optional (tjs-lang 0.11+): the import-resolver service worker. Lets live examples
-            // import real npm packages from anywhere — bare specifiers the doc-system doesn't
-            // inject become `/<prefix>/<spec>` requests the worker resolves + caches. GATED behind
-            // `config.importResolver` (OFF by default; 1.7.0 ships without it). Copies the worker
-            // to the public root and hands the client a config global to register it from (see the
-            // doc-system client's registration). See import-resolver-plan.md.
-            let importResolverHead = '';
-            if (config.importResolver) {
-                try {
-                    const resolver = config.importResolver === true ? {} : config.importResolver;
-                    const worker = Bun.resolveSync('tjs-lang/import-resolver/worker', PROJECT_ROOT);
-                    await $ `cp ${worker} ${PUBLIC}/import-resolver-worker.js`.text();
-                    const bp = config.basePath;
-                    const root = !bp || bp === '/' ? '' : bp.replace(/\/$/, '');
-                    const clientConfig = {
-                        prefix: resolver.prefix ?? '/lib/',
-                        workerUrl: `${root}/import-resolver-worker.js`,
-                        // Don't reload a reader's page on first install — the SW takes control on the
-                        // next navigation, and nothing needs it before an example imports from /lib/.
-                        reloadOnFirstInstall: false,
-                    };
-                    if (resolver.defaultCdn)
-                        clientConfig.defaultCdn = resolver.defaultCdn;
-                    if (resolver.esmShPackages)
-                        clientConfig.esmShPackages = resolver.esmShPackages;
-                    importResolverHead = `<script>globalThis.__TOSI_IMPORT_RESOLVER=${scriptJson(clientConfig)}</script>`;
-                    console.log(`import-resolver worker at ${root}/import-resolver-worker.js (prefix ${clientConfig.prefix})`);
-                }
-                catch (e) {
-                    console.warn(`import-resolver: could not set it up (${String(e)}) — skipping`);
-                }
-            }
             // Generate the static, pre-rendered doc site (one /slug/index.html per doc).
             // Runs after the static-asset copy so the generated index.html (README) wins,
             // and after the bundle copy so every page's <script src> resolves.
@@ -1810,11 +1668,6 @@ export async function buildSite(config, opts = {}) {
             if (metadata && (config.strict || metadata !== lastMetadataReport))
                 misconfigured(config.strict, metadata);
             lastMetadataReport = metadata;
-            // Not a misconfiguration, so not a failure under `strict`: they still run.
-            const tjs = tjsNotice(docs, config.liveExamples, config.dialects);
-            if (tjs && tjs !== lastTjsNotice)
-                console.warn(tjs);
-            lastTjsNotice = tjs;
             const pageCount = await generateSite({
                 liveExamples: config.liveExamples,
                 docs,
@@ -1855,9 +1708,7 @@ export async function buildSite(config, opts = {}) {
                 // instead of the classic IIFE. See the ESM hydration bundle above.
                 hydrateUrl: hydrateName ? `/${hydrateName}` : undefined,
                 bakes: exampleBakes,
-                headExtra: [config.headExtra, tjsHead, globalsHead, importResolverHead]
-                    .filter(Boolean)
-                    .join('') || undefined,
+                headExtra: [config.headExtra, globalsHead].filter(Boolean).join('') || undefined,
                 scriptUrl: config.scriptUrl,
                 basePath: config.basePath,
                 assetStamp,

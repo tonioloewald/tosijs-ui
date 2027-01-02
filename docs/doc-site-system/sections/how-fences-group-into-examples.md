@@ -22,5 +22,5 @@ example's DOM. A detached ` ```test ` block renders its **results** rather than 
 editor, so a test-only example looks like what it is instead of looking broken — but it is
 still not testing the demo you wrote it for.
 
-One executable script block per example: `js`, `ts` and `tjs` are the same slot, so
+One executable script block per example: `js` and `ts` are the same slot, so
 consecutive ones discard all but the last (#139).

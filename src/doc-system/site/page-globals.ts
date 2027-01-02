@@ -13,6 +13,7 @@ import {
   normalizeDialectNames,
 } from '../example-policy.js'
 import type { ExampleTab, ExampleView } from '../example-policy.js'
+import type { ImportResolver } from '../../live-example/import-url.js'
 import { scriptJson } from '../script-json.js'
 
 export interface PageGlobalsConfig {
@@ -21,6 +22,7 @@ export interface PageGlobalsConfig {
   exampleTabs?: ExampleTab[]
   exampleView?: ExampleView
   dialects?: string[]
+  importResolver?: boolean | ImportResolver
 }
 
 const LIVE_EXAMPLE_POLICIES = ['auto', 'opt-in', 'no-code']
@@ -77,6 +79,12 @@ export function pageGlobalsHead(config: PageGlobalsConfig): string {
     config.dialects?.length
       ? `<script>globalThis.__TOSI_DIALECTS=${scriptJson(
           normalizeDialectNames(config.dialects)
+        )}</script>`
+      : '',
+    // where an example's import of a package is fetched from
+    config.importResolver
+      ? `<script>globalThis.__TOSI_IMPORT_RESOLVER=${scriptJson(
+          config.importResolver === true ? {} : config.importResolver
         )}</script>`
       : '',
   ].join('')

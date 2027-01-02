@@ -27,7 +27,7 @@ const baseRenderer = new Renderer()
 // Build-time transpiled JS for executable blocks, keyed by exact source text (see
 // `renderDocMarkdown`). When present for a block, the renderer emits a hidden,
 // non-executing `<script type="application/tosi-transpiled">` sibling carrying the
-// baked JS so the page can RUN the example without loading the tjs/ts transpiler —
+// baked JS so the page can RUN the example without loading a compiler —
 // see self-contained-examples-plan.md. Per-parse module state, safe because
 // `docMarked.parse` is synchronous (same pattern as the footnote state below).
 export interface ExampleBake {

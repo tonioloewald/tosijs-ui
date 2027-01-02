@@ -2,7 +2,7 @@ From https://ui.tosijs.net/component/#adding-a-dialect
 
 ## Adding a dialect
 
-`js`, `tjs` and `ts` are the built-in entries of a **dialect registry**, and a site can add
+`js` and `ts` are the built-in entries of a **dialect registry**, and a site can add
 its own with `registerDialect` from `tosijs-ui/live-example`. A fence in a registered
 language then becomes a live example like any other: it groups with `html`, `css` and
 `test` blocks, honours `:static` and the site's example policy, and saves back to source.
@@ -11,9 +11,11 @@ A dialect gives exactly one of:
 
 - **`transform(source, options)`** — returns `{ code }`, JavaScript the example then runs
   exactly as it runs a `js` block. Imports from the page's modules are already rewritten.
-  Return `testRunner` beside `code` if your transpiler builds one for the source's inline
-  tests: without it the tests run from their raw text, with JavaScript's semantics and not
-  your language's. Return `prelude` and `body` (both) if it can split `code` into its
+  Return `testRunner` beside `code` if your language has tests in its source: an expression that is
+  evaluated after `code`, in its scope, and gives their results or a promise of them (the type is
+  `InlineTestResults`). It has our `expect`, and brings anything else that it needs itself. They are
+  shown in an **inline tests** tab and counted with the example's `test` block.
+  Return `prelude` and `body` (both) if it can split `code` into its
   runtime setup and what the source became: the console needs that to show a line's own
   value, and shows `body` as the JavaScript for the line.
 - **`run(source, context)`** — executes the source itself (a VM, a fuel budget, whatever
@@ -27,14 +29,14 @@ A dialect gives exactly one of:
 
 A `ts` example, or one in a dialect of your own that you `transform`, may be written as a module:
 `export` is removed before it runs (an example runs as a function body, where `export` is a syntax
-error). So may a built-in `tjs` one, with tjs-lang 0.14 or later.
+error).
 
 Optional `label` names the source tab and `editorMode` picks the code editor's language.
 Optional `docs(source, options)` returns markdown for a **Docs** tab beside the code: the
-place for documentation generated from the source (in TJS the signature *is* the docs). It
+place for documentation generated from the source. It
 is called only when someone opens the code panel, and again as they edit.
-Replacing a built-in is allowed: `registerDialect('tjs', { transform })` runs `tjs` examples
-through your own tjs-lang build instead of the pinned copy.
+Replacing a built-in is allowed: `registerDialect('ts', { transform })` runs `ts` examples
+through a compiler of your own.
 
 Register in your site's bundle entry, **before the doc system starts**: examples take their
 dialect when they are created, and until then a fence in the new language is plain code.
@@ -54,11 +56,11 @@ reported in the console with the example it belongs to, rather than silently ign
 (CommonMark unescapes backslashes in a fence's info string, so avoid `\"` inside values.)
 
 **On a `tosijs-ui/site` site, also list your dialects in the site config:**
-`dialects: ['ajs']`, and any built-in you replace (`dialects: ['ajs', 'tjs']`). The build runs
+`dialects: ['ajs']`, and any built-in you replace (`dialects: ['ajs', 'ts']`). The build runs
 where your page's registrations don't, so this is how it learns them:
 
 - the build-time highlighter leaves those fences alone, even when the name is also a grammar;
-- a replaced built-in isn't checked or pre-transpiled with the installed tjs-lang;
+- a replaced built-in isn't checked or compiled by the build;
 - on the page, a declared dialect that nothing registered is reported in the console by name.
 
 Here a tiny `run` dialect is registered and an example is created in it. The example in the

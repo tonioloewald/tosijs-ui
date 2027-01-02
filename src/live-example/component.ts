@@ -66,7 +66,7 @@ it does **not** isolate tosijs *state*: the `tosijs`/`tosijs-ui` handed to an if
 example are still the host page's module instances, so `tosi()` singletons stay
 shared. Namespacing is the fix for state; `iframe` is the fix for DOM/CSS bleed.
 
-## Source dialects: `js`, `tjs`, `ts`
+## Source dialects: `js` and `ts`
 
 The executable block's fence language picks how the source is compiled before it
 runs:
@@ -74,9 +74,8 @@ runs:
 - **`js`** — plain JavaScript, run as-is.
 - **`ts`** — TypeScript. The build compiles it, so a reader's page runs JavaScript and loads no
   compiler. TypeScript itself is loaded when somebody edits the example or uses its console.
-- **`tjs`** — [tjs-lang](https://www.npmjs.com/package/tjs-lang) source, lowered to
-  JavaScript. **Built in only until 1.23**: after that a site brings it itself, as it would any
-  other language. [What to do](/migrating/#1220).
+
+Any other language is one that the site brings itself: [Adding a dialect](#adding-a-dialect).
 
 ```ts
 import { elements } from 'tosijs'
@@ -102,37 +101,6 @@ test('a ts example runs what the build compiled', () => {
 })
 ```
 
-A `tjs` block — note the type annotation (which a plain `js` block couldn't run)
-and the inline `test '…' { … }` unit test. Open the code panel: the source tab
-is labeled **tjs**, with read-only **JS** (the compiled output) and **tjs tests**
-(the inline-test results) tabs, alongside the **DOM tests** tab.
-
-```tjs
-import { div } from 'tosijs'.elements
-
-function badge(label: string, n: number) {
-  return `${label}: ${n}`
-}
-
-test 'badge formats label and number' {
-  expect(badge('count', 42)).toBe('count: 42')
-}
-
-preview.append(div({ class: 'badge' }, badge('count', 42)))
-```
-```test
-test('tjs example transpiled and ran', () => {
-  const badge = preview.querySelector('.badge')
-  expect(badge).not.toBe(null)
-  expect(badge.textContent).toBe('count: 42')
-})
-```
-
-The inline test above is tjs's native `test '…' { … }` syntax. In a *TypeScript*
-example the equivalent is written inside a comment (so it survives `tsc`) — but
-that comment form can't appear inside a doc comment like this one, since the
-test's own closing delimiter would end the doc comment.
-
 ## The console
 
 Each example has a **Console** tab beside its code (open the code panel with the `<>` button).
@@ -144,7 +112,7 @@ Each example gets its own `console`, injected the way `preview` is, so its outpu
 with another example's. Everything still reaches the browser's console too.
 
 ```js
-const words = ['tosijs', 'tjs', 'xinjs']
+const words = ['tosijs', 'signal', 'xinjs']
 console.log('words:', words)
 for (const word of words) console.log(word, word.length)
 console.warn('xinjs is the old name')
@@ -210,17 +178,15 @@ example's output stays in its Console tab.
 - A `run` dialect gets the same console as `context.console`, so a VM can forward its output
   to it.
 - **The REPL speaks the example's language.** A line you type goes through the same dialect
-  transform as the example's code, with the same fence options, so in a `tjs` example `==`
-  is TJS's `==`. A line the dialect rejects shows the dialect's error; it is not retried as
-  JavaScript. A `run` dialect has no transform, so its lines are JavaScript.
-  A transform may put setup statements in front of your line (tjs does). When it returns
-  that setup apart from the line (tjs-lang 0.14.0-rc.5 and later do), a line shows its own
-  value, as in a browser console: a declaration shows `undefined` and an `await` line shows
-  what it resolved to. An input the dialect changed then has a small **JS** button that
-  shows the JavaScript the line became, which for a language like TJS is the point being
-  taught. With an older
-  transform a line that is only a declaration shows a value left over from the setup, a
-  line that needs both the setup and `await` shows `undefined`, and there is no JS button.
+  transform as the example's code, with the same fence options, so in a `ts` example it may have
+  types. A line the dialect rejects shows the dialect's error; it is not retried as JavaScript. A
+  `run` dialect has no transform, so its lines are JavaScript.
+  A transform may put setup statements in front of your line. When it returns that setup apart
+  from the line (`prelude` and `body`, below), a line shows its own value, as in a browser
+  console: a declaration shows `undefined` and an `await` line shows what it resolved to. An input
+  the dialect changed then has a small **JS** button that shows the JavaScript the line became.
+  Otherwise a line that is only a declaration shows a value left over from the setup, a line that
+  needs both the setup and `await` shows `undefined`, and there is no JS button.
 
 ## Opening with the code showing
 
@@ -256,13 +222,10 @@ view the tests are part of the lesson, so:
 
 - **The result is on show.** One line under the preview (or the console) gives the count when
   everything passes and the first failure, in red, when something does not. It covers both the
-  `test` block and a `tjs` example's inline tests, and clicking it opens the tab with the
+  `test` block and any tests in the example's own source, and clicking it opens the tab with the
   detail. Change the expected text in the **DOM tests** tab to see it go red.
 - **The tests always run**, on every site, whatever the page's tests switch says. Elsewhere
   that switch is off by default away from localhost; here the result is the reader's feedback.
-  A `tjs` example with inline tests therefore loads its transpiler when it runs in an inline
-  view; elsewhere it runs from the copy the build compiled, as a `ts` example does until somebody
-  edits it.
 - **Empty tabs are hidden.** A tab for `html`, `css` or `DOM tests` appears only when the
   example has that block, so an example that is one block of code shows one source tab. The
   full-screen code view (the `<>` button) still shows them all, which is where you add one.
@@ -284,7 +247,7 @@ console.log('total is', total)
 - The code panel's tab bar carries the example's controls: **refresh** (editing does not
   re-run an example; this does, as do ⌘S and ⌘R), maximize, and the editor in a new window.
   There is no toolbar column beside the preview, so the preview and its code touch.
-- The generated JavaScript of a `tjs` or `ts` example is the read-only **JS** tab beside its
+- The JavaScript of a `ts` example, or of one in a dialect of your own, is the read-only **JS** tab beside its
   source, in every view.
 - In an ePub or in print an example is its code listing; the view option changes nothing
   there.
@@ -299,7 +262,7 @@ out of the one above it, so a big example on a code-first page takes `{"view": "
 
 ## Adding a dialect
 
-`js`, `tjs` and `ts` are the built-in entries of a **dialect registry**, and a site can add
+`js` and `ts` are the built-in entries of a **dialect registry**, and a site can add
 its own with `registerDialect` from `tosijs-ui/live-example`. A fence in a registered
 language then becomes a live example like any other: it groups with `html`, `css` and
 `test` blocks, honours `:static` and the site's example policy, and saves back to source.
@@ -308,9 +271,11 @@ A dialect gives exactly one of:
 
 - **`transform(source, options)`** — returns `{ code }`, JavaScript the example then runs
   exactly as it runs a `js` block. Imports from the page's modules are already rewritten.
-  Return `testRunner` beside `code` if your transpiler builds one for the source's inline
-  tests: without it the tests run from their raw text, with JavaScript's semantics and not
-  your language's. Return `prelude` and `body` (both) if it can split `code` into its
+  Return `testRunner` beside `code` if your language has tests in its source: an expression that is
+  evaluated after `code`, in its scope, and gives their results or a promise of them (the type is
+  `InlineTestResults`). It has our `expect`, and brings anything else that it needs itself. They are
+  shown in an **inline tests** tab and counted with the example's `test` block.
+  Return `prelude` and `body` (both) if it can split `code` into its
   runtime setup and what the source became: the console needs that to show a line's own
   value, and shows `body` as the JavaScript for the line.
 - **`run(source, context)`** — executes the source itself (a VM, a fuel budget, whatever
@@ -324,14 +289,14 @@ A dialect gives exactly one of:
 
 A `ts` example, or one in a dialect of your own that you `transform`, may be written as a module:
 `export` is removed before it runs (an example runs as a function body, where `export` is a syntax
-error). So may a built-in `tjs` one, with tjs-lang 0.14 or later.
+error).
 
 Optional `label` names the source tab and `editorMode` picks the code editor's language.
 Optional `docs(source, options)` returns markdown for a **Docs** tab beside the code: the
-place for documentation generated from the source (in TJS the signature *is* the docs). It
+place for documentation generated from the source. It
 is called only when someone opens the code panel, and again as they edit.
-Replacing a built-in is allowed: `registerDialect('tjs', { transform })` runs `tjs` examples
-through your own tjs-lang build instead of the pinned copy.
+Replacing a built-in is allowed: `registerDialect('ts', { transform })` runs `ts` examples
+through a compiler of your own.
 
 Register in your site's bundle entry, **before the doc system starts**: examples take their
 dialect when they are created, and until then a fence in the new language is plain code.
@@ -351,11 +316,11 @@ reported in the console with the example it belongs to, rather than silently ign
 (CommonMark unescapes backslashes in a fence's info string, so avoid `\"` inside values.)
 
 **On a `tosijs-ui/site` site, also list your dialects in the site config:**
-`dialects: ['ajs']`, and any built-in you replace (`dialects: ['ajs', 'tjs']`). The build runs
+`dialects: ['ajs']`, and any built-in you replace (`dialects: ['ajs', 'ts']`). The build runs
 where your page's registrations don't, so this is how it learns them:
 
 - the build-time highlighter leaves those fences alone, even when the name is also a grammar;
-- a replaced built-in isn't checked or pre-transpiled with the installed tjs-lang;
+- a replaced built-in isn't checked or compiled by the build;
 - on the page, a declared dialect that nothing registered is reported in the console by name.
 
 Here a tiny `run` dialect is registered and an example is created in it. The example in the
@@ -409,197 +374,25 @@ test('its docs appear in a Docs tab once the code panel is open', async () => {
 })
 ```
 
-## Inline WebAssembly (SIMD)
+## Importing an npm package
 
-A `tjs` example can drop a hot loop into **WebAssembly** with a `wasm { … } fallback
-{ … }` block — compiled to bytecode *at transpile time*, embedded as base64, and run
-in your browser. No Emscripten, no `.wasm` file, no build step, no server.
+An example can import what the page has: `tosijs`, `tosijs-ui` and its parts, and whatever else the
+site puts in the page's context. With `importResolver: true` in the site config it can import any
+other package from npm too, which the browser fetches from a CDN:
 
-WASM earns its keep with **SIMD**: scalar WASM roughly ties the JS JIT, but a
-branchless `f32x4` kernel does four values per instruction. Below, a field of a few
-thousand particles is held on a grid by springs and pushed aside by your pointer —
-every particle's position updated four at a time in WASM SIMD. **Click the button to
-toggle WASM ↔ JavaScript** and watch the per-step time — the same code, one path
-compiled to SIMD bytecode:
+```js:static
+import confetti from 'canvas-confetti'
+import { nanoid } from 'nanoid@5'
 
-```tjs
-// One physics step for the whole field, 4 particles per iteration with f32x4 SIMD:
-// a spring pulls each particle to its home cell, and an inverse-square push shoves
-// it away from the pointer. Pure arithmetic — no per-lane branches (tjs's f32x4 has
-// no compare/select yet), which is exactly what SIMD wants. `fallback { }` is the
-// scalar-JS twin.
-function step(! px: Float32Array, py: Float32Array, vx: Float32Array, vy: Float32Array, hx: Float32Array, hy: Float32Array, n: 0, tx: 0.0, ty: 0.0) {
-  wasm {
-    let txv = f32x4_splat(tx)
-    let tyv = f32x4_splat(ty)
-    let spring = f32x4_splat(0.03)
-    let damp = f32x4_splat(0.86)
-    let repel = f32x4_splat(1600.0)
-    let soft = f32x4_splat(140.0)
-    for (let i = 0; i < n; i = i + 4) {
-      let off = i * 4
-      let x = f32x4_load(px, off)
-      let y = f32x4_load(py, off)
-      let sx = f32x4_mul(f32x4_sub(f32x4_load(hx, off), x), spring)
-      let sy = f32x4_mul(f32x4_sub(f32x4_load(hy, off), y), spring)
-      let rx = f32x4_sub(x, txv)
-      let ry = f32x4_sub(y, tyv)
-      let push = f32x4_div(repel, f32x4_add(f32x4_add(f32x4_mul(rx, rx), f32x4_mul(ry, ry)), soft))
-      let nvx = f32x4_mul(f32x4_add(f32x4_load(vx, off), f32x4_add(sx, f32x4_mul(rx, push))), damp)
-      let nvy = f32x4_mul(f32x4_add(f32x4_load(vy, off), f32x4_add(sy, f32x4_mul(ry, push))), damp)
-      f32x4_store(vx, off, nvx)
-      f32x4_store(vy, off, nvy)
-      f32x4_store(px, off, f32x4_add(x, nvx))
-      f32x4_store(py, off, f32x4_add(y, nvy))
-    }
-  } fallback {
-    for (let i = 0; i < n; i++) {
-      const sx = (hx[i] - px[i]) * 0.03, sy = (hy[i] - py[i]) * 0.03
-      const rx = px[i] - tx, ry = py[i] - ty
-      const push = 1600.0 / (rx * rx + ry * ry + 140.0)
-      const nvx = (vx[i] + sx + rx * push) * 0.86, nvy = (vy[i] + sy + ry * push) * 0.86
-      vx[i] = nvx; vy[i] = nvy; px[i] += nvx; py[i] += nvy
-    }
-  }
-}
-
-// 100k particles, not 6k. At 6k each step took ~0.02ms — right at the resolution floor
-// of performance.now(), so the readout was mostly measuring the timer. At this size both
-// paths land in the hundreds of microseconds and the comparison actually means something.
-const W = 480, H = 300, cols = 400, rows = 250, N = cols * rows
-
-// Allocate the particle arrays INSIDE wasm memory. This is the whole ballgame: if a
-// typed array's buffer isn't the wasm memory, every call copies it in and out again —
-// six 6,000-float arrays per frame — and you end up timing memcpy, not SIMD. (With
-// plain `new Float32Array(N)` this demo measured ~4x SLOWER than its own JS fallback.)
-// `wasmBuffer` is a bump allocator handing out views into the shared wasm memory, so
-// the wrapper passes a byte offset and copies nothing. Fall back gracefully if the
-// wasm block didn't compile, so the JS twin still runs.
-const f32 = (n) => globalThis.wasmBuffer ? wasmBuffer(Float32Array, n) : new Float32Array(n)
-const px = f32(N), py = f32(N)
-const vx = f32(N), vy = f32(N)
-const hx = f32(N), hy = f32(N)
-for (let i = 0; i < N; i++) {
-  const c = i % cols, r = (i / cols) | 0
-  hx[i] = (c + 0.5) * W / cols
-  hy[i] = (r + 0.5) * H / rows
-  px[i] = hx[i]
-  py[i] = hy[i]
-}
-
-const canvas = document.createElement('canvas')
-canvas.width = W
-canvas.height = H
-canvas.style.cssText = 'width:100%;max-width:480px;border-radius:8px;display:block;background:#0b0e14;touch-action:none;cursor:crosshair'
-const ctx = canvas.getContext('2d')
-
-// Plot straight into an ImageData buffer (one 32-bit store per particle) instead of
-// 100k fillRect() calls — otherwise the DRAW would dominate and we'd be benchmarking
-// canvas, not the kernel.
-const img = ctx.createImageData(W, H)
-const pix = new Uint32Array(img.data.buffer)
-const BG = 0xff140e0b        // #0b0e14, little-endian ABGR
-const TEAL = 0xffc5d14f      // #4fd1c5
-const AMBER = 0xff55adf6     // #f6ad55
-
-let tx = W / 2, ty = H / 2, idle = 0, frame = 0
-canvas.addEventListener('pointermove', (e) => {
-  const r = canvas.getBoundingClientRect()
-  tx = (e.clientX - r.left) / r.width * W
-  ty = (e.clientY - r.top) / r.height * H
-  idle = 0
-})
-
-// tjs-lang 0.9.1+ gates every wasm call on `globalThis.__tjs_wasm_enabled`, so this
-// flips the kernel between WASM and its JS twin without touching tjs internals.
-// (Don't reach for `__tjs_wasm_0` — it's private AND index-keyed per transpile, so
-// a second wasm example on the page registers the same name and you'd clobber it.)
-let useWasm = true
-const btn = document.createElement('button')
-btn.style.cssText = 'margin:8px 0;padding:6px 12px;border-radius:6px;cursor:pointer'
-const readout = document.createElement('p')
-let acc = 0, frames = 0
-function applyMode() {
-  globalThis.__tjs_wasm_enabled = useWasm
-  acc = 0; frames = 0 // don't average across a mode switch
-  btn.textContent = useWasm ? '⚡ WebAssembly SIMD — click for JavaScript' : '🐢 JavaScript — click for WASM SIMD'
-}
-btn.onclick = () => { useWasm = !useWasm; applyMode() }
-
-// Warm BOTH paths before timing anything. The JS twin never executes until you click
-// over to it, so an un-warmed comparison times cold, un-JITed JavaScript and flatters
-// WASM (it read ~2x too good). A warmed V8 does this kernel in ~0.024 ms/step; the
-// zero-copy SIMD kernel does ~0.015 — a real but modest ~1.6x, which is the honest
-// number this demo should show.
-function warmUp() {
-  for (const on of [false, true]) {
-    globalThis.__tjs_wasm_enabled = on
-    for (let i = 0; i < 150; i++) step(px, py, vx, vy, hx, hy, N, W / 2, H / 2)
-  }
-  // the warm-up perturbed the particles — put them back on the grid
-  for (let i = 0; i < N; i++) { px[i] = hx[i]; py[i] = hy[i]; vx[i] = 0; vy[i] = 0 }
-}
-function loop() {
-  if (!document.body.contains(canvas)) return // example removed → stop
-  frame++
-  idle++
-  if (idle > 45) {
-    tx = W / 2 + Math.cos(frame * 0.02) * W * 0.32
-    ty = H / 2 + Math.sin(frame * 0.031) * H * 0.32
-  }
-  const t0 = performance.now()
-  step(px, py, vx, vy, hx, hy, N, tx, ty)
-  acc += performance.now() - t0
-  frames++
-
-  pix.fill(BG)
-  const dot = useWasm ? TEAL : AMBER
-  for (let i = 0; i < N; i++) {
-    const x = px[i] | 0, y = py[i] | 0
-    if (x >= 0 && x < W && y >= 0 && y < H) pix[y * W + x] = dot
-  }
-  ctx.putImageData(img, 0, 0)
-
-  if (frames >= 20) {
-    readout.textContent = N.toLocaleString() + ' particles · ' + (acc / frames).toFixed(3) +
-      ' ms/step (' + (useWasm ? 'WASM SIMD' : 'JS') + ') · move the pointer'
-    acc = 0
-    frames = 0
-  }
-  requestAnimationFrame(loop)
-}
-
-;(async () => {
-  // The wasm bootstrap is async. tjs-lang 0.9.1+ exposes an awaitable ready signal,
-  // so we start only once the kernel is instantiated — otherwise the first frames
-  // silently run the JS fallback while the button claims "WebAssembly SIMD".
-  await globalThis.__tjs_wasm_ready?.()
-  warmUp()
-  applyMode()
-  requestAnimationFrame(loop)
-})()
-
-preview.append(canvas, btn, readout)
+preview.append(nanoid())
+confetti()
 ```
 
-```test
-// Guard the claim the button makes. A `wasm {}` block that fails to compile falls
-// back to JS *silently*, so without this the demo can advertise "⚡ WebAssembly SIMD"
-// while running the JS twin, and every test stays green.
-test('the wasm kernel actually compiled (no silent fallback to JS)', async () => {
-  await globalThis.__tjs_wasm_ready?.()
-  expect(typeof globalThis.__tjs_wasm_ready).toBe('function')
-  // 0.10.x names each compiled wasm export `__tjs_wasm_<hash>_<n>` on globalThis — the
-  // hash makes it collision-free across examples (tjs-lang#11). The kernel calls that
-  // global when present and falls back to its JS twin when it's not, so a truthy one
-  // means the wasm really compiled. Matched by pattern (the hash is per-transpile), and
-  // asserting >0 keeps the guard from ever passing vacuously.
-  const compiled = Object.keys(globalThis).filter(
-    (k) => /^__tjs_wasm_[a-z0-9]+_\d+$/.test(k) && globalThis[k]
-  )
-  expect(compiled.length).toBeGreaterThan(0)
-})
-```
+- A name can have a version or a path: `three@0.170`, `date-fns/format`.
+- They come from jsDelivr, and React from esm.sh, so that the packages made for it share one copy.
+  Say otherwise for a site (`importResolver: { defaultCdn: 'esmsh' }`), or for one
+  import, by putting the CDN's name first: `esmsh/preact`, `jsdelivr/…`, `unpkg/…`, `github/…`.
+- The build checks that an example parses, and doesn't fetch what it imports.
 
 ## Execution modes
 
@@ -610,8 +403,7 @@ authoring error: they log to the console and the first is used). Or set the `mod
 attribute directly.
 
 - **`inline`** (default) — runs in the page, against the **library you're building**
-  (your in-page working copy). Real npm imports resolve alongside it (with the
-  import-resolver enabled). Shares the page's DOM, CSS, and `tosi()` state.
+  (your in-page working copy). [npm imports](#importing-an-npm-package) work beside it. Shares the page's DOM, CSS, and `tosi()` state.
 - **`iframe`** — same working-copy library, but the preview gets its own document, CSS
   scope, and custom-element registry, so a demo's styles can't leak into (or be leaked
   on by) the rest of the page. It isolates **DOM and CSS, not state** — the injected
@@ -623,8 +415,7 @@ attribute directly.
   not yet provide.
 
 *Fully-isolated examples (a separate module realm, so even `tosi()` state and
-imported dependencies are sandboxed — the way tjs-lang's playgrounds do it with a
-service worker intercepting imports) are a possible future option. For **actual
+imported dependencies are sandboxed) are a possible future option. For **actual
 examples** the shared-page default is usually the nicer behavior: it shows off tosi's
 isolation and lets you poke demos through the live global state.*
 
@@ -788,7 +579,12 @@ import { prefersReducedMotion } from '../reduced-motion.js'
 import { popFloat } from '../pop-float.js'
 import type { TosiFloat } from '../float.js'
 
-import { ExampleContext, ExampleParts, TransformFn } from './types.js'
+import {
+  ExampleContext,
+  ExampleParts,
+  InlineTestResults,
+  TransformResult,
+} from './types.js'
 import {
   createExampleConsole,
   exampleConsoleEnabled,
@@ -804,14 +600,10 @@ import {
 } from './dialects.js'
 import {
   loadTransform,
-  loadTjsTestApi,
   rewriteImports,
-  rewriteContextImports,
-  type TjsTestApi,
   contextVarName,
   contextParamNames,
   AsyncFunction,
-  TjsTestResult,
 } from './code-transform.js'
 import {
   STORAGE_KEY,
@@ -847,7 +639,7 @@ import {
   ExampleEdit,
 } from './example-store.js'
 import { liveExampleStyleSpec } from './styles.js'
-import { runTests, TestResults } from './test-harness.js'
+import { expect, runTests, TestResults } from './test-harness.js'
 import {
   hasSourceEndpoint,
   sourceAccess,
@@ -1048,9 +840,6 @@ export function disableTests(): void {
   updateTestsEnabledClass()
 }
 
-// How a TypeScript example carries tjs-lang's inline tests: in comments.
-const TEST_COMMENT = /\/\*\s*test\b/
-
 export class LiveExample extends withAttributes({
   persistToDom: false,
   iframe: false,
@@ -1081,9 +870,6 @@ export class LiveExample extends withAttributes({
   prefix = 'lx'
   storageKey = STORAGE_KEY
   context: ExampleContext = {}
-  // The example's top-level locals from the latest run, captured in-run for tjs
-  // runtime-value autocomplete (see `liveBindings`). Populated via `onScope`.
-  private capturedScope: Record<string, unknown> = {}
   uuid: string = randomId()
   remoteId = ''
 
@@ -1190,7 +976,7 @@ export class LiveExample extends withAttributes({
     return createRemoteKey(this.prefix, this.uuid, this.remoteId)
   }
 
-  // The source block's dialect: `js`, `tjs`, `ts`, or any name a site registered with
+  // The source block's dialect: `js`, `ts`, or any name a site registered with
   // `registerDialect` (dialects.ts). Set by insert-examples from the fenced-block language;
   // persisted as an attribute so it survives a re-render. `js` is the default and keeps the
   // original pass-through behavior.
@@ -1201,7 +987,7 @@ export class LiveExample extends withAttributes({
     this.setAttribute('data-dialect', value)
   }
 
-  // The fence's JSON options (```tjs {"debug": true}), handed to the dialect's `transform`
+  // The fence's JSON options (```ts {"view": "code"}), handed to the dialect's `transform`
   // or `run` (#184). Set by insert-examples; an attribute, like `dialect`, so it survives a
   // re-render. Malformed JSON never reaches here — the fence parser reports it.
   get options(): Record<string, unknown> {
@@ -1382,7 +1168,7 @@ export class LiveExample extends withAttributes({
           (line) => line.level !== 'input' && line.level !== 'result'
         )
       : []
-    const tests = this.lastTjsTests?.results ?? []
+    const tests = this.inlineTests?.results ?? []
     const show =
       this.runSettled &&
       !this.isTestOnly &&
@@ -1652,8 +1438,7 @@ export class LiveExample extends withAttributes({
     const { prelude, body } = line
     if (this.replEvaluate)
       return this.evalInExample(this.replEvaluate, prelude, body)
-    // one scope, keyed by the identifier each value is bound to; the example's own
-    // variables win over a module of the same name, as they would inside the example
+    // one scope, keyed by the identifier each value is bound to
     const scope = new Map<string, unknown>()
     for (const [name, helper] of Object.entries(this.replHelpers()))
       scope.set(name, helper)
@@ -1662,8 +1447,6 @@ export class LiveExample extends withAttributes({
       scope.set(contextVarName(key), value)
     const replConsole = this.consoleForRun()
     if (replConsole) scope.set('console', replConsole)
-    for (const [key, value] of Object.entries(this.capturedScope ?? {}))
-      scope.set(key, value)
     const names = [...scope.keys()]
     let fn: (...args: unknown[]) => Promise<unknown>
     try {
@@ -1900,9 +1683,8 @@ export class LiveExample extends withAttributes({
   The JavaScript a REPL line evaluates as: the line through the example's own dialect, the
   same transform its code went through (#216).
 
-  It was evaluated as plain JavaScript whatever the example was written in, so in a `tjs`
-  example `x == '5'` meant JavaScript's `==`, the opposite of what the code above the prompt
-  had just taught, and syntax the dialect adds did not parse at all. A `run` dialect has no
+  It was evaluated as plain JavaScript whatever the example was written in, so syntax the
+  dialect adds did not parse, and what it means by an operator was not what the line did. A `run` dialect has no
   transform (it executes its source itself), so its lines stay JavaScript.
 
   A line the dialect rejects is reported in the console and NOT retried as JavaScript:
@@ -1911,7 +1693,7 @@ export class LiveExample extends withAttributes({
   A dialect's output is its runtime setup followed by what the line became. Evaluated as one
   piece, a declaration's "value" was the setup's last assignment (it printed a function) and
   an `await` line, which needs an expression wrapper, had no value at all. So when the
-  transform returns the two apart (`prelude`, `body`; tjs-lang 0.14.0-rc.5 on) they are kept
+  transform returns the two apart (`prelude`, `body`) they are kept
   apart here: the setup runs first, and the line is evaluated for its own value. A transform
   that returns only `code` behaves as before.
 
@@ -2019,15 +1801,11 @@ export class LiveExample extends withAttributes({
 
   // Build-time transpiled JS for the source block, set by insert-examples from the
   // page's baked `<script type="application/tosi-transpiled">` (see
-  // self-contained-examples-plan.md). When present AND tests are off (the deployed
-  // reader), refresh() runs it directly and never loads the tjs transpiler. When
-  // tests are on (localhost / the doc-test harness) it's ignored and refresh() takes
-  // the original full-transform path — so the harness can't be regressed. Runtime
-  // data only (not reflected to an attribute); absent on client-rendered SPA nav,
-  // where refresh() falls back to transpiling on demand.
+  // self-contained-examples-plan.md): refresh() runs it, and loads no compiler. Runtime data only
+  // (not reflected to an attribute).
   compiledJs?: string
   // The source `compiledJs` was transpiled FROM. refresh() runs the bake only while it
-  // still matches `this.js`, so the moment the user edits a tjs example the (now stale)
+  // still matches `this.js`, so the moment the user edits the example the (now stale)
   // original bake is dropped and the edit transpiles on demand. Re-paired to the edited
   // source when a saved local edit carries its own bake (slice 4).
   compiledJsSource?: string
@@ -2040,171 +1818,94 @@ export class LiveExample extends withAttributes({
   compiledModule?: string
   compiledModuleSource?: string
 
-  // ── Read-only product tabs (tjs/ts only) ──────────────────────────────────
-  // A `tjs`/`ts` example's source is editable; the JavaScript it compiles to is
+  // ── Read-only product tabs ────────────────────────────────────────────────
+  // The source of an example that isn't `js` is editable; the JavaScript it compiles to is
   // shown read-only in an extra "JS" tab. The tab is added lazily (examples show
   // every named editor as a tab, so a static child would pollute plain-`js`
   // examples) the first time the code panel opens. `js` examples get nothing.
   private jsOutEditor?: CodeEditor
-  private tjsTestsView?: HTMLElement
   private productTabsReady = false
   private lastGeneratedJs = ''
-  private inlineTjsTestCount = 0
-  private lastTjsTests?: TjsTestResult
 
-  // Run the example's inline tjs tests (the `/*test 'desc' { … }*/` comments in
-  // the tjs/ts source — distinct from the DOM-testing `test` block). Extract +
-  // strip the tests, transpile the rest the same way execution does, then run
-  // `execJs + testUtils + return testRunner` with the example context injected.
-  private async runInlineTjsTests(transform: TransformFn): Promise<void> {
-    // Inline `/*test*/` comments are tjs-lang syntax: only tjs and ts sources carry them.
-    // In ts they are in comments, and tjs-lang isn't loaded for an example that has none.
-    if (
-      this.dialect !== 'tjs' &&
-      !(this.dialect === 'ts' && TEST_COMMENT.test(this.js))
-    ) {
-      this.inlineTjsTestCount = 0
-      return
-    }
-    const api = await loadTjsTestApi()
-    if (!api) {
-      this.inlineTjsTestCount = 0
-      return
-    }
-    let extracted
-    try {
-      extracted = api.extractTests(this.js)
-    } catch {
-      this.inlineTjsTestCount = 0
-      return
-    }
-    this.inlineTjsTestCount = extracted.tests.length
-    if (extracted.tests.length === 0) {
-      this.lastTjsTests = undefined
-      this.renderTjsTests()
-      return
-    }
-    try {
-      const body = await this.inlineTjsTestBody(transform, api, extracted)
-      // The test-stripped source still runs its top-level statements (to define
-      // the functions under test), which may touch `preview` — give them a
-      // throwaway one, mirroring execution's `{ preview, ...context }` scope.
-      const fullContext = {
-        preview: div({ class: 'preview' }),
-        ...this.context,
-      }
-      const keys = contextParamNames(Object.keys(fullContext))
-      const values = Object.values(fullContext)
-      // @ts-expect-error AsyncFunction constructor typing
-      const fn = new AsyncFunction(...keys, body)
-      this.lastTjsTests = (await fn(...values)) as TjsTestResult
-    } catch (error) {
-      this.lastTjsTests = {
-        passed: 0,
-        failed: 1,
-        results: [
-          {
-            description: 'inline tests failed to run',
-            passed: false,
-            error: String(error),
-          },
-        ],
+  // The tests in the source itself, of a dialect that has such a thing and gives a runner for them
+  // (`TransformResult.testRunner`). Not the `test` block, which tests what the example shows.
+  private inlineTestsView?: HTMLElement
+  private inlineTests?: InlineTestResults
+
+  private async runInlineTests(compiled?: TransformResult): Promise<void> {
+    this.inlineTests = undefined
+    if (compiled?.testRunner !== undefined) {
+      try {
+        // The source runs again, to declare what is tested, and may show something: not in the
+        // example's own preview.
+        const scope = { preview: div(), expect, ...this.context }
+        // @ts-expect-error AsyncFunction constructor typing
+        const run = new AsyncFunction(
+          ...contextParamNames(Object.keys(scope)),
+          `${compiled.code}\nreturn ${compiled.testRunner}`
+        )
+        this.inlineTests = await run(...Object.values(scope))
+      } catch (error) {
+        this.inlineTests = {
+          passed: 0,
+          failed: 1,
+          results: [
+            {
+              description: 'inline tests failed to run',
+              passed: false,
+              error: String(error),
+            },
+          ],
+        }
       }
     }
-    this.renderTjsTests()
+    this.renderInlineTests()
   }
 
-  /*
-  The function body that runs an example's inline tjs tests.
-
-  Prefer the runner `tjs()` itself returns for the WHOLE source. That one is built from the
-  test bodies after tjs-lang gave them the module's semantics, and it finds the runtime it
-  needs in the module code it runs beside. The runner `extractTests` builds is from the RAW
-  bodies: run that and a passing test is shown FAILING — `"hello world".capitalize is not a
-  function` for a local `extend`, `Expected false but got true` for a boxed boolean (#210
-  item 1).
-
-  This PREPARES for the fix; tjs-lang delivers it. Through 0.13.13 `tjs()` already returns a
-  runner, but one identical to `extractTests`'s, so nothing changes there. From the release
-  after 0.14.0-rc.2 it is the rewritten one (measured on rc.3: 2/2 where the old path gave
-  0/2). The `extractTests` path remains for a tjs-lang that returns no runner at all.
-  */
-  private async inlineTjsTestBody(
-    transform: TransformFn,
-    api: TjsTestApi,
-    extracted: { code: string; testRunner: string }
-  ): Promise<string> {
-    const whole = await transform(rewriteContextImports(this.js, this.context))
-    if (typeof whole.testRunner === 'string') {
-      return `${whole.code}\n${api.testUtils}\nreturn ${whole.testRunner}`
-    }
-    const execJs = (
-      await transform(rewriteContextImports(extracted.code, this.context))
-    ).code
-    return `${execJs}\n${api.testUtils}\nreturn ${extracted.testRunner}`
-  }
-
-  private renderTjsTests(): void {
+  private renderInlineTests(): void {
     this.queueOutputRefresh()
     this.updateTestStatus()
+    const results = this.inlineTests?.results ?? []
     /*
     The tab is made when its results arrive, if the panel was set up first. An inline view
     opens (and sets up its tabs) as it nears the viewport, which on a deployed site is while
-    the first run is still waiting for the transpiler: the test count was 0 then, so the
-    status line reported a failure whose tab did not exist.
+    the first run is still waiting for its compiler, so the status line reported a failure whose
+    tab did not exist.
     */
     if (
-      !this.tjsTestsView &&
-      this.inlineTjsTestCount > 0 &&
+      !this.inlineTestsView &&
+      results.length > 0 &&
       this.productTabsReady &&
       this.jsOutEditor
     ) {
       // A new tab shifts the ones after it; keep the reader on the one they were reading.
       const { editors } = this.parts
       const active = this.activeTab
-      this.tjsTestsView = div({ name: 'tjs tests', class: 'tjs-test-results' })
-      this.jsOutEditor.after(this.tjsTestsView)
+      this.inlineTestsView = div({
+        name: 'inline tests',
+        class: 'inline-test-results',
+      })
+      this.jsOutEditor.after(this.inlineTestsView)
       editors.setupTabs()
       const index = active ? editors.bodies.indexOf(active) : -1
       if (index > -1) editors.value = index
       editors.queueRender()
     }
-    const view = this.tjsTestsView
-    if (!view) return
-    const results = this.lastTjsTests
-    if (!results || results.results.length === 0) {
-      view.replaceChildren(
-        div({ class: 'tjs-test-empty' }, 'No inline tjs tests.')
-      )
-      return
-    }
-    view.replaceChildren(
+    this.inlineTestsView?.replaceChildren(
       div(
-        { class: 'tjs-test-summary' },
-        `${results.passed}/${results.results.length} passed`
+        { class: 'inline-test-summary' },
+        results.length > 0
+          ? `${this.inlineTests!.passed}/${results.length} passed`
+          : 'No inline tests.'
       ),
-      ...results.results.map((r) =>
+      ...results.map((r) =>
         div(
           { class: r.passed ? 'test-pass' : 'test-fail' },
           `${r.passed ? '✓' : '✗'} ${r.description}`,
-          r.error ? span({ class: 'tjs-test-error' }, ` — ${r.error}`) : ''
+          r.error ? span({ class: 'inline-test-error' }, ` — ${r.error}`) : ''
         )
       )
     )
-  }
-
-  // The JavaScript `this.js` compiles to under the current dialect — the same
-  // pipeline execution runs (rewriteImports → dialect transform), so the tab
-  // shows what actually executes. Transpile errors render as a comment.
-  private async computeGeneratedJs(transform: TransformFn): Promise<string> {
-    if (this.dialect === 'js') return ''
-    try {
-      return (
-        await transform(rewriteImports(this.js, Object.keys(this.context)))
-      ).code
-    } catch (error) {
-      return `// transpile error:\n// ${(error as Error).message}`
-    }
   }
 
   private ensureProductTabs(): void {
@@ -2222,17 +1923,9 @@ export class LiveExample extends withAttributes({
     const { editors } = this.parts
     // Relabel the source tab from "js" to the actual dialect (the `part` stays
     // `js`, so everything referencing this.parts.js / this.js is unaffected), and
-    // put the source editor in the dialect's mode — so a `tjs` example gets
-    // first-class tjs editing (highlighting + autocomplete), `ts` gets TypeScript.
+    // put the source editor in the dialect's mode.
     const spec = getDialect(this.dialect)
     this.parts.js.setAttribute('name', spec?.label ?? this.dialect)
-    // Runtime-value autocomplete: give the tjs completion source the example's live
-    // bindings (context modules + the rendered preview) so it can suggest their REAL
-    // members — including tosijs proxy members that static analysis can't see. Set
-    // before `.mode` so the tjs extension loads with the config in one shot.
-    this.parts.js.tjsAutocomplete = {
-      getLiveBindings: () => this.liveBindings(),
-    }
     this.parts.js.mode = spec?.editorMode ?? this.dialect
     // A `run` dialect executes its source itself: there is no generated JavaScript to show.
     if (spec?.run) {
@@ -2246,21 +1939,14 @@ export class LiveExample extends withAttributes({
       disabled: true,
     }) as unknown as CodeEditor
     editors.append(this.jsOutEditor)
-    // Add a read-only "tjs tests" results tab only when the source has inline
-    // `/*test*/` tests (computed during refresh, which runs before first open).
-    if (this.inlineTjsTestCount > 0) {
-      this.tjsTestsView = div({ name: 'tjs tests', class: 'tjs-test-results' })
-      editors.append(this.tjsTestsView)
-    }
     editors.setupTabs()
     this.jsOutEditor.value = this.lastGeneratedJs
-    this.renderTjsTests()
+    this.renderInlineTests()
     void this.updateDocs()
   }
 
   // ── The Docs tab (#184 part 3) ──────────────────────────────────────────────
-  // The dialect's generated documentation (its `docs` hook, or tjs-lang's for the built-in
-  // tjs). Fetched only once the code panel is open, and again as the source changes. The tab
+  // The dialect's generated documentation (its `docs` hook). Fetched only once the code panel is open, and again as the source changes. The tab
   // exists only while there are docs to show.
   private docsView?: HTMLElement
   private docsRequest = 0
@@ -2295,31 +1981,6 @@ export class LiveExample extends withAttributes({
     const { tosiMd } = await import('../markdown-viewer.js')
     if (request !== this.docsRequest || !this.docsView) return
     this.docsView.replaceChildren(tosiMd({ value: markdown }))
-  }
-
-  // Capture the latest run's top-level locals (arrow property so `this` is bound
-  // when passed as execution's `onScope`).
-  private captureScope = (scope: Record<string, unknown>): void => {
-    this.capturedScope = scope
-  }
-
-  /**
-   * Live bindings for tjs runtime-value autocomplete: the example's context modules
-   * (keyed by the identifier the rewritten code uses, e.g. `tosijs`, `tosijsui`),
-   * the currently-rendered `preview` element, and the latest run's top-level locals
-   * (so `const app = tosi(…)` gives real `app.` / `app.items.` completions, proxy
-   * members and all). Read lazily on each completion, so it reflects the latest run.
-   */
-  private liveBindings(): Record<string, unknown> {
-    const bindings: Record<string, unknown> = {}
-    for (const [key, value] of Object.entries(this.context)) {
-      bindings[contextVarName(key)] = value
-    }
-    const preview = this.parts.example?.querySelector('.preview')
-    if (preview) bindings.preview = preview
-    // Run locals last so they win over same-named context entries.
-    Object.assign(bindings, this.capturedScope)
-    return bindings
   }
 
   updateUndo = () => {
@@ -2384,7 +2045,7 @@ export class LiveExample extends withAttributes({
 
   A page that teaches ends each example in a test: change the code, watch it go red, make it
   pass. In the inline views that result was in the last of seven tabs, cut off at the pane's
-  width. So both kinds of test (the `test` fence's DOM tests and inline tjs tests) report
+  width. So both kinds of test (the `test` fence's DOM tests and a dialect's inline tests) report
   here, under the preview: the count when everything passes, the first failure when not.
   Shown only in the inline views (the stylesheet decides); elsewhere the toolbar colour and
   the results panel already do this job.
@@ -2398,7 +2059,7 @@ export class LiveExample extends withAttributes({
         passed: t.passed,
         error: t.error,
       })),
-      ...(this.lastTjsTests?.results ?? []).map((t) => ({
+      ...(this.inlineTests?.results ?? []).map((t) => ({
         name: t.description,
         passed: t.passed,
         error: t.error,
@@ -2430,11 +2091,11 @@ export class LiveExample extends withAttributes({
   private showTestsTab = (): void => {
     if (!this.editorsBuilt) return
     const { editors } = this.parts
-    const tjsFailed = (this.lastTjsTests?.failed ?? 0) > 0
+    const inlineFailed = (this.inlineTests?.failed ?? 0) > 0
     const domHasTests = (this.testResults?.tests.length ?? 0) > 0
     const body =
-      this.tjsTestsView && (tjsFailed || !domHasTests)
-        ? this.tjsTestsView
+      this.inlineTestsView && (inlineFailed || !domHasTests)
+        ? this.inlineTestsView
         : this.parts.test
     const index = editors.bodies.indexOf(body)
     if (index > -1) editors.value = index
@@ -2443,7 +2104,7 @@ export class LiveExample extends withAttributes({
   /*
   In the inline views, a source tab with nothing in it is hidden (#219).
 
-  An example that is one `tjs` block showed `html`, `css` and `DOM tests` tabs too: three
+  An example that is one `js` block showed `html`, `css` and `DOM tests` tabs too: three
   unexplained words in front of a beginner, in a pane a few hundred pixels wide. The full
   code view (`showCode`) keeps every tab, since that is where you go to add one.
 
@@ -2812,7 +2473,7 @@ export class LiveExample extends withAttributes({
       codeEditor({ name: 'html', mode: 'html', part: 'html' }),
       codeEditor({ name: 'css', mode: 'css', part: 'css' }),
       // The `test` block tests the rendered preview (DOM), so its tab is
-      // labeled "DOM tests" to distinguish it from inline tjs unit tests. The
+      // labeled "DOM tests" to distinguish it from a dialect's inline tests. The
       // `part`/`name` stay `test`; only the displayed label differs.
       codeEditor({ name: 'DOM tests', mode: 'javascript', part: 'test' }),
       // the Console tab (logs + REPL), unless the site or the fence turned the console off
@@ -2917,7 +2578,7 @@ export class LiveExample extends withAttributes({
   }
 
   // Build the editor panel the first time a code panel is opened, flush the cached
-  // values into the now-real editors, and wire the tjs/ts read-only JS tab. Idempotent.
+  // values into the now-real editors, and wire the read-only JS tab. Idempotent.
   private ensureEditors(): void {
     if (this.editorsBuilt || !this.hydrated) return
     this.parts.codeEditors.append(this.buildEditorPanel())
@@ -3537,14 +3198,6 @@ export class LiveExample extends withAttributes({
     if (this.remoteId !== '') return
     this.applyInitialView()
 
-    // Reader fast path: with the build-time bake AND tests off (the deployed
-    // reader — tests default off outside localhost), run the example WITHOUT
-    // loading the tjs transpiler. When tests are on (localhost / the doc-test
-    // harness) `bake` is undefined and this is the original full-transform path,
-    // so the harness is untouched. The bake is byte-identical to what the
-    // transform would produce (it IS `transform(rewriteImports(js))`).
-    // ...and only while the bake still matches the current source — an edit drops the
-    // stale original bake and transpiles the edit on demand (slice 4).
     // A `run` dialect (registerDialect) executes the source itself, so it has no transform and
     // no bake: the example sets up its HTML and CSS as usual, then hands the source over.
     const runner = getDialect(this.dialect)?.run
@@ -3555,13 +3208,10 @@ export class LiveExample extends withAttributes({
     this.refreshOutput()
     this.clearConsole()
     const exampleConsole = this.consoleForRun()
-    // The bake was made at build time by the PINNED transpiler, so it is only valid for a
-    // built-in dialect. A site that registered its own `tjs` would otherwise get its override
-    // in dev (tests on, no bake) and the pinned output in production (tests off).
     /*
     The published example's module (`exampleModules`, #245), imported instead of compiled, for a
     page whose CSP forbids compiling. Only while the source is still the one it was built from,
-    for a built-in dialect (the build compiled it with the pinned transpiler, as for the bake),
+    for a built-in dialect (the build doesn't know another),
     and inline: an iframe example's code runs in the frame's realm, which an import from this
     page cannot give it. It wins over tests being on, since compiling is what it avoids.
     */
@@ -3573,46 +3223,48 @@ export class LiveExample extends withAttributes({
       this.compiledModuleSource === this.js
         ? this.compiledModule
         : undefined
+    /*
+    What the build compiled, for as long as it is this source: a reader's page then loads no
+    compiler. An edit is compiled here, and remembered as if the build had, below. Only for a
+    built-in dialect: one the site registered may be given tests to run, and its own compiler.
+    */
     const bake =
-      module && this.compiledJsSource === this.js
+      !runner &&
+      isBuiltInDialect(this.dialect) &&
+      (this.dialect !== 'js' || module) &&
+      this.compiledJsSource === this.js
         ? this.compiledJs
-        : !runner &&
-            isBuiltInDialect(this.dialect) &&
-            this.dialect !== 'js' &&
-            // What the build made of `ts` is what the page would, so there is nothing to test
-            // twice, unless it has tests of its own to run.
-            (!testManager.enabled.value ||
-              (this.dialect === 'ts' && !TEST_COMMENT.test(this.js))) &&
-            // An inline view shows its inline tjs tests' result, and running them needs the
-            // transpiler: such an example takes the full path on every site. Only when its source
-            // could hold a test, though (the word is in it): one that cannot keeps the fast path.
-            !(this.teaches && /\btest\b/.test(this.js)) &&
-            this.compiledJs !== undefined &&
-            this.compiledJsSource === this.js
-          ? this.compiledJs
-          : undefined
+        : undefined
     const transform =
       bake === undefined && !runner && !module
         ? await dialectTransform(this.dialect, this.options)
         : undefined
     const { example, style: styleEl, exampleWidgets } = this.parts
 
-    // Keep the read-only generated-JS tab (tjs/ts) in sync with the source, and
-    // re-run any inline tjs tests for the "tjs tests" results tab. With the bake we
-    // already have the generated JS and skip the transpiler-bound inline-test run.
+    // Compile it, for the read-only JS tab, the source's own tests, and the run below.
+    let compiled: TransformResult | undefined
     if (this.dialect !== 'js' && !runner && (bake !== undefined || !module)) {
-      this.lastGeneratedJs = bake ?? (await this.computeGeneratedJs(transform!))
-      if (this.jsOutEditor) this.jsOutEditor.value = this.lastGeneratedJs
-      if (bake === undefined) {
-        // Freshly transpiled (edited source, or a dialect the build didn't bake):
-        // cache it AS the bake, paired with the source it came from. So saveLocalEdit
-        // can persist it and later refreshes of the same source skip re-transpiling —
-        // the transpiler is already loaded at this point, so this costs nothing.
-        this.compiledJs = this.lastGeneratedJs
-        this.compiledJsSource = this.js
-        await this.runInlineTjsTests(transform!)
+      const { js } = this
+      try {
+        compiled =
+          bake === undefined
+            ? await transform!(rewriteImports(js, Object.keys(this.context)))
+            : { code: bake }
+        this.lastGeneratedJs = compiled.code
+      } catch (error) {
+        // The run below meets it too, and reports it.
+        this.lastGeneratedJs = `// transpile error:\n// ${(error as Error).message}`
       }
+      if (this.jsOutEditor) this.jsOutEditor.value = this.lastGeneratedJs
+      if (compiled && bake === undefined) {
+        // Remembered AS the bake, with the source it came from: a later refresh of the same source
+        // needn't compile it again, and saveLocalEdit can keep it.
+        this.compiledJs = compiled.code
+        this.compiledJsSource = js
+      }
+      await this.runInlineTests(compiled)
     }
+    const compiledJs = runner ? '' : (compiled?.code ?? bake)
 
     let preview: HTMLElement | null
     let executionError: Error | undefined
@@ -3624,15 +3276,6 @@ export class LiveExample extends withAttributes({
         this.addConsoleLine('error', formatConsoleValue(error))
     }
 
-    // Scope capture feeds tjs autocomplete (getLiveBindings), which is only consulted
-    // for tjs/ts examples once a code panel is open. Gating it here keeps the optional
-    // tjs-lang/editors bundle (and its AST parse) off the reader path — it loads only
-    // when someone actually edits a tjs/ts example. `js` never needs it. (The Console
-    // tab's REPL doesn't use it: it evaluates inside the example's own scope, onRepl.)
-    const onScope =
-      this.dialect !== 'js' && !runner && !module && this.editorsBuilt
-        ? this.captureScope
-        : undefined
     // The REPL's door into this run's scope; a superseded run's evaluator is dropped. Only
     // once someone has used the REPL: the hook is a direct eval, which slows the whole example
     // and keeps its scope alive, so readers who never open the console never pay for it.
@@ -3647,7 +3290,7 @@ export class LiveExample extends withAttributes({
 
     // 'iframe' and (for now) 'ide' both run in an isolated iframe. 'ide' — the fully
     // sandboxed real-published-deps mode — is a recognized flag; its distinct
-    // real-module execution is a follow-up (import-resolver-plan.md phase 2), so it
+    // real-module execution is a follow-up (import-resolver-plan.md), so it
     // currently uses the iframe path.
     const mode = this.effectiveMode
     // The page's sanitizer sees the markup before the preview does (#246); edits included.
@@ -3659,11 +3302,10 @@ export class LiveExample extends withAttributes({
         js: this.js,
         context: this.context,
         transform,
-        compiledJs: runner ? '' : bake,
+        compiledJs,
         exampleElement: example,
         widgetsElement: exampleWidgets,
         onError,
-        onScope,
         onRepl,
         console: exampleConsole,
       })
@@ -3674,13 +3316,12 @@ export class LiveExample extends withAttributes({
         js: this.js,
         context: this.context,
         transform,
-        compiledJs: runner ? '' : bake,
+        compiledJs,
         module,
         exampleElement: example,
         styleElement: styleEl,
         widgetsElement: exampleWidgets,
         onError,
-        onScope,
         onRepl,
         console: exampleConsole,
       })
@@ -3777,7 +3418,7 @@ export class LiveExample extends withAttributes({
       this.classList.add('-has-tests', '-test-running')
       this.classList.remove('-test-passed', '-test-failed')
       // `test` blocks are conventional JS/TS regardless of the example's dialect,
-      // so they're transpiled as plain js — never lowered through tjs/ts.
+      // so they're transpiled as plain js — never through the dialect.
       const testTransform = await loadTransform('js')
       // Only run `test` blocks if the example actually produced a preview to
       // assert against; a failed build has nothing to test but still fails below.

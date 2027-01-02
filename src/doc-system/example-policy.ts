@@ -18,17 +18,10 @@ dependency-free so both the build and the browser can import it.
 */
 
 /** Fence languages that EXECUTE. Everything else is display-only. */
-export const EXECUTABLE_LANGS = new Set([
-  'js',
-  'ts',
-  'tjs',
-  'html',
-  'css',
-  'test',
-])
+export const EXECUTABLE_LANGS = new Set(['js', 'ts', 'html', 'css', 'test'])
 
 /**
- * The languages that are an example's SOURCE block (its one executable slot). `js`, `tjs` and
+ * The languages that are an example's SOURCE block (its one executable slot). `js` and
  * `ts` are built in; `registerLiveLanguage` adds more (`registerDialect` in
  * `tosijs-ui/live-example` calls it, so a registered dialect's fences run).
  *
@@ -36,16 +29,12 @@ export const EXECUTABLE_LANGS = new Set([
  * (grouping, save-to-source, the highlighter, the ePub) and they must all see a registered
  * dialect or none of them may.
  */
-export const BUILT_IN_DIALECTS: ReadonlySet<string> = new Set([
-  'js',
-  'ts',
-  'tjs',
-])
+export const BUILT_IN_DIALECTS: ReadonlySet<string> = new Set(['js', 'ts'])
 const SOURCE_LANGS = new Set<string>(BUILT_IN_DIALECTS)
 
 /**
  * `SiteConfig.dialects` as the rest of the system compares it: lowercased (fence languages
- * are lowercase), so `dialects: ['TJS']` means `tjs` everywhere, not in some places.
+ * are lowercase), so `dialects: ['AJS']` means `ajs` everywhere, not in some places.
  */
 export function normalizeDialectNames(names: readonly string[] = []): string[] {
   return [...new Set(names.map((name) => name.toLowerCase()))]
@@ -75,7 +64,7 @@ export function registerLiveLanguage(lang: string): void {
   SOURCE_LANGS.add(name)
 }
 
-/** Is `lang` an example's source language — `js`, `tjs`, `ts`, or a registered dialect? */
+/** Is `lang` an example's source language — `js`, `ts`, or a registered dialect? */
 export function isDialectLanguage(lang: string): boolean {
   return SOURCE_LANGS.has(lang)
 }
@@ -106,11 +95,11 @@ export function languageOfClass(className: string | null | undefined): string {
 }
 
 /**
- * - `'auto'` — the six executable languages become live examples (the web default).
+ * - `'auto'` — the five executable languages become live examples (the web default).
  * - `'opt-in'` — only a fence that asks, via `:inline` / `:iframe` / `:ide`.
  * - `'none'` — **nothing here is live.** For a target that cannot run examples at all: an
  *   ePub, a printed page, a PDF. Without it, `buildEpub` defaulted to `'auto'` and skipped
- *   every `js`/`ts`/`tjs`/`html`/`css`/`test` fence — buying nothing, because a book has no
+ *   every `js`/`ts`/`html`/`css`/`test` fence — buying nothing, because a book has no
  *   live examples to protect — and left **237 of 284 code blocks unhighlighted** in our own
  *   ePub while the CHANGELOG said "highlighted in the ePub and in print".
  * - `'no-code'` — **only `html` and `css` run** (tosijs-ui#246). Every other fence, `test`
@@ -191,7 +180,7 @@ export function isLiveFence(
 
 /**
  * THE fence-info parser. `js`, `css#anchor`, `js:iframe`, `ts:ide#demo`, `ts#demo:ide`,
- * `tjs {"runTests": "report"}`.
+ * `ts {"view": "code"}`.
  *
  * `:mode` (inline | iframe | ide | static) sets the live example's execution mode; `#id` gives
  * it a stable anchor. `#id` is `[A-Za-z0-9_-]+` and `:mode` is `[a-z]+`, so the two cannot

@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { checkExamples, exampleModuleSource } from './check-examples.js'
 import type { Doc } from './docs.js'
-import { setStripExportsForTests } from '../../live-example/code-transform.js'
 
 const doc = (filename: string, text: string): Doc => ({
   filename,
@@ -80,13 +79,11 @@ describe('checkExamples', () => {
     expect(problems[0].filename).toBe('quote.md')
   })
 
-  test('bakes a tjs or ts block (keyed by source text) but not js', async () => {
+  test('bakes a ts block (keyed by source text) but not js', async () => {
     const jsSrc = "import { elements } from 'tosijs'\nconst { div } = elements"
-    const tjsSrc = 'const n = 1\nvoid n'
     const tsSrc = "const s: string = 'a'\nvoid s"
     const { problems, bakes } = await checkExamples([
       doc('js.md', '```js\n' + jsSrc + '\n```\n'),
-      doc('tjs.md', '```tjs\n' + tjsSrc + '\n```\n'),
       doc('ts.md', '```ts\n' + tsSrc + '\n```\n'),
     ])
     expect(problems).toHaveLength(0)
@@ -95,9 +92,6 @@ describe('checkExamples', () => {
     const ts = bakes.get('ts.md')?.get(tsSrc)
     expect(ts?.dialect).toBe('ts')
     expect(ts?.js).toBe('const s = "a";\nvoid s;\n')
-    const bake = bakes.get('tjs.md')?.get(tjsSrc)
-    expect(bake?.dialect).toBe('tjs')
-    expect(bake?.js).toContain('const n = 1')
   })
 })
 
@@ -157,7 +151,7 @@ Now gated on the SAME `isLiveFence` the highlighter and `insertExamples` use, wh
 `example-policy.ts` exists to guarantee.
 */
 describe('#M2: checkExamples honours the example policy', () => {
-  // Valid TJS, invalid JS — so it fails only when actually checked as JS.
+  // Not JavaScript, so it fails only when it is actually checked.
   const SRC = 'function foo(! a: 0) { }'
   const docs = (fence: string) =>
     [
@@ -200,9 +194,9 @@ describe('overridden built-in dialects (#2463)', () => {
     ] as any
 
   test('a built-in the site replaces is not checked or baked: the site transform runs it', async () => {
-    // syntax the installed transpiler rejects, but the site's own tjs accepts
-    const r = await checkExamples(doc('tjs', 'this is (not valid js'), {
-      overriddenDialects: ['tjs'],
+    // syntax the build's compiler rejects, but the site's own accepts
+    const r = await checkExamples(doc('ts', 'this is (not valid js'), {
+      overriddenDialects: ['ts'],
     })
     expect(r.problems).toEqual([])
     expect(r.bakes.size).toBe(0)
@@ -216,45 +210,16 @@ describe('overridden built-in dialects (#2463)', () => {
   })
 })
 
-/*
-#210 item 5: an example written as a module. The page removes `export` when its tjs-lang
-can, and the check must agree with the page in both directions, for `tjs` AND `ts` (which
-is lowered by a different route here, and was missed the first time).
-
-The stand-in is a regex only because the tjs-lang this repo pins does not export the real,
-parser-based one; what is under test is that both branches consult it.
-*/
-describe('module-style examples', () => {
-  // A different source per test: transform output is cached by source text.
-  const corpus = (tag: string) => [
-    doc(
-      'm-tjs.md',
-      `\`\`\`tjs\nexport const ${tag} = 1\nexport function f() { return ${tag} }\n\`\`\`\n`
-    ),
-    doc(
-      'm-ts.md',
-      `\`\`\`ts\nexport const ${tag}: number = 1\nexport function f(): number { return ${tag} }\n\`\`\`\n`
-    ),
-  ]
-
-  test('pass the check when tjs-lang can remove export', async () => {
-    setStripExportsForTests((code) => code.replace(/\bexport (default )?/g, ''))
-    try {
-      const { problems } = await checkExamples(corpus('kept'))
-      expect(problems).toEqual([])
-    } finally {
-      setStripExportsForTests(undefined)
-    }
-  })
-
-  test('tjs fails it when tjs-lang cannot; ts doesn’t ask tjs-lang', async () => {
-    setStripExportsForTests(null)
-    try {
-      const { problems } = await checkExamples(corpus('refused'))
-      expect(problems.map((p) => p.filename)).toEqual(['m-tjs.md'])
-    } finally {
-      setStripExportsForTests(undefined)
-    }
+describe('module-style examples (#210)', () => {
+  test('a ts example may export; a js one may not, and is told', async () => {
+    const { problems } = await checkExamples([
+      doc(
+        'm-ts.md',
+        '```ts\nexport const n: number = 1\nexport function f(): number { return n }\n```\n'
+      ),
+      doc('m-js.md', '```js\nexport const n = 1\n```\n'),
+    ])
+    expect(problems.map((p) => p.filename)).toEqual(['m-js.md'])
   })
 })
 

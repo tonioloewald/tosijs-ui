@@ -139,7 +139,7 @@ export async function restampSite(config) {
     copies of CodeMirror on a site with no `bundleEntry`, because the bundle it ships there is
     prebuilt; a project that reaches this line built its own, so here it can decide a build.
     */
-    const doubled = duplicateCodemirrorWarning(codemirrorCopies(process.cwd(), tosijsUiDir(import.meta.dir)));
+    const doubled = duplicateCodemirrorWarning(codemirrorCopies(tosijsUiDir(import.meta.dir)));
     if (doubled)
         misconfigured(config.strict, doubled);
     let carrying = 0;

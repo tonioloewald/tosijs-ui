@@ -20,8 +20,8 @@
 
 Copyright ©2023-2026 Tonio Loewald
 
-> **Upgrading from an older version?** 1.22.0 checks the examples in your docs, and says that the
-> built-in `tjs` examples go in 1.23. 1.21.0 removed the `xin*` names (write `tosi` for `xin`),
+> **Upgrading from an older version?** 1.23.0 takes out the built-in `tjs` examples, and 1.22.0 checks
+> the examples in your docs. 1.21.0 removed the `xin*` names (write `tosi` for `xin`),
 > and a `<tosi-crud>` given a `schema` no longer saves a record that doesn't fit it. 1.20.0 renamed
 > its `remove()` to `deleteRecord()` and made `createDocBrowser()` default to
 > `routing: 'memory'`. `<tosi-code>` changed editors in 1.7.0, and 1.3.0 renamed everything from `xinjs-ui`. All are covered in
@@ -65,7 +65,7 @@ The `tosijs-ui` iife build bundles `tosijs`, `tosijs-ui`, `marked` and — as of
 **CodeMirror** into a single minified javascript source file. You can access `xinjs` and
 `xinjsui` as globals which contain all the things exported by `tosijs` and `tosijs-ui`.
 
-> **Size (1.21.0):** ~552KB gzip, up from ~120KB in 1.6. Two things dominate it, and
+> **Size (1.23.0):** ~515KB gzip, up from ~120KB in 1.6. Two things dominate it, and
 > `bun build --format iife` cannot
 > code-split, so `<tosi-code>`'s lazy CodeMirror import is flattened into this bundle
 > whether or not the page uses an editor. **If you don't need `<tosi-code>`, use the ESM
@@ -925,16 +925,6 @@ Until it arrives, and if it fails, the text is highlighted as TypeScript.
 The extension has to be made with the same copy of CodeMirror as the editor: see
 [Extending the editor](#extending-the-editor). In a bundle with one copy of each `@codemirror`
 package it is.
-
-**The built-in `tjs` and `ajs` modes go in 1.23**, and `tjsAutocomplete` with them. Until then they
-load tjs-lang's language if `tjs-lang` is installed. To keep them, register them:
-
-```typescript
-registerEditorMode('tjs', async () => {
-  const { tjsEditorExtension } = await import('tjs-lang/editors/codemirror')
-  return tjsEditorExtension({ typescript: true })
-})
-```
 
 ## Selective revert
 
@@ -1912,7 +1902,7 @@ it does **not** isolate tosijs *state*: the `tosijs`/`tosijs-ui` handed to an if
 example are still the host page's module instances, so `tosi()` singletons stay
 shared. Namespacing is the fix for state; `iframe` is the fix for DOM/CSS bleed.
 
-## Source dialects: `js`, `tjs`, `ts`
+## Source dialects: `js` and `ts`
 
 The executable block's fence language picks how the source is compiled before it
 runs:
@@ -1920,9 +1910,8 @@ runs:
 - **`js`** — plain JavaScript, run as-is.
 - **`ts`** — TypeScript. The build compiles it, so a reader's page runs JavaScript and loads no
   compiler. TypeScript itself is loaded when somebody edits the example or uses its console.
-- **`tjs`** — [tjs-lang](https://www.npmjs.com/package/tjs-lang) source, lowered to
-  JavaScript. **Built in only until 1.23**: after that a site brings it itself, as it would any
-  other language. [What to do](/migrating/#1220).
+
+Any other language is one that the site brings itself: [Adding a dialect](#adding-a-dialect).
 
 ```ts
 import { elements } from 'tosijs'
@@ -1948,37 +1937,6 @@ test('a ts example runs what the build compiled', () => {
 })
 ```
 
-A `tjs` block — note the type annotation (which a plain `js` block couldn't run)
-and the inline `test '…' { … }` unit test. Open the code panel: the source tab
-is labeled **tjs**, with read-only **JS** (the compiled output) and **tjs tests**
-(the inline-test results) tabs, alongside the **DOM tests** tab.
-
-```tjs
-import { div } from 'tosijs'.elements
-
-function badge(label: string, n: number) {
-  return `${label}: ${n}`
-}
-
-test 'badge formats label and number' {
-  expect(badge('count', 42)).toBe('count: 42')
-}
-
-preview.append(div({ class: 'badge' }, badge('count', 42)))
-```
-```test
-test('tjs example transpiled and ran', () => {
-  const badge = preview.querySelector('.badge')
-  expect(badge).not.toBe(null)
-  expect(badge.textContent).toBe('count: 42')
-})
-```
-
-The inline test above is tjs's native `test '…' { … }` syntax. In a *TypeScript*
-example the equivalent is written inside a comment (so it survives `tsc`) — but
-that comment form can't appear inside a doc comment like this one, since the
-test's own closing delimiter would end the doc comment.
-
 ## The console
 
 Each example has a **Console** tab beside its code (open the code panel with the `<>` button).
@@ -1990,7 +1948,7 @@ Each example gets its own `console`, injected the way `preview` is, so its outpu
 with another example's. Everything still reaches the browser's console too.
 
 ```js
-const words = ['tosijs', 'tjs', 'xinjs']
+const words = ['tosijs', 'signal', 'xinjs']
 console.log('words:', words)
 for (const word of words) console.log(word, word.length)
 console.warn('xinjs is the old name')
@@ -2056,17 +2014,15 @@ example's output stays in its Console tab.
 - A `run` dialect gets the same console as `context.console`, so a VM can forward its output
   to it.
 - **The REPL speaks the example's language.** A line you type goes through the same dialect
-  transform as the example's code, with the same fence options, so in a `tjs` example `==`
-  is TJS's `==`. A line the dialect rejects shows the dialect's error; it is not retried as
-  JavaScript. A `run` dialect has no transform, so its lines are JavaScript.
-  A transform may put setup statements in front of your line (tjs does). When it returns
-  that setup apart from the line (tjs-lang 0.14.0-rc.5 and later do), a line shows its own
-  value, as in a browser console: a declaration shows `undefined` and an `await` line shows
-  what it resolved to. An input the dialect changed then has a small **JS** button that
-  shows the JavaScript the line became, which for a language like TJS is the point being
-  taught. With an older
-  transform a line that is only a declaration shows a value left over from the setup, a
-  line that needs both the setup and `await` shows `undefined`, and there is no JS button.
+  transform as the example's code, with the same fence options, so in a `ts` example it may have
+  types. A line the dialect rejects shows the dialect's error; it is not retried as JavaScript. A
+  `run` dialect has no transform, so its lines are JavaScript.
+  A transform may put setup statements in front of your line. When it returns that setup apart
+  from the line (`prelude` and `body`, below), a line shows its own value, as in a browser
+  console: a declaration shows `undefined` and an `await` line shows what it resolved to. An input
+  the dialect changed then has a small **JS** button that shows the JavaScript the line became.
+  Otherwise a line that is only a declaration shows a value left over from the setup, a line that
+  needs both the setup and `await` shows `undefined`, and there is no JS button.
 
 ## Opening with the code showing
 
@@ -2102,13 +2058,10 @@ view the tests are part of the lesson, so:
 
 - **The result is on show.** One line under the preview (or the console) gives the count when
   everything passes and the first failure, in red, when something does not. It covers both the
-  `test` block and a `tjs` example's inline tests, and clicking it opens the tab with the
+  `test` block and any tests in the example's own source, and clicking it opens the tab with the
   detail. Change the expected text in the **DOM tests** tab to see it go red.
 - **The tests always run**, on every site, whatever the page's tests switch says. Elsewhere
   that switch is off by default away from localhost; here the result is the reader's feedback.
-  A `tjs` example with inline tests therefore loads its transpiler when it runs in an inline
-  view; elsewhere it runs from the copy the build compiled, as a `ts` example does until somebody
-  edits it.
 - **Empty tabs are hidden.** A tab for `html`, `css` or `DOM tests` appears only when the
   example has that block, so an example that is one block of code shows one source tab. The
   full-screen code view (the `<>` button) still shows them all, which is where you add one.
@@ -2130,7 +2083,7 @@ console.log('total is', total)
 - The code panel's tab bar carries the example's controls: **refresh** (editing does not
   re-run an example; this does, as do ⌘S and ⌘R), maximize, and the editor in a new window.
   There is no toolbar column beside the preview, so the preview and its code touch.
-- The generated JavaScript of a `tjs` or `ts` example is the read-only **JS** tab beside its
+- The JavaScript of a `ts` example, or of one in a dialect of your own, is the read-only **JS** tab beside its
   source, in every view.
 - In an ePub or in print an example is its code listing; the view option changes nothing
   there.
@@ -2145,7 +2098,7 @@ out of the one above it, so a big example on a code-first page takes `{"view": "
 
 ## Adding a dialect
 
-`js`, `tjs` and `ts` are the built-in entries of a **dialect registry**, and a site can add
+`js` and `ts` are the built-in entries of a **dialect registry**, and a site can add
 its own with `registerDialect` from `tosijs-ui/live-example`. A fence in a registered
 language then becomes a live example like any other: it groups with `html`, `css` and
 `test` blocks, honours `:static` and the site's example policy, and saves back to source.
@@ -2154,9 +2107,11 @@ A dialect gives exactly one of:
 
 - **`transform(source, options)`** — returns `{ code }`, JavaScript the example then runs
   exactly as it runs a `js` block. Imports from the page's modules are already rewritten.
-  Return `testRunner` beside `code` if your transpiler builds one for the source's inline
-  tests: without it the tests run from their raw text, with JavaScript's semantics and not
-  your language's. Return `prelude` and `body` (both) if it can split `code` into its
+  Return `testRunner` beside `code` if your language has tests in its source: an expression that is
+  evaluated after `code`, in its scope, and gives their results or a promise of them (the type is
+  `InlineTestResults`). It has our `expect`, and brings anything else that it needs itself. They are
+  shown in an **inline tests** tab and counted with the example's `test` block.
+  Return `prelude` and `body` (both) if it can split `code` into its
   runtime setup and what the source became: the console needs that to show a line's own
   value, and shows `body` as the JavaScript for the line.
 - **`run(source, context)`** — executes the source itself (a VM, a fuel budget, whatever
@@ -2170,14 +2125,14 @@ A dialect gives exactly one of:
 
 A `ts` example, or one in a dialect of your own that you `transform`, may be written as a module:
 `export` is removed before it runs (an example runs as a function body, where `export` is a syntax
-error). So may a built-in `tjs` one, with tjs-lang 0.14 or later.
+error).
 
 Optional `label` names the source tab and `editorMode` picks the code editor's language.
 Optional `docs(source, options)` returns markdown for a **Docs** tab beside the code: the
-place for documentation generated from the source (in TJS the signature *is* the docs). It
+place for documentation generated from the source. It
 is called only when someone opens the code panel, and again as they edit.
-Replacing a built-in is allowed: `registerDialect('tjs', { transform })` runs `tjs` examples
-through your own tjs-lang build instead of the pinned copy.
+Replacing a built-in is allowed: `registerDialect('ts', { transform })` runs `ts` examples
+through a compiler of your own.
 
 Register in your site's bundle entry, **before the doc system starts**: examples take their
 dialect when they are created, and until then a fence in the new language is plain code.
@@ -2197,11 +2152,11 @@ reported in the console with the example it belongs to, rather than silently ign
 (CommonMark unescapes backslashes in a fence's info string, so avoid `\"` inside values.)
 
 **On a `tosijs-ui/site` site, also list your dialects in the site config:**
-`dialects: ['ajs']`, and any built-in you replace (`dialects: ['ajs', 'tjs']`). The build runs
+`dialects: ['ajs']`, and any built-in you replace (`dialects: ['ajs', 'ts']`). The build runs
 where your page's registrations don't, so this is how it learns them:
 
 - the build-time highlighter leaves those fences alone, even when the name is also a grammar;
-- a replaced built-in isn't checked or pre-transpiled with the installed tjs-lang;
+- a replaced built-in isn't checked or compiled by the build;
 - on the page, a declared dialect that nothing registered is reported in the console by name.
 
 Here a tiny `run` dialect is registered and an example is created in it. The example in the
@@ -2255,197 +2210,25 @@ test('its docs appear in a Docs tab once the code panel is open', async () => {
 })
 ```
 
-## Inline WebAssembly (SIMD)
+## Importing an npm package
 
-A `tjs` example can drop a hot loop into **WebAssembly** with a `wasm { … } fallback
-{ … }` block — compiled to bytecode *at transpile time*, embedded as base64, and run
-in your browser. No Emscripten, no `.wasm` file, no build step, no server.
+An example can import what the page has: `tosijs`, `tosijs-ui` and its parts, and whatever else the
+site puts in the page's context. With `importResolver: true` in the site config it can import any
+other package from npm too, which the browser fetches from a CDN:
 
-WASM earns its keep with **SIMD**: scalar WASM roughly ties the JS JIT, but a
-branchless `f32x4` kernel does four values per instruction. Below, a field of a few
-thousand particles is held on a grid by springs and pushed aside by your pointer —
-every particle's position updated four at a time in WASM SIMD. **Click the button to
-toggle WASM ↔ JavaScript** and watch the per-step time — the same code, one path
-compiled to SIMD bytecode:
+```js:static
+import confetti from 'canvas-confetti'
+import { nanoid } from 'nanoid@5'
 
-```tjs
-// One physics step for the whole field, 4 particles per iteration with f32x4 SIMD:
-// a spring pulls each particle to its home cell, and an inverse-square push shoves
-// it away from the pointer. Pure arithmetic — no per-lane branches (tjs's f32x4 has
-// no compare/select yet), which is exactly what SIMD wants. `fallback { }` is the
-// scalar-JS twin.
-function step(! px: Float32Array, py: Float32Array, vx: Float32Array, vy: Float32Array, hx: Float32Array, hy: Float32Array, n: 0, tx: 0.0, ty: 0.0) {
-  wasm {
-    let txv = f32x4_splat(tx)
-    let tyv = f32x4_splat(ty)
-    let spring = f32x4_splat(0.03)
-    let damp = f32x4_splat(0.86)
-    let repel = f32x4_splat(1600.0)
-    let soft = f32x4_splat(140.0)
-    for (let i = 0; i < n; i = i + 4) {
-      let off = i * 4
-      let x = f32x4_load(px, off)
-      let y = f32x4_load(py, off)
-      let sx = f32x4_mul(f32x4_sub(f32x4_load(hx, off), x), spring)
-      let sy = f32x4_mul(f32x4_sub(f32x4_load(hy, off), y), spring)
-      let rx = f32x4_sub(x, txv)
-      let ry = f32x4_sub(y, tyv)
-      let push = f32x4_div(repel, f32x4_add(f32x4_add(f32x4_mul(rx, rx), f32x4_mul(ry, ry)), soft))
-      let nvx = f32x4_mul(f32x4_add(f32x4_load(vx, off), f32x4_add(sx, f32x4_mul(rx, push))), damp)
-      let nvy = f32x4_mul(f32x4_add(f32x4_load(vy, off), f32x4_add(sy, f32x4_mul(ry, push))), damp)
-      f32x4_store(vx, off, nvx)
-      f32x4_store(vy, off, nvy)
-      f32x4_store(px, off, f32x4_add(x, nvx))
-      f32x4_store(py, off, f32x4_add(y, nvy))
-    }
-  } fallback {
-    for (let i = 0; i < n; i++) {
-      const sx = (hx[i] - px[i]) * 0.03, sy = (hy[i] - py[i]) * 0.03
-      const rx = px[i] - tx, ry = py[i] - ty
-      const push = 1600.0 / (rx * rx + ry * ry + 140.0)
-      const nvx = (vx[i] + sx + rx * push) * 0.86, nvy = (vy[i] + sy + ry * push) * 0.86
-      vx[i] = nvx; vy[i] = nvy; px[i] += nvx; py[i] += nvy
-    }
-  }
-}
-
-// 100k particles, not 6k. At 6k each step took ~0.02ms — right at the resolution floor
-// of performance.now(), so the readout was mostly measuring the timer. At this size both
-// paths land in the hundreds of microseconds and the comparison actually means something.
-const W = 480, H = 300, cols = 400, rows = 250, N = cols * rows
-
-// Allocate the particle arrays INSIDE wasm memory. This is the whole ballgame: if a
-// typed array's buffer isn't the wasm memory, every call copies it in and out again —
-// six 6,000-float arrays per frame — and you end up timing memcpy, not SIMD. (With
-// plain `new Float32Array(N)` this demo measured ~4x SLOWER than its own JS fallback.)
-// `wasmBuffer` is a bump allocator handing out views into the shared wasm memory, so
-// the wrapper passes a byte offset and copies nothing. Fall back gracefully if the
-// wasm block didn't compile, so the JS twin still runs.
-const f32 = (n) => globalThis.wasmBuffer ? wasmBuffer(Float32Array, n) : new Float32Array(n)
-const px = f32(N), py = f32(N)
-const vx = f32(N), vy = f32(N)
-const hx = f32(N), hy = f32(N)
-for (let i = 0; i < N; i++) {
-  const c = i % cols, r = (i / cols) | 0
-  hx[i] = (c + 0.5) * W / cols
-  hy[i] = (r + 0.5) * H / rows
-  px[i] = hx[i]
-  py[i] = hy[i]
-}
-
-const canvas = document.createElement('canvas')
-canvas.width = W
-canvas.height = H
-canvas.style.cssText = 'width:100%;max-width:480px;border-radius:8px;display:block;background:#0b0e14;touch-action:none;cursor:crosshair'
-const ctx = canvas.getContext('2d')
-
-// Plot straight into an ImageData buffer (one 32-bit store per particle) instead of
-// 100k fillRect() calls — otherwise the DRAW would dominate and we'd be benchmarking
-// canvas, not the kernel.
-const img = ctx.createImageData(W, H)
-const pix = new Uint32Array(img.data.buffer)
-const BG = 0xff140e0b        // #0b0e14, little-endian ABGR
-const TEAL = 0xffc5d14f      // #4fd1c5
-const AMBER = 0xff55adf6     // #f6ad55
-
-let tx = W / 2, ty = H / 2, idle = 0, frame = 0
-canvas.addEventListener('pointermove', (e) => {
-  const r = canvas.getBoundingClientRect()
-  tx = (e.clientX - r.left) / r.width * W
-  ty = (e.clientY - r.top) / r.height * H
-  idle = 0
-})
-
-// tjs-lang 0.9.1+ gates every wasm call on `globalThis.__tjs_wasm_enabled`, so this
-// flips the kernel between WASM and its JS twin without touching tjs internals.
-// (Don't reach for `__tjs_wasm_0` — it's private AND index-keyed per transpile, so
-// a second wasm example on the page registers the same name and you'd clobber it.)
-let useWasm = true
-const btn = document.createElement('button')
-btn.style.cssText = 'margin:8px 0;padding:6px 12px;border-radius:6px;cursor:pointer'
-const readout = document.createElement('p')
-let acc = 0, frames = 0
-function applyMode() {
-  globalThis.__tjs_wasm_enabled = useWasm
-  acc = 0; frames = 0 // don't average across a mode switch
-  btn.textContent = useWasm ? '⚡ WebAssembly SIMD — click for JavaScript' : '🐢 JavaScript — click for WASM SIMD'
-}
-btn.onclick = () => { useWasm = !useWasm; applyMode() }
-
-// Warm BOTH paths before timing anything. The JS twin never executes until you click
-// over to it, so an un-warmed comparison times cold, un-JITed JavaScript and flatters
-// WASM (it read ~2x too good). A warmed V8 does this kernel in ~0.024 ms/step; the
-// zero-copy SIMD kernel does ~0.015 — a real but modest ~1.6x, which is the honest
-// number this demo should show.
-function warmUp() {
-  for (const on of [false, true]) {
-    globalThis.__tjs_wasm_enabled = on
-    for (let i = 0; i < 150; i++) step(px, py, vx, vy, hx, hy, N, W / 2, H / 2)
-  }
-  // the warm-up perturbed the particles — put them back on the grid
-  for (let i = 0; i < N; i++) { px[i] = hx[i]; py[i] = hy[i]; vx[i] = 0; vy[i] = 0 }
-}
-function loop() {
-  if (!document.body.contains(canvas)) return // example removed → stop
-  frame++
-  idle++
-  if (idle > 45) {
-    tx = W / 2 + Math.cos(frame * 0.02) * W * 0.32
-    ty = H / 2 + Math.sin(frame * 0.031) * H * 0.32
-  }
-  const t0 = performance.now()
-  step(px, py, vx, vy, hx, hy, N, tx, ty)
-  acc += performance.now() - t0
-  frames++
-
-  pix.fill(BG)
-  const dot = useWasm ? TEAL : AMBER
-  for (let i = 0; i < N; i++) {
-    const x = px[i] | 0, y = py[i] | 0
-    if (x >= 0 && x < W && y >= 0 && y < H) pix[y * W + x] = dot
-  }
-  ctx.putImageData(img, 0, 0)
-
-  if (frames >= 20) {
-    readout.textContent = N.toLocaleString() + ' particles · ' + (acc / frames).toFixed(3) +
-      ' ms/step (' + (useWasm ? 'WASM SIMD' : 'JS') + ') · move the pointer'
-    acc = 0
-    frames = 0
-  }
-  requestAnimationFrame(loop)
-}
-
-;(async () => {
-  // The wasm bootstrap is async. tjs-lang 0.9.1+ exposes an awaitable ready signal,
-  // so we start only once the kernel is instantiated — otherwise the first frames
-  // silently run the JS fallback while the button claims "WebAssembly SIMD".
-  await globalThis.__tjs_wasm_ready?.()
-  warmUp()
-  applyMode()
-  requestAnimationFrame(loop)
-})()
-
-preview.append(canvas, btn, readout)
+preview.append(nanoid())
+confetti()
 ```
 
-```test
-// Guard the claim the button makes. A `wasm {}` block that fails to compile falls
-// back to JS *silently*, so without this the demo can advertise "⚡ WebAssembly SIMD"
-// while running the JS twin, and every test stays green.
-test('the wasm kernel actually compiled (no silent fallback to JS)', async () => {
-  await globalThis.__tjs_wasm_ready?.()
-  expect(typeof globalThis.__tjs_wasm_ready).toBe('function')
-  // 0.10.x names each compiled wasm export `__tjs_wasm_<hash>_<n>` on globalThis — the
-  // hash makes it collision-free across examples (tjs-lang#11). The kernel calls that
-  // global when present and falls back to its JS twin when it's not, so a truthy one
-  // means the wasm really compiled. Matched by pattern (the hash is per-transpile), and
-  // asserting >0 keeps the guard from ever passing vacuously.
-  const compiled = Object.keys(globalThis).filter(
-    (k) => /^__tjs_wasm_[a-z0-9]+_\d+$/.test(k) && globalThis[k]
-  )
-  expect(compiled.length).toBeGreaterThan(0)
-})
-```
+- A name can have a version or a path: `three@0.170`, `date-fns/format`.
+- They come from jsDelivr, and React from esm.sh, so that the packages made for it share one copy.
+  Say otherwise for a site (`importResolver: { defaultCdn: 'esmsh' }`), or for one
+  import, by putting the CDN's name first: `esmsh/preact`, `jsdelivr/…`, `unpkg/…`, `github/…`.
+- The build checks that an example parses, and doesn't fetch what it imports.
 
 ## Execution modes
 
@@ -2456,8 +2239,7 @@ authoring error: they log to the console and the first is used). Or set the `mod
 attribute directly.
 
 - **`inline`** (default) — runs in the page, against the **library you're building**
-  (your in-page working copy). Real npm imports resolve alongside it (with the
-  import-resolver enabled). Shares the page's DOM, CSS, and `tosi()` state.
+  (your in-page working copy). [npm imports](#importing-an-npm-package) work beside it. Shares the page's DOM, CSS, and `tosi()` state.
 - **`iframe`** — same working-copy library, but the preview gets its own document, CSS
   scope, and custom-element registry, so a demo's styles can't leak into (or be leaked
   on by) the rest of the page. It isolates **DOM and CSS, not state** — the injected
@@ -2469,8 +2251,7 @@ attribute directly.
   not yet provide.
 
 *Fully-isolated examples (a separate module realm, so even `tosi()` state and
-imported dependencies are sandboxed — the way tjs-lang's playgrounds do it with a
-service worker intercepting imports) are a possible future option. For **actual
+imported dependencies are sandboxed) are a possible future option. For **actual
 examples** the shared-page default is usually the nicer behavior: it shows off tosi's
 isolation and lets you poke demos through the live global state.*
 
@@ -14610,7 +14391,7 @@ worth understanding rather than copying:
 // Without this line, `<tosi-doc-system>` is never defined and every page is inert.
 import 'tosijs-ui/doc-browser'
 
-// Required if any doc has an executable fence (```js / ```ts / ```tjs / ```test).
+// Required if any doc has an executable fence (```js / ```ts / ```test).
 import 'tosijs-ui/live-example'
 
 // Your own components, so they register for your examples.
@@ -14697,9 +14478,9 @@ Getting this wrong does not break the site — `basePath` affects **metadata onl
 assets resolve relative and everything works. You find it by reading the emitted `<head>`, or
 from Search Console weeks later. The build now warns on the combination that is always wrong.
 
-### Six fence languages EXECUTE
+### Five fence languages EXECUTE
 
-`js`, `ts`, `tjs`, `html`, `css`, `test`. Everything else is display-only.
+`js`, `ts`, `html`, `css`, `test`. Everything else is display-only.
 
 The two that surprise people are **`html`** and **`css`**, because they do not look like code
 you are asking to be run:
@@ -14730,7 +14511,7 @@ So moving a ` ```test ` block under its own heading silently detaches it from th
 written against: it becomes an example of its own that shows only its results. The tests still
 run; they just no longer run against that example's DOM.
 
-One executable script block per example — `js`, `ts` and `tjs` are the same slot, so
+One executable script block per example — `js` and `ts` are the same slot, so
 consecutive ones discard all but the last.
 
 ## Writing the docs themselves
@@ -15040,8 +14821,7 @@ renders markdown. If one
 is absent the build fails mid-run with a `Cannot find package …` from inside
 `node_modules/tosijs-ui/dist/…` — that means a build-time peer isn't installed.
 
-Examples in `js` and `ts` need nothing more. Add `tjs-lang` if you have `tjs` ones, or use the
-[import resolver](#bundle).
+Examples in `js` and `ts` need nothing more.
 
 **5. dev-server TLS (once).** `devServer` serves over HTTPS and looks for
 `tls/key.pem` + `tls/certificate.pem`; if they're missing it tells you to run:
@@ -15399,12 +15179,12 @@ It runs on every build, watch rebuilds included, so cache anything slow or paid 
 | ----------------- | ----------- | -------------------------------------------------------------------------- |
 | `bundleEntry`     | —           | your IIFE entrypoint; omit to use the fallback bundle                      |
 | `kind`            | `'documentation'` | `'book'` makes each page a `Chapter` of a `Book` in the structured data, numbered in reading order, with `rel="prev/next"` links. Any other value fails the build |
-| `liveExamples`    | `'auto'`    | `'auto'` — the six executable fence languages run; `'opt-in'` — nothing runs unless the fence asks with `:inline`/`:iframe`/`:ide`; `'no-code'` — only `html` and `css` run, for a host with a strict CSP. See "Marking a fence display-only" and "No-code examples". Any other value fails the build |
+| `liveExamples`    | `'auto'`    | `'auto'` — the five executable fence languages run; `'opt-in'` — nothing runs unless the fence asks with `:inline`/`:iframe`/`:ide`; `'no-code'` — only `html` and `css` run, for a host with a strict CSP. See "Marking a fence display-only" and "No-code examples". Any other value fails the build |
 | `exampleModules`  | `false`     | write each script example to `_examples/<hash>.js` and run it by `import()`, for a strict CSP. See "Script examples under a strict CSP" |
 | `exampleTabs`     | all         | the tabs an example's code panel shows: `'js'`, `'html'`, `'css'`, `'test'`, `'console'`, `'chat'`. Under `'no-code'` the default is `['html', 'css', 'chat']`. A fence overrides it with `{"tabs": [...]}` |
 | `exampleConsole`  | `true`      | live examples get a Console tab: what the example logs, and a REPL in its scope. `false` turns it off site-wide (logs still reach devtools); one example opts out with `{"console": false}` |
-| `dialects`        | —           | the live-example dialects your bundle registers with `registerDialect` (`['ajs']`, or a built-in you replace such as `['tjs']`). Declared, the build treats them as live examples too (the static highlighter leaves them alone, and a replaced built-in is not checked or pre-transpiled), and the page reports a declared dialect nobody registered |
-| `importResolver`  | `false`     | experimental: a service worker that lets live examples import npm packages by bare specifier, resolved and cached under a prefix (`true` uses `prefix: '/lib/'`, or pass an object). See `import-resolver-plan.md` |
+| `dialects`        | —           | the live-example dialects your bundle registers with `registerDialect` (`['ajs']`, or a built-in you replace such as `['ts']`). Declared, the build treats them as live examples too (the static highlighter leaves them alone, and a replaced built-in is not checked or compiled), and the page reports a declared dialect nobody registered |
+| `importResolver`  | `false`     | a live example may import any npm package, which the browser fetches from a CDN: jsDelivr, and esm.sh for React. Or `{ defaultCdn: 'esmsh', esmShPackages: ['react', 'react-dom'] }`. See the live-example page, "Importing an npm package" |
 | `exampleView`     | `'preview'` | the view every example opens in: `'code'` puts the preview beside its code, `'console'` the console beside the code. A page overrides it with `exampleView` in its metadata, a fence with `{"view": …}`; `'preview'` opts out. Any other value fails the build |
 | `bundleExternals` | —           | modules left external, e.g. `['jolt-physics']`                             |
 | `scriptUrl`       | `/iife.js`  | bundle URL pages load (fallback + output name)                             |
@@ -15421,7 +15201,7 @@ it at each release, so the change reads release over release rather than since w
 | --------------- | ------- | --------------------------------------------------------------------------------------------------------- |
 | `checkExamples` | `true`  | transpile every executable example at build time, and check its names and types; `{ contextKeys: [...] }` extends the resolvable imports, `{ types: false }` leaves the names and types out |
 
-Every ` ```js ` / ` ```ts ` / ` ```tjs ` / ` ```test ` block is compiled during the build, on
+Every ` ```js ` / ` ```ts ` / ` ```test ` block is compiled during the build, on
 every page, so a syntax error or a bad import is caught once rather than when a reader opens
 that page. Illustrative code mistakenly fenced as executable is the commonest catch.
 
@@ -17273,10 +17053,6 @@ exported from `tosijs-ui/site`, and the previous build output is restored):
   pre-rendered markup. Deliberate only for a headless embedding.
 - **The corpus has executable fences but `bundleEntry` does not register `<tosi-example>`.**
   The code blocks would render as plain text.
-- **The corpus has live `tjs` examples but `tjs-lang/browser` cannot be resolved.**
-  No same-origin copy is written to `/tjs/`, so those examples load tjs-lang from a CDN at
-  the version tosijs-ui pins, not the one your project has installed. Without `strict` this
-  now prints a warning; before 1.16.7 it was silent.
 - **The packages the editor is built from resolve two copies of `@codemirror/state` or
   `@codemirror/view`**, on a site with a `bundleEntry`. CodeMirror recognises extensions by
   identity, so every `<tosi-code>` in that bundle renders blank ("Unrecognized extension
@@ -17439,7 +17215,7 @@ const skills = await fetch(new URL('data/skills.json', rootUrl))
 
 Four things are written with `basePath`, and need it to be right: the metadata above, a
 header `logo` that is a relative path, `404.html` (a host serves it at any depth), and the
-bundles and modules that live examples load (`/tjs/`, `/_examples/`). The dev server answers
+bundles and modules that live examples load (`/_examples/`). The dev server answers
 under `basePath` as well as at `/`, so all of them work there.
 
 ## Doc format
@@ -17504,12 +17280,12 @@ under `basePath` as well as at `/`, so all of them work there.
 
 ### Which fence languages EXECUTE
 
-**Six languages run. Everything else is display-only.** This catches people out because two
-of the six do not look like code you are asking to be *run* (#146):
+**Five languages run. Everything else is display-only.** This catches people out because two
+of the five do not look like code you are asking to be *run* (#146):
 
 | fence | what happens |
 |---|---|
-| `js` `ts` `tjs` | executed as the example's script (the build compiles `ts` and `tjs`) |
+| `js` `ts` | executed as the example's script (the build compiles `ts`) |
 | `html` | **rendered as the example's markup** |
 | `css` | **injected as a `<style>` on the page** |
 | `test` | executed as assertions, in its own scope |
@@ -17518,11 +17294,11 @@ of the six do not look like code you are asking to be *run* (#146):
 
 A site can add languages to the first row with `registerDialect` from `tosijs-ui/live-example`
 (called in your `bundleEntry`, before the doc system starts), and any fence can pass JSON
-options to its dialect: `` ```tjs {"runTests": "report"} ``. See the live-example page,
+options to its dialect: `` ```ajs {"fuel": 1000} ``. See the live-example page,
 "Adding a dialect". **List them in the site config too**, `dialects: ['ajs']` (and any
-built-in you replace, `dialects: ['ajs', 'tjs']`): the build can't see your page's
+built-in you replace, `dialects: ['ajs', 'ts']`): the build can't see your page's
 registrations, so this keeps the build-time highlighter off those fences, stops the build
-checking and pre-transpiling a built-in you've replaced, and lets the page report a declared
+checking and compiling a built-in you've replaced, and lets the page report a declared
 dialect that nothing registered. Declared names stay registered for the life of the build process,
 so after removing one from a running dev server's config, restart the server.
 
@@ -17565,7 +17341,7 @@ export default defineSiteConfig({
 ```
 
 Under `'opt-in'` a fence has to ask, with `:inline`, `:iframe` or `:ide`. The default is
-`'auto'`, where the six languages above run and `:static` opts an individual fence out.
+`'auto'`, where the five languages above run and `:static` opts an individual fence out.
 
 **If you build an ePub, set this deliberately.** The book's "▶ Run this example live" links
 point at anchors on the web page, so the two only agree if they were built under the same
@@ -17583,7 +17359,7 @@ export default defineSiteConfig({
 })
 ```
 
-- Only `html` and `css` fences run. `js`, `ts`, `tjs`, a registered dialect and `test` are
+- Only `html` and `css` fences run. `js`, `ts`, a registered dialect and `test` are
   highlighted as code, whatever their `:mode`, so the doc-test runner has nothing to run either.
 - Nothing on a no-code example's path constructs a `Function` or calls `eval`: not the
   preview, not an edit, not a chat reply. There is no Console tab, since its REPL evaluates.
@@ -17622,7 +17398,7 @@ examples binds it in `hydrate`; nothing the example's author writes needs to run
 
 #### Script examples under a strict CSP: `exampleModules: true`
 
-A site that keeps its `js`/`ts`/`tjs` examples can still run them under `script-src 'self'`:
+A site that keeps its `js`/`ts` examples can still run them under `script-src 'self'`:
 
 ```typescript
 export default defineSiteConfig({
@@ -17672,7 +17448,7 @@ example's DOM. A detached ` ```test ` block renders its **results** rather than 
 editor, so a test-only example looks like what it is instead of looking broken — but it is
 still not testing the demo you wrote it for.
 
-One executable script block per example: `js`, `ts` and `tjs` are the same slot, so
+One executable script block per example: `js` and `ts` are the same slot, so
 consecutive ones discard all but the last (#139).
 
 ## Syntax highlighting
@@ -17905,7 +17681,7 @@ document.body.append(browser)
 
 ### 3. Add live examples to your docs
 
-Consecutive `html`, `css`, `js` (or `ts`, `tjs`) and `test` code fences become one live,
+Consecutive `html`, `css`, `js` (or `ts`) and `test` code fences become one live,
 editable example. `context` supplies the modules those examples import:
 
     /*#
@@ -18219,9 +17995,85 @@ this applies — go to the [Quick Start](/) instead.
 
 Current releases are described in [CHANGELOG.md](https://github.com/tonioloewald/tosijs-ui/blob/main/CHANGELOG.md).
 
+## 1.23.0
+
+For an app, one line. For a doc site, two things to look for: `tjs`, and `importResolver`.
+
+- **`createDarkTheme()` makes the browser's own controls dark too**: scrollbars, date pickers, and
+  any field you haven't styled. It sets `color-scheme: dark`. If you had set that yourself, you can
+  take it out; to keep them light, set `color-scheme: light` after you apply the theme.
+
+**The built-in support for tjs is gone.** That was live `tjs` examples, the `tjs` and `ajs` modes of
+`<tosi-code>` with `tjsAutocomplete`, and the copy of tjs-lang that a site build put in `/tjs/`. A
+`tjs` block that nothing registers is shown as code, and doesn't run. tosijs-ui no longer asks for
+`tjs-lang`, so take it out of your `package.json` if nothing else uses it.
+
+Most examples can be `ts`, which needs nothing installed: it is ordinary TypeScript. To keep `tjs`, bring
+it yourself:
+
+1. Install it: `bun add -d tjs-lang`.
+2. Register it in your site's own bundle:
+
+   ```typescript
+   import { registerDialect } from 'tosijs-ui/live-example'
+   import { registerEditorMode } from 'tosijs-ui/code-editor'
+
+   registerDialect('tjs', {
+     transform: async (source) => {
+       const { tjs, testUtils } = await import('tjs-lang/browser')
+       const made = tjs(source, { runTests: false })
+       // The tests written in the source, with the helpers they use
+       const testRunner =
+         made.testRunner && `(() => { ${testUtils}; return ${made.testRunner} })()`
+       return { ...made, testRunner }
+     },
+   })
+   registerEditorMode('tjs', async () => {
+     const { tjsEditorExtension } = await import('tjs-lang/editors/codemirror')
+     return tjsEditorExtension({ typescript: true })
+   })
+   // Only if you show `ajs` in an editor:
+   registerEditorMode('ajs', async () => {
+     const { ajsEditorExtension } = await import('tjs-lang/editors/codemirror')
+     return ajsEditorExtension()
+   })
+   ```
+
+3. Tell the build that the examples are yours, in the site config: `dialects: ['tjs']`. An editor's
+   modes need no mention there.
+
+If these lines are in a file of their own, and your `package.json` has a `sideEffects` list, a bundler
+drops a file it isn't on. Export a function from it, and call that from the entry.
+
+A site with no `bundleEntry` uses tosijs-ui's own bundle, and needs one of its own for this. Put these lines
+above the ones in step 2, in a file such as `site.ts`, and add `bundleEntry: 'site.ts'` to the site config:
+
+```typescript
+import 'tosijs-ui/doc-browser'
+import * as tosijsUi from 'tosijs-ui'
+
+Object.assign(globalThis, { xinjsui: tosijsUi })
+```
+
+Your examples then have what the root of tosijs-ui has. If one imports a part that the root leaves out,
+such as `tosijs-ui/qr`, add it: `{ xinjsui: { ...tosijsUi, ...qr } }`, with `import * as qr from
+'tosijs-ui/qr'` above. An example says so if its part is missing.
+
+**`importResolver` has no service worker now.** An example's import is fetched from the CDN itself, so it
+works on a first visit too, and on a site under a path. Take out `prefix`, and whatever put
+`import-resolver-worker.js` in your build. If your site has a Content-Security-Policy, allow
+`https://cdn.jsdelivr.net` and `https://esm.sh` in `script-src`.
+
+**If you wrote a dialect, or test your site's examples:**
+
+- `testRunner` brings its own helpers, apart from `expect`, as in step 2. It used to be given tjs-lang's.
+- The tab with a source's own tests is called **inline tests**, and its classes are
+  `inline-test-results`, `inline-test-summary`, and `inline-test-error` (they began `tjs-test-`).
+- `rewriteImports()` takes the import resolver's options third (`{}` will do), where it took a prefix.
+
 ## 1.22.0
 
-An app has little to check. A doc site has a little more, and one thing to do before 1.23.
+An app has little to check. A doc site has a little more.
 
 **In an app:**
 
@@ -18242,53 +18094,8 @@ An app has little to check. A doc site has a little more, and one thing to do be
 - **A doc test with `toEqual` can fail that passed**, on a Map, Set, Date, RegExp, Error, or element. Any
   two of a kind were equal; now they are compared. Correct what the test expects.
 
-**Before 1.23: the built-in support for tjs goes.** That is live `tjs` examples, the `tjs` and `ajs` modes
-of `<tosi-code>`, and the copy of tjs-lang that a site build puts in `/tjs/`. In 1.22 they work, and a
-build with live `tjs` examples names the pages that have them. `ts` examples and `importResolver` stay.
-
-Most examples can be `ts`, which needs nothing installed: it is ordinary TypeScript. To keep `tjs`, bring
-it yourself:
-
-1. Install it: `bun add -d tjs-lang`.
-2. Register it in your site's own bundle:
-
-   ```typescript
-   import { registerDialect } from 'tosijs-ui/live-example'
-   import { registerEditorMode } from 'tosijs-ui/code-editor'
-
-   registerDialect('tjs', {
-     transform: async (source) => {
-       const { tjs } = await import('tjs-lang/browser')
-       return tjs(source, { runTests: false })
-     },
-   })
-   registerEditorMode('tjs', async () => {
-     const { tjsEditorExtension } = await import('tjs-lang/editors/codemirror')
-     return tjsEditorExtension({ typescript: true })
-   })
-   // Only if you show `ajs` in an editor:
-   registerEditorMode('ajs', async () => {
-     const { ajsEditorExtension } = await import('tjs-lang/editors/codemirror')
-     return ajsEditorExtension()
-   })
-   ```
-
-3. Tell the build that the examples are yours, in the site config: `dialects: ['tjs']`. An editor's
-   modes need no mention there.
-
-A site with no `bundleEntry` uses tosijs-ui's own bundle, and needs one of its own for this. Put these lines
-above the ones in step 2, in a file such as `site.ts`, and add `bundleEntry: 'site.ts'` to the site config:
-
-```typescript
-import 'tosijs-ui/doc-browser'
-import * as tosijsUi from 'tosijs-ui'
-
-Object.assign(globalThis, { xinjsui: tosijsUi })
-```
-
-Your examples then have what the root of tosijs-ui has. If one imports a part that the root leaves out,
-such as `tosijs-ui/qr`, add it: `{ xinjsui: { ...tosijsUi, ...qr } }`, with `import * as qr from
-'tosijs-ui/qr'` above. An example says so if its part is missing.
+**Before 1.23, if you have `tjs` examples:** see [the next section up](#1230). What it says to do works in
+1.22 too.
 
 ## 1.21.0
 

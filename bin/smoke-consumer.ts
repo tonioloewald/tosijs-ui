@@ -336,8 +336,8 @@ try {
     inlineSaid.slice(0, 400)
   )
   /*
-  The script that Playwright runs a project's `browserTest`s with, made here, where there is no
-  tjs-lang: it couldn't be (1.22.0 review, M2), and in our own repo there always is.
+  The script that Playwright runs a project's `browserTest`s with, made where it is used: it
+  couldn't be (1.22.0 review, M2).
   */
   await Bun.write(
     `${inline}/browser/card.ts`,
@@ -355,7 +355,7 @@ try {
       .nothrow()
       .quiet()
   check(
-    'a consumer without tjs-lang gets the script for its `browserTest`s',
+    'a consumer gets the script for its `browserTest`s',
     browserScript.exitCode === 0 &&
       browserScript.stdout.toString().trim() === 'MADE',
     (browserScript.stdout.toString() + browserScript.stderr.toString()).slice(

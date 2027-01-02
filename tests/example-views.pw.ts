@@ -301,39 +301,54 @@ test('an inline view shows only the tabs the example has; the full view shows th
   await expect(host.locator('[part="testStatus"]')).toBeHidden()
 })
 
-test('a tjs inline-test failure has a tab to open, even when the view opened before the run finished', async ({
+test('a failure in the source’s own tests has a tab to open, even when the view opened first', async ({
   page,
 }) => {
   /*
-  On a deployed site (tests off) an inline view opens as it nears the viewport, while the
-  first run is still waiting for the transpiler. The tabs were set up then, with no test
-  results yet, and the "tjs tests" tab was never added: the status line reported a failure
-  and clicking it did nothing.
+  An inline view opens as it nears the viewport, while the first run may still be waiting for a
+  compiler. The tabs were set up then, with no test results yet, and theirs was never added: the
+  status line reported a failure and clicking it did nothing.
   */
-  await page.addInitScript(() =>
-    localStorage.setItem('tosijs-ui-tests-enabled', 'false')
-  )
-  await page.goto('/component/')
-  const host = page.locator('tosi-example:has(.preview .badge)').first()
-  await host.scrollIntoViewIfNeeded()
-  await expect(host.locator('.preview .badge')).toBeVisible()
-  // Open the view first (no inline tests have run: tests are off and the build baked it)…
+  await page.goto('/make-sorter/')
+  await page.waitForFunction(() => (window as any).xinjsui?.registerDialect)
+  await page.evaluate(async () => {
+    const { registerDialect, liveExample } = (window as any).xinjsui
+    // In this language a line that begins with `check` is a test.
+    registerDialect('checked', {
+      transform: (source: string) => {
+        const code = source.replace(/^check .*$/m, '')
+        const check = source.match(/^check (.*)$/m)?.[1]
+        const testRunner = `(() => {
+          const result = { description: 'adds up', passed: true }
+          try { ${check} } catch (e) { Object.assign(result, { passed: false, error: e.message }) }
+          return { passed: +result.passed, failed: +!result.passed, results: [result] }
+        })()`
+        return check ? { code, testRunner } : { code }
+      },
+    })
+    const example = liveExample({ id: 'checked-example' })
+    example.dialect = 'checked'
+    example.js = `const sum = 1 + 1\npreview.textContent = 'sum'`
+    document.querySelector('main, body')!.prepend(example)
+    await example.whenHydrated
+  })
+  const host = page.locator('#checked-example')
+  await expect(host.locator('.preview')).toHaveText('sum')
   await host.evaluate((el: any) => el.showInline('code'))
-  expect(await tabNames(host)).not.toContain('tjs tests')
-  // …then the run that finds a failing inline test.
+  expect(await tabNames(host)).not.toContain('inline tests')
   await host.evaluate((el: any) => {
-    el.js = el.js.replace("toBe('count: 42')", "toBe('count: 43')")
+    el.js += `\ncheck expect(sum).toBe(3)`
     return el.refresh()
   })
   const status = host.locator('[part="testStatus"]')
   await expect(status).toHaveClass(/test-fail/)
-  await expect(status).toContainText('✗ badge formats label and number')
-  expect(await tabNames(host)).toContain('tjs tests')
+  await expect(status).toContainText('✗ adds up')
+  expect(await tabNames(host)).toContain('inline tests')
   await status.click()
   expect(
     await host.evaluate((el: any) =>
       el.parts.editors.bodies[el.parts.editors.value].getAttribute('name')
     )
-  ).toBe('tjs tests')
-  await expect(host.locator('.tjs-test-results')).toContainText('✗ badge')
+  ).toBe('inline tests')
+  await expect(host.locator('.inline-test-results')).toContainText('✗ adds up')
 })

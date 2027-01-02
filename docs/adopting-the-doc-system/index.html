@@ -25,7 +25,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="../doc-system.css?v=9a4190d2d72b" data-tosi-doc-system />
+  <link rel="stylesheet" href="../doc-system.css?v=13d04f2824f3" data-tosi-doc-system />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:ital,wght@0,100..900;1,100..900&amp;family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&amp;display=swap" />
   <title>Adopting the doc system — tosijs-ui</title>
   <meta name="description" content="Your first hour with tosijs-ui/site: the minimum that works, how to tell it works, and four failures that still serve every page." />
@@ -43,13 +43,13 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://ui.tosijs.net/og/index.webp" />
   <meta name="twitter:image:alt" content="Adopting the doc system — tosijs-ui" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Adopting the doc system","description":"Your first hour with tosijs-ui/site: the minimum that works, how to tell it works, and four failures that still serve every page.","url":"https://ui.tosijs.net/adopting-the-doc-system/","inLanguage":"en","image":"https://ui.tosijs.net/og/index.webp","dateModified":"2026-12-30T17:39:05+02:00","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Adopting the doc system","description":"Your first hour with tosijs-ui/site: the minimum that works, how to tell it works, and four failures that still serve every page.","url":"https://ui.tosijs.net/adopting-the-doc-system/","inLanguage":"en","image":"https://ui.tosijs.net/og/index.webp","dateModified":"2027-01-02T11:34:14.251Z","author":{"@type":"Person","name":"Tonio Loewald"},"isPartOf":{"@type":"WebSite","name":"tosijs-ui","url":"https://ui.tosijs.net/"}}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Documentation System","item":"https://ui.tosijs.net/documentation-system/"},{"@type":"ListItem","position":2,"name":"Adopting the doc system","item":"https://ui.tosijs.net/adopting-the-doc-system/"}]}</script>
   <link rel="icon" href="../favicon.svg" />
-<script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TJS_LOCAL_BASE="/tjs/"</script><script>globalThis.__TOSI_IMPORT_RESOLVER={"prefix":"/lib/","workerUrl":"/import-resolver-worker.js","reloadOnFirstInstall":false}</script>
+<script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script><script>globalThis.__TOSI_IMPORT_RESOLVER={}</script>
 </head>
 <body>
-  <tosi-doc-system docs="../docs.json?v=ddf77f732651" site-root="../" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
+  <tosi-doc-system docs="../docs.json?v=98e362ee132c" site-root="../" config="{&quot;projectName&quot;:&quot;tosijs-ui&quot;,&quot;themeFile&quot;:&quot;tosijs-theme.json&quot;,&quot;theme&quot;:{},&quot;themePresets&quot;:true,&quot;projectLinks&quot;:{&quot;tosijs&quot;:&quot;https://tosijs.net&quot;,&quot;github&quot;:&quot;https://github.com/tonioloewald/tosijs-ui&quot;},&quot;bookVolumes&quot;:&quot;/epub-volumes.json&quot;,&quot;ebooks&quot;:[{&quot;title&quot;:&quot;tosijs-ui&quot;,&quot;url&quot;:&quot;/tosijs-ui.epub&quot;}]}" localized="../localized-strings.txt">
   <article class="doc-content" data-doc="adopting-the-doc-system.md">
 <h1 id="adopting-the-doc-system">Adopting the doc system</h1>
 <!--{ "parent": "Documentation System", "order": 10, "description": "Your first hour with tosijs-ui/site: the minimum that works, how to tell it works, and four failures that still serve every page." }-->
@@ -84,7 +84,7 @@ worth understanding rather than copying:</p>
 <span class="token comment">// Without this line, `&lt;tosi-doc-system>` is never defined and every page is inert.</span>
 <span class="token keyword">import</span> <span class="token string">'tosijs-ui/doc-browser'</span>
 
-<span class="token comment">// Required if any doc has an executable fence (```js / ```ts / ```tjs / ```test).</span>
+<span class="token comment">// Required if any doc has an executable fence (```js / ```ts / ```test).</span>
 <span class="token keyword">import</span> <span class="token string">'tosijs-ui/live-example'</span>
 
 <span class="token comment">// Your own components, so they register for your examples.</span>
@@ -169,8 +169,8 @@ subpaths.</p>
 <p>Getting this wrong does not break the site — <code>basePath</code> affects <strong>metadata only</strong>, so nav and
 assets resolve relative and everything works. You find it by reading the emitted <code>&lt;head&gt;</code>, or
 from Search Console weeks later. The build now warns on the combination that is always wrong.</p>
-<h3 id="six-fence-languages-execute">Six fence languages EXECUTE</h3>
-<p><code>js</code>, <code>ts</code>, <code>tjs</code>, <code>html</code>, <code>css</code>, <code>test</code>. Everything else is display-only.</p>
+<h3 id="five-fence-languages-execute">Five fence languages EXECUTE</h3>
+<p><code>js</code>, <code>ts</code>, <code>html</code>, <code>css</code>, <code>test</code>. Everything else is display-only.</p>
 <p>The two that surprise people are <strong><code>html</code></strong> and <strong><code>css</code></strong>, because they do not look like code
 you are asking to be run:</p>
 <ul>
@@ -194,7 +194,7 @@ starts a new one.</strong></p>
 <p>So moving a <code>```test</code> block under its own heading silently detaches it from the demo it was
 written against: it becomes an example of its own that shows only its results. The tests still
 run; they just no longer run against that example&#39;s DOM.</p>
-<p>One executable script block per example — <code>js</code>, <code>ts</code> and <code>tjs</code> are the same slot, so
+<p>One executable script block per example — <code>js</code> and <code>ts</code> are the same slot, so
 consecutive ones discard all but the last.</p>
 <h2 id="writing-the-docs-themselves">Writing the docs themselves</h2>
 <ul>
@@ -323,6 +323,6 @@ success. Restart it.</p>
     <li><a href="https://www.npmjs.com/package/tosijs-ui" data-icon="npm">npmjs</a></li>
   </ul>
   </tosi-doc-system>
-  <script type="module" src="../hydrate-gtr4gx31.js"></script>
+  <script type="module" src="../hydrate-wc7779th.js"></script>
 </body>
 </html>

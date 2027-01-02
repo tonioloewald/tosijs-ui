@@ -8,10 +8,9 @@ TypeScript does not care that npm considers a package optional, so a consumer wh
 import is `tosiTable` gets TS2307 for a library they were told they did not need.
 
 **Declaring the optional peer does not fix this**, and there is proof in our own output:
-`dist/code-editor-cm.d.ts` imports a type from `tjs-lang/editors/codemirror`, which IS a
-declared optional peer, and still fails to resolve when it is absent. Filed upstream as
-tjs-lang#13; the fix on our side is the same either way — do not import a type you do not
-require.
+`dist/code-editor-cm.d.ts` once imported a type from `tjs-lang/editors/codemirror`, which WAS a
+declared optional peer, and it failed to resolve where that was absent. So do not import a type you
+do not require.
 
 So the type is declared here instead. It is **structural**, which is what makes this safe: the
 values we hand to `validate()` and receive from `inferSchema()` are the same objects either

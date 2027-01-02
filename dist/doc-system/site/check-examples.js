@@ -1,7 +1,7 @@
 /*
 Build-time transpile check for live examples.
 
-Every executable code block in the corpus (`js` / `tjs` / `ts` / `test`) is put
+Every executable code block in the corpus (`js` / `ts` / `test`) is put
 through the SAME front half of the runtime pipeline the live-example component
 uses — `rewriteImports` → the dialect's transform → `new AsyncFunction(...)` — so a
 block that can't build is caught *at authoring time*, on every page, instead of
@@ -10,7 +10,7 @@ are graded differently (this is the point):
 
   - a real **syntax / transpile error** is broken code → a `problem` that FAILS
     the build;
-  - an **unsupported import** (a non-context package, no import-resolver) is fine
+  - an **unsupported import** (a non-context package, and `importResolver` is off) is fine
     code the doc environment just can't run → a `warning`: the block is treated as
     display-only and the build survives. It's almost always illustrative code that
     should have been tagged `typescript` instead of `ts` — a mistagging shouldn't
@@ -22,7 +22,7 @@ executed, so they're skipped.
 Build-time only (bun). Never import from browser code.
 */
 import { collectCodeTokens } from '../code-fences.js';
-import { rewriteImports, AsyncFunction, contextParamNames, loadTransform, transformAvailable, UnsupportedImportError, } from '../../live-example/code-transform.js';
+import { rewriteImports, AsyncFunction, contextParamNames, UnsupportedImportError, } from '../../live-example/code-transform.js';
 import { withoutExports } from '../../live-example/without-exports.js';
 import { isLiveFence } from '../example-policy.js';
 // The default live-example context (matches the IIFE globals the pages provide).
@@ -30,7 +30,7 @@ import { isLiveFence } from '../example-policy.js';
 // own keys; these are the tosijs-ui defaults.
 const DEFAULT_CONTEXT_KEYS = ['tosijs', 'tosijs-ui'];
 /*
-FOUR languages, deliberately — NOT the six that `isLiveFence` accepts, and not a stale copy
+THREE languages, deliberately — NOT the five that `isLiveFence` accepts, and not a stale copy
 of them.
 
 These two sets answer different questions. `isLiveFence` asks "does this fence become a live
@@ -41,9 +41,9 @@ feeding them to the parser reports syntax errors in perfectly good markup.
 Both gates are needed, in that order — this one AND `isLiveFence`. Replacing this set with the
 predicate was tried during the 1.15.0 review, shipped as a "fix", and caught by an existing
 test that had been written for exactly this mistake. Narrowing it to the predicate alone is a
-regression; widening it to six is a different one.
+regression; widening it to five is a different one.
 */
-const EXECUTABLE = new Set(['js', 'tjs', 'ts', 'test']);
+const EXECUTABLE = new Set(['js', 'ts', 'test']);
 // ONE transpiler for the whole PROCESS, not one per corpus and certainly not one per
 // example. It's stateless, and it's a native object that strands ~40KB of RSS per
 // CONSTRUCTION — invisible to the JS heap, so nothing GCs it (same family as the
@@ -57,7 +57,7 @@ const EXECUTABLE = new Set(['js', 'tjs', 'ts', 'test']);
 let tsTranspiler;
 /**
  * Transpile-check every executable block in the corpus. Returns the problems and
- * the `tjs` bakes (which it computes anyway while checking — no double transpile).
+ * the `ts` bakes (which it computes anyway while checking — no double transpile).
  */
 export async function checkExamples(docs, opts = {}) {
     const policy = opts.liveExamples ?? 'auto';
@@ -76,29 +76,13 @@ export async function checkExamples(docs, opts = {}) {
     const problems = [];
     const warnings = [];
     const bakes = new Map();
-    /*
-    Never diagnose a dialect we cannot actually parse (#154).
-  
-    `loadTransform` degrades to identity when tjs-lang is unresolvable — correct at runtime,
-    where an example should still render something. Here it meant valid TJS was syntax-checked
-    as raw JavaScript, producing ~30 confident errors that told the author to fix correct code.
-    The degradation was announced, once, far from the errors it caused.
-  
-    So: ask first, skip what we cannot check, and say how many we skipped and why. "We did not
-    look" and "we looked and it is fine" must not produce the same output — and neither may
-    masquerade as "your document is broken".
-    */
-    const unavailable = new Set();
-    if (!(await transformAvailable('tjs')))
-        unavailable.add('tjs');
-    const skipped = new Map();
     const overridden = new Set(opts.overriddenDialects ?? []);
     for (const doc of docs) {
         for (const block of collectCodeTokens(doc.text)) {
             /*
             TWO questions, and they are not the same one (review major M2).
       
-            `EXECUTABLE` here is "can this be syntax-checked as JavaScript" — js/tjs/ts/test.
+            `EXECUTABLE` here is "can this be syntax-checked as JavaScript" — js/ts/test.
             `isLiveFence` is "will this become a live example" — which also covers html and css,
             because those are live-example SLOTS. Gating only on the second made the checker try to
             parse `<tosi-widget></tosi-widget>` and `.x { color: red }` as JS; an existing test
@@ -117,12 +101,8 @@ export async function checkExamples(docs, opts = {}) {
             const dialect = block.lang === 'test' ? 'js' : block.lang;
             if (block.lang !== 'test' && overridden.has(dialect))
                 continue;
-            if (unavailable.has(dialect)) {
-                skipped.set(dialect, (skipped.get(dialect) ?? 0) + 1);
-                continue;
-            }
             try {
-                const rewritten = rewriteImports(block.text, contextKeys, opts.importPrefix);
+                const rewritten = rewriteImports(block.text, contextKeys, opts.resolver);
                 let js;
                 if (dialect === 'ts') {
                     // Bun's own transpiler: like TypeScript's, it takes the types off and changes nothing.
@@ -131,10 +111,6 @@ export async function checkExamples(docs, opts = {}) {
                         deadCodeElimination: false,
                     });
                     js = await withoutExports(tsTranspiler.transformSync(rewritten));
-                }
-                else if (dialect === 'tjs') {
-                    const transform = await loadTransform('tjs');
-                    js = (await transform(rewritten, { transforms: ['typescript'] })).code;
                 }
                 else {
                     js = rewritten; // `js` / `test` are already JS
@@ -174,20 +150,7 @@ export async function checkExamples(docs, opts = {}) {
             }
         }
     }
-    if (skipped.size) {
-        const detail = [...skipped.entries()]
-            .map(([d, n]) => `${n} \`${d}\` block(s)`)
-            .join(', ');
-        console.warn(`\n⚠️  checkExamples SKIPPED ${detail} — no transpiler for ${[
-            ...skipped.keys(),
-        ]
-            .map((d) => `\`${d}\``)
-            .join('/')} could be resolved, so they are UNCHECKED rather than checked.\n` +
-            `   They are not broken; nothing looked at them. Install tjs-lang where the doc\n` +
-            `   build can resolve it — note a self-documenting library must be resolvable AS A\n` +
-            `   PACKAGE from inside node_modules, which a bundler alias does not cover.\n`);
-    }
-    return { problems, warnings, bakes, skipped };
+    return { problems, warnings, bakes };
 }
 /**
  * The module a CSP-bound page imports to run an example (#245): the example's baked JS as the

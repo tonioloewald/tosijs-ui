@@ -116,15 +116,13 @@ export default defineSiteConfig({
   // repo that the build never reads and nothing serves back. Path is printed at startup.
   debugSink: true,
 
-  // EXPERIMENTAL (import-resolver-plan.md): the import-resolver service worker, so live
-  // examples can import real npm packages from anywhere. Off for 1.7.0; enabled here to
-  // exercise the spike on this repo's own doc site.
+  // An example here may import any npm package.
   importResolver: true,
 
   // Register the module-cache service worker (demo/static/module-cache-sw.js) so
-  // live-example CDN modules (the tjs-lang transpiler, example imports) are
+  // live-example CDN modules (TypeScript for an edited `ts` example, example imports) are
   // cached same-origin and shared across the background-test iframes instead of
-  // re-fetched cross-origin per frame. See that file for the phase-2 direction.
+  // re-fetched cross-origin per frame.
   headExtra:
     "<script>if('serviceWorker'in navigator){navigator.serviceWorker.register('/module-cache-sw.js').catch(function(){})}</script>",
 

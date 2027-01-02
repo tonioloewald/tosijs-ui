@@ -1,5 +1,7 @@
 # Self-contained examples (M10 half 2)
 
+> Built, and a record. Since 1.23 what it says of `tjs` is true of `ts` alone (#5972).
+
 **Goal.** Make a doc page _runnable_ with nothing but the ~123KB hydration entry. CodeMirror and
 the tjs transpiler become pure **edit-time** enhancements — they load only when the reader opens or
 edits a code panel, never on first paint, and never to merely _run_ a `tjs`/`ts` example's preview.

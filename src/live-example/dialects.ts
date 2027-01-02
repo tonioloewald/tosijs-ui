@@ -2,7 +2,7 @@
 The dialect registry (#184): the ONE list of languages an example's source block can be
 written in, and how each one becomes a running example.
 
-`js`, `tjs` and `ts` are built-in entries, not special cases beside a hook. A site adds its own
+`js` and `ts` are built-in entries, not special cases beside a hook. A site adds its own
 (tjs-lang's AJS, say) with `registerDialect`, in its bundle entry, before the doc system
 starts; a fence in that language then becomes a live example like any other.
 
@@ -16,7 +16,7 @@ import {
   BUILT_IN_DIALECTS,
   registerLiveLanguage,
 } from '../doc-system/example-policy.js'
-import { loadTjsDocs, loadTransform } from './code-transform.js'
+import { loadTransform } from './code-transform.js'
 import { withoutExports } from './without-exports.js'
 import type {
   Dialect,
@@ -63,8 +63,8 @@ export interface DialectSpec {
    * evaluated for the value of its last expression statement.
    *
    * Beside `code`, return what your transpiler gives you of:
-   * - `testRunner`: the runner for the source's inline tests. Without it the tests run from
-   *   their RAW text, so they get JavaScript's semantics, not your language's.
+   * - `testRunner`: an expression that runs the tests in the source, if your language has them.
+   *   Their results are shown in a tab of their own. See `TransformResult`.
    * - `prelude` and `body` (both, or neither): `code` split into the runtime setup and what
    *   the source itself became. The console then evaluates a line for its own value (a
    *   declaration shows `undefined`, not the setup's last assignment) and can show `body`
@@ -91,7 +91,7 @@ export interface DialectSpec {
 }
 
 // Empty specs: the built-ins' behaviour lives in `loadTransform`, and the tab label and editor
-// mode default to the name, which is what `tjs`/`ts` examples have always had.
+// mode default to the name.
 const BUILT_IN: Record<string, DialectSpec> = Object.fromEntries(
   [...BUILT_IN_DIALECTS].map((name) => [name, {}])
 )
@@ -99,8 +99,7 @@ const BUILT_IN: Record<string, DialectSpec> = Object.fromEntries(
 const registry = new Map<string, DialectSpec>(Object.entries(BUILT_IN))
 
 /**
- * Add a dialect, or replace a built-in one (`registerDialect('tjs', { transform })` runs tjs
- * examples through the site's own tjs-lang build instead of the pinned copy).
+ * Add a dialect, or replace a built-in one.
  *
  * Call it before the doc system starts: examples take their dialect when they are created,
  * and a fence in an unregistered language is shown as plain code.
@@ -120,7 +119,7 @@ export function getDialect(name: string): DialectSpec | undefined {
   return registry.get(name.toLowerCase())
 }
 
-/** Is this dialect's `js`/`tjs`/`ts` built-in still in place (not replaced by the site)? */
+/** Is this `js` or `ts`, and not replaced by the site? */
 export function isBuiltInDialect(name: string): boolean {
   const key = name.toLowerCase()
   return BUILT_IN[key] !== undefined && registry.get(key) === BUILT_IN[key]
@@ -137,10 +136,8 @@ export async function dialectTransform(
 ): Promise<TransformFn | undefined> {
   const spec = getDialect(name)
   if (spec === undefined) return loadTransform('js')
-  if (isBuiltInDialect(name)) {
-    if (name.toLowerCase() === 'tjs') noticeTjs()
+  if (isBuiltInDialect(name))
     return loadTransform(name.toLowerCase() as Dialect)
-  }
   if (spec.run) return undefined
   const transform = spec.transform!
   // An example is the body of a function, where `export` is an error: a compiler that keeps the one
@@ -154,17 +151,6 @@ export async function dialectTransform(
       ...(typeof body === 'string' && { body: await withoutExports(body) }),
     }
   }
-}
-
-let noticedTjs = false
-/** The page's half of the notice; a build says it too (`tjsNotice` in build-warnings.ts). */
-function noticeTjs(): void {
-  if (noticedTjs) return
-  noticedTjs = true
-  console.warn(
-    'The built-in `tjs` dialect goes in tosijs-ui 1.23. Register your own with registerDialect: ' +
-      'https://ui.tosijs.net/migrating/#1220'
-  )
 }
 
 const { pre } = elements
@@ -191,27 +177,18 @@ export function showDialectResult(preview: HTMLElement, value: unknown): void {
  * @internal Not supported API: it discards a site's own overrides of the built-ins.
  *
  * Put the built-ins back — for TESTS only. The registry is module state, and Bun shares
- * module state across every test file in a process, so a test that overrides `tjs` must undo
+ * module state across every test file in a process, so a test that overrides `ts` must undo
  * it or every later file inherits the override.
  */
 export function resetBuiltInDialectsForTests(): void {
   for (const [name, spec] of Object.entries(BUILT_IN)) registry.set(name, spec)
 }
 
-/**
- * The Docs-tab markdown for a source in `name`: the dialect's own `docs`, or for the built-in
- * `tjs`, tjs-lang's generated docs when its browser bundle provides them. '' for none.
- */
+/** The Docs-tab markdown for a source in `name`: what the dialect's own `docs` says, or ''. */
 export async function dialectDocs(
   name: string,
   source: string,
   options: DialectOptions = {}
 ): Promise<string> {
-  const spec = getDialect(name)
-  if (spec?.docs) return (await spec.docs(source, options)) ?? ''
-  if (name === 'tjs' && isBuiltInDialect('tjs')) {
-    const generate = await loadTjsDocs()
-    return generate ? generate(source) : ''
-  }
-  return ''
+  return (await getDialect(name)?.docs?.(source, options)) ?? ''
 }

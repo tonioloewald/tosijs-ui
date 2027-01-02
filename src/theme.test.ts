@@ -86,6 +86,12 @@ describe('theme', () => {
   })
 
   describe('createDarkTheme', () => {
+    test('asks for the browser’s own dark parts, and a light theme does not (#6247)', () => {
+      const dark = createDarkTheme(defaultColors)[':root'] as any
+      const light = createTheme(defaultColors)[':root'] as any
+      expect([dark.colorScheme, light.colorScheme]).toEqual(['dark', undefined])
+    })
+
     test('creates theme with :root selector', () => {
       const theme = createDarkTheme(defaultColors)
       expect(theme[':root']).toBeDefined()
