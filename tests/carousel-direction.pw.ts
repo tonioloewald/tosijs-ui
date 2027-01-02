@@ -333,9 +333,10 @@ test('a drag that begins while the strip moves goes where the finger goes', asyn
   for (let at = 300; at >= 200; at -= 10) await touch('touchMove', at)
   await page.waitForTimeout(100)
   const held = await drawn(page)
-  // As far as the finger went, less what it takes to begin a drag.
+  // As far as the finger went, less what it takes to begin a drag. Half a pixel for rounding:
+  // a strip that was part-way through a pixel reads 100.00006.
   expect(held - from).toBeGreaterThan(60)
-  expect(held - from).toBeLessThanOrEqual(100)
+  expect(held - from).toBeLessThan(100.5)
   await page.waitForTimeout(2100) // past the end of the move it interrupted
   expect(await drawn(page)).toBeCloseTo(held, 0)
   await touch('touchEnd')
