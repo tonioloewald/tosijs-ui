@@ -1713,3 +1713,16 @@ gap, recorded rather than hidden.
   would have been noise on most sites has little left to say.
 - **It warns and doesn't fail under `strict`,** because it can't know what only a host serves.
 - Dry run, tag, publish, and approval each worked the first time. `dist/` identical to the tag.
+
+## 1.22.7 (2027-01-02)
+
+- **Six checklist items, all passed first time.** They were the owner's own reports from a phone (#5639, #6291, #6384),
+  and each was reproduced in the iOS Simulator before it was touched, which Playwright can't do for any of the three.
+- **The measuring tool was wrong before the code was.** Neither XCUITest's double-tap nor one WebDriver action sequence
+  sends two taps, so "fixed" and "not fixed" looked the same. Two separate `/actions` calls do.
+- **Waiting for its approval paid for 1.22.8.** A small card about the dev server (#5168) showed that every doc site
+  under a path, which is what a new GitHub Pages site is, turned into its home page once live (#6393). It had been an
+  open GitHub issue, and a "known limit" in our own docs, since 1.7. All our sites have their own domain.
+- **A lane run reported exit code 0 with no lane run:** the script is zsh's and was started with bash. The output said
+  so; the exit code didn't. The runner now counts eleven passes.
+- Dry run, tag, publish, and approval each worked the first time. `dist/` identical to the tag.
