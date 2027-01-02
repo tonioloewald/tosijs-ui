@@ -14,7 +14,7 @@ For an app, two lines. For a doc site, two things to look for as well: `tjs`, an
 - **`createDarkTheme()` makes the browser's own controls dark too**: scrollbars, date pickers, and
   any field you haven't styled. It sets `color-scheme: dark`. If you had set that yourself, you can
   take it out; to keep them light, set `color-scheme: light` after you apply the theme.
-- **It needs tosijs `^1.10.12`**, from November 2026: upgrade it alongside.
+- **It needs tosijs `^1.10.14`**, from December 2026: upgrade it alongside.
 
 **The built-in support for tjs is gone.** That was live `tjs` examples, the `tjs` and `ajs` modes of
 `<tosi-code>` with `tjsAutocomplete`, and the copy of tjs-lang that a site build put in `/tjs/`. A

@@ -12,8 +12,8 @@ An app has two things to check, and a doc site with `tjs` examples has more:
 - **Breaking: `createDarkTheme()` sets `color-scheme: dark`**, so the browser's own parts are dark on a dark page:
   scrollbars, date pickers, and fields that nothing styles, which were white. If you give your fields a white background and no
   text colour, give them one (#6247).
-- **Breaking: it needs tosijs `^1.10.12`** (was `^1.10.9`). Upgrade tosijs alongside. `replaceStyleSheet()` still works, and is
-  now a name for tosijs's own `StyleSheet()` (#4179).
+- **Breaking: it needs tosijs `^1.10.14`** (was `^1.10.9`). Upgrade tosijs alongside. `replaceStyleSheet()` still works, and is
+  now a name for tosijs's own `StyleSheet()` (#4179), as `contrastingText()` is for its `Color.contrasting()` (#4747).
 - **`importResolver` works on a first visit, and on a site under a path.** For a live example's `import` of an npm package,
   it writes the CDN's address into the example, with no service worker to install. That worker only answered from the
   reader's second page on. Breaking, if you set them: `prefix` is gone from its options, and the third

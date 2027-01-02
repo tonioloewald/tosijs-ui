@@ -137,8 +137,8 @@ test('applyTheme reuses its style element instead of adding one per call', () =>
 })
 
 /*
-#4367: accent text is black or white by WCAG contrast. `Color.contrasting()` decides by luma, and
-put white on #009688 at 3.67:1 where black gives 5.72:1.
+#4367: accent text is black or white by WCAG contrast. `Color.contrasting()` decided by luma until
+tosijs 1.10.14, and put white on #009688 at 3.67:1 where black gives 5.72:1.
 */
 test('accent text is whichever of black and white contrasts more (#4367)', async () => {
   const { Color } = await import('tosijs')

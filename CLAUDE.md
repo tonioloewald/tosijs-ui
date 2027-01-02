@@ -551,9 +551,11 @@ inferSchema, unenforcedKeywords })`, and all three matter (omitting the third ma
   the iife and to anything built from it.
 
   The peer floor **encodes specific
-  upstream fixes, not a date** — `^1.10.12` (1.23.0) is where `StyleSheet(id, …)` updates the element it
-  made, which `replaceStyleSheet()` is now a name for (#4179), and where a `Component.computed()` attribute
-  emits its declaration (#3456), which `<tosi-affix>` needs. Before that, `^1.10.9` (1.16.21) was required because `<tosi-table>`'s
+  upstream fixes, not a date** — `^1.10.14` (1.23.0) is where `Color.contrasting()` picks black or
+  white by WCAG contrast, which `contrastingText()` is now a name for (#4747). 1.10.12 is where
+  `StyleSheet(id, …)` updates the element it made, which `replaceStyleSheet()` is now a name for (#4179),
+  and 1.10.10 where a `Component.computed()` attribute emits its declaration (#3456), which
+  `<tosi-affix>` needs. Before that, `^1.10.9` (1.16.21) was required because `<tosi-table>`'s
   row detail relies on the variable-height list anchoring itself across a height change
   (tosijs #3302): `toggleRowDetail` no longer corrects `scrollTop` itself, so on an older
   tosijs the toggled row jumps (board #3326). Before that, `^1.10.3` (1.16.0) was required because every component now
