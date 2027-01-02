@@ -78,10 +78,10 @@ editing `site.config.ts`.
 
 **4. build-time dependencies.** The build (not your shipped library) needs a few
 tools installed alongside tosijs-ui. `marked` is a peer; the rest are optional peers the
-build or the dev server reports when missing (`chokidar` is what the dev server watches with):
+build reports when missing:
 
 ```bash
-bun add -d happy-dom marked chokidar
+bun add -d happy-dom marked
 ```
 
 `happy-dom` powers the theme-stylesheet step (the build runs with no real DOM), and `marked`

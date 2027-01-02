@@ -288,6 +288,10 @@ export class TosiCarousel extends withAttributes({
         return this._page;
     }
     set page(p) {
+        this.#wanted = undefined;
+        this.#turnTo(p);
+    }
+    #turnTo(p) {
         const { scroller } = this.parts;
         if (this.lastPage <= 0) {
             p = 0;
@@ -311,13 +315,15 @@ export class TosiCarousel extends withAttributes({
         return this.#shown ? this.page : (this.#wanted ?? this.page);
     }
     set value(value) {
-        this.#wanted = Math.max(0, Math.round(Number(value)) || 0);
+        const page = Math.max(0, Math.round(Number(value)) || 0);
+        this.#wanted = this.#shown && page <= this.lastPage ? undefined : page;
         if (this.#shown)
-            this.page = this.#wanted;
+            this.#turnTo(page);
         else if (this.hydrated)
             this.queueRender();
     }
-    // Asked for before there was such a page: it goes there once there is.
+    // Asked for before there was such a page: it goes there once there is, unless the reader has turned
+    // the page by then.
     #wanted;
     // Until it has been seen, a page that is set is where it starts (`render` goes there), and not a
     // change: a binding's comes a moment late, when the strip may have no length to scroll yet.
@@ -631,15 +637,23 @@ export class TosiCarousel extends withAttributes({
             this.page = Math.floor(index / this.maxVisibleItems);
         }
     };
+    // What it called each of its parts: another title there is the app's own, and stays.
+    #titles = new Map();
     // What a screen reader hears, and a tooltip says, in the reader's language. A slide its author
     // gave no name (an image's is its `alt`) says which it is, of how many.
     #speak = () => {
+        const title = (part, words) => {
+            if (part.title !== (this.#titles.get(part) ?? ''))
+                return;
+            part.title = words;
+            this.#titles.set(part, words);
+        };
         const { visibleItems } = this;
         const { back, forward, scroller, progress } = this.parts;
-        back.title = localizeAt(this, 'previous slide');
-        forward.title = localizeAt(this, 'next slide');
-        scroller.title = localizeAt(this, 'slides');
-        progress.title = localizeAt(this, 'choose slide to display');
+        title(back, localizeAt(this, 'previous slide'));
+        title(forward, localizeAt(this, 'next slide'));
+        title(scroller, localizeAt(this, 'slides'));
+        title(progress, localizeAt(this, 'choose slide to display'));
         visibleItems.forEach((item, index) => {
             const n = index + 1;
             const max = visibleItems.length;
@@ -819,6 +833,9 @@ export class TosiCarousel extends withAttributes({
         clearTimeout(this.#settling);
         this.#endMove();
         this.hovered = this.touched = this.focusedVisibly = false;
+        // Put back, or moved, it is on the page it was on: its strip starts again at the first.
+        this.#wanted ??= this._page;
+        this.#shown = false;
     }
     render() {
         super.render();
