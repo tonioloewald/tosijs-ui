@@ -9,6 +9,29 @@ of those calls never returned, and nor did the server (#3637).
 import { existsSync, realpathSync, statSync, unwatchFile, watch, watchFile, } from 'fs';
 import * as path from 'path';
 const isFolder = (file) => existsSync(file) && statSync(file).isDirectory();
+/** Which one is there now: a folder that is deleted and made again is another. */
+const whichOne = (file) => {
+    const { ino, birthtimeMs } = statSync(file);
+    return `${ino} ${birthtimeMs}`;
+};
+/** Where a path leads once links are followed, or will, if it isn't there yet. */
+function placeOf(file) {
+    if (existsSync(file))
+        return realpathSync(file);
+    const parent = path.dirname(file);
+    return parent === file
+        ? file
+        : path.join(placeOf(parent), path.basename(file));
+}
+/** Without those that are in another of them, which would be told of twice. */
+function outermost(paths) {
+    const places = paths.map(placeOf);
+    return paths.filter((_, i) => places.every((place, j) => place === places[i]
+        ? j >= i
+        : !places[i].startsWith(place.replace(/[/\\]*$/, path.sep))));
+}
+/** What an editor keeps beside a file while you have it open, or as you save it. */
+const editorsOwn = /\.sw[a-z]$|~$/;
 /**
  * Calls `changed` with the path of whatever is written, made, moved, or deleted under `paths`.
  * Each may be a folder, a file, or something that isn't there yet.
@@ -17,8 +40,18 @@ export function watchTree(paths, changed) {
     const stops = [];
     const follow = (wanted) => {
         if (isFolder(wanted)) {
-            const watcher = watch(realpathSync(wanted), { recursive: true }, (_event, name) => changed(path.join(wanted, String(name ?? ''))));
-            watcher.on('error', (error) => console.warn(`⚠️  ${wanted} is no longer watched: ${error.message}`));
+            const watched = whichOne(wanted);
+            const watcher = watch(realpathSync(wanted), { recursive: true }, (_event, name) => {
+                const file = path.join(wanted, String(name ?? ''));
+                if (!editorsOwn.test(file))
+                    changed(file);
+                // The folder itself. Linux stops watching one that is deleted, and doesn't say so.
+                if (name || (isFolder(wanted) && whichOne(wanted) === watched))
+                    return;
+                watcher.close();
+                follow(wanted);
+            });
+            watcher.on('error', (error) => console.warn(`⚠️  Not every change in ${wanted} will be seen: ${error.message}`));
             stops.push(() => watcher.close());
             return;
         }
@@ -40,6 +73,6 @@ export function watchTree(paths, changed) {
         watchFile(wanted, { interval: 500 }, look);
         stops.push(() => unwatchFile(wanted, look));
     };
-    paths.forEach(follow);
+    outermost(paths).forEach(follow);
     return () => stops.forEach((stop) => stop());
 }

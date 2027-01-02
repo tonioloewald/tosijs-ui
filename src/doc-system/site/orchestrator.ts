@@ -725,6 +725,7 @@ The metadata lint's last report. A watch rebuild repeats it only when it changed
 forty lines after every keystroke would bury whatever else the build has to say.
 */
 let lastMetadataReport = ''
+let lastTjsReport = ''
 
 /** The web fonts a saved theme names (`themeFile`); none when it is absent or has none. */
 async function readThemeFonts(themeFile?: string): Promise<string[]> {
@@ -1197,7 +1198,12 @@ export async function buildSite(
       it every run meant incremental compilation never once did anything. It no longer runs
       incrementally at all — see the tsc call below for why moving the cache is not the fix.
       */
-      if (shouldCleanDist(config)) library = keepLastGood(DIST)
+      // Hidden, or a tsconfig that says only what to leave out would have `tsc` compile the copy too.
+      if (shouldCleanDist(config))
+        library = keepLastGood(
+          DIST,
+          path.resolve(PROJECT_ROOT, '.dist.last-good')
+        )
       await $`mkdir -p ${DIST}`.text()
       console.timeEnd('prebuild')
 
@@ -1345,14 +1351,18 @@ export async function buildSite(
         }
       }
 
-      // Settled here, so that a site which then fails doesn't undo a library that built.
-      if (library) {
-        if (libraryBuildFailed) {
+      // Before the site is made, so that one which fails doesn't undo a library that built: but after
+      // the bundle, when that goes in `dist/` too, since the folder is good or not as a whole.
+      const settleLibrary = () => {
+        if (library && libraryBuildFailed) {
           library.restore()
           console.error('   dist/ is as it was before this build.')
-        } else library.drop()
+        } else library?.drop()
         library = undefined
       }
+      const bundledInDist =
+        config.bundleEntry && `${BUNDLE_DIR}/`.startsWith(`${DIST}/`)
+      if (!bundledInDist) settleLibrary()
 
       // After the library, whose declarations its own examples are checked against.
       if (!libraryBuildFailed && isFullBuild(opts))
@@ -1538,6 +1548,8 @@ export async function buildSite(
             1
           )}kb${gzipKb}`
         )
+
+        settleLibrary()
 
         // ── ESM hydration bundle (the doc pages load THIS, not the IIFE above) ──────
         //
@@ -2002,7 +2014,9 @@ export async function buildSite(
         misconfigured(config.strict, metadata)
       lastMetadataReport = metadata
       const tjs = undeclaredTjs(docs, config.liveExamples, config.dialects)
-      if (tjs) misconfigured(config.strict, tjs)
+      if (tjs && (config.strict || tjs !== lastTjsReport))
+        misconfigured(config.strict, tjs)
+      lastTjsReport = tjs ?? ''
       const pageCount = await generateSite({
         liveExamples: config.liveExamples,
         docs,
@@ -2308,7 +2322,6 @@ export async function buildSite(
     `return false` — because buildSite reports some failures each way and a caller
     that only handled one would still be left with a wiped output directory.
     */
-      library?.restore() // thrown out of the library's own build
       if (siteOk) site.drop()
       else if (site.path)
         try {
@@ -2322,6 +2335,8 @@ export async function buildSite(
               `   Look for it at ${site.path}.\n`
           )
         }
+      // Still unsettled: its own build threw, or the bundle that goes in with it failed.
+      library?.restore()
     }
   } finally {
     // Release even on a thrown/early exit — a lock outliving its build would refuse the

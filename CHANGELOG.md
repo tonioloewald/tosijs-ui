@@ -40,10 +40,11 @@ An app has two things to check, and a doc site with `tjs` examples has more:
   (#2857).
 - **`bun start` answers as soon as it says it is listening.** In a site of 1,400 files it then answered nothing for 20 seconds,
   and missed what you saved meanwhile. It watches with Bun itself now, so you can take `chokidar` out of your
-  `package.json` if nothing else uses it. A link to a folder inside a folder it watches isn't followed any more: name that
-  folder in `watchPaths` (#3637).
-- **A library that fails to build leaves `dist/` as it was.** What `tsc` had written before it failed stayed there, with the
-  bundles gone, and could be committed (#4045).
+  `package.json` if nothing else uses it. A link inside a folder it watches isn't followed any more: name the file or folder
+  it leads to in `watchPaths` (#3637).
+- **A library that fails to build leaves `dist/` as it was**, and so does a bundle that goes in `dist/` with it. What `tsc` had
+  written before it failed stayed there, with the bundles gone, and could be committed. A build that is killed leaves
+  `.dist.last-good/` in your project until the next one, so you may want that in your `.gitignore` (#4045).
 - **An example you edit and then put back shows the version you went back to.** While TypeScript was still loading, the edit
   could come back over it.
 - **Documented: [a landing page that moves as you scroll](https://ui.tosijs.net/doc-site-system/#a-landing-page-that-moves-as-you-scroll)**,

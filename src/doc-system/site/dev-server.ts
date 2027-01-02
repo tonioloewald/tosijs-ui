@@ -2343,10 +2343,15 @@ export async function devServer(
     // Ignore the files the build itself writes, or the watch would loop.
     const ignored = (p: string) =>
       /node_modules|(^|[/\\])(version|icon-data)\.ts$/.test(p)
+    let soon: ReturnType<typeof setTimeout> | undefined
     watchTree(resolveWatchPaths(config), (changed) => {
       if (ignored(changed)) return
       triggers.set(changed, (triggers.get(changed) ?? 0) + 1)
-      void rebuild()
+      // One save can be several changes: a file emptied and then written, or made and then renamed.
+      soon ??= setTimeout(() => {
+        soon = undefined
+        void rebuild()
+      }, 50)
     })
 
     /*

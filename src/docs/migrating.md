@@ -17,6 +17,9 @@ For an app, two lines. For a doc site, two things to look for as well: `tjs`, an
   `<iframe>` that relied on a transparent background turns white: set `color-scheme: light` on the iframe.
 - **It needs tosijs `^1.10.14`**, from December 2026: upgrade it alongside.
 
+On a doc site, `bun start` doesn't follow a link inside a folder it watches any more. Name the file or folder it
+leads to in [`watchPaths`](/doc-site-system/).
+
 **The built-in support for tjs is gone.** That was live `tjs` examples, the `tjs` and `ajs` modes of
 `<tosi-code>` with `tjsAutocomplete`, and the copy of tjs-lang that a site build put in `/tjs/`. A
 `tjs` block that nothing registers is shown as code, and doesn't run. The build names the pages that have

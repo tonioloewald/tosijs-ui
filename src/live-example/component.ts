@@ -1558,6 +1558,9 @@ export class LiveExample extends withAttributes({
   private replReady: Promise<void> | null = null
   private async ensureReplScope(): Promise<void> {
     if (!this.consoleEnabled || getDialect(this.dialect)?.run) return
+    // Its code has run, so the scope is there. Only the tests may still be running, and one of them
+    // may be what is asking: it would wait for itself.
+    if (this.replWanted && this.runSettled) return
     this.replWanted = true
     await (this.replReady ??= this.refresh())
   }
