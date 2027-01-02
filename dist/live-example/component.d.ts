@@ -593,6 +593,7 @@ export declare class LiveExample extends LiveExample_base<ExampleParts> {
         options: string[];
     }>;
     private localNames;
+    private replReady;
     private ensureReplScope;
     private static readonly COMPLETIONS_SHOWN;
     private completionOptions;

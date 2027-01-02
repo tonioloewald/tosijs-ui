@@ -2131,7 +2131,7 @@ export class TosiTable extends withAttributes({
     */
     _renderedCols = [];
     _filter = passThru;
-    _sort;
+    _sort = null;
     _rowGroupId = null;
     _visibleGroupedRowIds = null;
     /*
@@ -2416,13 +2416,14 @@ export class TosiTable extends withAttributes({
     /** In-flight scroll restore, so a newer one supersedes it and gestures can cancel it. */
     _scrollRestore = null;
     _scrollAnchor = null;
+    // null, not undefined, for none: that is what lets `tosiTable({ sort })` set it (#2857).
     get sort() {
         if (this._sort) {
             return this._sort;
         }
         const sortColumn = this._columns?.find((c) => c.sort === 'ascending' || c.sort === 'descending');
         if (!sortColumn) {
-            return undefined;
+            return null;
         }
         /*
         Two defects lived in these three lines (tosijs-ui#62).
@@ -2439,8 +2440,8 @@ export class TosiTable extends withAttributes({
         return naturalSorter(key, sortColumn.sort === 'ascending');
     }
     set sort(sortFunc) {
-        if (this._sort !== sortFunc) {
-            this._sort = sortFunc;
+        if (this._sort !== (sortFunc ?? null)) {
+            this._sort = sortFunc ?? null;
             this.queueRender();
         }
     }

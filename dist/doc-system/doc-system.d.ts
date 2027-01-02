@@ -34,7 +34,7 @@ declare const TosiDocSystem_base: tosijsModule.WithAttributes<{
 }>;
 export declare class TosiDocSystem extends TosiDocSystem_base {
     static preferredTagName: string;
-    context?: Record<string, any>;
+    context: Record<string, any> | null;
     content: null;
     private corpus?;
     private browser?;

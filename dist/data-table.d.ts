@@ -367,7 +367,7 @@ export declare class TosiTable extends TosiTable_base {
     private _noColumns;
     private _renderedCols;
     private _filter;
-    private _sort?;
+    private _sort;
     private _rowGroupId;
     private _visibleGroupedRowIds;
     private _visibleMemo;
@@ -438,8 +438,8 @@ export declare class TosiTable extends TosiTable_base {
     /** In-flight scroll restore, so a newer one supersedes it and gestures can cancel it. */
     private _scrollRestore;
     private _scrollAnchor;
-    get sort(): SortCallback | undefined;
-    set sort(sortFunc: SortCallback | undefined);
+    get sort(): SortCallback | null;
+    set sort(sortFunc: SortCallback | null | undefined);
     get columns(): ColumnOptions[];
     private _inferred;
     /** @internal Nobody chose the columns: they are what the first row has. */

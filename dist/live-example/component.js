@@ -1219,12 +1219,7 @@ export class LiveExample extends withAttributes({
         this.consoleHistoryIndex = this.consoleHistory.length;
         // First use: re-run the example once WITH the scope hook (it is off until now, see
         // refresh()), so this input — and every later one — sees the example's own variables.
-        if (!this.replWanted &&
-            this.consoleEnabled &&
-            !getDialect(this.dialect)?.run) {
-            this.replWanted = true;
-            await this.refresh();
-        }
+        await this.ensureReplScope();
         const line = await this.replLine(source);
         this.addConsoleLine('input', source, line.shown);
         if (line.error !== undefined) {
@@ -1345,14 +1340,14 @@ export class LiveExample extends withAttributes({
             ...declaredNames(this.js),
         ];
     }
-    // The REPL's scope hook is installed on first use (see consoleEval); completion is a use.
+    // The run that installs the REPL's scope hook. The first use starts it (a completion is a use),
+    // and every other waits for it: Enter in that time evaluated without the example's variables.
+    replReady = null;
     async ensureReplScope() {
-        if (this.replWanted ||
-            !this.consoleEnabled ||
-            getDialect(this.dialect)?.run)
+        if (!this.consoleEnabled || getDialect(this.dialect)?.run)
             return;
         this.replWanted = true;
-        await this.refresh();
+        await (this.replReady ??= this.refresh());
     }
     // The completion list: a touchable listbox floated above the prompt, updated as you type.
     static COMPLETIONS_SHOWN = 50;
@@ -1516,12 +1511,16 @@ export class LiveExample extends withAttributes({
     async evalInExample(evaluate, prelude, body) {
         /*
         `$` and `$$`, as in a browser console, unless something named `$` is already in scope (the
-        example's own, or a page's jQuery): then that wins. They query THIS example's preview: in
+        example's own, or a page's jQuery), or the line declares it: then that wins. They query THIS example's preview: in
         the REPL the example is "the document", and an :iframe example's document isn't the page.
         */
         const helpers = this.replHelpers();
+        const declared = declaredNames(body);
         const prefix = evaluate('typeof $') === 'undefined'
-            ? 'var $ = __tosiHelpers.$, $$ = __tosiHelpers.$$;'
+            ? ['$', '$$']
+                .filter((name) => !declared.includes(name))
+                .map((name) => `var ${name} = __tosiHelpers.${name};`)
+                .join('')
             : '';
         /*
         The setup goes in the same eval as the line (its `const`s are local to one eval). Without
