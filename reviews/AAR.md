@@ -1726,3 +1726,12 @@ gap, recorded rather than hidden.
 - **A lane run reported exit code 0 with no lane run:** the script is zsh's and was started with bash. The output said
   so; the exit code didn't. The runner now counts eleven passes.
 - Dry run, tag, publish, and approval each worked the first time. `dist/` identical to the tag.
+
+## 1.22.8 (2027-01-02)
+
+- **A known limit in our own docs was the bug.** Every site under a path showed its home page at every address once its
+  script ran (#6393). It had been an open GitHub issue (#16) and a documented limit since 1.7, and no test of ours ran a
+  site anywhere but at the top of a host. One does now.
+- **The publish workflow's wait for approval lapsed** (5½ hours), so its run ended red with the version still waiting on
+  npm. Nothing was wrong: `verify_only` passed once it was approved.
+- `dist/` identical to the tag. No review ran on this one.
