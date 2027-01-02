@@ -20,6 +20,7 @@ import { buildSite } from './orchestrator.js'
 import { buildRequestRefusal, configFingerprint } from './config-fingerprint.js'
 import { envFlag } from './env-flags.js'
 import { descendantsOf, preflight, type Looks } from './preflight.js'
+import { watchTree } from './watch-tree.js'
 import { outputOf } from './bounded-child.js'
 import { auditDependencies, reportAudit } from './audit-guard.js'
 import { openDevBrowser } from './open-browser.js'
@@ -2340,40 +2341,11 @@ export async function devServer(
     // Ignore the files the build itself writes, or the watch would loop.
     const ignored = (p: string) =>
       /node_modules|(^|[/\\])(version|icon-data)\.ts$/.test(p)
-    const watchPaths = resolveWatchPaths(config)
-    /*
-    Lazy — a BUILD must not pull in a file watcher.
-
-    This was a top-level `import { watch } from 'chokidar'`, and dev-server.js is part of
-    the shipped `tosijs-ui/site` pipeline that a consumer's `bin/site.ts` loads even in
-    `--build` mode. chokidar was declared only in devDependencies, so every adopter hit
-    `Cannot find package 'chokidar'` on a plain build and had to add it themselves
-    (tosijs-ui#32). Importing it here means the build path never touches it, and it is now
-    an OPTIONAL peer with a clear message rather than a hard runtime dependency inflicted
-    on everyone who only wanted to build a site.
-    */
-    let watch: typeof import('chokidar').watch
-    try {
-      ;({ watch } = await import('chokidar'))
-    } catch {
-      console.error(
-        `\n🛑 The dev server watches for changes with \`chokidar\`, which is not installed.\n\n` +
-          `   bun add -d chokidar\n\n` +
-          `   It is an OPTIONAL peer: only the watching dev server needs it, so\n` +
-          `   \`bun run build\` and DEV_NO_WATCH=1 work without it.\n`
-      )
-      process.exit(1)
-    }
-
-    watch(watchPaths, { ignored, ignoreInitial: true }).on(
-      'all',
-      (_event: string, changedPath: string) => {
-        if (changedPath) {
-          triggers.set(changedPath, (triggers.get(changedPath) ?? 0) + 1)
-        }
-        void rebuild()
-      }
-    )
+    watchTree(resolveWatchPaths(config), (changed) => {
+      if (ignored(changed)) return
+      triggers.set(changed, (triggers.get(changed) ?? 0) + 1)
+      void rebuild()
+    })
 
     /*
     Build on start (#3524). The documented one-liner, `… : devServer(config)`, never built:
@@ -3067,7 +3039,7 @@ export async function devServer(
     }
 
     // Source read/write for in-browser "edit page source" (opt-in, dev only).
-    // A write lands in the repo file; the chokidar watcher then rebuilds and
+    // A write lands in the repo file; the watcher then rebuilds and
     // the page refreshes — the build itself is the preview.
     /*
     THE HALTIJA TUNNEL BRIDGE — two routes, both gated by `haltijaBridgeAllowed`.

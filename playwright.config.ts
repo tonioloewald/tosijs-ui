@@ -139,7 +139,7 @@ export default defineConfig({
     // live for the whole run and could `rm -rf docs/` + regenerate underneath a test
     // mid-navigation. The lane flaked against its own build system, which presents as
     // a product bug and is the worst kind of red. Plain `bun bin/dev.ts` drops bun's
-    // watcher; `DEV_NO_WATCH=1` (below) drops the dev server's internal chokidar one.
+    // watcher; `DEV_NO_WATCH=1` (below) drops the dev server's own.
     command: 'bun bin/dev.ts',
     // DEV_SKIP_PREFLIGHT: the machine-health guard exists to stop a HUMAN from adding
     // load to a dying machine. Inside our own release gate there is no human to read it

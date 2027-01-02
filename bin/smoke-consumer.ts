@@ -230,8 +230,7 @@ try {
   )
 
   console.log('📥 installing the tarball …')
-  // marked + happy-dom are documented build-time peers. chokidar is deliberately NOT
-  // installed: a plain build must not need a file watcher (#32). typescript, because this
+  // marked + happy-dom are documented build-time peers. typescript, because this
   // consumer is a library: libraryBundle's declaration pass runs its tsc, as any TS library has.
   const install = await $`bun add ${tarball} marked happy-dom typescript`
     .cwd(proj)
@@ -821,7 +820,7 @@ try {
   console.log('🔨 building as the consumer …')
   const build = await $`bun build.ts`.cwd(proj).nothrow().quiet()
   check(
-    'a plain build succeeds without chokidar installed',
+    'a plain build succeeds',
     build.exitCode === 0,
     (build.stderr.toString() || build.stdout.toString()).slice(0, 400)
   )

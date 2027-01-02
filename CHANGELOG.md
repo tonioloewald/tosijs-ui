@@ -27,6 +27,10 @@ An app has two things to check, and a doc site with `tjs` examples has more:
   (#2857).
 - **The example console: a line sent while it starts sees the example's variables**, and a line can declare `$` itself
   (#2857).
+- **`bun start` answers as soon as it says it is listening.** In a site of 1,400 files it then answered nothing for 20 seconds,
+  and missed what you saved meanwhile. It watches with Bun itself now, so you can take `chokidar` out of your
+  `package.json` if nothing else uses it. A link to a folder inside a folder it watches isn't followed any more: name that
+  folder in `watchPaths` (#3637).
 - **A library that fails to build leaves `dist/` as it was.** What `tsc` had written before it failed stayed there, with the
   bundles gone, and could be committed (#4045).
 - **An example you edit and then put back shows the version you went back to.** While TypeScript was still loading, the edit
