@@ -464,7 +464,8 @@ What compiles a `ts` example in the browser. The build has compiled the one the 
 
 There are two. sucrase is 56 kB gzipped and takes nearly everything. TypeScript is 1 MB, which on a
 phone was a long wait with nothing to see (#6466), so it is asked only where sucrase won't do: code
-it refuses, which makes the error TypeScript's own, and a `namespace`, which it drops in silence.
+it refuses, which makes the error TypeScript's own; a `namespace`, which it drops in silence; an
+`enum`, whose strings it may take for numbers; and where a type was all that kept two lines apart.
 
 Exact versions, so that "which compiler ran in a reader's browser" has an answer, and the ones this
 repo has (dev deps), so that the tests are about them. **Bump each with its dev dep** (TypeScript
@@ -544,16 +545,54 @@ export function setCompilersForTests(stand?: {
   sucrase.set(stand?.sucrase)
 }
 
+/*
+Whether `js`, which is `source` with the types cut out of it, may have a statement that runs on into
+the next line. `type A = B` between `const a = f` and `(g)()` ends the first of them, and once it is
+gone they are a call. TypeScript puts in the semicolon, and sucrase doesn't.
+
+It answers yes too often, and that only costs time: TypeScript is asked.
+*/
+function mayRunOn(source: string, js: string): boolean {
+  const before = source.split('\n').map((line) => line.trim())
+  const after = js.split('\n').map((line) => line.trim())
+  if (before.length !== after.length) return true
+  let last = -1
+  for (const [i, line] of after.entries()) {
+    // Nothing, or a comment.
+    if (/^(?:$|\/[/*]|\*(?:$|[\s/]))/.test(line)) continue
+    if (last >= 0) {
+      const end = after[last].match(/[\w$]+$|.$/)![0]
+      const cutBetween =
+        before[i][0] !== line[0] ||
+        before
+          .slice(last + 1, i)
+          .some((gone, n) => gone !== after[last + 1 + n]) ||
+        !before[last].endsWith(end) ||
+        // `x as x` ends as it did
+        (before[last] !== after[last] &&
+          /\b(?:as|satisfies)\b/.test(before[last]))
+      if (
+        cutBetween &&
+        (/^[([`/+*-]/.test(line) || /^(?:return|throw|yield)$/.test(end))
+      )
+        return true
+    }
+    last = i
+  }
+  return false
+}
+
 /** What sucrase makes of it, or undefined where it won't do. */
 async function compileQuickly(code: string): Promise<string | undefined> {
   // One in a comment or a string only means that TypeScript is asked.
-  if (/\b(?:namespace|module)\s+[\w$.]+\s*\{/.test(code)) return undefined
+  if (/\b(?:enum|namespace|module)\s[^=;'"`()]*\{/.test(code)) return undefined
   const { transform } = await sucrase.get()
   try {
-    return transform(code, {
+    const js = transform(code, {
       transforms: ['typescript'],
       disableESTransforms: true,
     }).code
+    return mayRunOn(code, js) ? undefined : js
   } catch {
     return undefined
   }

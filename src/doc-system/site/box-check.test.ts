@@ -54,10 +54,33 @@ test('a box as a condition is found in the project’s code, and its value is no
   rmSync(path.join(root, 'src/app.ts'))
 }, 30_000)
 
+test('what the project itself prints is not the answer', async () => {
+  write('src/app.ts', APP + WRONG)
+  write('bunfig.toml', 'preload = ["./talks.ts"]')
+  write(
+    'talks.ts',
+    `console.log('{}')\nprocess.on('exit', () => console.log('bye'))`
+  )
+  expect((await checkBoxes(root)).mistakes).toHaveLength(1)
+  // Or it prevents one: then nobody looked, and the build goes on.
+  write('talks.ts', `process.on('exit', () => {})\nprocess.exit(0)`)
+  expect(await checkBoxes(root)).toEqual({
+    mistakes: [],
+    skipped: 'it was stopped',
+  })
+  for (const name of ['src/app.ts', 'bunfig.toml', 'talks.ts'])
+    rmSync(path.join(root, name))
+}, 30_000)
+
 test('and in the examples, to be run or only to be read', async () => {
   const fence = (info: string) =>
     `\`\`\`${info}\n${APP}${WRONG}\`\`\`\n\nText.\n\n`
-  write('src/page.md', `# Page\n\n${fence('js')}${fence('typescript')}`)
+  // The last is no import, and nothing says that what is only to be read has to be one.
+  write(
+    'src/page.md',
+    `# Page\n\n${fence('js')}${fence('typescript')}\`\`\`typescript\n` +
+      `// import the creators you need from 'tosijs'.elements\n\`\`\`\n`
+  )
   const docs = extractDocs({ paths: [path.join(root, 'src')], ignore: [] })
   const options = { root, tsc: projectTsc(REPO)! }
   const { boxes, problems } = await typeCheckExamples(docs, {

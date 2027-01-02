@@ -81,7 +81,7 @@ keystone, because "run my TypeScript examples" is exactly where a doc site
 normally sprouts infrastructure: a sandbox service, a compile endpoint, a
 container to keep alive and pay for. Instead the build takes the types off, and a
 page carries the JavaScript: a reader's page loads no compiler at all. Edit an example
-and TypeScript's own compiler arrives, lazily, from a CDN, because only then does
+and a small compiler arrives, lazily, from a CDN, because only then does
 anything need it. Nothing computes on a server. A stock front-end app ships several hundred
 kilobytes of framework and tooling exhaust _to render a page_; this ships
 comparable weight, and the payload **is** a test runner, a live-example engine, and a

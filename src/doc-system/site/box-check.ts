@@ -28,6 +28,10 @@ export interface BoxCheck {
 
 const LIMIT_MS = 5 * 60_000
 
+// What comes before it isn't ours: the child starts in the project's folder, and so with whatever
+// its bunfig.toml preloads, which may print.
+const ANSWER = '\nbox-check: '
+
 const skip = (skipped: string): BoxCheck => ({ mistakes: [], skipped })
 
 /** Checks the files of a tsconfig, with the `typescript` and the tosijs of the project at `root`. */
@@ -45,7 +49,15 @@ export async function checkBoxes(
     ],
     { cwd: root, timeoutMs: LIMIT_MS, graceMs: 0 }
   )
-  if (code === 0) return JSON.parse(stdout)
+  const [, answer] = stdout.split(ANSWER)
+  if (code === 0 && answer) {
+    try {
+      // And it is one line, so nothing after it counts either.
+      return JSON.parse(answer.split('\n')[0])
+    } catch {
+      return skip('its answer could not be read')
+    }
+  }
   return skip(
     timedOut
       ? `it was not done in ${LIMIT_MS / 1000} s`
@@ -101,5 +113,6 @@ async function checkHere(root: string, tsconfig: string): Promise<BoxCheck> {
 
 if (import.meta.main) {
   const [root, tsconfig] = process.argv.slice(2)
-  process.stdout.write(JSON.stringify(await checkHere(root, tsconfig)))
+  const answer = JSON.stringify(await checkHere(root, tsconfig))
+  process.stdout.write(`${ANSWER}${answer}\n`)
 }

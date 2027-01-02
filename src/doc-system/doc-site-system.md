@@ -515,7 +515,7 @@ it at each release, so the change reads release over release rather than since w
 | field           | default | purpose                                                                                                   |
 | --------------- | ------- | --------------------------------------------------------------------------------------------------------- |
 | `checkExamples` | `true`  | transpile every executable example at build time, and check its names and types; `{ contextKeys: [...] }` extends the resolvable imports, `{ types: false }` leaves the names and types out |
-| `checkBoxes`    | `true`  | on a full build, warn where code or an example uses a tosijs box as if it were its value (`if (app.flag)`) |
+| `checkBoxes`    | `true`  | on a full build, warn where code or an example uses a tosijs box as if it were its value (`if (app.flag)`); examples only while their types are checked |
 
 Every ` ```js ` / ` ```ts ` / ` ```test ` block is compiled during the build, on
 every page, so a syntax error or a bad import is caught once rather than when a reader opens

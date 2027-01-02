@@ -32,6 +32,7 @@ import {
   contextVarName,
   rewriteImports,
   TEST_GLOBALS,
+  UnsupportedImportError,
 } from '../../live-example/code-transform.js'
 import { findFencedBlocks } from '../../live-example/save-to-source.js'
 import { inlineExamples } from '../../inline-tests/examples.js'
@@ -325,10 +326,15 @@ export async function typeCheckExamples(
         lines ??= blockLines(root, doc, tokens.length)
         const into = live ? blocks : shown
         const name = `${live ? 'example' : 'shown'}-${into.size}.ts`
-        writeFileSync(
-          path.join(dir, name),
-          asModule(text, provided, lang === 'test')
-        )
+        let code: string
+        try {
+          code = asModule(text, provided, lang === 'test')
+        } catch (error) {
+          // An import that isn't one, where nothing says that it has to be.
+          if (!live && error instanceof UnsupportedImportError) return
+          throw error
+        }
+        writeFileSync(path.join(dir, name), code)
         into.set(name, {
           file: path.relative(root, path.resolve(root, doc.path)),
           lang,

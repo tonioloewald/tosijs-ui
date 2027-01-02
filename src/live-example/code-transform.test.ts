@@ -320,7 +320,7 @@ describe("loadTransform('ts')", () => {
 
   test('the types go, and nothing else changes', async () => {
     const { code, body, prelude, asked } = await compile(
-      `enum Size { small, large }\ninterface A { x: number }\nexport const a = ({ x }: A): boolean => x == ('1' as any)\nnew Map<string, Size>()`
+      `interface A { x: number }\ninterface Size {}\nexport const a = ({ x }: A): boolean => x == ('1' as any)\nnew Map<string, Size>()`
     )
     expect(code).toContain('const a = ({ x }) => x == ')
     expect(code).toContain('new Map()')
@@ -347,6 +347,10 @@ describe("loadTransform('ts')", () => {
     for (const [source, value] of [
       // Left out without a word, and then N isn't defined.
       ['namespace N { export const b: number = 2 }\nconst a = N.b', 2],
+      ['namespace Größe { export const b = 3 }\nconst a = Größe.b', 3],
+      ['namespace N /* x */ {\n  export const b = 4\n}\nconst a = N.b', 4],
+      // Some of its strings taken for numbers, which are listed twice.
+      [`enum E { x = 'a', y = x }\nconst a = Object.keys(E).join()`, 'x,y'],
       // Refused, though it is right.
       ['const c: number = 1\nconst a = true ? (c) : d => d', 1],
     ] as const) {
@@ -354,6 +358,51 @@ describe("loadTransform('ts')", () => {
       expect(run(code), source).toBe(value)
       expect(asked.at(-1), source).toBe('typescript')
     }
+  })
+
+  test('a type that kept two statements apart still does', async () => {
+    // Without semicolons, as Prettier can write it. Joined, each of these is a call or an index.
+    const before = `const f = Object.assign(() => [0], { 0: 'joined' }), out: any = [1]\n`
+    for (const between of [
+      'let a = f\ntype R = { id: number }\n;(out as any).push(1)',
+      'let a = f\ntype R = { id: number }\n(out as any).push(1)',
+      'let a = f\ninterface X {}\n[1].forEach(() => {})',
+      'let a = f\ndeclare const z: number\n;[1].forEach(() => {})',
+      'let a = f as any\n;(out as any).push(1)',
+      'let a = f as any\n(out as any).push(1)',
+      'let a = f!\n\n// a remark\n;[1].forEach(() => {})',
+      'let a = f satisfies object\n[1].forEach(() => {})',
+      'let a = f as any // that one\n// a remark\n(out as any).push(1)',
+      'class A { x = 1\ndeclare y: number\n*z() {} }\nlet a = new A().x',
+    ]) {
+      const source = before + between
+      const { code } = await compile(source)
+      const { outputText } = typescript.transpileModule(source, {
+        compilerOptions: { module: 99, target: 99 },
+      })
+      const run = (js: string) => {
+        try {
+          return typeof new Function(`${js}\nreturn a`)()
+        } catch (error) {
+          return String(error)
+        }
+      }
+      expect(run(code), source).toBe(run(outputText))
+    }
+    const { code } = await compile(
+      `interface P { a: number }\nfunction g() {\n  return <\n    P\n  >{ a: 1 }\n}\nconst a = g()`
+    )
+    expect(new Function(`${code}\nreturn a`)()).toEqual({ a: 1 })
+  })
+
+  test('and it isn’t asked for the sake of a line that only begins like that', async () => {
+    for (const source of [
+      `const a: number[][] = [\n  [1, 2],\n  [3, 4],\n]`,
+      `interface A { x: number }\nconst a = f(\n  (x: A): number => x.x,\n  [1]\n)`,
+      `type T = string\nconst a: T = b\n  ? 'c'\n  : 'd'\n;(a)`,
+      `const t: string =\n  \`a \${b}\`\nfoo(t as string)\nbar()`,
+    ])
+      expect((await compile(source)).asked, source).toEqual(['sucrase'])
   })
 
   test('a constructor’s parameters are still properties', async () => {
