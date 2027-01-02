@@ -54,7 +54,7 @@ export interface RemotePayload {
 export type TransformFn = (
   code: string,
   options?: { transforms: ('jsx' | 'typescript' | 'flow' | 'imports')[] }
-  // `ts` examples resolve asynchronously (the TypeScript compiler lazy-loads on
+  // `ts` examples resolve asynchronously (their compiler lazy-loads on
   // first use); `js` resolves synchronously. Callers `await` the result —
   // awaiting a plain value is a no-op, so both forms work at every call site.
 ) => TransformResult | Promise<TransformResult>

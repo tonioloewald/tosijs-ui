@@ -9,6 +9,12 @@
   `checkBoxes: false` turns it off (#6019).
 - **When the dev server stops itself because of a rebuild loop, it names the files of that loop**, and not ones you had saved
   before it (#6365).
+- **An edited `ts` example runs at once.** The first edit on a page fetched all of TypeScript, 1 MB, which took seconds on a
+  phone with nothing to show for it. Now the page fetches a compiler of 56 kB when somebody starts to edit, and TypeScript
+  itself only for code that one can't take. An example that is still waiting shows the spinner (#6466).
+- **What an example adds to the page is in front of it when it is maximized**, such as canvas-confetti's canvas, which was
+  hidden. A maximized example is at `z-index: 99` now (it was 101), so a page header of your own at 100 or more is over it
+  (#6466).
 - **The CDN bundle has tosijs-schema 1.17.0.**
 - **The docs, their pictures, and our logos are CC BY 4.0**: use them freely, but credit them. They had no licence of their own
   before. The icons and the code samples are Apache-2.0, as the code is, so an app that uses an icon doesn't have to show a

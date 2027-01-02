@@ -2,7 +2,8 @@ import { test, expect } from './fixtures'
 
 /*
 A `ts` example is TypeScript and nothing more (#5972): the build compiles it, so the page it is on
-loads no compiler, and one that a reader edits is compiled by TypeScript.
+loads no compiler, and one that a reader edits is compiled in the page: by sucrase, which is small, and
+by TypeScript itself (1 MB) only where that won't do (#6466).
 */
 
 // The site's own fetches modules past what a test blocks.
@@ -53,9 +54,10 @@ const mount = (page: Page, js: string, options: Record<string, unknown> = {}) =>
     { js, options }
   )
 
-test('one the build never saw is compiled by TypeScript, and may be a module', async ({
+test('one the build never saw is compiled in the page, and may be a module', async ({
   page,
 }) => {
+  const typescript = requests(page, /esm\.sh\/typescript/)
   await page.goto('/make-sorter/')
   await page.waitForFunction(() => (window as any).xinjsui?.liveExample)
   await mount(
@@ -67,6 +69,54 @@ test('one the build never saw is compiled by TypeScript, and may be a module', a
     'ts says 6true',
     { timeout: 30_000 }
   )
+  expect(typescript, 'it is 1 MB').toEqual([])
+})
+
+test('a namespace is compiled by TypeScript itself', async ({ page }) => {
+  await page.goto('/make-sorter/')
+  await page.waitForFunction(() => (window as any).xinjsui?.liveExample)
+  await mount(
+    page,
+    `namespace N { export const five: number = 5 }\npreview.textContent = 'N has ' + N.five`
+  )
+  await expect(page.locator('#ts-example .preview')).toHaveText('N has 5', {
+    timeout: 30_000,
+  })
+})
+
+test('the compiler is fetched when somebody starts to edit, and shows that it is waited for', async ({
+  page,
+}) => {
+  let arrive = () => {}
+  const asked = new Promise<void>((resolve) => {
+    void page.route(/esm\.sh\/sucrase/, async (route) => {
+      resolve()
+      await new Promise<void>((go) => (arrive = go))
+      await route.fulfill({
+        contentType: 'text/javascript',
+        headers: { 'access-control-allow-origin': '*' },
+        // Enough of a compiler for the line below.
+        body: `export const transform = (code) => ({ code: code.replace(': string', '') })`,
+      })
+    })
+  })
+  await page.goto('/component/')
+  const example = tsExample(page)
+  await expect(example.locator('.preview li')).toHaveCount(2)
+  await example.evaluate((el: any) => el.showInline('code'))
+  await example.locator('.code-editors .cm-content').first().click()
+  await asked
+
+  const spinner = example.locator('[part="running"]')
+  await expect(spinner, 'nobody waits for it yet').toBeHidden()
+  await example.evaluate((el: any) => {
+    el.js = `const text: string = 'an edit'\npreview.textContent = text`
+    void el.refresh()
+  })
+  await expect(spinner).toBeVisible()
+  arrive()
+  await expect(example.locator('.preview')).toHaveText('an edit')
+  await expect(spinner).toBeHidden()
 })
 
 /** What the page's `ts` example shows, once it is changed to say this. */
@@ -133,13 +183,14 @@ test('its console speaks TypeScript', async ({ page }) => {
   await expect(result).toHaveText('undefined')
 })
 
-test('when TypeScript can’t be had, the example says so', async ({ page }) => {
+test('when no compiler can be had, the example says so', async ({ page }) => {
   await page.route(/esm\.sh/, (route) => route.abort())
   await page.goto('/make-sorter/')
   await page.waitForFunction(() => (window as any).xinjsui?.liveExample)
   await mount(page, `const x: number = 5`)
   await expect(page.locator('#ts-example')).toContainText(
-    'TypeScript could not be loaded',
+    'The TypeScript compiler could not be loaded',
     { timeout: 20_000 }
   )
+  await expect(page.locator('#ts-example [part="running"]')).toBeHidden()
 })

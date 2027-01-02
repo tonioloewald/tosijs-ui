@@ -352,3 +352,40 @@ test('a failure in the source’s own tests has a tab to open, even when the vie
   ).toBe('inline tests')
   await expect(host.locator('.inline-test-results')).toContainText('✗ adds up')
 })
+
+// Seen with canvas-confetti, which draws on a canvas that it adds to the page at z-index 100.
+test('what an example adds to the page is in front of it, maximized too', async ({
+  page,
+}) => {
+  await page.goto('/carousel/')
+  const example = page.locator('tosi-example').first()
+  await expect(example).toBeVisible()
+  const onTop = () =>
+    page.evaluate(() => {
+      const canvas = document.createElement('canvas')
+      canvas.style.cssText =
+        'position: fixed; inset: 0; width: 100%; height: 100%; z-index: 100'
+      document.body.append(canvas)
+      const { innerWidth: w, innerHeight: h } = window
+      const points = [0.1, 0.3, 0.5, 0.7, 0.9].flatMap((x) =>
+        [0.1, 0.5, 0.9].map((y) => [x * w, y * h])
+      )
+      const covered = points.filter(
+        ([x, y]) => document.elementFromPoint(x, y) !== canvas
+      )
+      canvas.remove()
+      return covered
+    })
+  await example.evaluate((el: any) => el.toggleMaximize())
+  await expect(example).toHaveClass(/-maximize/)
+  expect(await onTop()).toEqual([])
+  // And the example is in front of the rest of the page, as it was.
+  const all = await example.evaluate((el) =>
+    [0.1, 0.3, 0.5, 0.7, 0.9].every((x) =>
+      [0.02, 0.5, 0.98].every((y) =>
+        el.contains(document.elementFromPoint(x * innerWidth, y * innerHeight))
+      )
+    )
+  )
+  expect(all).toBe(true)
+})

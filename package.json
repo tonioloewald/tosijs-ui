@@ -59,6 +59,7 @@
     "playwright": "^1.66.1",
     "prettier": "^3.10.3",
     "qrcode-generator": "2.0.4",
+    "sucrase": "3.35.1",
     "tosijs": "1.12.0",
     "tosijs-schema": "1.17.0",
     "typescript": "^5.9.3",
