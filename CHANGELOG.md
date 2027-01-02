@@ -7,8 +7,8 @@
 - **A full build warns where your code uses a tosijs box as if it were its value.** `if (app.flag)` is always true, because a
   box is an object, and `tsc` doesn't say so. It looks in your code and in the examples, and needs tosijs 1.12;
   `checkBoxes: false` turns it off (#6019).
-- **When the dev server stops itself because of a rebuild loop, it names the files of that loop**, and not ones you had saved
-  before it (#6365).
+- **When the dev server stops itself because of a rebuild loop, it names the files of that loop**, and not files saved long
+  before the loop (#6365).
 - **An edited `ts` example runs at once.** The first edit on a page fetched all of TypeScript, 1 MB, which took seconds on a
   phone with nothing to show for it. Now the page fetches a compiler of 56 kB when somebody starts to edit, and TypeScript
   itself only for code that one can't take. An example that is still waiting shows the spinner (#6466).
