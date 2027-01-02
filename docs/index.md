@@ -191,6 +191,16 @@ for an `<input>` or `<textarea>` (while mitigating the historical pathologies of
 race-condition between having its value set and being given an `<option>` with the intended value
 and you can differentiate between the user picking a value (`action`) and the value changing (`change`).
 
+## Licence
+
+The code, the icons, and the code samples in the docs are
+[Apache-2.0](https://github.com/tonioloewald/tosijs-ui/blob/main/LICENSE), so an app that uses an icon doesn't have to show
+a credit for it. The documentation and its pictures are
+[CC BY 4.0](https://github.com/tonioloewald/tosijs-ui/blob/main/LICENSE-CONTENT), and so are
+[the logos](https://github.com/tonioloewald/tosijs-ui/blob/main/LICENSE-LOGOS): use them freely, but credit them.
+Third-party material keeps its own licence, [Feather's icons](https://ui.tosijs.net/icons/) among it
+(see [NOTICE](https://github.com/tonioloewald/tosijs-ui/blob/main/NOTICE)). What you make with it is yours.
+
 ## Credits
 
 `tosijs-ui` is being developed using [bun](https://bun.sh/).

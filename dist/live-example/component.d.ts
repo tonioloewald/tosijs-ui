@@ -522,10 +522,12 @@ export declare class LiveExample extends LiveExample_base<ExampleParts> {
     set options(value: Record<string, unknown>);
     private runAbort?;
     /**
-     * How long a `run` dialect's run must take before its spinner appears, in ms. A faster run
-     * never shows one, so a quick example doesn't flash.
+     * How long a compile, or a `run` dialect's run, must take before the spinner appears, in ms. A
+     * faster one never shows it, so a quick example doesn't flash.
      */
     static runningDelayMs: number;
+    private showRunningSoon;
+    private prepareToCompile;
     private static readonly CONSOLE_LINES;
     private consoleBuffer;
     private consoleDroppedCount;

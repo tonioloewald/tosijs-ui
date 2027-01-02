@@ -1,6 +1,6 @@
 # Doc-Site System: its sections
 
-The page, https://ui.tosijs.net/doc-site-system/, is 203 kB of markdown. Each section is a file of its own here.
+The page, https://ui.tosijs.net/doc-site-system/, is 204 kB of markdown. Each section is a file of its own here.
 
 - [`tosijs-ui/site` — static, pre-rendered, hydrating doc sites](tosijs-uisite--static-pre-rendered-hydrating-doc-sites.md) (under 1 kB)
   - [What you get](what-you-get.md) (1 kB)
@@ -15,7 +15,7 @@ The page, https://ui.tosijs.net/doc-site-system/, is 203 kB of markdown. Each se
     - [Accessibility (opt-in)](accessibility-opt-in.md) (6 kB)
     - [Doc sources](doc-sources.md) (2 kB)
     - [Bundle](bundle.md) (3 kB)
-    - [Example checking](example-checking.md) (4 kB)
+    - [Example checking](example-checking.md) (5 kB)
     - [Checking how pages are laid out](checking-how-pages-are-laid-out.md) (under 1 kB)
     - [Static assets](static-assets.md) (under 1 kB)
     - [Hosting](hosting.md) (2 kB)
@@ -24,7 +24,7 @@ The page, https://ui.tosijs.net/doc-site-system/, is 203 kB of markdown. Each se
       - [Not taking the machine down with you](not-taking-the-machine-down-with-you.md) (5 kB)
       - [Nothing the dev server serves is cacheable](nothing-the-dev-server-serves-is-cacheable.md) (1 kB)
       - [`debugSink` — telemetry back from a page that is not on this machine](debugsink--telemetry-back-from-a-page-that-is-not-on-this-machine.md) (2 kB)
-      - [Test checklists](test-checklists.md) (6 kB)
+      - [Test checklists](test-checklists.md) (7 kB)
       - [`POST /__build` — let a build delegate to a running dev server](post-__build--let-a-build-delegate-to-a-running-dev-server.md) (3 kB)
       - [`haltijaDev` — Claude eyes on your running dev page](haltijadev--claude-eyes-on-your-running-dev-page.md) (7 kB)
       - [`layout` — let a page opt out of the reading column](layout--let-a-page-opt-out-of-the-reading-column.md) (3 kB)

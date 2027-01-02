@@ -1,4 +1,5 @@
 import { type ExamplePolicy } from '../example-policy.js';
+import type { BoxCheck } from './box-check.js';
 import type { Doc } from './docs.js';
 export interface ExampleTypeProblem {
     /** The file, relative to the project. */
@@ -13,6 +14,8 @@ export interface ExampleTypeProblem {
 }
 export interface ExampleTypeCheck {
     problems: ExampleTypeProblem[];
+    /** Where one uses a tosijs box as if it were its value, with `boxes`. */
+    boxes: ExampleTypeProblem[];
     /** What wasn't checked, and why: "nobody looked" must not read as "nothing is wrong". */
     unchecked: string[];
     /** Why `tsc` never got to the end, if it didn't: then nothing here says that all is well. */
@@ -20,7 +23,7 @@ export interface ExampleTypeCheck {
 }
 /** The project's `tsc`, or null when it has no `typescript`. */
 export declare function projectTsc(root: string): string | null;
-export declare function typeCheckExamples(docs: Doc[], { root: project, tsc, contextKeys, liveExamples, overriddenDialects, limitMs, }: {
+export declare function typeCheckExamples(docs: Doc[], { root: project, tsc, contextKeys, liveExamples, overriddenDialects, limitMs, boxes: checkBoxes, }: {
     /** The project: imports resolve from here, and its tsconfig.json has the options. */
     root: string;
     tsc: string;
@@ -31,5 +34,7 @@ export declare function typeCheckExamples(docs: Doc[], { root: project, tsc, con
     overriddenDialects?: string[];
     /** How long each run of `tsc` may take. */
     limitMs?: number;
+    /** Looks for misused boxes, in the files of a tsconfig: in the examples that are only shown, too. */
+    boxes?: (root: string, tsconfig: string) => Promise<BoxCheck>;
 }): Promise<ExampleTypeCheck>;
 export declare const formatTypeProblems: (problems: ExampleTypeProblem[]) => string;

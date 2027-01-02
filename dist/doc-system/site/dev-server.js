@@ -1898,6 +1898,9 @@ export async function devServer(config, opts = {}) {
             // starts at once); for a FAST build the watcher event arrives just after the end.
             // Both look like: started again with no gap.
             const immediate = lastBuildEnd > 0 && Date.now() - lastBuildEnd < IMMEDIATE_MS;
+            // What was saved before a pause is no part of a loop.
+            if (!immediate)
+                triggers.clear();
             try {
                 await runBuildReporting();
             }

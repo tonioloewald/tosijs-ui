@@ -40,6 +40,7 @@ import { extractDocs } from './docs.js';
 import { applyAltText } from './alt-text.js';
 import { relocateSourcemaps } from './sourcemap-relocate.js';
 import { bundleBuildArgs, bundleDeclarationArgs, extensionlessImports, } from './library-bundle.js';
+import { checkBoxes, usesTosijs } from './box-check.js';
 import { keepLastGood } from './last-good.js';
 import { checkExamples, formatExampleProblems, } from './check-examples.js';
 import { ensureSections } from './sections.js';
@@ -257,22 +258,23 @@ async function checkExamplesInChild(docsJson, resolver, contextKeys = [], liveEx
  * only: it needs the library's own declarations, which a dev server's rebuild may not have made
  * yet, and takes a second or two.
  */
-async function checkExampleTypes(config, docsJson) {
+async function checkExampleTypes(config, docsJson, boxes) {
     const check = config.checkExamples;
     if (check === false || (typeof check === 'object' && check.types === false))
-        return;
+        return [];
     const root = path.resolve('.');
     const tsc = projectTsc(root);
     if (!tsc) {
         console.log(`ℹ️  This project has no \`typescript\`, so the names and types in its examples weren't checked.`);
-        return;
+        return [];
     }
-    const { problems, unchecked, stopped } = await typeCheckExamples(JSON.parse(await Bun.file(docsJson).text()), {
+    const { problems, boxes: inExamples, unchecked, stopped, } = await typeCheckExamples(JSON.parse(await Bun.file(docsJson).text()), {
         root,
         tsc,
         contextKeys: (typeof check === 'object' && check.contextKeys) || [],
         liveExamples: config.liveExamples,
         overriddenDialects: normalizeDialectNames(config.dialects),
+        ...(boxes && { boxes: checkBoxes }),
     });
     if (unchecked.length)
         console.log(`ℹ️  ${unchecked.join('\n   ')}`);
@@ -284,6 +286,30 @@ async function checkExampleTypes(config, docsJson) {
             `whoever pastes them into a module:\n\n${formatTypeProblems(problems)}\n\n` +
             `   One that is wrong on purpose says so with \`// @ts-expect-error\` on the line above ` +
             `(checkExamples: { types: false } turns this check off).\n`);
+    return inExamples;
+}
+/**
+ * What a full build asks of the types: the examples', and, in all the project's code, whether a tosijs
+ * box is used as if it were its value (#6019). That one only warns, `strict` or not, while tosijs
+ * still has values that aren't boxes.
+ */
+async function checkTypes(config, docsJson) {
+    const root = path.resolve('.');
+    const wanted = config.checkBoxes !== false && usesTosijs(root);
+    const inExamples = await checkExampleTypes(config, docsJson, wanted);
+    if (!wanted)
+        return;
+    const { mistakes, skipped } = await checkBoxes(root);
+    if (skipped)
+        console.log(`ℹ️  Nobody looked for boxes used as if they were values: ${skipped}.`);
+    const found = [
+        ...mistakes.map(({ file, line, message }) => `  ${path.relative(root, file)}:${line} ${message}`),
+        ...(inExamples.length ? [formatTypeProblems(inExamples)] : []),
+    ];
+    if (found.length)
+        console.warn(`⚠️  ${mistakes.length + inExamples.length} tosijs box(es) used as if they were values:\n\n` +
+            `${found.join('\n')}\n\n` +
+            `   See https://tosijs.net/eslint/. (checkBoxes: false turns this check off.)\n`);
 }
 /**
  * Whether this is a build of the whole project from the command line or CI, and not one of a dev
@@ -626,7 +652,7 @@ export async function buildSite(config, opts = {}) {
         if (canDelegateTo(holder)) {
             const delegated = await delegateBuild(holder, config.outputDir ?? 'docs', configFingerprint(config));
             if (delegated && isFullBuild(opts))
-                await checkExampleTypes(config, config.docsJson ?? 'demo/docs.json');
+                await checkTypes(config, config.docsJson ?? 'demo/docs.json');
             if (delegated !== null)
                 return delegated;
         }
@@ -1095,7 +1121,7 @@ export async function buildSite(config, opts = {}) {
                 settleLibrary();
             // After the library, whose declarations its own examples are checked against.
             if (!libraryBuildFailed && isFullBuild(opts))
-                await checkExampleTypes(config, DOCS_JSON);
+                await checkTypes(config, DOCS_JSON);
             // The hydration bundle. If bundleEntry is set we build it (IIFE), else pages
             // load config.scriptUrl (default /iife.js) — a prebuilt/CDN bundle the
             // consumer supplies (e.g. via staticDirs or an absolute URL).
