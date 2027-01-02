@@ -11,6 +11,7 @@ import {
 } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
+import { freePort } from '../tests/free-port'
 import { resolveGlobalKeys } from './resolve-site-config.ts'
 import { acquireBuildLock } from '../src/doc-system/site/build-lock.ts'
 import {
@@ -486,10 +487,7 @@ describe('askDevServer, against a loopback server', () => {
 
   test('an answer that is not JSON, or no server at all, is an empty answer', async () => {
     expect(await askDevServer(devServer.port!, '?share=1')).toEqual({})
-    const closed = Bun.serve({ port: 0, fetch: () => new Response('') })
-    const port = closed.port!
-    closed.stop(true)
-    expect(await askDevServer(port, '')).toEqual({})
+    expect(await askDevServer(await freePort(), '')).toEqual({})
   })
 })
 

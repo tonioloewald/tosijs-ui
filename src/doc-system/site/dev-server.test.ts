@@ -148,6 +148,7 @@ test('isLoopbackAddress is not fooled by a lookalike', () => {
 // it on their first session (PORT 8018 → listener 8019 → bin probed 8788). Both sides now
 // call the same function; these pin its behaviour.
 
+import { freePort } from '../../../tests/free-port'
 import { resolveDevPort, resolveTunnelLocalPort } from './site-config.js'
 
 test('the tunnel port follows the dev port, not a constant', () => {
@@ -694,29 +695,20 @@ test('a port another project listens on is a refusal, and its holder is left run
 test('a UDP socket on our port number is no refusal', async () => {
   // A browser has dozens (QUIC), and `-sTCP:LISTEN` says nothing about them.
   const elsewhere = mkdtempSync(nodePath.join(osTmpdir(), 'udp-'))
+  const port = await freePort()
   const holder = Bun.spawn(
     [
       process.execPath,
       '-e',
-      // A number no program listens on: Firefox's updater once had the one UDP gave us.
-      `for (;;) {
-        const tcp = Bun.serve({ port: 0, fetch: () => new Response('') })
-        const { port } = tcp
-        await tcp.stop(true)
-        try {
-          await Bun.udpSocket({ port })
-          console.log(port)
-          break
-        } catch {}
-      }
+      `await Bun.udpSocket({ port: ${port} })
+      console.log('open')
       setInterval(() => {}, 1000)`,
     ],
     { cwd: elsewhere, stdout: 'pipe' }
   )
   try {
     const { value } = await holder.stdout.getReader().read()
-    const port = Number(new TextDecoder().decode(value).trim())
-    expect(port).toBeGreaterThan(0)
+    expect(new TextDecoder().decode(value).trim()).toBe('open')
     expect(await killStrayServer(port)).toBe(null)
     expect(holder.killed).toBe(false)
   } finally {
@@ -726,8 +718,5 @@ test('a UDP socket on our port number is no refusal', async () => {
 })
 
 test('a free port is no refusal', async () => {
-  const probe = Bun.serve({ port: 0, fetch: () => new Response('') })
-  const port = probe.port
-  probe.stop(true)
-  expect(await killStrayServer(port)).toBe(null)
+  expect(await killStrayServer(await freePort())).toBe(null)
 })

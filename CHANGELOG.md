@@ -25,6 +25,8 @@ An app has two things to check, and a doc site with `tjs` examples has more:
   (#2857).
 - **The example console: a line sent while it starts sees the example's variables**, and a line can declare `$` itself
   (#2857).
+- **Documented: [a landing page that moves as you scroll](https://ui.tosijs.net/doc-site-system/#a-landing-page-that-moves-as-you-scroll)**,
+  with tosijs-product's components in a page of your site (#1397).
 - **`persist-to-dom` on a live example keeps code as it was written.** `a < b` came back as markup (#4342).
 - **An edited example that failed to compile runs once it can.** If the compiler couldn't be fetched, the error was kept as
   the example's code, and trying again ran that.
