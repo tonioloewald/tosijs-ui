@@ -2318,7 +2318,7 @@ export class TosiTable extends withAttributes({
   */
   private _renderedCols: ColumnOptions[] = []
   private _filter: ArrayFilter = passThru
-  private _sort?: SortCallback
+  private _sort: SortCallback | null = null
   private _rowGroupId: RowGroupIdFn | null = null
   private _visibleGroupedRowIds: string[] | null = null
 
@@ -2357,7 +2357,7 @@ export class TosiTable extends withAttributes({
   private computeVisibleRows(
     baseData: any[],
     groupId: RowGroupIdFn | null,
-    sort: ((a: any, b: any) => number) | undefined
+    sort: SortCallback | null
   ): any[] {
     const sortCol = this._columns?.find(
       (c) => c.sort === 'ascending' || c.sort === 'descending'
@@ -2675,7 +2675,8 @@ export class TosiTable extends withAttributes({
     index: number
   } | null = null
 
-  get sort(): SortCallback | undefined {
+  // null, not undefined, for none: that is what lets `tosiTable({ sort })` set it (#2857).
+  get sort(): SortCallback | null {
     if (this._sort) {
       return this._sort
     }
@@ -2683,7 +2684,7 @@ export class TosiTable extends withAttributes({
       (c) => c.sort === 'ascending' || c.sort === 'descending'
     )
     if (!sortColumn) {
-      return undefined
+      return null
     }
     /*
     Two defects lived in these three lines (tosijs-ui#62).
@@ -2700,9 +2701,9 @@ export class TosiTable extends withAttributes({
     return naturalSorter(key, sortColumn.sort === 'ascending')
   }
 
-  set sort(sortFunc: SortCallback | undefined) {
-    if (this._sort !== sortFunc) {
-      this._sort = sortFunc
+  set sort(sortFunc: SortCallback | null | undefined) {
+    if (this._sort !== (sortFunc ?? null)) {
+      this._sort = sortFunc ?? null
       this.queueRender()
     }
   }

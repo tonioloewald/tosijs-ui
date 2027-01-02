@@ -275,7 +275,7 @@ export class TosiDocSystem extends withAttributes({
   static preferredTagName = 'tosi-doc-system'
 
   // Modules exposed to live examples. Defaults to the IIFE globals on connect.
-  context?: Record<string, any>
+  context: Record<string, any> | null = null
 
   // Light DOM: leave the pre-rendered children in place until render() swaps in
   // the live browser. (null = framework leaves our children alone, as in tosi-md.)

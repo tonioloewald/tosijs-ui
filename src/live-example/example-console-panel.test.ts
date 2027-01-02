@@ -191,6 +191,30 @@ describe('the REPL', () => {
     })
   })
 
+  test('a second line, sent while the first waits for the scope, has it too (#2857)', async () => {
+    await quietly(async () => {
+      const example = await mount('const words = 3')
+      await example.refresh()
+      const first = example.consoleEval('words')
+      const second = example.consoleEval('words + 1')
+      expect([await first, await second]).toEqual([3, 4])
+      example.remove()
+    })
+  })
+
+  test('a line can declare $ itself (#2857)', async () => {
+    await quietly(async () => {
+      const example = await mount('preview.textContent = "ok"')
+      await example.refresh()
+      expect(await example.consoleEval('let $ = 1; $ + 1')).toBe(2)
+      expect(await example.consoleEval('class $$ {}; typeof $')).toBe(
+        'function'
+      )
+      expect(await example.consoleEval("$('p')")).toBe(null)
+      example.remove()
+    })
+  })
+
   test("it sees the example's own top-level variables, whenever it ran", async () => {
     await quietly(async () => {
       // the case that failed first time: the example ran before the console was opened

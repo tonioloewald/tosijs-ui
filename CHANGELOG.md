@@ -20,6 +20,11 @@ An app has two things to check, and a doc site with `tjs` examples has more:
   argument of `rewriteImports()` is the resolver's options (#6017).
 - **Breaking, for a dialect whose source has tests: `testRunner` brings its own helpers**, apart from `expect`. The tab
   with their results is called "inline tests", and its classes begin `inline-test-` (#5972).
+- **`tosiTable({ sort })` sorts by your function, and `tosiDocSystem({ context })` gets its context**, on a tosijs before
+  1.12 too, where each became an attribute and did nothing. With no sort, `table.sort` is `null`; it was `undefined`
+  (#2857).
+- **The example console: a line sent while it starts sees the example's variables**, and a line can declare `$` itself
+  (#2857).
 - **`persist-to-dom` on a live example keeps code as it was written.** `a < b` came back as markup (#4342).
 - **An edited example that failed to compile runs once it can.** If the compiler couldn't be fetched, the error was kept as
   the example's code, and trying again ran that.
