@@ -943,10 +943,7 @@ export class TosiThemeEditor extends withAttributes({
         }
     }
     listening = false;
-    /*
-    Listeners go on the fields directly, not through the creator's `onChange` sugar: that is
-    delegated from the document, and a `change` inside a shadow root never reaches it.
-    */
+    // One listener each for all the fields, which are drawn again with the theme's variables.
     listen() {
         if (this.listening)
             return;

@@ -22,17 +22,13 @@ interface LocaleOption {
  */
 export declare const i18n: {
     locale: import("tosijs").BoxedScalar<string>;
-    locales: import("tosijs").BoxedScalar<string>[] & import("tosijs").TosiProps<string[]> & import("tosijs").BoxedArrayProps<string>;
-    languages: import("tosijs").BoxedScalar<string>[] & import("tosijs").TosiProps<string[]> & import("tosijs").BoxedArrayProps<string>;
-    emoji: import("tosijs").BoxedScalar<string>[] & import("tosijs").TosiProps<string[]> & import("tosijs").BoxedArrayProps<string>;
+    locales: import("tosijs").BoxedArray<string> & import("tosijs").TosiProps<string[]> & import("tosijs").BoxedArrayProps<string>;
+    languages: import("tosijs").BoxedArray<string> & import("tosijs").TosiProps<string[]> & import("tosijs").BoxedArrayProps<string>;
+    emoji: import("tosijs").BoxedArray<string> & import("tosijs").TosiProps<string[]> & import("tosijs").BoxedArrayProps<string>;
     stringMap: {
-        [x: string]: import("tosijs").BoxedScalar<string>[] & import("tosijs").TosiProps<string[]> & import("tosijs").BoxedArrayProps<string>;
+        [x: string]: import("tosijs").BoxedArray<string> & import("tosijs").TosiProps<string[]> & import("tosijs").BoxedArrayProps<string>;
     } & import("tosijs").TosiProps<TranslationMap>;
-    localeOptions: ({
-        icon: any;
-        caption: import("tosijs").BoxedScalar<string>;
-        value: import("tosijs").BoxedScalar<string>;
-    } & import("tosijs").TosiProps<LocaleOption>)[] & import("tosijs").TosiProps<LocaleOption[]> & import("tosijs").BoxedArrayProps<LocaleOption>;
+    localeOptions: import("tosijs").BoxedArray<LocaleOption> & import("tosijs").TosiProps<LocaleOption[]> & import("tosijs").BoxedArrayProps<LocaleOption>;
 } & import("tosijs").TosiProps<{
     locale: string;
     locales: string[];

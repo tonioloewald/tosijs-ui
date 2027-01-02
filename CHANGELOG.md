@@ -12,6 +12,10 @@
   fetches a data file had to work it out from the names of the page's scripts (GitHub #16).
 - **The dev server answers under `basePath` as well as at `/`.** A header logo given as a relative path, and the files
   that live examples load, were a 404 there (#5168).
+- **The CDN bundle has tosijs 1.12.0**, and so do our own docs (#5493). If you load `iife.js`, its
+  [Migration guide](https://tosijs.net/Migration/#upgrading-to-1120) has what to check. One thing it fixes here: a
+  component made with its creator has its value at once, so `tosiDiff({ original, modified }).value` is no longer `""`
+  until the element is on the page.
 
 ## 1.22.7
 
